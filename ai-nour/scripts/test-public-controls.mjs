@@ -161,13 +161,12 @@ async function main() {
     check('active voice leases still block a new session after a reported turn', blockedByLease.status === 429 && blockedByLease.body.error?.code === 'LIVE_SESSION_LIMIT', { status: blockedByLease.status, error: blockedByLease.body.error?.code });
 
     const ended = await call('/api/live/end', { method: 'POST', owner: liveOwnerRecord.owner, body: { sessionId: liveOwnerRecord.sessionId, reservationId: liveOk.body.reservationId }, ip: liveOwnerRecord.ip });
-    const afterEnd = await call('/api/live/token', { method: 'POST', owner: fourth.body.ownerToken, body: { sessionId: fourthSession.body.session?.id, locale: 'en' }, ip: '203.0.113.70' });
-    check('ending a session releases the reservation and the concurrency lease immediately', ended.status === 200 && ended.body.ok === true && ended.body.released === true && ended.body.unreportedUsdMicros === 0 && ended.body.leaseReleased === true && afterEnd.status === 200, { ended: ended.status, released: ended.body.released, leaseReleased: ended.body.leaseReleased, unreported: ended.body.unreportedUsdMicros, next: afterEnd.status, error: afterEnd.body.error?.code });
+    const stillBlocked = await call('/api/live/token', { method: 'POST', owner: fourth.body.ownerToken, body: { sessionId: fourthSession.body.session?.id, locale: 'en' }, ip: '203.0.113.70' });
+    check('ending a session settles the reservation but keeps the lease until token expiry', ended.status === 200 && ended.body.ok === true && ended.body.released === true && ended.body.unreportedUsdMicros === 0 && stillBlocked.status === 429, { ended: ended.status, released: ended.body.released, unreported: ended.body.unreportedUsdMicros, next: stillBlocked.status, error: stillBlocked.body.error?.code });
 
-    d1(`UPDATE live_session_leases SET expires_at=0 WHERE session_id='${fourthSession.body.session?.id}'`);
-    d1(`UPDATE live_tokens SET expires_at=0 WHERE session_id='${fourthSession.body.session?.id}' AND status='held'`);
+    d1(`UPDATE live_session_leases SET expires_at=0 WHERE session_id='${liveOwnerRecord.sessionId}'`);
     const afterExpiry = await call('/api/live/token', { method: 'POST', owner: fourth.body.ownerToken, body: { sessionId: fourthSession.body.session?.id, locale: 'en' }, ip: '203.0.113.70' });
-    check('expired lease and reservation release voice concurrency', afterExpiry.status === 200, { status: afterExpiry.status, error: afterExpiry.body.error?.code });
+    check('expired leases release voice concurrency', afterExpiry.status === 200, { status: afterExpiry.status, error: afterExpiry.body.error?.code });
     if (afterExpiry.status === 200) await call('/api/live/end', { method: 'POST', owner: fourth.body.ownerToken, body: { sessionId: fourthSession.body.session?.id, reservationId: afterExpiry.body.reservationId }, ip: '203.0.113.70' });
 
     const adminNoAuth = await call('/api/admin/status');

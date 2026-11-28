@@ -1,601 +1,194 @@
 {
-  "generatedAt": "2026-11-28T08:42:44.821382+00:00",
+  "generatedAt": "2026-11-28T22:20:06.697023+00:00",
   "environment": "local Worker + local D1 + real Gemini 3.8 Live; synthetic WAV through a fake MediaStreamDestination; not production",
-  "fullPresentation": {
-    "sessionId": "05306021-f724-4eff-9755-12c8722eb8e6",
-    "visitorPrompts": [
-      "Walk me through the customer acquisition system. Explain the problem, the workflow, and Nour\u2019s contribution."
-    ],
-    "requiredContinuePrompts": 0,
-    "toolEvents": [
-      {
-        "event": "live.token.issued",
-        "detail": "{\"sessionId\":\"05306021-f724-4eff-9755-12c8722eb8e6\",\"model\":\"gemini-3.8-live\",\"reservationUsdMicros\":450000}",
-        "at": 1795855006816
-      },
-      {
-        "event": "tool.executed",
-        "detail": "{\"sessionId\":\"05306021-f724-4eff-9755-12c8722eb8e6\",\"tool\":\"presentProject\",\"route\":null}",
-        "at": 1795855019995
-      },
-      {
-        "event": "tool.executed",
-        "detail": "{\"sessionId\":\"05306021-f724-4eff-9755-12c8722eb8e6\",\"tool\":\"presentProjectStep\",\"route\":null}",
-        "at": 1795855059757
-      },
-      {
-        "event": "tool.executed",
-        "detail": "{\"sessionId\":\"05306021-f724-4eff-9755-12c8722eb8e6\",\"tool\":\"presentProjectStep\",\"route\":null}",
-        "at": 1795855062334
-      },
-      {
-        "event": "tool.executed",
-        "detail": "{\"sessionId\":\"05306021-f724-4eff-9755-12c8722eb8e6\",\"tool\":\"presentProjectStep\",\"route\":null}",
-        "at": 1795855074328
-      },
-      {
-        "event": "tool.executed",
-        "detail": "{\"sessionId\":\"05306021-f724-4eff-9755-12c8722eb8e6\",\"tool\":\"presentProjectStep\",\"route\":null}",
-        "at": 1795855085425
-      },
-      {
-        "event": "tool.executed",
-        "detail": "{\"sessionId\":\"05306021-f724-4eff-9755-12c8722eb8e6\",\"tool\":\"presentProjectStep\",\"route\":null}",
-        "at": 1795855086658
-      },
-      {
-        "event": "tool.executed",
-        "detail": "{\"sessionId\":\"05306021-f724-4eff-9755-12c8722eb8e6\",\"tool\":\"presentProjectStep\",\"route\":null}",
-        "at": 1795855089404
-      },
-      {
-        "event": "tool.executed",
-        "detail": "{\"sessionId\":\"05306021-f724-4eff-9755-12c8722eb8e6\",\"tool\":\"presentProjectStep\",\"route\":null}",
-        "at": 1795855090590
-      },
-      {
-        "event": "tool.executed",
-        "detail": "{\"sessionId\":\"05306021-f724-4eff-9755-12c8722eb8e6\",\"tool\":\"presentProjectStep\",\"route\":null}",
-        "at": 1795855092513
-      },
-      {
-        "event": "tool.executed",
-        "detail": "{\"sessionId\":\"05306021-f724-4eff-9755-12c8722eb8e6\",\"tool\":\"presentProjectStep\",\"route\":null}",
-        "at": 1795855105207
-      },
-      {
-        "event": "tool.executed",
-        "detail": "{\"sessionId\":\"05306021-f724-4eff-9755-12c8722eb8e6\",\"tool\":\"presentProjectStep\",\"route\":null}",
-        "at": 1795855107796
-      },
-      {
-        "event": "tool.executed",
-        "detail": "{\"sessionId\":\"05306021-f724-4eff-9755-12c8722eb8e6\",\"tool\":\"presentProjectStep\",\"route\":null}",
-        "at": 1795855108929
-      },
-      {
-        "event": "tool.executed",
-        "detail": "{\"sessionId\":\"05306021-f724-4eff-9755-12c8722eb8e6\",\"tool\":\"presentProjectStep\",\"route\":null}",
-        "at": 1795855110674
-      },
-      {
-        "event": "tool.executed",
-        "detail": "{\"sessionId\":\"05306021-f724-4eff-9755-12c8722eb8e6\",\"tool\":\"presentProjectStep\",\"route\":null}",
-        "at": 1795855113522
-      },
-      {
-        "event": "tool.executed",
-        "detail": "{\"sessionId\":\"05306021-f724-4eff-9755-12c8722eb8e6\",\"tool\":\"presentProjectStep\",\"route\":null}",
-        "at": 1795855123916
-      },
-      {
-        "event": "tool.executed",
-        "detail": "{\"sessionId\":\"05306021-f724-4eff-9755-12c8722eb8e6\",\"tool\":\"presentProjectStep\",\"route\":null}",
-        "at": 1795855131797
-      },
-      {
-        "event": "tool.executed",
-        "detail": "{\"sessionId\":\"05306021-f724-4eff-9755-12c8722eb8e6\",\"tool\":\"presentProjectStep\",\"route\":null}",
-        "at": 1795855134459
-      },
-      {
-        "event": "tool.executed",
-        "detail": "{\"sessionId\":\"05306021-f724-4eff-9755-12c8722eb8e6\",\"tool\":\"endPresentation\",\"route\":null}",
-        "at": 1795855142933
-      }
-    ],
-    "messages": [
-      {
-        "role": "user",
-        "content": "Walk me through the customer acquisition system. Explain the problem, the workflow, and Nord's contribution.",
-        "at": 1795855020002
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855058511
-      },
-      {
-        "role": "assistant",
-        "content": "The core problem this system solves is that traditional sales outreach is often too generic, making it hard for prospects to see the value in an offer. Teams waste countless hours on manual research and struggle with inconsistent follow-ups. The workflow starts by defining the ideal customer, finding new prospects, and enriching the data. It then uses AI to generate personalized demonstrations, conducts intelligent outreach, and manages nurturing based on how the customer engages. Nour worked across the commercial logic and the follow-up layer. He defined the target segments and criteria for prioritization, and built parts of the demo follow-up engine, including inbox sync and booking detection.",
-        "at": 1795855058512
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855059760
-      },
-      {
-        "role": "assistant",
-        "content": "[voice response]",
-        "at": 1795855059761
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855072352
-      },
-      {
-        "role": "assistant",
-        "content": "We begin by defining the target customer. This establishes the ideal profile based on industry, company size, and specific business needs so the team knows exactly where to focus.",
-        "at": 1795855072353
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855084568
-      },
-      {
-        "role": "assistant",
-        "content": "Once the profile is clear, the system finds new prospects. It identifies businesses matching that profile, creating a structured list of opportunities without relying entirely on manual research.",
-        "at": 1795855084569
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855084982
-      },
-      {
-        "role": "assistant",
-        "content": "[voice response]",
-        "at": 1795855084983
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855085428
-      },
-      {
-        "role": "assistant",
-        "content": "[voice response]",
-        "at": 1795855085429
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855086297
-      },
-      {
-        "role": "assistant",
-        "content": "After improving the",
-        "at": 1795855086298
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855086661
-      },
-      {
-        "role": "assistant",
-        "content": "[voice response]",
-        "at": 1795855086662
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855089408
-      },
-      {
-        "role": "assistant",
-        "content": "[voice response]",
-        "at": 1795855089409
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855090593
-      },
-      {
-        "role": "assistant",
-        "content": "[voice response]",
-        "at": 1795855090594
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855092522
-      },
-      {
-        "role": "assistant",
-        "content": "[voice response]",
-        "at": 1795855092523
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855103906
-      },
-      {
-        "role": "assistant",
-        "content": "Once prospects are prioritized, the system generates personalized demonstrations. This shows how the proposed solution works in their specific environment before the team reaches out.",
-        "at": 1795855103907
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855104806
-      },
-      {
-        "role": "assistant",
-        "content": "[voice response]",
-        "at": 1795855104807
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855105210
-      },
-      {
-        "role": "assistant",
-        "content": "[voice response]",
-        "at": 1795855105211
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855107802
-      },
-      {
-        "role": "assistant",
-        "content": "[voice response]",
-        "at": 1795855107803
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855108932
-      },
-      {
-        "role": "assistant",
-        "content": "[voice response]",
-        "at": 1795855108933
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855110679
-      },
-      {
-        "role": "assistant",
-        "content": "[voice response]",
-        "at": 1795855110680
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855121126
-      },
-      {
-        "role": "assistant",
-        "content": "Then, the system crafts personalized, relevant messages for each prospect, ensuring communication adds value rather than acting as a cold pitch.",
-        "at": 1795855121127
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855131057
-      },
-      {
-        "role": "assistant",
-        "content": "Follow-up sequences automatically adapt based on whether a prospect engages with the demo, ensuring we don't send unnecessary messages once a meeting is booked.",
-        "at": 1795855131058
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855131805
-      },
-      {
-        "role": "assistant",
-        "content": "[voice response]",
-        "at": 1795855131806
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855132828
-      },
-      {
-        "role": "assistant",
-        "content": "The system then catches replies and scheduled",
-        "at": 1795855132829
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855140430
-      },
-      {
-        "role": "assistant",
-        "content": "The system then catches replies and scheduled appointments, ensuring promising conversations are handed off to the sales team immediately.",
-        "at": 1795855140431
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855141282
-      },
-      {
-        "role": "assistant",
-        "content": "[voice response]",
-        "at": 1795855141283
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855149536
-      },
-      {
-        "role": "assistant",
-        "content": "Finally, all interactions are centralized in the C.R.M. to maintain pipeline visibility and track every opportunity's status.",
-        "at": 1795855149537
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855155275
-      },
-      {
-        "role": "assistant",
-        "content": "That summarizes the entire workflow from target definition to pipeline management.",
-        "at": 1795855155276
-      }
-    ],
-    "observedProgression": [
-      "target",
-      "find",
-      "improve",
-      "prioritize",
-      "demo",
-      "outreach",
-      "nurture",
-      "replies/bookings",
-      "crm"
-    ],
-    "finalRoute": "/projects/acquisition/flow/crm",
-    "presentationActiveAfter": false,
-    "voiceStillLiveAfter": true,
-    "naturalConclusion": "That summarizes the entire workflow from target definition to pipeline management.",
-    "endPresentationCalled": true
-  },
-  "autoHighlightRun": {
-    "sessionId": "958b55bd-8acf-4179-926f-bfb9530c8276",
-    "toolEvents": [
-      {
-        "event": "live.token.issued",
-        "detail": "{\"sessionId\":\"958b55bd-8acf-4179-926f-bfb9530c8276\",\"model\":\"gemini-3.8-live\",\"reservationUsdMicros\":450000}",
-        "at": 1795855272682
-      },
-      {
-        "event": "tool.executed",
-        "detail": "{\"sessionId\":\"958b55bd-8acf-4179-926f-bfb9530c8276\",\"tool\":\"presentProject\",\"route\":null}",
-        "at": 1795855286272
-      },
-      {
-        "event": "tool.executed",
-        "detail": "{\"sessionId\":\"958b55bd-8acf-4179-926f-bfb9530c8276\",\"tool\":\"presentProjectStep\",\"route\":null}",
-        "at": 1795855290183
-      },
-      {
-        "event": "tool.executed",
-        "detail": "{\"sessionId\":\"958b55bd-8acf-4179-926f-bfb9530c8276\",\"tool\":\"presentProjectStep\",\"route\":null}",
-        "at": 1795855309270
-      },
-      {
-        "event": "tool.executed",
-        "detail": "{\"sessionId\":\"958b55bd-8acf-4179-926f-bfb9530c8276\",\"tool\":\"presentProjectStep\",\"route\":null}",
-        "at": 1795855321217
-      },
-      {
-        "event": "tool.executed",
-        "detail": "{\"sessionId\":\"958b55bd-8acf-4179-926f-bfb9530c8276\",\"tool\":\"presentProjectStep\",\"route\":null}",
-        "at": 1795855330895
-      }
-    ],
-    "messages": [
-      {
-        "role": "user",
-        "content": "Walk me through the customer acquisition system. Explain the problem. The workflow and North's contribution.",
-        "at": 1795855286279
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855307940
-      },
-      {
-        "role": "assistant",
-        "content": "The core problem this system solves is that sales teams often waste time on poorly qualified prospects while generic outreach fails to communicate the actual value of the offer. Nour worked across the commercial logic and the demo layer, defining target segments and qualification criteria, and building the engine that detects replies and bookings to keep the pipeline moving.",
-        "at": 1795855307941
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855308863
-      },
-      {
-        "role": "assistant",
-        "content": "It starts by",
-        "at": 1795855308864
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855309276
-      },
-      {
-        "role": "assistant",
-        "content": "[voice response]",
-        "at": 1795855309277
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855319973
-      },
-      {
-        "role": "assistant",
-        "content": "After defining the ideal profile, the system automatically finds matching prospects, creating a structured list of opportunities without the team needing to rely on manual research.",
-        "at": 1795855319974
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855321220
-      },
-      {
-        "role": "assistant",
-        "content": "[voice response]",
-        "at": 1795855321221
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855329560
-      },
-      {
-        "role": "assistant",
-        "content": "Then, it polishes those records by identifying decisionmakers and contact details to reduce duplicate or incomplete entries.",
-        "at": 1795855329561
-      },
-      {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855330898
-      },
-      {
-        "role": "assistant",
-        "content": "[voice response]",
-        "at": 1795855330899
-      }
-    ],
-    "observed": {
-      "route": "/projects/acquisition/flow/improve",
-      "presentationStep": "3 / 9",
-      "highlightedTarget": "flow-node:acquisition:improve",
-      "cursor": "flow-node:acquisition:improve",
-      "highlights": 1
+  "sessionId": "6aa843a1-8ba1-4585-a6b1-8608eb2c9a30",
+  "durationCapSeconds": 600,
+  "visitorPrompts": [
+    "Walk me through the customer acquisition system. Explain the problem, the workflow, and Nour\u2019s contribution."
+  ],
+  "requiredContinuePrompts": 0,
+  "orchestration": "Frontend-driven autonomous progression. The model called presentProject once and endPresentation once; the interface advanced and highlighted steps 1-9 after each narration segment finished playing.",
+  "toolEvents": [
+    {
+      "event": "live.token.issued",
+      "detail": "{\"sessionId\":\"6aa843a1-8ba1-4585-a6b1-8608eb2c9a30\",\"model\":\"gemini-3.8-live\",\"reservationUsdMicros\":300000}",
+      "at": 1795904047510
     },
-    "note": "Ended manually after observing the highlight; the deterministic highlight is added inside presentProjectStep/presentProject."
+    {
+      "event": "tool.executed",
+      "detail": "{\"sessionId\":\"6aa843a1-8ba1-4585-a6b1-8608eb2c9a30\",\"tool\":\"presentProject\",\"route\":null}",
+      "at": 1795904056616
+    },
+    {
+      "event": "tool.executed",
+      "detail": "{\"sessionId\":\"6aa843a1-8ba1-4585-a6b1-8608eb2c9a30\",\"tool\":\"endPresentation\",\"route\":null}",
+      "at": 1795904199361
+    }
+  ],
+  "stageA": {
+    "observedAt": "~42s",
+    "route": "/projects/acquisition/flow/target",
+    "step": "1 / 9",
+    "opening": "The core problem was that generic outreach made it difficult for prospects to see the value of an offer, while sales teams wasted time on manual research. Nour built an AI-assisted acquisition system to solve this, creating a structured process from target definition to automated follow-up. He designed the commercial logic and demo layer, defining target segments and building the engine that detects bookings to drive the next sales action.",
+    "firstStep": "To make outreach effective, we start by defining the ideal customer based on industry, size, and specific business needs. This sets a clear boundary for where the sales team should focus its resources.",
+    "highlights": 1,
+    "paused": false,
+    "bar": false
   },
-  "qualityNotes": {
-    "autonomousProgression": "Works: one request produced multiple connected segments, advanced through verified workflow nodes and ended naturally with endPresentation.",
-    "toolCallFrequency": "17 presentation-step calls were recorded for a 9-node workflow; some calls occurred in the same turn or repeated a node. The narrative did not visibly loop and ended at crm, but call-level deduplication remains a possible refinement.",
-    "speechBoundaries": "Two short partial assistant transcript segments appeared at tool boundaries (\"After improving the\" and \"The system then catches replies and scheduled\"). The continuation prompt was strengthened after this run to call presentProjectStep and wait for confirmation before speaking any part of the next segment; not re-run after that prompt change.",
-    "visualEmphasis": "The later run confirmed the new deterministic node highlight and cursor; no trick effects or bottom bar.",
-    "subjective": "Not scored. Listening quality, pacing and device behavior remain manual.",
-    "finalPromptRecheck": "The final prompt re-run produced three complete narration segments with no partial transcript segments in the observed window. `presentProjectStep` advanced to find (2/9) with a deterministic node highlight. This is a short-window check, not a full 9-node re-run."
-  },
-  "finalPromptRun": {
-    "sessionId": "1092999b-7595-4e64-a416-44189dab2bf8",
-    "purpose": "Re-check the final tool-boundary prompt and deterministic highlight after the prompt revision.",
+  "final": {
+    "route": "/projects/acquisition/flow/crm",
+    "presentation": {
+      "active": false,
+      "paused": false,
+      "projectId": null,
+      "nodeId": null,
+      "stepIndex": 0,
+      "totalSteps": 0,
+      "label": ""
+    },
+    "live": "true",
+    "bar": false,
     "messages": [
       {
-        "role": "user",
-        "content": "Walk me through the customer acquisition system. Explain the problem. The workflow and Norse contribution.",
-        "at": 1795855750554
+        "role": "ainour-msg user",
+        "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and North's contribution."
       },
       {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855779450
+        "role": "ainour-msg assistant",
+        "text": "The core problem was that generic outreach made it difficult for prospects to see the value of an offer, while sales teams wasted time on manual research. Nour built an AI-assisted acquisition system to solve this, creating a structured process from target definition to automated follow-up. He designed the commercial logic and demo layer, defining target segments and building the engine that detects bookings to drive the next sales action."
       },
       {
-        "role": "assistant",
-        "content": "The core problem with traditional sales outreach is that it's often generic, making it hard for a prospect to see why the offer matters to them. At the same time, sales teams need a steady stream of replies and meetings to keep moving. Nour's contribution focused on connecting the commercial logic with the demo layer. He defined the target segments and qualification criteria, then built the engines for H2Ops's demo follow-up, including inbox sync and booking detection.",
-        "at": 1795855779451
+        "role": "ainour-msg assistant",
+        "text": "To make outreach effective, we start by defining the ideal customer based on industry, size, and specific business needs. This sets a clear boundary for where the sales team should focus its resources."
       },
       {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855780722
+        "role": "ainour-msg assistant",
+        "text": "Once the target is set, the system identifies businesses that match that profile, creating a structured list of sales opportunities. This automates the discovery process so you aren't relying only on manual research."
       },
       {
-        "role": "assistant",
-        "content": "[voice response]",
-        "at": 1795855780723
+        "role": "ainour-msg assistant",
+        "text": "Next, the system refines these records by identifying the actual decision-makers and gathering accurate contact details. This data enrichment stage reduces incomplete information and ensures your team contacts the right people."
       },
       {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855795269
+        "role": "ainour-msg assistant",
+        "text": "With the data enriched, the system now prioritizes prospects based on specific business signals, such as recent hiring activity. This focus ensures the sales team directs their attention to the most promising opportunities first."
       },
       {
-        "role": "assistant",
-        "content": "This process starts by defining the target customer. This means identifying the ideal profile based on industry, location, company size, and business needs to ensure the sales team focuses its efforts where they matter most.",
-        "at": 1795855795270
+        "role": "ainour-msg assistant",
+        "text": "For the prioritized leads, the system generates personalized AI experiences and demonstration websites tailored to the prospect's business. This helps them immediately see how the solution fits their specific environment."
       },
       {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855796588
+        "role": "ainour-msg assistant",
+        "text": "Following the demo, the system crafts personalized messages that communicate specific value using the prospect's context. This approach avoids generic pitches and focuses on why the solution matters to them."
       },
       {
-        "role": "assistant",
-        "content": "[voice response]",
-        "at": 1795855796589
+        "role": "ainour-msg assistant",
+        "text": "From Outreach, the system adapts follow-up messages based on how the prospect engages with the demo or initial email. It pauses further outreach automatically if a reply or meeting is booked, keeping the communication timely and relevant."
       },
       {
-        "role": "user",
-        "content": "[voice turn]",
-        "at": 1795855809068
+        "role": "ainour-msg assistant",
+        "text": "Once a prospect replies or books a meeting, the system flags the opportunity so the sales team can take over immediately. This stage captures the interest and ensures the appropriate next action is recorded."
       },
       {
-        "role": "assistant",
-        "content": "Once the profile is defined, the system uncovers potential buyers. It searches for businesses matching the target criteria, building a structured list of opportunities without relying solely on manual research.",
-        "at": 1795855809069
+        "role": "ainour-msg assistant",
+        "text": "Finally, all engagement history and prospect status are centralized into the CRM. This gives the sales team total visibility of the pipeline. That completes the acquisition workflow."
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "The entire pipeline is now visible and organized."
       }
     ],
-    "toolEvents": [
+    "advanceEvents": [
       {
-        "event": "live.token.issued",
-        "detail": "{\"sessionId\":\"1092999b-7595-4e64-a416-44189dab2bf8\",\"model\":\"gemini-3.8-live\",\"reservationUsdMicros\":450000}",
-        "at": 1795855738590
+        "type": "advance",
+        "at": 1795904083585,
+        "step": 0,
+        "paused": false,
+        "auto": true
       },
       {
-        "event": "tool.executed",
-        "detail": "{\"sessionId\":\"1092999b-7595-4e64-a416-44189dab2bf8\",\"tool\":\"presentProject\",\"route\":null}",
-        "at": 1795855750550
+        "type": "advance",
+        "at": 1795904096610,
+        "step": 1,
+        "paused": false,
+        "auto": true
       },
       {
-        "event": "tool.executed",
-        "detail": "{\"sessionId\":\"1092999b-7595-4e64-a416-44189dab2bf8\",\"tool\":\"presentProjectStep\",\"route\":null}",
-        "at": 1795855780717
+        "type": "advance",
+        "at": 1795904109398,
+        "step": 2,
+        "paused": false,
+        "auto": true
       },
       {
-        "event": "tool.executed",
-        "detail": "{\"sessionId\":\"1092999b-7595-4e64-a416-44189dab2bf8\",\"tool\":\"presentProjectStep\",\"route\":null}",
-        "at": 1795855796585
+        "type": "advance",
+        "at": 1795904122712,
+        "step": 3,
+        "paused": false,
+        "auto": true
+      },
+      {
+        "type": "advance",
+        "at": 1795904136981,
+        "step": 4,
+        "paused": false,
+        "auto": true
+      },
+      {
+        "type": "advance",
+        "at": 1795904150381,
+        "step": 5,
+        "paused": false,
+        "auto": true
+      },
+      {
+        "type": "advance",
+        "at": 1795904163011,
+        "step": 6,
+        "paused": false,
+        "auto": true
+      },
+      {
+        "type": "advance",
+        "at": 1795904179561,
+        "step": 7,
+        "paused": false,
+        "auto": true
+      },
+      {
+        "type": "advance",
+        "at": 1795904194540,
+        "step": 8,
+        "paused": false,
+        "auto": true
       }
-    ],
-    "observed": {
-      "firstThreeSegmentsComplete": true,
-      "partialTranscriptSegments": 0,
-      "highlightedTarget": "flow-node:acquisition:find",
-      "presentationStep": "2 / 9",
-      "endedByPill": true,
-      "highlightsAfterEnd": 0,
-      "bottomBar": false
-    }
-  }
+    ]
+  },
+  "ended": {
+    "live": "false",
+    "route": "/projects/acquisition/flow/crm",
+    "presentation": {
+      "active": false,
+      "paused": false,
+      "projectId": null,
+      "nodeId": null,
+      "stepIndex": 0,
+      "totalSteps": 0,
+      "label": ""
+    },
+    "highlights": 0,
+    "bar": false
+  },
+  "observedProgression": [
+    "target",
+    "find",
+    "improve",
+    "prioritize",
+    "demo",
+    "outreach",
+    "nurture",
+    "replies/bookings",
+    "crm"
+  ],
+  "note": "The final step and conclusion were narrated before the frontend ended the presentation. Voice remained live until the explicit end test."
 }

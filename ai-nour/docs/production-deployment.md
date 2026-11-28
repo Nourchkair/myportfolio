@@ -158,14 +158,14 @@ These are internal token-based estimates, not confirmed Google invoices. The Gem
 
 ### Immersive presentation upgrade (local, pending approval)
 
-- Default Live duration target: **900 seconds**; admin maximum 900. Migration `0009_live_session_900.sql` sets the D1 control.
-- Reservation: **$0.45** at 900s (`$0.03/min`), 20-minute hold; caps remain $3 daily / $7 cumulative.
-- Gemini audio-only Live sessions support up to **15 minutes**; no provider resumption is required for a contiguous 15-minute session. Network-drop resumption remains a separate reliability item.
-- Explicit end and `pagehide` release the lease immediately. If the browser disappears without end, the lease expires at 900 seconds but the conservative budget hold can remain for up to 20 minutes; verify real mobile `pagehide` behavior before relying on immediate recovery.
+- Default Live duration target: **600 seconds**; admin maximum 600. Migration `0009_live_session_600.sql` sets the D1 control.
+- Reservation: **$0.30** at 600s (`$0.03/min`), 15-minute hold; caps remain $3 daily / $7 cumulative.
+- Gemini audio-only Live sessions support up to **15 minutes**; this release caps Nupa at 10 minutes. No provider resumption is implemented; provider-initiated disconnects are handled by ending the client session and retaining the server lease until token expiry.
+- Explicit end and `pagehide` settle the reservation but retain the concurrency lease until the provider token expires. The lease is not released early because closing the browser does not revoke the ephemeral provider token. The 600-second token and 15-minute reservation hold bound the wait.
 - Frontend: bottom presentation bar removed; all active-session controls consolidated into the Nupa pill (mute, pause/resume, end).
 - Context awareness: selection, hover, click, focus, scroll, zoom and recent interactions are aggregated and sent through the silent `sendContextUpdate` channel; no screenshot/desktop capture.
 - Presentation: adaptive depth, autonomous continuation after a presentation segment/audio playback, text-range quote highlighting, existing zoom/trace/spotlight tools.
-- Local validation: `results/nupa-immersive-local-validation.json`, `results/nupa-immersive-15m-token.json`.
+- Local validation: `results/nupa-immersive-local-validation.json`, `results/nupa-immersive-10m-token.json`.
 - Not deployed.
 
 ### Voice refinement implementation (deployed)
@@ -244,7 +244,7 @@ For the static site, redeploy the prior commit with `npm run deploy` from the re
 ## 10. Deployment commands
 
 ```bash
-# 1. D1 first (additive; 0007 adds text spend reservations, 0008 adds active voice-session leases, 0009 sets the 900-second Live control)
+# 1. D1 first (additive; 0007 adds text spend reservations, 0008 adds active voice-session leases, 0009 sets the 600-second Live control)
 cd ai-nour
 npx wrangler d1 migrations apply ai-nour-production --remote --config wrangler.production.toml
 
@@ -277,7 +277,7 @@ npm run deploy
 | Voice refinement local Live e2e | passed | `results/nupa-voice-local-e2e.json` |
 | Voice refinement interruption | passed | `results/nupa-voice-local-interruption.json` |
 | Production voice refinement check | passed | `results/nupa-voice-production-validation.json` |
-| Local 15-minute token/reservation | passed | `results/nupa-immersive-15m-token.json` |
+| Local 10-minute token/reservation | passed | `results/nupa-immersive-10m-token.json` |
 | Local immersive presentation controls | 21/21 | `results/nupa-immersive-presentation.json` |
 | Local selection/autonomous/pill validation | passed | `results/nupa-immersive-local-validation.json` |
 | Local full autonomous presentation | passed to natural end | `results/nupa-immersive-walkthrough.json` |

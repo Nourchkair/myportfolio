@@ -353,7 +353,7 @@ export async function handleLiveToken({
     portfolioContext: contextInstruction(portfolioContext),
     visitor
   });
-  const tools = getToolDeclarations();
+  const tools = getToolDeclarations({ exclude: ['presentProjectStep'] });
   const liveTools = [{ functionDeclarations: tools }];
   const voice = config.liveVoice;
   const reservationId = reservation.reservationId;

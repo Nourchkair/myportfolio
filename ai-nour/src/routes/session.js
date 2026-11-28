@@ -193,11 +193,10 @@ export function registerSessionRoutes(router, services) {
       sessionId: body.sessionId,
       now
     });
-    // An explicit end is a visitor-controlled stop: release the concurrency
-    // lease immediately so the visitor can start a new session without waiting
-    // for the old token to expire. The browser also drops the token on end.
-    const leaseReleased = await db.deleteLiveSessionLease(body.sessionId, body.reservationId || null).catch(() => false);
-    return json({ ok: true, ...settled, leaseReleased });
+    // Keep the active lease until the provider token expires. Closing the
+    // browser UI does not revoke the ephemeral Gemini token, so releasing the
+    // lease early would allow a second concurrent provider session.
+    return json({ ok: true, ...settled });
   });
 
   router.post('/api/tools/execute', async ({ request }) => {

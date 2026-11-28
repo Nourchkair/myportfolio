@@ -1,0 +1,38 @@
+{
+  "generatedAt": "2026-11-28T22:20:00.468261+00:00",
+  "environment": {
+    "worker": "http://127.0.0.1:8789",
+    "static": "http://127.0.0.1:8771",
+    "provider": "gemini-3.8-live",
+    "voice": "Sadachbia"
+  },
+  "localControlLiveSessionSeconds": "600",
+  "token": {
+    "status": 200,
+    "sessionSeconds": 600,
+    "reservationUsdMicros": 300000,
+    "expiresAt": "2026-11-28T22:28:52.890Z",
+    "model": "gemini-3.8-live",
+    "voice": "Sadachbia",
+    "hasToken": true
+  },
+  "end": {
+    "status": 200,
+    "released": true,
+    "unreportedUsdMicros": 300000,
+    "leaseReleased": false,
+    "activeLeaseAfterEnd": 1,
+    "note": "Explicit end settles the reservation but retains the concurrency lease until the provider token expires."
+  },
+  "providerLimit": {
+    "audioOnlyProviderMaximumMinutes": 15,
+    "releaseCapSeconds": 600,
+    "resumptionImplemented": false,
+    "source": "Gemini Live API capabilities guide"
+  },
+  "notes": [
+    "Local Worker/D1 test, not production.",
+    "No provider turn was reported, so the reservation was conservatively charged.",
+    "Public-mode test confirms a different session remains blocked by the retained lease until lease expiry."
+  ]
+}

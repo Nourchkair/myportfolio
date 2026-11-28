@@ -982,7 +982,7 @@ async function applyPresentation(action) {
     clearEffects();
     presentation = {
       active: true,
-      paused: false,
+      paused: action.type === 'presentationStep' ? presentation.paused : false,
       projectId: action.projectId || presentation.projectId || null,
       nodeId: action.nodeId || action.startNodeId || null,
       stepIndex: Number(action.stepIndex) || 0,

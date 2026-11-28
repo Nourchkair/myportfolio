@@ -292,7 +292,7 @@ const definitions = [
   },
   {
     name: 'endPresentation',
-    description: 'End the active guided presentation without changing the current page.',
+    description: 'End the active guided presentation without changing the current page. Only call this after the final workflow step has been presented; for a nine-node workflow that is STEP 9/9.',
     parameters: { type: 'OBJECT', properties: {} }
   },
   {
@@ -349,8 +349,9 @@ const definitions = [
   ...presentationDefinitions
 ];
 
-export function getToolDeclarations() {
-  return definitions.map((definition) => JSON.parse(JSON.stringify(definition)));
+export function getToolDeclarations({ exclude = [] } = {}) {
+  const omitted = new Set(exclude);
+  return definitions.filter((definition) => !omitted.has(definition.name)).map((definition) => JSON.parse(JSON.stringify(definition)));
 }
 
 function projectOrError(projectId) {
