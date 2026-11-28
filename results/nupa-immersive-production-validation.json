@@ -1,0 +1,54 @@
+{
+  "generatedAt": "2026-11-28T22:25:02.398609+00:00",
+  "environment": {
+    "site": "https://nourchkair.com",
+    "api": "https://api.nourchkair.com",
+    "worker": "acb0f2cd-9ffe-4cc9-9674-16b4e1ea4e7f",
+    "pages": "10de271b-baee-40eb-98e6-e29c92285c4f",
+    "source": "60dd1a7"
+  },
+  "token": {
+    "status": 200,
+    "sessionSeconds": 600,
+    "reservationUsdMicros": 300000,
+    "model": "gemini-3.8-live",
+    "voice": "Sadachbia",
+    "expiresAt": "2026-11-28T22:34:10.036Z",
+    "hasToken": true
+  },
+  "end": {
+    "ok": true,
+    "ended": true,
+    "released": true,
+    "unreportedUsdMicros": 300000
+  },
+  "lease": {
+    "retained": true,
+    "activeLeaseAfterEnd": 1,
+    "expiresAt": 1795905249879
+  },
+  "ui": {
+    "mainScript": "https://nourchkair.com/src/main.js?v=106",
+    "pill": true,
+    "bottomPresentationBar": false,
+    "consentDisclosure": "Includes current portfolio view and selected portfolio text; no screen capture or other browser content."
+  },
+  "privacy": {
+    "policyUpdated": "28 November 2026",
+    "portfolioContextClarification": true
+  },
+  "spending": {
+    "capsUnchanged": {
+      "dailyUsdMicros": 3000000,
+      "cumulativeUsdMicros": 7000000
+    },
+    "ledgerAfterSmoke": {
+      "todayUsdMicros": 1822042,
+      "cumulativeUsdMicros": 4414763
+    }
+  },
+  "notes": [
+    "Token smoke test was ended without a provider turn, so the $0.30 reservation was conservatively recorded.",
+    "No production nine-node voice walkthrough was run after deployment; the same release build passed the local walkthrough."
+  ]
+}

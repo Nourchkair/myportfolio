@@ -28,13 +28,13 @@ Nupa is enabled by default on the public portfolio. No beta key or account is re
 | Resource | Value |
 | --- | --- |
 | Worker | `ai-nour-production` |
-| Worker version | `b46d76ba-f80d-4599-b73e-b867451eb182` (v1.4 public beta, $3 daily cap, Sadachbia + voice refinement, temporary testing limits) |
+| Worker version | `acb0f2cd-9ffe-4cc9-9674-16b4e1ea4e7f` (v1.4 public beta, 10-minute Live sessions, $3 daily cap, Sadachbia) |
 | Custom domain | `api.nourchkair.com` |
 | D1 database | `ai-nour-production` |
 | D1 ID | `a1fa8975-2a79-4b56-b96e-ecf814eeaa02` |
 | D1 region | ENAM |
 | Pages project | `nourchkair` |
-| Latest Pages deployment | `14a38369-7926-41a4-a966-67d80af1f14b` / `https://14a38369.nourchkair.pages.dev` (source `ba12362`) |
+| Latest Pages deployment | `10de271b-baee-40eb-98e6-e29c92285c4f` / `https://10de271b.nourchkair.pages.dev` (source `60dd1a7`) |
 
 Development and production are isolated: local D1, local Worker, and local admin remain separate from the production D1 and Worker.
 
@@ -64,7 +64,7 @@ No Resend key is installed. No permanent Google, Gemini or admin credential is s
 - Nupa requires one combined **18+ eligibility and Terms/Privacy acceptance** before processing. There is no separate age checkbox, date-of-birth collection, identity check or age pop-up. The portfolio remains available to everyone without accepting the AI terms.
 - Separate microphone consent is requested per tab. Contact and appointment workflows retain contextual consent checks.
 - Existing sessions created under any prior consent version must acknowledge `2026-11-27-v1.4` before reading, chat, Live voice or tools. Enforcement applies in public mode, not only when a beta key is required.
-- Live sessions default to **300 seconds** (5 minutes), with a **$0.125** reservation. The approved daily cap is **$3.00**; the cumulative cap is **$7.00**. Sadachbia is the deployed voice. For testing, the daily Live-token count and Live rate limits are **0 = unlimited**, and concurrent/owner session limits are **20**. The $3/$7 spending caps remain enforced. Admin can restore up to 600 seconds.
+- Live sessions default to **600 seconds** (10 minutes), with a **$0.30** reservation and a 15-minute hold. The approved daily cap is **$3.00**; the cumulative cap is **$7.00**. Sadachbia is the deployed voice. For testing, the daily Live-token count and Live rate limits are **0 = unlimited**, and concurrent/owner session limits are **20**. The $3/$7 spending caps remain enforced. Explicit end retains the concurrency lease until the provider token expires.
 - Voice errors distinguish daily budget (local reset time), cumulative exhaustion, microphone permission, missing device, rate limit, disabled voice, provider failure, network failure and session expiry. No raw provider or financial details are shown.
 - Data/retention audit: `docs/legal-data-audit.md`.
 
@@ -124,11 +124,11 @@ Production ledger before the paid-tier verification calls:
 - Today: **$1.445858 USD** (read at report time)
 - Paid text test: **+$0.000717** internal estimate at the rates then configured
 - Paid Live tests: **+$0.250000** from two reservations settled at the old full-reservation policy
-- Current internal estimate: **$1.390509 USD today / $3.983230 cumulative** as of 2026-11-28T07:29Z (after the production voice-refinement check; includes conservative $0.125 Live reservation settlement). Cumulative remaining: **$3.016770**. Direct voice-audit API spend is outside this ledger (~$0.41 estimated total).
+- Current internal estimate: **$1.822042 USD today / $4.414763 cumulative** as of 2026-11-28T22:24Z (includes the $0.30 conservative 10-minute Live token smoke test). Daily remaining: **$1.177958**; cumulative remaining: **$2.585237**. Direct voice-audit API spend is outside this ledger (~$0.41 estimated total).
 - Held reservations: **$0** before the paid Live test
 - Daily cap: **$3.00 USD** (live); cumulative cap **$7.00 USD**
 - Cumulative cap: **$7.00 USD**
-- Live default: **300 seconds / $0.125 reservation**; 600-second maximum remains available in admin
+- Live default: **600 seconds / $0.30 reservation**; 900-second reservation hold. Explicit end retains the lease until token expiry.
 - Fixed monthly infrastructure: **$0**
 - Gemini billing: **reportedly Paid Tier 1** under the funded Portfolio Nour project; real paid text and Live calls succeeded
 - Funding reported by Nour: CA$14.05 eligible credits, CA$8.00 purchased credits, $10 USD/month Google AI Pro developer credits, automatic reload disabled
@@ -156,17 +156,17 @@ These are internal token-based estimates, not confirmed Google invoices. The Gem
 - Incident fixed in `b46d76ba-f80d-4599-b73e-b867451eb182`: the first unlimited-rate deployment scoped the `rate` variable too narrowly, causing a 500 after token minting. Orphaned token holds and leases were cleared; a fresh token mint returned 200 with Sadachbia.
 - Re-enable finite counts after testing.
 
-### Immersive presentation upgrade (local, pending approval)
+### Immersive presentation upgrade (deployed)
 
-- Default Live duration target: **600 seconds**; admin maximum 600. Migration `0009_live_session_600.sql` sets the D1 control.
+- Deployed Live duration: **600 seconds**; admin maximum 600. Migration `0009_live_session_600.sql` sets the D1 control.
 - Reservation: **$0.30** at 600s (`$0.03/min`), 15-minute hold; caps remain $3 daily / $7 cumulative.
 - Gemini audio-only Live sessions support up to **15 minutes**; this release caps Nupa at 10 minutes. No provider resumption is implemented; provider-initiated disconnects are handled by ending the client session and retaining the server lease until token expiry.
 - Explicit end and `pagehide` settle the reservation but retain the concurrency lease until the provider token expires. The lease is not released early because closing the browser does not revoke the ephemeral provider token. The 600-second token and 15-minute reservation hold bound the wait.
 - Frontend: bottom presentation bar removed; all active-session controls consolidated into the Nupa pill (mute, pause/resume, end).
 - Context awareness: selection, hover, click, focus, scroll, zoom and recent interactions are aggregated and sent through the silent `sendContextUpdate` channel; no screenshot/desktop capture.
-- Presentation: adaptive depth, autonomous continuation after a presentation segment/audio playback, text-range quote highlighting, existing zoom/trace/spotlight tools.
-- Local validation: `results/nupa-immersive-local-validation.json`, `results/nupa-immersive-10m-token.json`.
-- Not deployed.
+- Presentation: adaptive depth, frontend-managed autonomous progression after each segment's audio finishes, deterministic workflow-node highlighting, text-range quote highlighting and existing zoom/trace/spotlight tools.
+- Local validation: `results/nupa-immersive-local-validation.json`, `results/nupa-immersive-10m-token.json`, `results/nupa-immersive-walkthrough.json`.
+- Production smoke: 600-second token, `$0.30` reservation, Sadachbia, retained lease, unified pill and privacy copy verified 28 November 2026.
 
 ### Voice refinement implementation (deployed)
 
@@ -192,7 +192,7 @@ This was tested in production, including recovery.
 
 ## 9. Rollback
 
-- Current Worker version: `b46d76ba-f80d-4599-b73e-b867451eb182` (temporary testing limits, token-mint fix)
+- Current Worker version: `acb0f2cd-9ffe-4cc9-9674-16b4e1ea4e7f` (10-minute Live sessions, retained concurrency leases, token-mint fix)
 - Previous Worker: `7258a8c9-480f-4028-9d67-b0e6ad503719` (temporary testing limits, token-mint regression)
 - Previous Worker: `c9870564-3991-4015-a927-4b9f3bb0d7c5` (temporary unlimited daily Live tokens)
 - Previous Worker: `29667f8f-6d37-491c-b8ba-fbc9f9496040` (Sadachbia + voice refinement)
@@ -323,4 +323,4 @@ The published legal URLs are set in the OAuth branding page: `https://nourchkair
 
 A production OAuth callback route is not implemented. Reauthorization uses the local helper and then updates the Worker secret; routine Nupa administration does not require Cloudflare access.
 
-**Public access is enabled with server-issued anonymous ownership, per-visitor and global rate limits, concurrent voice limits, atomic spending reservations and a $1 daily / $7 cumulative approved cap. Gemini is on the reported Paid Tier 1; real text and Live calls succeeded. Actual invoices and remaining credits are not available through the API key. Nupa remains an experimental AI service: do not submit personal, sensitive, confidential or third-party information.**
+**Public access is enabled with server-issued anonymous ownership, per-visitor and global rate limits, concurrent voice limits, atomic spending reservations and a $3 daily / $7 cumulative approved cap. Gemini is on the reported Paid Tier 1; real text and Live calls succeeded. Actual invoices and remaining credits are not available through the API key. Nupa remains an experimental AI service: do not submit personal, sensitive, confidential or third-party information.**

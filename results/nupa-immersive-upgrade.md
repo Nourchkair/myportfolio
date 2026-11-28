@@ -1,6 +1,6 @@
 # Nupa immersive presentation upgrade — 10-minute release
 
-**Status:** implemented and validated locally. Deployment follows approval of the amended 10-minute configuration.
+**Status:** deployed to production on 28 November 2026. Worker `acb0f2cd-9ffe-4cc9-9674-16b4e1ea4e7f`; Pages `10de271b-baee-40eb-98e6-e29c92285c4f` (source `60dd1a7`).
 
 ## 1. Ten-minute Live policy
 
@@ -77,13 +77,22 @@ Selected-text test: selecting Nour's contribution paragraph and asking “Can yo
 - Real iPhone Safari, Android Chrome, Bluetooth and physical microphones.
 - Subjective listening quality, screen-reader and manual reduced-motion acceptance.
 
-## 8. Deployment
+## 8. Production deployment and smoke checks
 
-1. Apply D1 migration `0009_live_session_600.sql` to production.
-2. Deploy the Worker with `ai-nour/wrangler.production.toml`.
-3. Deploy the Pages build from the release commit.
-4. Validate production token `sessionSeconds=600`, reservation `300000` micros, Sadachbia, retained lease after end, privacy copy, selected-text awareness, unified pill, interruption and the nine-node walkthrough.
-5. Preserve the $3/$7 caps and existing security controls.
+Deployed 28 November 2026:
+
+1. D1 migration `0009_live_session_600.sql` applied; production `live_session_seconds=600`.
+2. Worker deployed: `acb0f2cd-9ffe-4cc9-9674-16b4e1ea4e7f`.
+3. Pages deployed: `10de271b-baee-40eb-98e6-e29c92285c4f` (source `60dd1a7`).
+
+Production checks:
+
+- `/api/meta` returns `gemini-3.8-live` + **Sadachbia**.
+- Token mint returns **600 seconds**, reservation **300000 micros**, model `gemini-3.8-live`.
+- Explicit end settles the reservation and **retains one concurrency lease** until token expiry.
+- Production HTML serves `src/main.js?v=106`, the unified pill and no bottom presentation bar.
+- Production consent disclosure includes the portfolio-view/selected-text clarification; `/privacy/` shows the 28 November clarification.
+- Caps remain **$3 daily / $7 cumulative**; production ledger after the token smoke test: **$1.822042 today / $4.414763 cumulative**.
 
 ## 9. Artifacts
 
@@ -91,6 +100,7 @@ Selected-text test: selecting Nour's contribution paragraph and asking “Can yo
 - `results/nupa-immersive-10m-token.json`
 - `results/nupa-immersive-walkthrough.json`
 - `results/nupa-immersive-presentation.json`
+- `results/nupa-immersive-production-validation.json`
 - `ai-nour/migrations/0009_live_session_600.sql`
 - `src/ai-nour/companion.js`
 - `src/app/presentation.js`

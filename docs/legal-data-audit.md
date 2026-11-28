@@ -144,7 +144,7 @@ Current implementation:
 | Anonymous ownership | Verified | Owner credentials are server-issued, hashed in D1, and required for session reads, chat, voice and tools; cross-owner reads return 404. |
 | Abuse and concurrency controls | Verified | Per-visitor and global chat/tool rate limits, concurrent voice caps, Live token expiry, atomic spend reservations and emergency shutdown tested in the public-mode Worker. |
 | Five-minute Live sessions | Verified (current production) | Production default `LIVE_SESSION_SECONDS=300`; reservation `$0.125`; admin can restore up to 600 seconds. |
-| Ten-minute Live target | Prepared locally, pending approval | Default and maximum `600` seconds; reservation `$0.30`; caps unchanged at $3/day and $7 cumulative; migration `0009`. |
+| Ten-minute Live target | Deployed | Default and maximum `600` seconds; reservation `$0.30`; caps unchanged at $3/day and $7 cumulative; migration `0009`. |
 | Voice error distinction | Verified | Daily budget, cumulative budget, microphone permission, missing device, rate limit, disabled, provider, network and expiry paths mapped; no raw provider/financial details shown. |
 
 ## 8. Gaps and qualifications before publication
@@ -215,7 +215,7 @@ Approved by Nour on **27 November 2026** with these amendments:
 - **Verification:** public-mode local Worker 23/23; legal validator 76/76; unit tests 75/75; API 23/23; consent 12/12; Live budget 9/9; actual paid text and Live production calls succeeded.
 
 
-## Interaction-context review (local upgrade, pending deployment)
+## Interaction-context review (deployed)
 
 Nupa now sends structured portfolio interaction context to Gemini through the silent Live context channel: current route/section, visible presentation targets, selected portfolio text, hover/click/focus target, scroll position, workflow zoom and recent interactions.
 
@@ -224,8 +224,7 @@ Nupa now sends structured portfolio interaction context to Gemini through the si
 - Selected text is limited to 500 characters and is portfolio content.
 - The in-app consent disclosure and the Privacy Policy now state that Nupa receives the current portfolio view and selected portfolio text as context, and that it does not capture the screen, other browser content, form values or credentials. A consent-version bump is not required unless legal review treats this as a new processing purpose; it remains the same provider and purpose (portfolio assistance).
 - Context updates use `sendContextUpdate`, not a user turn, so they do not trigger speech.
-- Local-only until approved for deployment.
 
-### Fifteen-minute voice target (local, pending approval)
+### Ten-minute voice target (deployed)
 
-The local upgrade sets `LIVE_SESSION_SECONDS=600` and `MAX_LIVE_SESSION_SECONDS=600`, with a **$0.30** reservation at `$0.03/minute` and a 15-minute hold. Gemini audio-only Live sessions support up to 15 minutes; this release intentionally caps Nupa at 10 minutes. No complex provider resumption is implemented. An explicit `/api/live/end` settles the reservation but retains the concurrency lease until the token expires, because closing the browser does not revoke the ephemeral provider token. Migration `0009_live_session_600.sql` sets the D1 control. Production remains at 300 seconds until deployment approval.
+The deployed upgrade sets `LIVE_SESSION_SECONDS=600` and `MAX_LIVE_SESSION_SECONDS=600`, with a **$0.30** reservation at `$0.03/minute` and a 15-minute hold. Gemini audio-only Live sessions support up to 15 minutes; this release intentionally caps Nupa at 10 minutes. No complex provider resumption is implemented. An explicit `/api/live/end` settles the reservation but retains the concurrency lease until the token expires, because closing the browser does not revoke the ephemeral provider token. Migration `0009_live_session_600.sql` sets the D1 control. Production now runs 600-second sessions with the same $3/$7 caps and the retained-lease policy.
