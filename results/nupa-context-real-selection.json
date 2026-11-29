@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T20:07:25.917Z",
+  "generatedAt": "2026-11-29T21:50:33.858Z",
   "passed": 8,
   "failed": 0,
   "total": 8,
@@ -40,23 +40,23 @@
           "messages": [
             {
               "role": "ainour-msg user",
-              "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and North's contribution."
+              "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and Norse contribution."
             },
             {
               "role": "ainour-msg assistant",
-              "text": "The core problem"
+              "text": "The problem with"
             },
             {
               "role": "ainour-msg assistant",
-              "text": "Sales teams often waste a lot of time researching unsuitable prospects, while generic outreach struggles to communicate real value. To solve this, the Customer Acquisition system"
+              "text": "The problem with generic outreach is that it struggles to communicate relevant value, while manual prospecting limits how many prospects a team can effectively reach."
             },
             {
               "role": "ainour-msg user",
               "text": "Wait. How about this part here? Can you explain this one?"
             },
             {
-              "role": "ainour-msg assistant",
-              "text": "This step generates personalized demonstration websites tailored to the prospect's business, showcasing how the solution works in their specific environment. Nour built the contractor interface to support this personalized experience."
+              "role": "ainour-msg assistant streaming",
+              "text": "This stage shows personalized business value using data specific to the prospect, and Nour built the interface the contractors use to run the demos."
             }
           ]
         }
@@ -66,7 +66,7 @@
       "name": "\u201cHow about this?\u201d resolves to the selected demo node",
       "pass": true,
       "detail": {
-        "firstText": "This step generates personalized demonstration websites tailored to the prospect's business, showcasing how the solution works in their specific environment. Nour built the contractor interface to support this personalized experience."
+        "firstText": "This stage shows personalized business value using data specific to the prospect, and Nour built the interface the contractors use to run the demos."
       }
     },
     {
@@ -83,7 +83,7 @@
             "knowledgeRef": "project:acquisition:flow:outreach"
           }
         },
-        "secondText": "This step uses business information and prospect context to prepare personalized messages that communicate relevant value, instead of relying on generic sales pitches."
+        "secondText": "This step involves creating relevant sales messages tailored to each prospect to increase engagement and move them to the next stage."
       }
     },
     {
@@ -100,7 +100,7 @@
             "knowledgeRef": "project:acquisition:flow:target"
           }
         },
-        "thirdText": "It means establishing the ideal customer profile based on industry, location, company characteristics, and business needs, which tells the sales team exactly where to focus their resources."
+        "thirdText": "It means identifying the ideal customer profile and defining specific criteria for qualification to ensure the sales team focuses on the highestpotential opportunities."
       }
     },
     {
@@ -117,7 +117,7 @@
             "knowledgeRef": "journey:education"
           }
         },
-        "journeyText": "Nour combines his work with studies in political science and economics because those fields explain the broader forces that a sales floor can't cover, like institutional behavior and how incentives shape large groups."
+        "journeyText": "That highlights why Nour chose to study economics and political science alongside his work. It gives him a theoretical language to understand the broader institutional behaviours and incentives that sales experience alone doesn't cover."
       }
     },
     {
@@ -153,15 +153,15 @@
           "messages": [
             {
               "role": "ainour-msg user",
-              "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and North's contribution."
+              "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and Norse contribution."
             },
             {
               "role": "ainour-msg assistant",
-              "text": "The core problem"
+              "text": "The problem with"
             },
             {
               "role": "ainour-msg assistant",
-              "text": "Sales teams often waste a lot of time researching unsuitable prospects, while generic outreach struggles to communicate real value. To solve this, the Customer Acquisition system"
+              "text": "The problem with generic outreach is that it struggles to communicate relevant value, while manual prospecting limits how many prospects a team can effectively reach."
             },
             {
               "role": "ainour-msg user",
@@ -169,7 +169,7 @@
             },
             {
               "role": "ainour-msg assistant",
-              "text": "This step generates personalized demonstration websites tailored to the prospect's business, showcasing how the solution works in their specific environment. Nour built the contractor interface to support this personalized experience."
+              "text": "This stage shows personalized business value using data specific to the prospect, and Nour built the interface the contractors use to run the demos."
             },
             {
               "role": "ainour-msg user",
@@ -177,7 +177,7 @@
             },
             {
               "role": "ainour-msg assistant",
-              "text": "This step uses business information and prospect context to prepare personalized messages that communicate relevant value, instead of relying on generic sales pitches."
+              "text": "This step involves creating relevant sales messages tailored to each prospect to increase engagement and move them to the next stage."
             },
             {
               "role": "ainour-msg user",
@@ -185,7 +185,7 @@
             },
             {
               "role": "ainour-msg assistant",
-              "text": "It means establishing the ideal customer profile based on industry, location, company characteristics, and business needs, which tells the sales team exactly where to focus their resources."
+              "text": "It means identifying the ideal customer profile and defining specific criteria for qualification to ensure the sales team focuses on the highestpotential opportunities."
             },
             {
               "role": "ainour-msg user",
@@ -193,7 +193,7 @@
             },
             {
               "role": "ainour-msg assistant",
-              "text": "Nour combines his work with studies in political science and economics because those fields explain the broader forces that a sales floor can't cover, like institutional behavior and how incentives shape large groups."
+              "text": "That highlights why Nour chose to study economics and political science alongside his work. It gives him a theoretical language to understand the broader institutional behaviours and incentives that sales experience alone doesn't cover."
             }
           ]
         }
@@ -220,15 +220,15 @@
           "messages": [
             {
               "role": "ainour-msg user",
-              "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and North's contribution."
+              "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and Norse contribution."
             },
             {
               "role": "ainour-msg assistant",
-              "text": "The core problem"
+              "text": "The problem with"
             },
             {
               "role": "ainour-msg assistant",
-              "text": "Sales teams often waste a lot of time researching unsuitable prospects, while generic outreach struggles to communicate real value. To solve this, the Customer Acquisition system"
+              "text": "The problem with generic outreach is that it struggles to communicate relevant value, while manual prospecting limits how many prospects a team can effectively reach."
             },
             {
               "role": "ainour-msg user",
@@ -236,7 +236,7 @@
             },
             {
               "role": "ainour-msg assistant",
-              "text": "This step generates personalized demonstration websites tailored to the prospect's business, showcasing how the solution works in their specific environment. Nour built the contractor interface to support this personalized experience."
+              "text": "This stage shows personalized business value using data specific to the prospect, and Nour built the interface the contractors use to run the demos."
             },
             {
               "role": "ainour-msg user",
@@ -244,7 +244,7 @@
             },
             {
               "role": "ainour-msg assistant",
-              "text": "This step uses business information and prospect context to prepare personalized messages that communicate relevant value, instead of relying on generic sales pitches."
+              "text": "This step involves creating relevant sales messages tailored to each prospect to increase engagement and move them to the next stage."
             },
             {
               "role": "ainour-msg user",
@@ -252,7 +252,7 @@
             },
             {
               "role": "ainour-msg assistant",
-              "text": "It means establishing the ideal customer profile based on industry, location, company characteristics, and business needs, which tells the sales team exactly where to focus their resources."
+              "text": "It means identifying the ideal customer profile and defining specific criteria for qualification to ensure the sales team focuses on the highestpotential opportunities."
             },
             {
               "role": "ainour-msg user",
@@ -260,7 +260,7 @@
             },
             {
               "role": "ainour-msg assistant",
-              "text": "Nour combines his work with studies in political science and economics because those fields explain the broader forces that a sales floor can't cover, like institutional behavior and how incentives shape large groups."
+              "text": "That highlights why Nour chose to study economics and political science alongside his work. It gives him a theoretical language to understand the broader institutional behaviours and incentives that sales experience alone doesn't cover."
             }
           ]
         }

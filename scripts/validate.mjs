@@ -216,8 +216,10 @@ check('live reservation is conservative for ten minutes',/LIVE_TOKEN_RESERVATION
 check('bottom presentation bar is removed',!/ai-pres-bar/.test(companionSource)&&!/ai-pres-bar/.test(read('src/app/presentation.js'))&&!/ai-pres-bar/.test(read('src/ai-nour/companion.css')));
 check('unified Nupa pill exposes voice and presentation controls',/presentation-pause/.test(companionSource)&&/presentation-resume/.test(companionSource)&&/end-live/.test(companionSource)&&/toggleMicMute/.test(companionSource));
 check('presentation supports phrase highlighting',/getTargetForElement/.test(read('src/app/presentation.js'))&&/findTextRange/.test(read('src/app/presentation.js'))&&/quote/.test(read('ai-nour/src/tools/registry.js')));
-check('interface awareness captures selection and interaction context',/selectionchange/.test(companionSource)&&/pointerover/.test(companionSource)&&/INTERACTION CONTEXT/.test(companionSource));
-check('context updates use the silent context channel',/sendContextUpdate/.test(companionSource)&&/LIVE CONTEXT \(silent/.test(companionSource));
+check('interface awareness captures selection and interaction context',/selectionchange/.test(companionSource)&&/pointerover/.test(companionSource)&&/currentContextDescriptor/.test(companionSource));
+check('Live context updates are compact silent deltas',/buildContextDelta/.test(companionSource)&&/\[Context — silent/.test(read('src/ai-nour/context-delta.js'))&&!/sendContextUpdate/.test(companionSource));
+check('Live context-window compression is configured',/contextWindowCompression/.test(read('ai-nour/src/services/conversation.js'))&&/triggerTokens/.test(read('ai-nour/src/services/conversation.js'))&&/targetTokens/.test(read('ai-nour/src/services/conversation.js')));
+check('Live input TPM uses a rolling monitor',/rollingInputTokens/.test(companionSource)&&/classifyTokenPressure/.test(companionSource));
 check('explicit voice end retains the lease until token expiry',/Keep the active lease until the provider token expires/.test(read('ai-nour/src/routes/session.js')));
 check('context priority prefers latest selection and route',/Context priority is: explicit visitor instruction, then the latest text selection/.test(read('ai-nour/src/knowledge/context.js'))&&/do not continue the previous project/.test(read('ai-nour/src/knowledge/context.js')));
 check('manual navigation invalidates presentation state',/presentationEnd/.test(read('src/ai-nour/companion.js'))&&/manual navigation/i.test(read('ai-nour/src/sessions/manager.js')));

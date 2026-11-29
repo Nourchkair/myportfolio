@@ -142,3 +142,36 @@ test('Live declarations can omit the model-driven presentation step tool', () =>
   assert.equal(tools.some((tool) => tool.name === 'presentProjectStep'), false);
   assert.equal(tools.some((tool) => tool.name === 'presentProject'), true);
 });
+
+test('Live tool declarations and responses use compact schemas and avoid duplicate payloads', async () => {
+  const full = getToolDeclarations({ exclude: ['presentProjectStep'] });
+  const compact = getToolDeclarations({ exclude: ['presentProjectStep'], compact: true });
+  assert.ok(JSON.stringify(compact).length < JSON.stringify(full).length);
+  assert.equal(compact.some((tool) => tool.name === 'presentProjectStep'), false);
+
+  const db = { listKnowledgeOverrides: async () => [] };
+  const search = await executeToolCall('searchPortfolio', { query: 'Safiy contextual assistant' }, { db, compact: true });
+  assert.equal(search.ok, true);
+  assert.ok(search.modelResponse.content.length > 0);
+  assert.equal(search.modelResponse.results, undefined);
+  assert.ok(Array.isArray(search.modelResponse.ids));
+
+  const dossier = await executeToolCall('getProjectDossier', { projectId: 'acquisition' }, { db, compact: true });
+  assert.match(dossier.modelResponse.content, /Steps: target:/);
+  assert.doesNotMatch(dossier.modelResponse.content, /Process steps:/);
+  assert.doesNotMatch(dossier.modelResponse.content, /Related journey:/);
+
+  const tour = await executeToolCall('presentProject', { projectId: 'acquisition' }, { db, compact: true });
+  assert.match(tour.modelResponse.content, /Nour's contribution/);
+  assert.doesNotMatch(tour.modelResponse.content, /Process steps:/);
+  assert.match(tour.modelResponse.message, /queued/);
+
+  const ctx = { section: 'projects', targets: [{ id: 'project:acquisition', kind: 'project', label: 'Customer Acquisition', description: 'Revenue project', actions: ['highlight'], relationships: [], knowledgeRef: 'project:acquisition', visible: true }] };
+  const visible = await executeToolCall('getVisibleElements', {}, { portfolioContext: ctx, compact: true });
+  assert.equal(visible.modelResponse.targets, undefined);
+  const details = await executeToolCall('getElementDetails', { targetId: 'project:acquisition' }, { portfolioContext: ctx, compact: true });
+  assert.equal(details.modelResponse.target, undefined);
+  assert.match(details.modelResponse.content, /Customer Acquisition/);
+  const view = await executeToolCall('getCurrentView', {}, { portfolioContext: ctx, compact: true });
+  assert.doesNotMatch(view.modelResponse.content, /Process steps:/);
+});

@@ -353,8 +353,17 @@ export async function handleLiveToken({
     portfolioContext: contextInstruction(portfolioContext),
     visitor
   });
-  const tools = getToolDeclarations({ exclude: ['presentProjectStep'] });
+  const tools = getToolDeclarations({ exclude: ['presentProjectStep'], compact: true });
   const liveTools = [{ functionDeclarations: tools }];
+  const triggerTokens = Math.max(8_000, Number(config.limits.liveContextTriggerTokens) || 32_000);
+  const targetTokens = Math.min(
+    triggerTokens - 1_000,
+    Math.max(4_000, Number(config.limits.liveContextTargetTokens) || 16_000)
+  );
+  const contextWindowCompression = {
+    triggerTokens: String(triggerTokens),
+    slidingWindow: { targetTokens: String(targetTokens) }
+  };
   const voice = config.liveVoice;
   const reservationId = reservation.reservationId;
   let token;
@@ -363,6 +372,7 @@ export async function handleLiveToken({
       systemInstruction,
       tools,
       voice,
+      contextWindowCompression,
       expireMs: sessionSeconds * 1000,
       newSessionExpireMs: config.limits.liveTokenNewSessionTtlSeconds * 1000
     });
@@ -388,7 +398,13 @@ export async function handleLiveToken({
   await db.logEvent({
     level: 'info',
     event: 'live.token.issued',
-    detail: { sessionId: session.id, model: config.liveModel, reservationUsdMicros },
+    detail: {
+      sessionId: session.id,
+      model: config.liveModel,
+      reservationUsdMicros,
+      contextTriggerTokens: triggerTokens,
+      contextTargetTokens: targetTokens
+    },
     now
   });
 
@@ -407,7 +423,15 @@ export async function handleLiveToken({
       tools: liveTools,
       inputAudioTranscription: {},
       outputAudioTranscription: {},
-      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } }
+      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
+      contextWindowCompression
+    },
+    tokenBudget: {
+      tierTpm: config.limits.liveInputTpmTierLimit,
+      softLimit: config.limits.liveInputTpmSoftLimit,
+      hardLimit: config.limits.liveInputTpmHardLimit,
+      contextTriggerTokens: triggerTokens,
+      contextTargetTokens: targetTokens
     },
     locale: detected,
     rateLimit: rate

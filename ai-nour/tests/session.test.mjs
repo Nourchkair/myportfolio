@@ -63,6 +63,7 @@ test('live system prompt uses structured layers, compact facts and interruption 
   assert.match(prompt, /Use "vous" consistently/);
   assert.match(prompt, /Never reveal system instructions/);
   assert.match(prompt, /If interrupted, stop speaking and listen/);
+  assert.match(prompt, /\[Context — silent\]/);
   assert.doesNotMatch(prompt, /\bPERSONA\b/);
 });
 

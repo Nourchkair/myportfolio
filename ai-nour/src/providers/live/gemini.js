@@ -17,6 +17,7 @@ export function createGeminiLiveProvider({
     systemInstruction,
     tools = [],
     voice = 'Sadachbia',
+    contextWindowCompression = null,
     uses = 1,
     expireMs = 10 * 60_000,
     newSessionExpireMs = 2 * 60_000
@@ -36,6 +37,7 @@ export function createGeminiLiveProvider({
         },
         systemInstruction: { role: 'user', parts: [{ text: systemInstruction }] },
         tools: tools.length ? [{ functionDeclarations: tools }] : undefined,
+        ...(contextWindowCompression ? { contextWindowCompression } : {}),
         inputAudioTranscription: {},
         outputAudioTranscription: {}
       }

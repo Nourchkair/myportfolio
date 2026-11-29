@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T20:20:28.899Z",
+  "generatedAt": "2026-11-29T21:50:45.269Z",
   "passed": 24,
   "failed": 0,
   "total": 24,
@@ -1077,8 +1077,8 @@
       "detail": {
         "mobile": {
           "width": 106,
-          "left": 232,
-          "right": 338,
+          "left": 233,
+          "right": 339,
           "viewport": 390,
           "overflow": false,
           "css": true,

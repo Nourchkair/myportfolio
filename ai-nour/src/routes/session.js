@@ -22,7 +22,8 @@ const LIVE_DIAGNOSTIC_EVENTS = new Set([
   'token_expired', 'microphone_error', 'explicit_end', 'replacement_ignored',
   'start_aborted', 'session_end_requested', 'usage_report_failed', 'usage_reported',
   'context_update_failed', 'selection_captured', 'context_update_sent', 'socket_send_failed',
-  'recovery_scheduled', 'recovery_started', 'recovery_failed'
+  'recovery_scheduled', 'recovery_started', 'recovery_failed', 'token_window', 'token_pressure',
+  'context_update_deferred'
 ]);
 
 function cleanDiagnosticText(value, max = 120) {
@@ -246,7 +247,22 @@ export function registerSessionRoutes(router, services) {
       errorCode: cleanDiagnosticText(body.errorCode, 64),
       elapsedMs: diagnosticNumber(body.elapsedMs, 0, 86_400_000),
       generation: diagnosticNumber(body.generation, 0, 1_000_000_000),
-      phase: cleanDiagnosticText(body.phase, 40)
+      phase: cleanDiagnosticText(body.phase, 40),
+      inputTpm: diagnosticNumber(body.inputTpm, 0, 10_000_000),
+      contextTokens: diagnosticNumber(body.contextTokens, 0, 10_000_000),
+      peakInputTpm: diagnosticNumber(body.peakInputTpm, 0, 10_000_000),
+      pressure: cleanDiagnosticText(body.pressure, 16),
+      samples: diagnosticNumber(body.samples, 0, 1_000),
+      kind: cleanDiagnosticText(body.kind, 24),
+      chars: diagnosticNumber(body.chars, 0, 100_000),
+      targetId: cleanDiagnosticText(body.targetId, 160),
+      revision: diagnosticNumber(body.revision, 0, 1_000_000_000),
+      promptReport: diagnosticNumber(body.promptReport, 0, 10_000_000),
+      responseReport: diagnosticNumber(body.responseReport, 0, 10_000_000),
+      totalReport: diagnosticNumber(body.totalReport, 0, 10_000_000),
+      promptText: diagnosticNumber(body.promptText, 0, 10_000_000),
+      promptAudio: diagnosticNumber(body.promptAudio, 0, 10_000_000),
+      responseAudio: diagnosticNumber(body.responseAudio, 0, 10_000_000)
     };
     await db.logEvent({
       level: event.includes('error') || event.includes('close') ? 'warning' : 'info',
@@ -288,6 +304,7 @@ export function registerSessionRoutes(router, services) {
       textProvider,
       config,
       cost,
+      compact: body.mode === 'live',
       portfolioContext: normalizePortfolioContext(body.portfolioContext)
     });
     if (result.ok) {

@@ -139,8 +139,20 @@ export function projectDossier(projectId, { overrides = [] } = {}) {
   };
 }
 
-export function dossierText(dossier) {
+export function dossierText(dossier, { compact = false } = {}) {
   if (!dossier) return '';
+  if (compact) {
+    return [
+      `GUARDRAILS: ${FACT_GUARDRAILS}`,
+      `PROJECT: ${dossier.title} (${dossier.id}), ${dossier.project}${dossier.category ? ` — ${dossier.category}` : ''}`,
+      `What it is: ${dossier.what}`,
+      `Challenges: ${dossier.challenges}`,
+      `Value: ${dossier.value}`,
+      `Nour's contribution: ${dossier.contribution}`,
+      `Process overview: ${dossier.flowIntro}`,
+      `Steps: ${dossier.flow.map((step) => `${step.id}: ${step.title}`).join('; ')}`
+    ].filter(Boolean).join('\n');
+  }
   const lines = [
     `GUARDRAILS: ${FACT_GUARDRAILS}`,
     `PROJECT: ${dossier.title} (${dossier.id}), ${dossier.project}${dossier.category ? ` — ${dossier.category}` : ''}`,

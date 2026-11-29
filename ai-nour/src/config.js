@@ -32,6 +32,11 @@ const DEFAULTS = {
   globalSessionReadRateLimit: 600,
   maxConcurrentLiveSessions: 2,
   maxLiveSessionsPerOwner: 1,
+  liveContextTriggerTokens: 32_000,
+  liveContextTargetTokens: 16_000,
+  liveInputTpmTierLimit: 150_000,
+  liveInputTpmSoftLimit: 100_000,
+  liveInputTpmHardLimit: 125_000,
   textReservationUsdMicros: 20_000,
   spendReservationHoldMs: 120_000,
   maxMessageChars: 2000,
@@ -137,6 +142,11 @@ export function loadConfig(env = {}) {
       maxLiveSessionSeconds: number(env, 'MAX_LIVE_SESSION_SECONDS', 600),
       liveTokenNewSessionTtlSeconds: number(env, 'LIVE_TOKEN_NEW_SESSION_TTL_SECONDS', 60),
       liveTokenHoldMs: number(env, 'LIVE_TOKEN_HOLD_SECONDS', 900) * 1000,
+      liveContextTriggerTokens: number(env, 'LIVE_CONTEXT_TRIGGER_TOKENS', DEFAULTS.liveContextTriggerTokens),
+      liveContextTargetTokens: number(env, 'LIVE_CONTEXT_TARGET_TOKENS', DEFAULTS.liveContextTargetTokens),
+      liveInputTpmTierLimit: number(env, 'LIVE_INPUT_TPM_TIER_LIMIT', DEFAULTS.liveInputTpmTierLimit),
+      liveInputTpmSoftLimit: number(env, 'LIVE_INPUT_TPM_SOFT_LIMIT', DEFAULTS.liveInputTpmSoftLimit),
+      liveInputTpmHardLimit: number(env, 'LIVE_INPUT_TPM_HARD_LIMIT', DEFAULTS.liveInputTpmHardLimit),
       maxLiveTokensPerDay: number(env, 'MAX_LIVE_TOKENS_PER_DAY', 12),
       sessionTtlMs: number(env, 'SESSION_TTL_HOURS', 168) * 3_600_000
     }

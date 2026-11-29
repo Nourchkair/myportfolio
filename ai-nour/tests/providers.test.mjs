@@ -52,7 +52,8 @@ test('Gemini Live adapter wraps tool declarations and uses the auth_tokens endpo
   const result = await provider.mintToken({
     systemInstruction: 'system',
     tools: [{ name: 'openProject', description: 'open', parameters: { type: 'OBJECT', properties: {} } }],
-    voice: 'Aoede'
+    voice: 'Aoede',
+    contextWindowCompression: { triggerTokens: '32000', slidingWindow: { targetTokens: '16000' } }
   });
   assert.match(captured.url, /\/v1alpha\/auth_tokens/);
   assert.equal(captured.body.uses, 1);
@@ -61,6 +62,8 @@ test('Gemini Live adapter wraps tool declarations and uses the auth_tokens endpo
   assert.equal(captured.body.bidiGenerateContentSetup.model, 'models/gemini-3.8-live');
   assert.equal(captured.body.bidiGenerateContentSetup.tools[0].functionDeclarations[0].name, 'openProject');
   assert.equal(captured.body.bidiGenerateContentSetup.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName, 'Aoede');
+  assert.equal(captured.body.bidiGenerateContentSetup.contextWindowCompression.triggerTokens, '32000');
+  assert.equal(captured.body.bidiGenerateContentSetup.contextWindowCompression.slidingWindow.targetTokens, '16000');
   assert.equal(result.token, 'auth_tokens/test-token');
 });
 

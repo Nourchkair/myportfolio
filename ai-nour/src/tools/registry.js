@@ -349,9 +349,37 @@ const definitions = [
   ...presentationDefinitions
 ];
 
-export function getToolDeclarations({ exclude = [] } = {}) {
+function compactText(value, max) {
+  const text = String(value || '').replace(/\s+/g, ' ').trim();
+  if (text.length <= max) return text;
+  const sentence = text.match(/^.*?[.!?](?:\s|$)/)?.[0]?.trim();
+  if (sentence && sentence.length >= 50 && sentence.length <= max * 1.5) return sentence;
+  const cut = text.slice(0, max);
+  const space = cut.lastIndexOf(' ');
+  return `${cut.slice(0, space > 40 ? space : max)}.`;
+}
+
+function compactSchema(schema) {
+  if (!schema || typeof schema !== 'object') return schema;
+  if (typeof schema.description === 'string') schema.description = compactText(schema.description, 90);
+  for (const value of Object.values(schema)) {
+    if (Array.isArray(value)) value.forEach(compactSchema);
+    else if (value && typeof value === 'object') compactSchema(value);
+  }
+  return schema;
+}
+
+export function getToolDeclarations({ exclude = [], compact = false } = {}) {
   const omitted = new Set(exclude);
-  return definitions.filter((definition) => !omitted.has(definition.name)).map((definition) => JSON.parse(JSON.stringify(definition)));
+  return definitions
+    .filter((definition) => !omitted.has(definition.name))
+    .map((definition) => {
+      const copy = JSON.parse(JSON.stringify(definition));
+      if (!compact) return copy;
+      copy.description = compactText(copy.description, 190);
+      copy.parameters = compactSchema(copy.parameters);
+      return copy;
+    });
 }
 
 function projectOrError(projectId) {
@@ -716,15 +744,25 @@ async function overridesFor(db) {
 }
 
 async function executeKnowledgeTool(name, args, services) {
+  const compact = services.compact === true;
   const overrides = await overridesFor(services.db);
   if (name === 'searchPortfolio') {
-    const result = searchPortfolio(args.query, { overrides, limit: args.limit || 6 });
+    const result = searchPortfolio(args.query, {
+      overrides,
+      limit: compact ? Math.min(4, args.limit || 4) : args.limit || 6,
+      maxChars: compact ? 3000 : 7000
+    });
     return {
       ok: true,
       action: null,
       actions: [],
       data: { query: result.query, results: result.results },
-      modelResponse: { ok: true, content: result.text || 'No verified portfolio results found.', results: result.results }
+      modelResponse: {
+        ok: true,
+        content: result.text || 'No verified portfolio results found.',
+        count: result.results.length,
+        ...(compact ? { ids: result.results.map((item) => item.id) } : { results: result.results })
+      }
     };
   }
   if (name === 'getProjectDossier') {
@@ -735,7 +773,7 @@ async function executeKnowledgeTool(name, args, services) {
       action: null,
       actions: [],
       data: dossier,
-      modelResponse: { ok: true, content: dossierText(dossier), project: dossier.id, title: dossier.title }
+      modelResponse: { ok: true, content: dossierText(dossier, { compact }), project: dossier.id, title: dossier.title, steps: dossier.flow.length }
     };
   }
   if (name === 'getProjectStep') {
@@ -753,16 +791,16 @@ async function executeKnowledgeTool(name, args, services) {
   if (name === 'getJourneyChapter') {
     const chapter = journeyChapter(args.chapterId, { overrides });
     if (!chapter) return { ok: false, error: { code: 'UNKNOWN_CHAPTER', message: 'Unknown journey chapter' }, action: null, actions: [] };
-    return { ok: true, action: null, actions: [], data: chapter, modelResponse: { ok: true, content: chapter.text, chapter: chapter.id, title: chapter.title } };
+    return { ok: true, action: null, actions: [], data: chapter, modelResponse: { ok: true, content: compact ? chapter.text.slice(0, 4000) : chapter.text, chapter: chapter.id, title: chapter.title } };
   }
   if (name === 'getCurrentView') {
-    const view = currentView(services.portfolioContext, { overrides });
+    const view = currentView(services.portfolioContext, { overrides, compact });
     return { ok: true, action: null, actions: [], data: { context: services.portfolioContext || null }, modelResponse: { ok: true, content: view.text || 'No current-view context is available.' } };
   }
   if (name === 'getVisibleElements') {
     const all = Array.isArray(services.portfolioContext?.targets) ? services.portfolioContext.targets : [];
     const visible = all.filter((target) => target.visible);
-    const selected = (visible.length ? visible : all).slice(0, 40);
+    const selected = (visible.length ? visible : all).slice(0, compact ? 24 : 40);
     const content = selected.length
       ? selected.map((target) => `${target.id} | ${target.kind} | ${target.label}${target.visible ? '' : ' (not currently visible)'} | actions: ${target.actions.join(', ') || 'none'}`).join('\n')
       : 'No approved presentation targets are currently registered.';
@@ -771,7 +809,7 @@ async function executeKnowledgeTool(name, args, services) {
       action: null,
       actions: [],
       data: { targets: selected },
-      modelResponse: { ok: true, content, targets: selected }
+      modelResponse: { ok: true, content, count: selected.length, ...(compact ? {} : { targets: selected }) }
     };
   }
   if (name === 'getElementDetails') {
@@ -790,7 +828,7 @@ async function executeKnowledgeTool(name, args, services) {
       target.knowledgeRef ? `knowledge: ${target.knowledgeRef}` : '',
       `visible: ${target.visible ? 'yes' : 'no'}`
     ].filter(Boolean).join('\n');
-    return { ok: true, action: null, actions: [], data: target, modelResponse: { ok: true, content, target } };
+    return { ok: true, action: null, actions: [], data: target, modelResponse: { ok: true, content, ...(compact ? {} : { target }) } };
   }
   return { ok: false, error: { code: 'TOOL_NOT_IMPLEMENTED', message: 'Knowledge tool is not implemented' }, action: null, actions: [] };
 }
@@ -808,6 +846,7 @@ export async function executeToolCall(name, args = {}, services = {}) {
   }
   if (validation.knowledge) return executeKnowledgeTool(name, validation.args, services);
 
+  const compact = services.compact === true;
   const actions = validation.actions || (validation.action ? [validation.action] : []);
   const action = actions[0] || null;
   let data = null;
@@ -816,7 +855,7 @@ export async function executeToolCall(name, args = {}, services = {}) {
     const overrides = await overridesFor(services.db);
     const dossier = projectDossier(validation.actions.find((item) => item.projectId)?.projectId, { overrides });
     data = dossier;
-    content = dossierText(dossier);
+    content = dossierText(dossier, { compact });
   } else if (name === 'presentProjectStep') {
     const overrides = await overridesFor(services.db);
     const step = flowStep(args.projectId, args.nodeId, { overrides });
@@ -835,11 +874,13 @@ export async function executeToolCall(name, args = {}, services = {}) {
       visual,
       navigationRequested: actions.some((item) => item.route && item.type !== 'presentationStart'),
       routes: actions.map((item) => item.route).filter(Boolean),
-      message: visual
-        ? 'The interface will apply this visual action. Do not claim the element is already highlighted, open, zoomed or traced until the frontend confirmation arrives.'
-        : actions.some((item) => item.route)
-          ? 'The interface will apply this navigation. Do not claim it is already open until the visitor sees it or a Live confirmation arrives.'
-          : 'Presentation state updated.'
+      message: compact
+        ? (visual ? 'Visual queued; wait for frontend confirmation.' : actions.some((item) => item.route) ? 'Navigation queued; wait for confirmation.' : 'Presentation state updated.')
+        : visual
+          ? 'The interface will apply this visual action. Do not claim the element is already highlighted, open, zoomed or traced until the frontend confirmation arrives.'
+          : actions.some((item) => item.route)
+            ? 'The interface will apply this navigation. Do not claim it is already open until the visitor sees it or a Live confirmation arrives.'
+            : 'Presentation state updated.'
     }
   };
 }

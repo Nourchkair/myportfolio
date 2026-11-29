@@ -60,7 +60,7 @@ migrations/                0001–0006 D1 schema and data updates
 
 1. `POST /api/live/token` checks flags, per-visitor/global rate limits, the global daily token count, the atomic held-reservation budget, and the active voice-session leases.
 2. Creates a held reservation (default `$0.30` for a 600-second session at `$0.03/min`; 15-minute hold) before minting the token.
-3. Mints a one-use Gemini token with a configurable `expireTime` (default **600 seconds**; the audio-only Live API supports up to 15 minutes), 60-second new-session window, **Sadachbia** voice, shared portfolio grounding, transcripts, and navigation/knowledge/presentation tools.
+3. Mints a one-use Gemini token with a configurable `expireTime` (default **600 seconds**; the audio-only Live API supports up to 15 minutes), 60-second new-session window, **Sadachbia** voice, shared portfolio grounding, transcripts, navigation/knowledge/presentation tools and Live context-window compression (`32k` trigger / `16k` target). Later interface changes are compact, deduplicated context deltas; the full system instruction is never re-sent mid-session.
 4. The browser connects directly to Gemini; no permanent key is exposed.
 5. Tool calls go to `/api/tools/execute`; transcripts/usage go to `/api/live/turn`.
 6. The server charges `max(actual, reservation)` when usage is reported and reconciles the hold.

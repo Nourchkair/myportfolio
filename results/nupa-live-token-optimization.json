@@ -1,0 +1,195 @@
+{
+  "generatedAt": "2026-11-29T21:51:31.364814+00:00",
+  "status": "Local implementation and validation complete; not deployed.",
+  "production": {
+    "worker": "21140bf7-c2f0-48a6-84eb-cda1969a5c6f",
+    "pages": "bb65d9dd-53a4-4c1c-b6bc-4935b8b87456",
+    "dailyCapUsd": 5.0,
+    "cumulativeCapUsd": 12.0,
+    "model": "gemini-3.8-live",
+    "voice": "Sadachbia",
+    "sessionSeconds": 600
+  },
+  "rootCause": {
+    "path": "sendLiveContextUpdate non-selection branch used sendContextUpdate with the full system instruction",
+    "baselineCommit": "1d36080",
+    "baselineContextUpdateChars": 21909,
+    "baselineContextUpdateTokens": 5478,
+    "baselineTpmAt30UpdatesPerMinute": 164340,
+    "aiStudioPeakInputTpm": 165500,
+    "tier1Limit": 150000
+  },
+  "changes": {
+    "compactContextDeltas": true,
+    "contextWindowCompression": {
+      "triggerTokens": 32000,
+      "targetTokens": 16000,
+      "acceptedByProvider": true,
+      "triggeredDuringTenMinuteRun": false
+    },
+    "rollingTpmMonitor": {
+      "softLimit": 100000,
+      "hardLimit": 125000,
+      "windowSeconds": 60
+    },
+    "compactToolResponses": {
+      "dossierReductionPercent": 68,
+      "searchModelResponseReductionPercent": 67,
+      "visibleTargetsModelResponseReductionPercent": 86
+    },
+    "quotaNoRetryPreserved": true
+  },
+  "beforeAfter": {
+    "initialPromptTokens": {
+      "before": 7791,
+      "after": 7384,
+      "changePercent": -5.2
+    },
+    "toolTokens": {
+      "before": 2740,
+      "after": 2476,
+      "changePercent": -9.6
+    },
+    "contextUpdateTokens": {
+      "before": 5478,
+      "after": 56,
+      "reductionPercent": 99.0
+    },
+    "contextUpdateTpmAt30PerMinute": {
+      "before": 164340,
+      "after": 1680,
+      "reductionPercent": 99.0
+    },
+    "providerPeakInputTpmReportedByAIStudio": 165500,
+    "tier1Limit": 150000
+  },
+  "measuredTenMinuteSession": {
+    "durationSeconds": 598,
+    "presentationSteps": "9/9",
+    "presentationCompletedAtSeconds": 190,
+    "conservativePeakInputTpm": 62775,
+    "headroomBelowTier1": 87225,
+    "headroomPercent": 58.2,
+    "maxContextTokens": 14976,
+    "contextUpdates": 13,
+    "contextUpdateChars": {
+      "min": 166,
+      "median": 197,
+      "max": 253
+    },
+    "pressureEvents": {
+      "soft": 0,
+      "hard": 0
+    },
+    "providerQuotaCloses": 0
+  },
+  "cost": {
+    "internalLedgerNotInvoice": true,
+    "productionIncidentBefore": {
+      "elapsedSeconds": 145.9,
+      "reportedUsdMicros": 44838,
+      "tenMinuteEquivalentUsd": 0.1844
+    },
+    "cleanAfter": {
+      "elapsedSeconds": 287.7,
+      "reportedUsdMicros": 29761,
+      "tenMinuteEquivalentUsd": 0.0621,
+      "reductionPercent": 66.3
+    },
+    "earlyEndSettledUsdMicros": 300000,
+    "transientRecoveryRun": {
+      "elapsedSeconds": 361,
+      "internalCostUsd": 0.6,
+      "note": "Transient provider 1011 at 96.5 s created a second $0.30 reservation; not a representative ten-minute cost."
+    }
+  },
+  "providerSessions": [
+    {
+      "kind": "complete ten-minute",
+      "durationSeconds": 598,
+      "presentationSteps": "9/9",
+      "completedAtSeconds": 190,
+      "pressure": "normal",
+      "quotaClose": false,
+      "end": "explicit"
+    },
+    {
+      "kind": "clean cost",
+      "durationSeconds": 287.7,
+      "presentationSteps": "9/9",
+      "completedAtSeconds": 185,
+      "pressure": "normal",
+      "quotaClose": false,
+      "end": "explicit"
+    },
+    {
+      "kind": "later clean rerun",
+      "durationSeconds": 361,
+      "presentationSteps": "5/9",
+      "pressure": "normal",
+      "quotaClose": false,
+      "transientClose": {
+        "code": 1011,
+        "reason": "The service is currently unavailable.",
+        "elapsedSeconds": 96.5,
+        "recovery": "one bounded recovery; presentation stayed paused because the harness did not resume"
+      }
+    }
+  ],
+  "transientClose": {
+    "code": 1011,
+    "reason": "The service is currently unavailable.",
+    "elapsedSeconds": 96.5,
+    "quota": false,
+    "recoveryAttempts": 1,
+    "note": "Client recovered voice but did not auto-resume the paused presentation."
+  },
+  "validation": {
+    "unit": {
+      "passed": 98,
+      "total": 98
+    },
+    "portfolio": {
+      "passed": 284,
+      "total": 284
+    },
+    "legal": {
+      "passed": 79,
+      "total": 79
+    },
+    "context": {
+      "passed": 8,
+      "total": 8
+    },
+    "presentation": {
+      "passed": 24,
+      "total": 24
+    },
+    "nodeSelection": {
+      "passed": 5,
+      "total": 5
+    },
+    "publicControls": {
+      "passed": 23,
+      "total": 23
+    },
+    "providerSmoke": "Live connection with compression accepted; correct current-node answer.",
+    "browserFlakeNote": "One context and one presentation run were discarded after a partial transcription/visible-target timing flake; immediate reruns passed 8/8 and 24/24."
+  },
+  "limitations": [
+    "No production deployment; approval required.",
+    "Provider TPM is inferred from per-turn promptTokenCount reports; no direct provider meter.",
+    "Compression did not trigger in the ten-minute run because context peaked below 32k.",
+    "Internal Live cost reporting uses the pre-existing delta path; early-end settlement remains the full $0.30 reservation.",
+    "Testing used synthetic microphone input; physical-device acceptance remains pending.",
+    "A later rerun hit a transient provider 1011 and stayed paused after recovery because the harness did not resume it; no quota close occurred."
+  ],
+  "evidence": [
+    "results/nupa-live-token-optimization.md",
+    "results/nupa-live-token-audit.json",
+    "results/nupa-context-real-selection.json",
+    "results/nupa-immersive-presentation.json",
+    "results/nupa-node-selection.json",
+    "results/nupa-dynamic-context-reliability.json"
+  ]
+}

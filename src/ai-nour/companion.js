@@ -1,5 +1,7 @@
 import { PROJECT_BY_ID } from '../data/projects.js';
 import { PROFESSIONAL_CHAPTERS } from '../data/journey.js';
+import { buildContextDelta } from './context-delta.js?v=1';
+import { classifyTokenPressure, pruneUsageSamples, rollingInputTokens, tokenLimitsFromResponse } from './token-monitor.js?v=2';
 
 const params = new URLSearchParams(location.search);
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -117,6 +119,15 @@ const voice = {
   inactivityTimer: null,
   contextPending: false,
   lastContextRevision: -1,
+  lastContextSentAt: 0,
+  usageSamples: [],
+  lastPromptTotal: 0,
+  contextTokens: 0,
+  inputTpm: 0,
+  peakInputTpm: 0,
+  tokenPressure: 'normal',
+  tokenLimits: { tierTpm: 150000, softLimit: 100000, hardLimit: 125000 },
+  lastTokenDiagnosticAt: 0,
   autoPresentation: false,
   autoFinalPending: false,
   autoStartedAt: 0,
@@ -1349,7 +1360,7 @@ function rememberInteraction(type, element, extra = {}) {
   else if (type === 'click') interfaceContext.click = item;
   interfaceContext.recent = [item, ...interfaceContext.recent.filter((entry) => !(entry.type === item.type && entry.targetId === item.targetId))].slice(0, 8);
   bumpInterfaceRevision();
-  sendLiveContextUpdate(type === 'click' || type === 'focus');
+  sendLiveContextUpdate(type === 'click' || type === 'focus', { kind: type });
 }
 
 function clearInteractionContext() {
@@ -1434,7 +1445,6 @@ function scheduleScrollCapture() {
     scrollTimer = null;
     const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
     interfaceContext.scroll = { y: Math.round(scrollY), percent: Math.round((scrollY / max) * 100), at: Date.now() };
-    sendLiveContextUpdate();
   }, 280);
 }
 
@@ -1451,63 +1461,35 @@ document.addEventListener('focusin', (event) => {
 addEventListener('scroll', scheduleScrollCapture, { passive: true });
 addEventListener('resize', scheduleScrollCapture, { passive: true });
 
-function describeCurrentView() {
+function currentContextDescriptor() {
   const status = window.NourOS?.getStatus?.();
-  if (!status) return 'Current view: portfolio.';
+  if (!status) return { section: 'portfolio' };
   const project = status.context?.project?.open ? PROJECT_BY_ID[status.context.project.id] : null;
-  const flowNode = project?.flow?.nodes?.find((node) => node.id === status.context?.project?.nodeId);
+  const nodeId = project ? status.context?.project?.nodeId || null : null;
+  const node = nodeId ? project?.flow?.nodes?.find((item) => item.id === nodeId) : null;
   const chapter = status.context?.about?.open
     ? PROFESSIONAL_CHAPTERS.find((item) => item.id === status.context.about.chapterId)
     : null;
-  const selectionAge = interfaceContext.selection?.at ? Date.now() - interfaceContext.selection.at : Infinity;
-  const selected = interfaceContext.selection?.text && selectionAge < 300000
-    ? `SELECTED TEXT — latest selection, priority over previous conversation: "${interfaceContext.selection.text}"${interfaceContext.selection.targetId ? ` (target ${interfaceContext.selection.targetId})` : ''}`
-    : '';
-  const latest = interfaceContext.recent.find((item) => item.type !== 'selection' && Date.now() - item.at < 120000);
-  const component = latest
-    ? `LATEST ${latest.type.toUpperCase()} — ${latest.targetId || latest.label || 'current view'}${latest.label ? ` (${latest.label})` : ''}${latest.description ? `: ${String(latest.description).slice(0, 180)}` : ''}`
-    : '';
-  const primary = selected
-    ? `PRIMARY REFERENT — ${selected}`
-    : component
-      ? `PRIMARY REFERENT — ${component}`
-      : '';
-  return [
-    primary,
-    selected && component ? component : '',
-    `Context revision: ${interfaceContext.revision}`,
-    `Section: ${status.section || 'portfolio'}`,
-    project ? `Project: ${project.title} (${project.id})` : '',
-    project ? `Project view: ${status.context.project.view || 'overview'}` : '',
-    flowNode ? `Selected step: ${flowNode.title} (${flowNode.id})` : '',
-    chapter ? `Journey chapter: ${chapter.title} (${chapter.id})` : '',
-    `Route: ${status.route?.path || '/'}`,
-    `Navigation source: ${Date.now() <= aiNavUntil ? 'assistant' : 'visitor'}`,
-    state.presentation.active
-      ? `Presentation: active${state.presentation.projectId ? ` in ${state.presentation.projectId}` : ''}${state.presentation.nodeId ? ` at ${state.presentation.nodeId}` : ''}${state.presentation.paused ? ' (paused)' : ''}${state.presentation.totalSteps ? ` · step ${state.presentation.stepIndex}/${state.presentation.totalSteps}` : ''}`
-      : 'Presentation: not active',
-    (() => {
-      const targets = window.NourOS?.getPresentationTargets?.({ visibleOnly: true, limit: 24 })?.targets || [];
-      return targets.length ? `Visible targets: ${targets.map((target) => `${target.id} (${target.label})`).join('; ')}` : '';
-    })(),
-    (() => {
-      const parts = [];
-      for (const key of ['hover', 'focus', 'click']) {
-        const item = interfaceContext[key];
-        if (!item || Date.now() - item.at > 120000) continue;
-        parts.push(`${key === 'click' ? 'Last click' : key === 'focus' ? 'Focused' : 'Hovered'}: ${item.targetId || item.label || 'element'}`);
-      }
-      if (interfaceContext.scroll) {
-        parts.push(`Scroll: ${interfaceContext.scroll.percent}% at y=${interfaceContext.scroll.y}`);
-      }
-      const zoom = window.NourOS?.getPresentationState?.()?.effects?.zoom;
-      if (zoom) parts.push(`Workflow zoom: ${Math.round(Number(zoom.scale || 1) * 100)}%`);
-      if (interfaceContext.recent.length) {
-        parts.push(`Recent interactions: ${interfaceContext.recent.slice(0, 5).map((item) => `${item.type}${item.targetId ? `:${item.targetId}` : ''}`).join(', ')}`);
-      }
-      return parts.length ? `INTERACTION CONTEXT:\n${parts.join('\n')}` : '';
-    })()
-  ].filter(Boolean).join('\n');
+  return {
+    section: status.section || 'portfolio',
+    route: status.route?.path || '',
+    project: project ? {
+      id: project.id,
+      title: project.title,
+      view: status.context?.project?.view || null,
+      nodeId,
+      nodeTitle: node?.title || null
+    } : null,
+    chapter: chapter ? { id: chapter.id, title: chapter.title || chapter.label || chapter.id } : null,
+    presentation: state.presentation,
+    interaction: interfaceContext,
+    navigationSource: Date.now() <= aiNavUntil ? 'assistant' : 'visitor'
+  };
+}
+
+function latestInteractionKind() {
+  const latest = interfaceContext.recent[0];
+  return latest?.type || 'state';
 }
 
 function queueAiRoute(route) {
@@ -1624,59 +1606,64 @@ function installSocketDiagnostics() {
 
 function sendLiveContextUpdate(force = false, options = {}) {
   if (!canSendLive()) return;
+  const kind = options.selection ? 'selection' : options.kind || latestInteractionKind();
   if (!force && (state.voice === 'speaking' || state.voice === 'processing' || state.voice === 'connecting')) {
     voice.contextPending = true;
     return;
   }
   if (force) voice.contextPending = false;
-  const selectedText = interfaceContext.selection?.text ? String(interfaceContext.selection.text).slice(0, 500) : '';
-  const text = options.selection && selectedText
-    ? `[Selection update — not a visitor message] The visitor's latest selection is: "${selectedText}". Treat this selection as the primary referent for the next visitor question, including "this", "that", "these" and "what does that mean".\n${describeCurrentView()}`
-    : `[Context update — not a visitor message]\n${describeCurrentView()}`;
-  if (text === lastLiveContext && interfaceContext.revision === voice.lastContextRevision) return;
+  if (voice.tokenPressure === 'hard' && kind === 'hover') return;
+  const now = Date.now();
+  if (!force && kind === 'hover' && voice.tokenPressure !== 'normal' && now - voice.lastContextSentAt < 1500) return;
+  const delta = buildContextDelta({ ...currentContextDescriptor(), now });
+  const text = delta.text;
+  if (!text) {
+    voice.lastContextRevision = interfaceContext.revision;
+    return;
+  }
+  if (text === lastLiveContext) {
+    voice.lastContextRevision = interfaceContext.revision;
+    return;
+  }
   const send = () => {
     liveContextTimer = null;
     if (!canSendLive()) return;
-    if (text === lastLiveContext && interfaceContext.revision === voice.lastContextRevision) return;
-    try {
-      let sent = false;
-      if (options.selection) {
-        try {
-          sent = sendLive('sendClientContent', { turns: { role: 'user', parts: [{ text }] }, turnComplete: false });
-        } catch {}
-      }
-      if (!sent && voice.systemInstruction && typeof voice.session.sendContextUpdate === 'function') {
-        try {
-          const full = `${voice.systemInstruction}\n\nLIVE CONTEXT (silent; do not answer this block)\n${text}`;
-          sent = sendLive('sendContextUpdate', { systemInstruction: { role: 'user', parts: [{ text: full }] } });
-        } catch {}
-      }
-      if (!sent) {
-        sent = sendLive('sendClientContent', { turns: { role: 'user', parts: [{ text }] }, turnComplete: false });
-      }
-      if (sent) {
-        lastLiveContext = text;
-        voice.lastContextRevision = interfaceContext.revision;
-        liveDiagnostic('context_update_sent', {
-          revision: interfaceContext.revision,
-          targetId: interfaceContext.selection?.targetId || null
-        });
-      }
-    } catch (error) {
-      liveDiagnostic('context_update_failed', {
-        errorName: String(error?.name || '').slice(0, 64),
-        errorCode: String(error?.code || '').slice(0, 64)
+    if (!force && (state.voice === 'speaking' || state.voice === 'processing' || state.voice === 'connecting')) {
+      voice.contextPending = true;
+      return;
+    }
+    if (text === lastLiveContext) {
+      voice.lastContextRevision = interfaceContext.revision;
+      return;
+    }
+    const sent = sendLive('sendClientContent', {
+      turns: { role: 'user', parts: [{ text }] },
+      turnComplete: false
+    });
+    if (sent) {
+      lastLiveContext = text;
+      voice.lastContextRevision = interfaceContext.revision;
+      voice.lastContextSentAt = Date.now();
+      liveDiagnostic('context_update_sent', {
+        kind,
+        chars: text.length,
+        targetId: interfaceContext.selection?.targetId || interfaceContext.hover?.targetId || null
       });
+    } else {
+      liveDiagnostic('context_update_failed', { kind, chars: text.length });
     }
   };
   if (liveContextTimer) clearTimeout(liveContextTimer);
   if (force) send();
-  else liveContextTimer = setTimeout(send, 180);
+  else {
+    const delay = kind === 'hover' ? 260 : 180;
+    liveContextTimer = setTimeout(send, delay);
+  }
 }
 
 function flushLiveContextIfDirty() {
   if (!voice.active || !voice.session) return;
-  if (interfaceContext.revision !== voice.lastContextRevision || voice.contextPending) sendLiveContextUpdate(true);
+  if (interfaceContext.revision !== voice.lastContextRevision || voice.contextPending) sendLiveContextUpdate(true, { kind: latestInteractionKind() });
 }
 
 function addMessage(role, content, actions = []) {
@@ -2028,6 +2015,7 @@ async function runActions(actions) {
       await status.applyPresentationAction?.(action);
       if (action.type === 'presentationStart') beginNarrationCues(action.projectId || null, action.nodeId || action.startNodeId || null, 0);
       else beginNarrationCues(action.projectId || null, action.nodeId || null, Number(action.stepIndex) || 0);
+      sendLiveContextUpdate(false, { kind: 'presentation' });
       applied.push(action);
       continue;
     }
@@ -2042,6 +2030,7 @@ async function runActions(actions) {
       voice.narrationCues = [];
       voice.narrationCueQueue = [];
       await status.applyPresentationAction?.(action);
+      sendLiveContextUpdate(true, { kind: 'presentation' });
       applied.push(action);
       continue;
     }
@@ -2081,7 +2070,7 @@ async function runActions(actions) {
   }
   aiNavUntil = Date.now() + 3000;
   updateContext();
-  sendLiveContextUpdate();
+  sendLiveContextUpdate(false, { kind: 'route' });
   if (!voice.active) setState('idle');
   updatePill();
   return { ok: !failed && !cancelled, cancelled, applied, failed };
@@ -2112,7 +2101,7 @@ function onNourState(status) {
   }
   updateContext();
   schedulePillPosition();
-  if (routeChanged) sendLiveContextUpdate(true);
+  if (routeChanged) sendLiveContextUpdate(true, { kind: 'route' });
   lastRoute = nextRoute;
 }
 
@@ -2438,19 +2427,18 @@ function autoStepPrompt(projectId, stepIndex) {
   const data = autoNode(projectId, stepIndex);
   if (!data) return '';
   const final = stepIndex >= data.total;
-  return `[Presentation continuation — not a visitor message] The interface has selected step ${stepIndex}/${data.total}: ${data.node.title}.
-${data.node.explanation}
-Narrate this step in two or three sentences and connect it to the previous point. The visual is already selected; do not call presentProjectStep or another navigation tool.${final ? ' This is the final step; end with one short concluding sentence. Do not call endPresentation; the interface will end the presentation after this segment.' : ' Then stop; the interface will advance to the next step.'}`;
+  return `[Step ${stepIndex}/${data.total}: ${data.node.title}] ${data.node.explanation}
+Narrate in 2-3 sentences, connect to the previous point, then stop. The visual is selected; no tools.${final ? ' This is the final step: end with one short concluding sentence. Do not call endPresentation.' : ''}`;
 }
 
 function autoOpeningPrompt() {
-  return '[Presentation narration — not a visitor message] Narrate the opening now in at most three sentences: the business problem and the solution. Do not discuss Nour’s contribution yet and do not call any presentation tool.';
+  return '[Presentation opening] In at most 3 sentences, state the business problem and the solution. Do not discuss Nour’s contribution yet. No tools.';
 }
 
 function autoContributionPrompt(projectId) {
   const project = projectId ? PROJECT_BY_ID[projectId] : null;
-  const contribution = String(project?.overview?.contribution?.lead || '').trim();
-  return `[Presentation narration — not a visitor message] Now explain Nour’s contribution in two sentences.${contribution ? `\n${contribution}` : ''} Do not repeat the problem or solution and do not call any presentation tool.`;
+  const contribution = String(project?.overview?.contribution?.lead || '').trim().slice(0, 420);
+  return `[Nour’s contribution] Explain it in 2 sentences.${contribution ? `\n${contribution}` : ''} Do not repeat the problem or solution; no tools.`;
 }
 
 function buildStepVisualPlan(project, node, stepIndex, total) {
@@ -2695,9 +2683,11 @@ function scheduleAutoPresentation(finalText = '') {
     await waitForPlaybackIdle();
     if (!voiceIsActive() || !voice.autoPresentation || !state.presentation.active || state.presentation.paused || epoch !== aiActionEpoch) return;
     const spoken = String(finalText || '').trim().length > 20;
-    if (!spoken && voice.narrationNudges < 3) {
+    if (!spoken && voice.narrationNudges < 2) {
       voice.narrationNudges += 1;
-      const nudge = state.presentation.stepIndex > 0 ? autoStepPrompt(state.presentation.projectId, state.presentation.stepIndex) : autoOpeningPrompt();
+      const nudge = state.presentation.stepIndex > 0
+        ? `[Step ${state.presentation.stepIndex}/${state.presentation.totalSteps}] Continue narrating this step now. No tools.`
+        : autoOpeningPrompt();
       sendLive('sendClientContent', { turns: nudge, turnComplete: true });
       return;
     }
@@ -2734,7 +2724,7 @@ function scheduleAutoPresentation(finalText = '') {
       return;
     }
     await advanceAutoPresentation();
-  }, 900);
+  }, voice.tokenPressure === 'hard' ? 2200 : voice.tokenPressure === 'soft' ? 1500 : 900);
 }
 
 function schedulePresentationContinuation(finalText = '') {
@@ -2756,10 +2746,10 @@ function schedulePresentationContinuation(finalText = '') {
     touchVoiceActivity();
     voice.autonomousTurn = true;
     try {
-      const nudge = '[Presentation continuation — not a visitor message] Continue the active presentation from the current step. Advance one meaningful segment of two or three sentences, use the next relevant visual target, and connect it to the previous point. The interface manages workflow-step selection and visuals; narrate the selected step and then stop. Do not call presentation-step or navigation tools. Do not ask permission or repeat covered material. If the requested subject is complete, conclude naturally and call endPresentation.';
+      const nudge = '[Presentation continuation] Continue the current step in 2-3 sentences, connect it to the previous point, then stop. Visuals are managed; no navigation tools. Conclude with endPresentation only if the subject is complete.';
       sendLive('sendClientContent', { turns: nudge, turnComplete: true });
     } catch {}
-  }, 650);
+  }, voice.tokenPressure === 'hard' ? 2200 : voice.tokenPressure === 'soft' ? 1500 : 650);
 }
 
 function requestPresentationResume() {
@@ -2774,8 +2764,8 @@ function requestPresentationResume() {
     voice.autonomousTurn = true;
     try {
       const nudge = state.presentation.stepIndex > 0
-        ? autoStepPrompt(state.presentation.projectId, state.presentation.stepIndex).replace('Narrate this step', 'Resume this step and narrate it')
-        : '[Presentation resume — not a visitor message] Resume the presentation from the current context. Continue one meaningful segment without asking permission or repeating what was already covered.';
+        ? autoStepPrompt(state.presentation.projectId, state.presentation.stepIndex).replace('Narrate in 2-3 sentences', 'Resume this step in 2-3 sentences')
+        : '[Presentation resume] Continue from the current context in one segment. Do not ask permission or repeat covered material.';
       sendLive('sendClientContent', { turns: nudge, turnComplete: true });
     } catch {}
   }, 350);
@@ -3033,6 +3023,48 @@ function usageTotals(metadata) {
   return { text: prompt.text || 0, audioIn: prompt.audio || 0, audioOut: response.audio || 0, thoughts: Number(metadata?.thoughtsTokenCount || 0) };
 }
 
+function noteLiveUsage(metadata) {
+  if (!metadata) return;
+  const details = usageTotals(metadata);
+  const prompt = Number(metadata.promptTokenCount || 0) || details.text + details.audioIn;
+  if (!prompt) return;
+  const now = Date.now();
+  voice.lastPromptTotal = prompt;
+  voice.contextTokens = prompt;
+  // Live usage metadata reports the prompt tokens processed for this turn.
+  // Summing those reports over 60 seconds is a conservative input-TPM proxy.
+  voice.usageSamples.push({ at: now, input: prompt });
+  voice.usageSamples = pruneUsageSamples(voice.usageSamples, now);
+  voice.inputTpm = rollingInputTokens(voice.usageSamples, now);
+  voice.peakInputTpm = Math.max(voice.peakInputTpm, voice.inputTpm);
+  const pressure = classifyTokenPressure(voice.inputTpm, voice.tokenLimits);
+  const changed = pressure !== voice.tokenPressure;
+  voice.tokenPressure = pressure;
+  if (changed && pressure !== 'normal') {
+    liveDiagnostic('token_pressure', {
+      inputTpm: Math.round(voice.inputTpm),
+      contextTokens: voice.contextTokens,
+      pressure
+    });
+  }
+  if (now - voice.lastTokenDiagnosticAt >= 10_000) {
+    voice.lastTokenDiagnosticAt = now;
+    liveDiagnostic('token_window', {
+      inputTpm: Math.round(voice.inputTpm),
+      contextTokens: voice.contextTokens,
+      peakInputTpm: Math.round(voice.peakInputTpm),
+      pressure,
+      samples: voice.usageSamples.length,
+      promptReport: prompt,
+      responseReport: Number(metadata.responseTokenCount || 0),
+      totalReport: Number(metadata.totalTokenCount || 0),
+      promptText: details.text,
+      promptAudio: details.audioIn,
+      responseAudio: details.audioOut
+    });
+  }
+}
+
 function usageDelta() {
   if (!voice.usage) return null;
   const current = usageTotals(voice.usage);
@@ -3138,14 +3170,14 @@ async function handleLiveToolNow(toolCall) {
           step: state.presentation.stepIndex,
           totalSteps: state.presentation.totalSteps,
           message: midSpeech
-            ? 'Wait until the current narration segment ends before calling tools. The interface manages the visuals.'
-            : 'The interface manages the presentation and its visuals. At a segment boundary you may retrieve verified facts; do not call navigation or visual tools. Do not call endPresentation; the interface ends it after the final narration.'
+            ? 'Wait for the current segment to end; the interface manages visuals.'
+            : 'Visuals are managed by the interface. At a segment boundary you may retrieve facts, but do not navigate or call endPresentation.'
         } });
         continue;
       }
       const result = await api('/api/tools/execute', {
         method: 'POST',
-        body: JSON.stringify({ sessionId: state.sessionId, name: call.name, args: call.args || {}, portfolioContext: portfolioContext() })
+        body: JSON.stringify({ sessionId: state.sessionId, name: call.name, args: call.args || {}, mode: 'live', portfolioContext: portfolioContext() })
       });
       let actions = result.ok ? result.actions || (result.action ? [result.action] : []) : [];
       const prematureEnd = result.ok
@@ -3244,6 +3276,14 @@ async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = 
   voice.turnId = randomId(12);
   voice.lastTotals = { text: 0, audioIn: 0, audioOut: 0, thoughts: 0 };
   voice.usage = null;
+  voice.usageSamples = [];
+  voice.lastPromptTotal = 0;
+  voice.contextTokens = 0;
+  voice.inputTpm = 0;
+  voice.peakInputTpm = 0;
+  voice.tokenPressure = 'normal';
+  voice.lastTokenDiagnosticAt = 0;
+  voice.lastContextSentAt = 0;
   voice.userText = '';
   voice.assistantText = '';
   voice.userDraftId = null;
@@ -3257,6 +3297,8 @@ async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = 
   voice.chunksSinceUnderrun = 0;
   voice.muted = false;
   voice.presentationActionPending = false;
+  voice.contextPending = false;
+  voice.lastContextRevision = -1;
   voice.continuationCount = 0;
   voice.toolQueue = Promise.resolve();
   voice.autonomousTurn = false;
@@ -3301,9 +3343,7 @@ async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = 
     }
     state.sessionId = token.sessionId;
     voice.reservationId = token.reservationId;
-    voice.systemInstruction = typeof token.config?.systemInstruction === 'string'
-      ? token.config.systemInstruction
-      : (token.config?.systemInstruction?.parts || []).map((part) => part.text || '').join('\n');
+    voice.tokenLimits = tokenLimitsFromResponse(token);
     localStorage.setItem(STORE.session, state.sessionId);
     const { GoogleGenAI } = await import('./vendor/genai.js');
     const ai = new GoogleGenAI({ apiKey: token.token, httpOptions: { apiVersion: 'v1alpha' } });
@@ -3326,7 +3366,7 @@ async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = 
         onmessage: async (message) => {
           if (generation !== voice.generation || !voice.active) return;
           if (message.serverContent || message.toolCall || message.voiceActivity) touchVoiceActivity();
-          if (message.setupComplete) { setState('listening'); lastLiveContext = ''; sendLiveContextUpdate(); void sendTourPromptIfNeeded(); }
+          if (message.setupComplete) { setState('listening'); lastLiveContext = ''; sendLiveContextUpdate(true, { kind: 'initial' }); void sendTourPromptIfNeeded(); }
           const activity = message.voiceActivity?.voiceActivityType || message.voiceActivity?.type;
           if (activity === 'START_OF_SPEECH') { voice.autonomousTurn = false; voice.autoPresentation = false; voice.userSpeechStartedAt = Date.now(); voice.visitorActivityAt = Date.now(); setState('listening'); flushLiveContextIfDirty(); }
           else if (activity === 'END_OF_SPEECH') setState('processing');
@@ -3369,7 +3409,7 @@ async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = 
               setState('speaking');
             }
           }
-          if (message.usageMetadata) voice.usage = message.usageMetadata;
+          if (message.usageMetadata) { voice.usage = message.usageMetadata; noteLiveUsage(message.usageMetadata); }
           if (message.serverContent?.turnComplete) {
             processNarrationCues(true);
             const finalText = voice.assistantText;
@@ -3377,7 +3417,7 @@ async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = 
             const persisted = await persistVoiceTurn();
             if (generation !== voice.generation) return;
             if (persisted) voice.turnId = randomId(12);
-            if (voice.contextPending) { voice.contextPending = false; sendLiveContextUpdate(); }
+            if (voice.contextPending) { voice.contextPending = false; sendLiveContextUpdate(true, { kind: 'state' }); }
             if (voice.autoPresentation) scheduleAutoPresentation(finalText);
             else schedulePresentationContinuation(finalText);
           }
