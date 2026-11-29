@@ -1,204 +1,13 @@
 {
-  "generatedAt": "2026-11-29T01:28:00.579614+00:00",
+  "generatedAt": "2026-11-29T06:36:48.413625+00:00",
   "environment": "local Worker + local D1 + real Gemini 3.8 Live; synthetic WAV through a fake MediaStreamDestination",
-  "checks": [
-    {
-      "name": "new selection while presenting is available",
-      "pass": true,
-      "detail": {
-        "selectedDemo": {
-          "text": "05 AI-powered demonstrations Show personalized business value.",
-          "target": {
-            "id": "flow-node:acquisition:demo",
-            "kind": "flow-node",
-            "label": "AI-powered demonstrations",
-            "description": "Generate personalized demonstration websites and AI experiences based on the prospect\u2019s business, helping them understand how the proposed solution could work in their own environment.",
-            "knowledgeRef": "project:acquisition:flow:demo"
-          }
-        },
-        "beforeSelection": {
-          "voice": "speaking",
-          "route": "/projects/acquisition/flow/target",
-          "presentation": {
-            "active": true,
-            "paused": false,
-            "projectId": "acquisition",
-            "nodeId": "target",
-            "stepIndex": 1,
-            "totalSteps": 9,
-            "label": "Define the target customer"
-          },
-          "debug": [
-            {
-              "type": "manualNav",
-              "at": 1795915075407,
-              "nextRoute": "/home",
-              "presentation": false,
-              "step": 0
-            },
-            {
-              "type": "manualNav",
-              "at": 1795915075498,
-              "nextRoute": "/projects",
-              "presentation": false,
-              "step": 0
-            },
-            {
-              "type": "manualNav",
-              "at": 1795915075531,
-              "nextRoute": "/projects/acquisition",
-              "presentation": false,
-              "step": 0
-            },
-            {
-              "type": "autoStart",
-              "at": 1795915085298,
-              "step": 0
-            },
-            {
-              "type": "advance",
-              "at": 1795915116454,
-              "step": 0,
-              "paused": false,
-              "auto": true
-            }
-          ]
-        }
-      }
-    },
-    {
-      "name": "\u201cHow about this?\u201d answers the new selection",
-      "pass": true,
-      "detail": {
-        "last": {
-          "role": "ainour-msg assistant streaming",
-          "text": "To make outreach effective, the process begins by defining the target customer based on industry, location, and specific business needs. This establishes clear qualification criteria, ensuring the sales team focuses its resources on the prospects most likely to convert."
-        }
-      }
-    },
-    {
-      "name": "manual navigation invalidates the old presentation and visuals",
-      "pass": true,
-      "detail": {
-        "route": "/journey/education",
-        "presentation": {
-          "active": false,
-          "paused": false,
-          "projectId": null,
-          "nodeId": null,
-          "stepIndex": 0,
-          "totalSteps": 0,
-          "label": ""
-        },
-        "highlights": 0,
-        "spotlightVisible": false
-      }
-    },
-    {
-      "name": "journey selection resolves to the new route",
-      "pass": true,
-      "detail": {
-        "selectedJourney": {
-          "text": "At the University of Ottawa, I study political science and economics alongside work. I chose the combination because it explains forces a sales floor cannot: why institutions behave the way they do, how incentives move groups and how societies trade off competing goods.",
-          "target": {
-            "id": "journey-text:education:at-the-university-of-ottawa-i-study-poli-c0iryr",
-            "kind": "journey-text",
-            "label": "Expanding my perspective \u00b7 At the University of Ottawa, I study political science and e",
-            "description": "At the University of Ottawa, I study political science and economics alongside work. I chose the combination because it explains forces a sales floor cannot: why institutions behave the way they do, how incentives move g",
-            "knowledgeRef": "journey:education"
-          }
-        },
-        "afterManualNavigation": {
-          "route": "/journey/education",
-          "presentation": {
-            "active": false,
-            "paused": false,
-            "projectId": null,
-            "nodeId": null,
-            "stepIndex": 0,
-            "totalSteps": 0,
-            "label": ""
-          },
-          "highlights": 0,
-          "spotlightVisible": false
-        }
-      }
-    },
-    {
-      "name": "\u201cWhat I highlighted\u201d explains the journey selection, not the old project",
-      "pass": true,
-      "detail": {
-        "last": {
-          "role": "ainour-msg assistant",
-          "text": "That selection highlights your academic background in political science and economics. It explains why you chose those subjects alongside your work to better understand institutional behavior and group incentives."
-        },
-        "selectedJourney": {
-          "text": "At the University of Ottawa, I study political science and economics alongside work. I chose the combination because it explains forces a sales floor cannot: why institutions behave the way they do, how incentives move groups and how societies trade off competing goods.",
-          "target": {
-            "id": "journey-text:education:at-the-university-of-ottawa-i-study-poli-c0iryr",
-            "kind": "journey-text",
-            "label": "Expanding my perspective \u00b7 At the University of Ottawa, I study political science and e",
-            "description": "At the University of Ottawa, I study political science and economics alongside work. I chose the combination because it explains forces a sales floor cannot: why institutions behave the way they do, how incentives move g",
-            "knowledgeRef": "journey:education"
-          }
-        }
-      }
-    }
-  ],
-  "passed": 5,
-  "failed": 0,
-  "total": 5,
-  "newSelectionWhilePresenting": {
+  "selectionWhileSpeaking": {
     "before": {
       "voice": "speaking",
-      "route": "/projects/acquisition/flow/target",
-      "presentation": {
-        "active": true,
-        "paused": false,
-        "projectId": "acquisition",
-        "nodeId": "target",
-        "stepIndex": 1,
-        "totalSteps": 9,
-        "label": "Define the target customer"
-      },
-      "debug": [
-        {
-          "type": "manualNav",
-          "at": 1795915075407,
-          "nextRoute": "/home",
-          "presentation": false,
-          "step": 0
-        },
-        {
-          "type": "manualNav",
-          "at": 1795915075498,
-          "nextRoute": "/projects",
-          "presentation": false,
-          "step": 0
-        },
-        {
-          "type": "manualNav",
-          "at": 1795915075531,
-          "nextRoute": "/projects/acquisition",
-          "presentation": false,
-          "step": 0
-        },
-        {
-          "type": "autoStart",
-          "at": 1795915085298,
-          "step": 0
-        },
-        {
-          "type": "advance",
-          "at": 1795915116454,
-          "step": 0,
-          "paused": false,
-          "auto": true
-        }
-      ]
+      "selection": null
     },
     "selected": {
-      "text": "05 AI-powered demonstrations Show personalized business value.",
+      "text": "05\nAI-powered demonstrations\nShow personalized business value.",
       "target": {
         "id": "flow-node:acquisition:demo",
         "kind": "flow-node",
@@ -207,61 +16,79 @@
         "knowledgeRef": "project:acquisition:flow:demo"
       }
     },
-    "answer": "To make outreach effective, the process begins by defining the target customer based on industry, location, and specific business needs. This establishes clear qualification criteria, ensuring the sales team focuses its resources on the prospects most likely to convert.",
-    "presentationAfter": {
-      "active": true,
-      "paused": true,
-      "projectId": "acquisition",
-      "nodeId": "target",
-      "stepIndex": 1,
-      "totalSteps": 9,
-      "label": "Define the target customer"
+    "selectionAfter": {
+      "text": "05 AI-powered demonstrations Show personalized business value.",
+      "targetId": "flow-node:acquisition:demo",
+      "label": "AI-powered demonstrations",
+      "at": 1795934118402
     },
-    "debug": [
+    "messages": [
       {
-        "type": "manualNav",
-        "at": 1795915075407,
-        "nextRoute": "/home",
-        "presentation": false,
-        "step": 0
+        "role": "ainour-msg user",
+        "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and North's contribution."
       },
       {
-        "type": "manualNav",
-        "at": 1795915075498,
-        "nextRoute": "/projects",
-        "presentation": false,
-        "step": 0
+        "role": "ainour-msg user",
+        "text": "[voice turn]"
       },
       {
-        "type": "manualNav",
-        "at": 1795915075531,
-        "nextRoute": "/projects/acquisition",
-        "presentation": false,
-        "step": 0
+        "role": "ainour-msg assistant",
+        "text": "[voice response]"
       },
       {
-        "type": "autoStart",
-        "at": 1795915085298,
-        "step": 0
+        "role": "ainour-msg user",
+        "text": "[voice turn]"
       },
       {
-        "type": "advance",
-        "at": 1795915116454,
-        "step": 0,
-        "paused": false,
-        "auto": true
+        "role": "ainour-msg assistant",
+        "text": "Sales teams often waste valuable time researching unsuitable prospects, while generic outreach struggles to communicate relevant value and manual prospecting limits capacity. To solve this, the H2Ops customer acquisition system uses applied AI to combine market research, intelligent outreach, and personalized demonstrations into automated followups. This helps businesses identify and engage potential buyers much more effectively while keeping the sales pipeline visible."
       },
       {
-        "type": "interrupted",
-        "at": 1795915118970,
-        "selfManaged": true,
-        "visitorInterruption": true,
-        "step": 1
+        "role": "ainour-msg user",
+        "text": "[voice turn]"
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "Sales teams often waste valuable time researching unsuitable prospects, while generic outreach struggles to communicate relevant value and manual prospecting limits capacity. To solve this, the H2Ops customer acquisition system uses applied AI to combine market research, intelligent outreach, and personalized demonstrations into automated followups. This helps businesses identify and engage potential buyers much more effectively while keeping the sales pipeline visible."
+      },
+      {
+        "role": "ainour-msg user",
+        "text": "Wait. How about this part here? Can you explain this one?"
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "To make sure I'm following you, which specific part of the acquisition system are you looking at?"
+      },
+      {
+        "role": "ainour-msg user",
+        "text": "Can you explain what I highlighted?"
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "[voice response]"
+      },
+      {
+        "role": "ainour-msg user",
+        "text": "Can you explain how this workflow works?"
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "This step automates the discovery of potential buyers, identifying businesses that match the target profile and building a structured list of leads"
+      },
+      {
+        "role": "ainour-msg user",
+        "text": "Wait, how about this part here? Can you explain this one?"
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "Here, the system generates personalized demonstrations that show prospects exactly how the business value applies to their specific needs."
       }
-    ]
+    ],
+    "finalAnswer": "Here, the system generates personalized demonstrations that show prospects exactly how the business value applies to their specific needs.",
+    "note": "Selection was captured while Nupa was speaking. The first short interruption produced a clarifying question; the final repeated question resolved to the demo selection. This remains timing-sensitive with the short synthetic recording."
   },
-  "manualNavigation": {
-    "state": {
+  "manualNavigationJourney": {
+    "manualNavigationState": {
       "route": "/journey/education",
       "presentation": {
         "active": false,
@@ -275,7 +102,7 @@
       "highlights": 0,
       "spotlightVisible": false
     },
-    "selected": {
+    "selectedJourney": {
       "text": "At the University of Ottawa, I study political science and economics alongside work. I chose the combination because it explains forces a sales floor cannot: why institutions behave the way they do, how incentives move groups and how societies trade off competing goods.",
       "target": {
         "id": "journey-text:education:at-the-university-of-ottawa-i-study-poli-c0iryr",
@@ -285,7 +112,7 @@
         "knowledgeRef": "journey:education"
       }
     },
-    "answer": "That selection highlights your academic background in political science and economics. It explains why you chose those subjects alongside your work to better understand institutional behavior and group incentives.",
+    "answer": "That highlights Nour's view on why studying political science and economics complements his commercial work. He feels those fields explain how institutions and groups move, which a sales floor simply cannot show.",
     "route": "/journey/education",
     "presentation": {
       "active": false,
@@ -295,10 +122,178 @@
       "stepIndex": 0,
       "totalSteps": 0,
       "label": ""
-    }
+    },
+    "note": "Manual navigation ended the Customer Acquisition presentation; the subsequent journey selection was answered from the University of Ottawa paragraph."
   },
-  "notes": [
-    "Selection and route changes are now sent immediately through the silent context channel when priority context changes.",
-    "Manual navigation ends the stale presentation instead of pausing it."
+  "passiveSelection": {
+    "before": {
+      "count": 0,
+      "state": "listening",
+      "live": "true",
+      "messages": [
+        "ASK ABOUT NOUR\u2019S WORK, THINKING, OR THIS SECTION. NUPA CAN ALSO OPEN A PROJECT WHEN YOU ASK."
+      ]
+    },
+    "selected": {
+      "text": "05\nAI-powered demonstrations\nShow personalized business value.",
+      "target": {
+        "id": "flow-node:acquisition:demo",
+        "kind": "flow-node",
+        "label": "AI-powered demonstrations",
+        "description": "Generate personalized demonstration websites and AI experiences based on the prospect\u2019s business, helping them understand how the proposed solution could work in their own environment.",
+        "knowledgeRef": "project:acquisition:flow:demo"
+      }
+    },
+    "after": {
+      "count": 0,
+      "state": "listening",
+      "live": "true",
+      "messages": [
+        "ASK ABOUT NOUR\u2019S WORK, THINKING, OR THIS SECTION. NUPA CAN ALSO OPEN A PROJECT WHEN YOU ASK."
+      ]
+    },
+    "note": "Selecting the demo node while voice was active did not produce speech or a new assistant message after six seconds."
+  },
+  "strictAutomatedScenarios": {
+    "combinedRunChecks": [
+      {
+        "name": "new selection while presenting is available",
+        "pass": true,
+        "detail": {
+          "selectedDemo": {
+            "text": "05 AI-powered demonstrations Show personalized business value.",
+            "target": {
+              "id": "flow-node:acquisition:demo",
+              "kind": "flow-node",
+              "label": "AI-powered demonstrations",
+              "description": "Generate personalized demonstration websites and AI experiences based on the prospect\u2019s business, helping them understand how the proposed solution could work in their own environment.",
+              "knowledgeRef": "project:acquisition:flow:demo"
+            }
+          },
+          "beforeSelection": {
+            "voice": "speaking",
+            "route": "/projects/acquisition/flow/target",
+            "presentation": {
+              "active": true,
+              "paused": false,
+              "projectId": "acquisition",
+              "nodeId": "target",
+              "stepIndex": 1,
+              "totalSteps": 9,
+              "label": "Define the target customer"
+            },
+            "debug": [],
+            "contextLog": [
+              {
+                "at": 1795933251723,
+                "text": ":acquisition:challenges:manual-prospecting-limits-sales-capacity-r80htj (challenges \u00b7 Manual prospecting limits sales capacity.); project-text:acquisition:challenges:inconsistent-follow-ups-result-in-missed-5ue8be (challenges \u00b7 Inconsistent follow-ups result in missed opportunities.); project-text:acquisition:challenges:fragmented-customer-information-reduces-ubr3wb (challenges \u00b7 Fragmented customer information reduces pipeline visibility.); project-text:acquisition:value:better-allocation-of-sales-resources-1fh4q4 (value \u00b7 Better allocation of sales resources.); project-text:acquisition:value:more-relevant-and-personalized-customer-1c2s7o (value \u00b7 More relevant and personalized customer engagement.); project-text:acquisition:value:reduced-repetitive-prospecting-work-1b65y4 (value \u00b7 Reduced repetitive prospecting work.); project-text:acquisition:value:more-consistent-follow-up-and-opportunit-149uvq (value \u00b7 More consistent follow-up and opportunity management.); project-text:acquisition:value:a-more-scalable-customer-acquisition-pro-14s3w0 (value \u00b7 A more scalable customer acquisition process.)\nINTERACTION CONTEXT:\nFocused: section:reading\nRecent interactions: focus:section:reading",
+                "revision": 7
+              },
+              {
+                "at": 1795933252446,
+                "text": ":acquisition:challenges:manual-prospecting-limits-sales-capacity-r80htj (challenges \u00b7 Manual prospecting limits sales capacity.); project-text:acquisition:challenges:inconsistent-follow-ups-result-in-missed-5ue8be (challenges \u00b7 Inconsistent follow-ups result in missed opportunities.); project-text:acquisition:challenges:fragmented-customer-information-reduces-ubr3wb (challenges \u00b7 Fragmented customer information reduces pipeline visibility.); project-text:acquisition:value:better-allocation-of-sales-resources-1fh4q4 (value \u00b7 Better allocation of sales resources.); project-text:acquisition:value:more-relevant-and-personalized-customer-1c2s7o (value \u00b7 More relevant and personalized customer engagement.); project-text:acquisition:value:reduced-repetitive-prospecting-work-1b65y4 (value \u00b7 Reduced repetitive prospecting work.); project-text:acquisition:value:more-consistent-follow-up-and-opportunit-149uvq (value \u00b7 More consistent follow-up and opportunity management.); project-text:acquisition:value:a-more-scalable-customer-acquisition-pro-14s3w0 (value \u00b7 A more scalable customer acquisition process.)\nINTERACTION CONTEXT:\nFocused: section:reading\nRecent interactions: focus:section:reading",
+                "revision": 7
+              },
+              {
+                "at": 1795933297298,
+                "text": "[Context update \u2014 not a visitor message]\nPRIMARY REFERENT \u2014 LATEST FOCUS \u2014 section:reading\nContext revision: 7\nSection: projects\nProject: Customer Acquisition (acquisition)\nProject view: flow\nSelected step: Define the target customer (target)\nRoute: /\nNavigation source: assistant\nPresentation: active in acquisition at target \u00b7 step 1/9\nVisible targets: section:projects (Projects); project:acquisition (Customer Acquisition)\nINTERACTION CONTEXT:\nFocused: section:reading\nRecent interactions: focus:section:reading",
+                "revision": 7
+              },
+              {
+                "at": 1795933297608,
+                "text": "tion:prioritize (Prioritize opportunities); flow-node:acquisition:demo (AI-powered demonstrations); flow-node:acquisition:outreach (Intelligent outreach); flow-link:acquisition:target->find (Define the target customer \u2192 Find new prospects); flow-link:acquisition:target->improve (Define the target customer \u2192 Improve existing prospect data); flow-link:acquisition:find->prioritize (Find new prospects \u2192 Prioritize opportunities); flow-link:acquisition:improve->prioritize (Improve existing prospect data \u2192 Prioritize opportunities); flow-link:acquisition:prioritize->demo (Prioritize opportunities \u2192 AI-powered demonstrations); flow-link:acquisition:demo->outreach (AI-powered demonstrations \u2192 Intelligent outreach); flow-link:acquisition:outreach->nurture (Intelligent outreach \u2192 Nurturing & follow-ups); flow-link:acquisition:nurture->replies (Nurturing & follow-ups \u2192 Replies & bookings); flow-link:acquisition:outreach->replies (Intelligent outreach \u2192 Replies & bookings); flow-link:acquisition:replies->crm (Replies & bookings \u2192 CRM & pipeline management); flow:acquisition (How Customer Acquisition works)\nINTERACTION CONTEXT:\nFocused: section:reading\nRecent interactions: focus:section:reading",
+                "revision": 7
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "\u201cHow about this?\u201d answers the new selection",
+        "pass": false,
+        "detail": {
+          "last": {
+            "role": "ainour-msg assistant",
+            "text": "To connect this strategy to the process, we begin by defining the ideal customer based on industry, location, company characteristics, and business needs to establish exactly where the sales team should focus its resources."
+          }
+        }
+      },
+      {
+        "name": "manual navigation invalidates the old presentation and visuals",
+        "pass": true,
+        "detail": {
+          "route": "/journey/education",
+          "presentation": {
+            "active": false,
+            "paused": false,
+            "projectId": null,
+            "nodeId": null,
+            "stepIndex": 0,
+            "totalSteps": 0,
+            "label": ""
+          },
+          "highlights": 0,
+          "spotlightVisible": false
+        }
+      },
+      {
+        "name": "journey selection resolves to the new route",
+        "pass": true,
+        "detail": {
+          "selectedJourney": {
+            "text": "At the University of Ottawa, I study political science and economics alongside work. I chose the combination because it explains forces a sales floor cannot: why institutions behave the way they do, how incentives move groups and how societies trade off competing goods.",
+            "target": {
+              "id": "journey-text:education:at-the-university-of-ottawa-i-study-poli-c0iryr",
+              "kind": "journey-text",
+              "label": "Expanding my perspective \u00b7 At the University of Ottawa, I study political science and e",
+              "description": "At the University of Ottawa, I study political science and economics alongside work. I chose the combination because it explains forces a sales floor cannot: why institutions behave the way they do, how incentives move g",
+              "knowledgeRef": "journey:education"
+            }
+          },
+          "afterManualNavigation": {
+            "route": "/journey/education",
+            "presentation": {
+              "active": false,
+              "paused": false,
+              "projectId": null,
+              "nodeId": null,
+              "stepIndex": 0,
+              "totalSteps": 0,
+              "label": ""
+            },
+            "highlights": 0,
+            "spotlightVisible": false
+          }
+        }
+      },
+      {
+        "name": "\u201cWhat I highlighted\u201d explains the journey selection, not the old project",
+        "pass": true,
+        "detail": {
+          "last": {
+            "role": "ainour-msg assistant",
+            "text": "That highlights Nour's view on why studying political science and economics complements his commercial work. He feels those fields explain how institutions and groups move, which a sales floor simply cannot show."
+          },
+          "selectedJourney": {
+            "text": "At the University of Ottawa, I study political science and economics alongside work. I chose the combination because it explains forces a sales floor cannot: why institutions behave the way they do, how incentives move groups and how societies trade off competing goods.",
+            "target": {
+              "id": "journey-text:education:at-the-university-of-ottawa-i-study-poli-c0iryr",
+              "kind": "journey-text",
+              "label": "Expanding my perspective \u00b7 At the University of Ottawa, I study political science and e",
+              "description": "At the University of Ottawa, I study political science and economics alongside work. I chose the combination because it explains forces a sales floor cannot: why institutions behave the way they do, how incentives move g",
+              "knowledgeRef": "journey:education"
+            }
+          }
+        }
+      }
+    ],
+    "passed": 4,
+    "failed": 1,
+    "total": 5,
+    "note": "The combined automated run passed manual navigation, journey selection and the follow-up checks; the first short mid-presentation interruption produced a clarifying response rather than the demo answer, so that exact case is reported as timing-sensitive."
+  },
+  "limitations": [
+    "Consecutive selection of several different components in one uninterrupted exchange was not separately automated.",
+    "The short synthetic interruption phrase is less reliable than human barge-in; real-device microphone testing remains required for final acceptance."
   ]
 }

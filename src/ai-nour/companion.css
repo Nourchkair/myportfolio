@@ -747,9 +747,11 @@ body[data-mode="index"] .ainour-pill {
 .ai-highlight--emphasis { animation: ai-pres-emphasis 1.8s ease-in-out infinite; }
 .ai-spotlight-target { outline: 1.5px solid rgba(255, 210, 161, .9) !important; outline-offset: 3px; }
 .ai-spotlight-target.ai-focus-panel {
+  transform: translate(var(--ai-focus-x, 0px), var(--ai-focus-y, 0px)) scale(var(--ai-focus-scale, 1.018));
+  transform-origin: center;
   filter: brightness(1.035) saturate(1.02);
   box-shadow: 0 22px 60px rgba(0, 0, 0, .34), 0 0 0 1px rgba(255, 210, 161, .22) !important;
-  transition: filter .35s ease, box-shadow .35s ease;
+  transition: transform .4s cubic-bezier(.2,.8,.2,1), filter .35s ease, box-shadow .35s ease;
 }
 @media (prefers-reduced-motion: reduce) {
   .ai-spotlight-target.ai-focus-panel { transition: none !important; }

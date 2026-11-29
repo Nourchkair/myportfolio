@@ -17,6 +17,7 @@ const MIC_TARGET_RATE = 16000;
 const PLAYBACK_MIN_LEAD = 0.06;
 const PLAYBACK_MAX_LEAD = 0.25;
 const PLAYBACK_LEAD_STEP = 0.04;
+const AUTO_QUERY_TOOLS = new Set(['getProjectStep','getProjectDossier','searchPortfolio','getCurrentView','getVisibleElements','getElementDetails']);
 
 function readConsent() {
   try {
@@ -105,7 +106,10 @@ const voice = {
   autoPresentation: false,
   autoFinalPending: false,
   autoStartedAt: 0,
+  openingPhase: 0,
   userSpeechStartedAt: 0,
+  userSpeaking: false,
+  lastVoiceAt: 0,
   autonomousTurn: false,
   resumeGraceUntil: 0,
   visitorActivityAt: 0,
@@ -238,7 +242,7 @@ function mountCss() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=20', import.meta.url).href;
+  link.href = new URL('./companion.css?v=23', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
@@ -1224,7 +1228,7 @@ function updateContext() {
   const status = window.NourOS?.getStatus?.();
   if (interfaceContext.selection?.targetId) {
     const selectedTarget = window.NourOS?.getPresentationTarget?.(interfaceContext.selection.targetId);
-    if (!selectedTarget || selectedTarget.visible === false) clearSelectionContext();
+    if (!selectedTarget) clearSelectionContext();
   }
   const viewing = state.locale === 'fr' ? 'Vous consultez' : 'Viewing';
   if (!status) {
@@ -1304,6 +1308,10 @@ function interactionTarget(element) {
 function rememberInteraction(type, element, extra = {}) {
   const target = interactionTarget(element);
   if (!target) return;
+  if (type === 'click' && interfaceContext.selection) {
+    const selectedTarget = interfaceContext.selection.targetId;
+    if (!target.id || (selectedTarget && target.id !== selectedTarget)) clearSelectionContext();
+  }
   const item = {
     type,
     targetId: target.id || null,
@@ -1329,9 +1337,9 @@ function captureSelection() {
   const selection = window.getSelection();
   const text = String(selection?.toString?.() || '').replace(/\s+/g, ' ').trim().slice(0, 500);
   if (!text) {
-    // Clicking Nupa can clear the visual selection; keep the last meaningful one.
-    if (inNupaChrome(document.activeElement)) return;
-    clearSelectionContext();
+    // Browser focus changes can clear the visual selection. Keep the last
+    // meaningful selection until the visitor selects something else or clicks
+    // a different target.
     return;
   }
   const node = selection.anchorNode;
@@ -1353,13 +1361,22 @@ function captureSelection() {
     at: Date.now()
   };
   interfaceContext.recent = [{ type: 'selection', targetId: target?.id || null, label: text.slice(0, 80), at: Date.now() }, ...interfaceContext.recent].slice(0, 8);
+  if (voice.autoPresentation && state.presentation.active) {
+    voice.autoPresentation = false;
+    voice.autoStartedAt = 0;
+    state.presentation = { ...state.presentation, paused: true };
+    window.NourOS?.applyPresentationAction?.({ type: 'presentationPause' });
+    clearVisualTimers();
+    updatePill();
+  }
   bumpInterfaceRevision();
   sendLiveContextUpdate(true);
 }
 
 function scheduleSelectionCapture() {
   if (selectionTimer) clearTimeout(selectionTimer);
-  selectionTimer = setTimeout(() => { selectionTimer = null; captureSelection(); }, 160);
+  selectionTimer = null;
+  captureSelection();
 }
 
 function scheduleHoverCapture(event) {
@@ -1918,6 +1935,7 @@ function onNourState(status) {
     voice.autoFinalPending = false;
     voice.autoStartedAt = 0;
     clearVisualTimers();
+    clearSelectionContext();
     bumpInterfaceRevision();
     if (state.presentation.active) {
       state.presentation = { active: false, projectId: null, nodeId: null, paused: false, stepIndex: 0, totalSteps: 0, label: '' };
@@ -2224,21 +2242,22 @@ async function applyOpeningVisual(projectId) {
   if (!project) return;
   clearVisualTimers();
   const panelTarget = `project-overview:${projectId}:what`;
-  const overviewTarget = panelTarget;
   const what = String(project.overview?.whatItIs || '').trim();
   const quote = what.split(/(?<=[.!?])\s/)[0]?.slice(0, 180) || '';
   const actions = [{ type: 'spotlightElement', targetId: panelTarget, dim: 0.42, focus: true }];
-  if (quote) actions.push({ type: 'highlightElement', targetId: overviewTarget, quote, style: 'glow', keepSpotlight: true, waitForTarget: overviewTarget });
+  if (quote) actions.push({ type: 'highlightElement', targetId: panelTarget, quote, style: 'glow', keepSpotlight: true, waitForTarget: panelTarget });
   await runActions(actions);
-  const contribution = String(project.overview?.contribution?.lead || '').trim();
-  if (!contribution) return;
-  scheduleVisual(() => {
-    if (!voice.autoPresentation || state.presentation.stepIndex !== 0) return;
-    void runActions([
-      { type: 'spotlightElement', targetId: `project-contribution:${projectId}`, dim: 0.42, focus: true },
-      { type: 'highlightElement', targetId: `project-contribution:${projectId}`, quote: contribution.slice(0, 220), style: 'glow', keepSpotlight: true, waitForTarget: `project-contribution:${projectId}` }
-    ]);
-  }, 6500);
+}
+
+async function applyContributionVisual(projectId) {
+  const project = projectId ? PROJECT_BY_ID[projectId] : null;
+  const contribution = String(project?.overview?.contribution?.lead || '').trim();
+  if (!project || !contribution) return;
+  const targetId = `project-contribution:${projectId}`;
+  await runActions([
+    { type: 'spotlightElement', targetId, dim: 0.42, focus: true },
+    { type: 'highlightElement', targetId, quote: contribution.slice(0, 220), style: 'glow', keepSpotlight: true, waitForTarget: targetId }
+  ]);
 }
 
 function autoNode(projectId, stepIndex) {
@@ -2258,7 +2277,68 @@ Narrate this step in two or three sentences and connect it to the previous point
 }
 
 function autoOpeningPrompt() {
-  return '[Presentation narration — not a visitor message] Narrate the opening now in at most four sentences: the business problem, the solution, and Nour’s contribution. Do not call any presentation tool yet.';
+  return '[Presentation narration — not a visitor message] Narrate the opening now in at most three sentences: the business problem and the solution. Do not discuss Nour’s contribution yet and do not call any presentation tool.';
+}
+
+function autoContributionPrompt(projectId) {
+  const project = projectId ? PROJECT_BY_ID[projectId] : null;
+  const contribution = String(project?.overview?.contribution?.lead || '').trim();
+  return `[Presentation narration — not a visitor message] Now explain Nour’s contribution in two sentences.${contribution ? `\n${contribution}` : ''} Do not repeat the problem or solution and do not call any presentation tool.`;
+}
+
+function buildStepVisualPlan(project, node, stepIndex, total) {
+  const projectId = project.id;
+  const target = `flow-node:${projectId}:${node.id}`;
+  const connections = project.flow?.connections || [];
+  const incoming = connections.filter((connection) => connection.to === node.id);
+  const outgoing = connections.filter((connection) => connection.from === node.id);
+  const plan = [
+    { type: 'presentationStep', projectId, nodeId: node.id, stepIndex, totalSteps: total, label: node.title },
+    { type: 'expandElement', targetId: target },
+    { type: 'spotlightElement', targetId: target, dim: 0.38, focus: true }
+  ];
+  const highlight = { type: 'highlightElement', targetIds: [target], style: 'glow', keepSpotlight: true, waitForTarget: target };
+  if (node.id === 'target') {
+    plan.push(highlight);
+  } else if (node.id === 'find') {
+    plan.push(highlight);
+    if (incoming[0]) plan.push({ type: 'traceConnection', projectId, from: incoming[0].from, to: node.id, keepSpotlight: true, cursorTargetId: target });
+  } else if (node.id === 'improve') {
+    plan.push(highlight);
+    if (project.flow.nodes.some((item) => item.id === 'find')) {
+      plan.push({ type: 'compareElements', targetIds: [`flow-node:${projectId}:find`, target], label: 'Find vs improve prospect data' });
+    }
+  } else if (node.id === 'prioritize') {
+    plan.push({ type: 'zoomToElement', targetId: target, scale: 1.14 }, highlight);
+    if (incoming[0]) plan.push({ type: 'traceConnection', projectId, from: incoming[0].from, to: node.id, keepSpotlight: true, cursorTargetId: target });
+  } else if (node.id === 'demo') {
+    plan.push({ type: 'zoomToElement', targetId: target, scale: 1.18 }, highlight);
+    if (incoming[0]) plan.push({ type: 'traceConnection', projectId, from: incoming[0].from, to: node.id, keepSpotlight: true, cursorTargetId: target });
+  } else if (node.id === 'outreach') {
+    plan.push(highlight);
+    if (project.flow.nodes.some((item) => item.id === 'demo')) {
+      plan.push({ type: 'compareElements', targetIds: [`flow-node:${projectId}:demo`, target], label: 'Demo → outreach' });
+    }
+  } else if (node.id === 'nurture') {
+    plan.push(highlight);
+    if (incoming[0]) plan.push({ type: 'traceConnection', projectId, from: incoming[0].from, to: node.id, keepSpotlight: true, cursorTargetId: target });
+  } else if (node.id === 'replies') {
+    plan.push(highlight);
+    const branch = ['outreach', 'nurture', 'replies'].map((id) => `flow-node:${projectId}:${id}`);
+    plan.push({ type: 'traceWorkflow', projectId, mode: 'all', nodeIds: branch });
+  } else if (node.id === 'crm') {
+    plan.push(highlight);
+    if (incoming[0]) plan.push({ type: 'traceConnection', projectId, from: incoming[0].from, to: node.id, keepSpotlight: true, cursorTargetId: target });
+  } else if (incoming.length > 1) {
+    plan.push(highlight);
+    plan.push({ type: 'traceWorkflow', projectId, mode: 'branch', nodeIds: [node.id, ...incoming.map((connection) => connection.from)] });
+  } else if (stepIndex % 2 === 0) {
+    plan.push(highlight);
+    if (incoming[0]) plan.push({ type: 'traceConnection', projectId, from: incoming[0].from, to: node.id, keepSpotlight: true, cursorTargetId: target });
+  } else {
+    plan.push({ type: 'zoomToElement', targetId: target, scale: 1.12 }, highlight);
+  }
+  return plan;
 }
 
 async function advanceAutoPresentation() {
@@ -2277,18 +2357,9 @@ async function advanceAutoPresentation() {
   }
   const next = current + 1;
   const epoch = aiActionEpoch;
-  const nodeTarget = `flow-node:${projectId}:${data.node.id}`;
   const project = PROJECT_BY_ID[projectId];
-  const incoming = project?.flow?.connections?.find((connection) => connection.to === data.node.id);
-  const actions = [
-    { type: 'presentationStep', projectId, nodeId: data.node.id, stepIndex: next, totalSteps: data.total, label: data.node.title },
-    { type: 'openProjectFlow', projectId, nodeId: data.node.id, route: `/projects/${projectId}/flow/${data.node.id}`, waitForTarget: nodeTarget },
-    { type: 'spotlightElement', targetId: nodeTarget, dim: 0.38, focus: true },
-    { type: 'zoomToElement', targetId: nodeTarget, scale: 1.16 },
-    { type: 'highlightElement', targetIds: [nodeTarget], style: 'glow', keepSpotlight: true, waitForTarget: nodeTarget }
-  ];
-  if (incoming) actions.push({ type: 'traceConnection', projectId, from: incoming.from, to: data.node.id, keepSpotlight: true, cursorTargetId: nodeTarget });
-  await runActions(actions);
+  if (!project) return false;
+  await runActions(buildStepVisualPlan(project, data.node, next, data.total));
   if (epoch !== aiActionEpoch || !voiceIsActive() || !voice.autoPresentation || !state.presentation.active || state.presentation.paused) return false;
   if (next >= data.total) voice.autoFinalPending = true;
   try {
@@ -2311,6 +2382,14 @@ function scheduleAutoPresentation(finalText = '') {
       voice.narrationNudges += 1;
       const nudge = state.presentation.stepIndex > 0 ? autoStepPrompt(state.presentation.projectId, state.presentation.stepIndex) : autoOpeningPrompt();
       try { voice.session?.sendClientContent({ turns: nudge, turnComplete: true }); } catch {}
+      return;
+    }
+    if (state.presentation.stepIndex === 0 && voice.openingPhase === 0) {
+      voice.openingPhase = 1;
+      await applyContributionVisual(state.presentation.projectId);
+      try {
+        voice.session?.sendClientContent({ turns: autoContributionPrompt(state.presentation.projectId), turnComplete: true });
+      } catch {}
       return;
     }
     if (voice.autoFinalPending) {
@@ -2338,7 +2417,7 @@ function scheduleAutoPresentation(finalText = '') {
       return;
     }
     await advanceAutoPresentation();
-  }, 650);
+  }, 900);
 }
 
 function schedulePresentationContinuation(finalText = '') {
@@ -2406,6 +2485,9 @@ async function endLiveSession() {
   voice.autoPresentation = false;
   voice.autoFinalPending = false;
   voice.autoStartedAt = 0;
+  voice.openingPhase = 0;
+  voice.userSpeaking = false;
+  voice.lastVoiceAt = 0;
   voice.narrationNudges = 0;
   clearVisualTimers();
   cancelPresentationContinuation();
@@ -2438,6 +2520,35 @@ async function endForInactivity() {
     ? 'La session vocale a pris fin après une longue période d’inactivité. Relancez la voix pour continuer.'
     : 'The voice session ended after a period of inactivity. Start voice again to continue.');
   setTimeout(() => { if (state.voice === 'error') setState('idle'); }, 7000);
+}
+
+function handleVisitorAudioLevel(level) {
+  const now = Date.now();
+  if (level > 500) {
+    voice.visitorActivityAt = now;
+    voice.userSpeechStartedAt = now;
+    voice.lastVoiceAt = now;
+    if (!voice.userSpeaking) {
+      voice.userSpeaking = true;
+      voice.autoPresentation = false;
+      voice.autoStartedAt = 0;
+      if (state.presentation.active && !state.presentation.paused) {
+        state.presentation = { ...state.presentation, paused: true };
+        window.NourOS?.applyPresentationAction?.({ type: 'presentationPause' });
+        clearVisualTimers();
+        updatePill();
+      }
+      if (state.voice === 'speaking' || voice.sources.length) {
+        stopPlayback(60);
+        setState('listening');
+      }
+    }
+    return;
+  }
+  if (voice.userSpeaking && now - voice.lastVoiceAt > 350) {
+    voice.userSpeaking = false;
+    try { voice.session?.sendRealtimeInput({ audioStreamEnd: true }); } catch {}
+  }
 }
 
 function micConstraints() {
@@ -2490,7 +2601,7 @@ async function setupInputGraph() {
       if (!pcm.length) return;
       let energy = 0;
       for (let index = 0; index < pcm.length; index += 1) energy += pcm[index] * pcm[index];
-      if (Math.sqrt(energy / pcm.length) > 500) { voice.visitorActivityAt = Date.now(); voice.userSpeechStartedAt = Date.now(); }
+      handleVisitorAudioLevel(Math.sqrt(energy / pcm.length));
       try {
         voice.session.sendRealtimeInput({ audio: { data: base64FromInt16(pcm), mimeType: 'audio/pcm;rate=16000' } });
       } catch {}
@@ -2515,7 +2626,7 @@ async function setupInputGraph() {
     const samples = event.inputBuffer.getChannelData(0);
     let energy = 0;
     for (let index = 0; index < samples.length; index += 1) energy += samples[index] * samples[index];
-    if (Math.sqrt(energy / samples.length) * 32768 > 500) { voice.visitorActivityAt = Date.now(); voice.userSpeechStartedAt = Date.now(); }
+    handleVisitorAudioLevel(Math.sqrt(energy / samples.length) * 32768);
     const pcm16 = resampleTo16k(samples, context.sampleRate);
     try {
       voice.session.sendRealtimeInput({ audio: { data: base64FromInt16(pcm16), mimeType: 'audio/pcm;rate=16000' } });
@@ -2681,8 +2792,18 @@ async function handleLiveToolNow(toolCall) {
   const responses = [];
   for (const call of calls) {
     try {
-      if (voice.autoPresentation) {
-        responses.push({ id: call.id, name: call.name, response: { ok: true, managedByFrontend: true, step: state.presentation.stepIndex, totalSteps: state.presentation.totalSteps, message: 'The interface manages the presentation, its visuals and its facts. Narrate the selected step from the supplied explanation; do not call tools during the managed walkthrough. Do not call endPresentation; the interface ends it after the final narration.' } });
+      const midSpeech = voice.autoPresentation && (state.voice === 'speaking' || state.voice === 'processing');
+      const boundaryQuery = voice.autoPresentation && AUTO_QUERY_TOOLS.has(call.name);
+      if (voice.autoPresentation && (midSpeech || call.name === 'endPresentation' || !boundaryQuery)) {
+        responses.push({ id: call.id, name: call.name, response: {
+          ok: true,
+          managedByFrontend: true,
+          step: state.presentation.stepIndex,
+          totalSteps: state.presentation.totalSteps,
+          message: midSpeech
+            ? 'Wait until the current narration segment ends before calling tools. The interface manages the visuals.'
+            : 'The interface manages the presentation and its visuals. At a segment boundary you may retrieve verified facts; do not call navigation or visual tools. Do not call endPresentation; the interface ends it after the final narration.'
+        } });
         continue;
       }
       const result = await api('/api/tools/execute', {
@@ -2705,6 +2826,7 @@ async function handleLiveToolNow(toolCall) {
           voice.autoPresentation = true;
           voice.autoFinalPending = false;
           voice.autoStartedAt = Date.now();
+          voice.openingPhase = state.presentation.stepIndex === 0 ? 0 : 2;
           if (state.presentation.stepIndex === 0) await applyOpeningVisual(state.presentation.projectId);
         }
         voice.presentationActionPending = true;
@@ -2980,6 +3102,7 @@ async function stopVoice() {
   voice.autoPresentation = false;
   voice.autoFinalPending = false;
   voice.autoStartedAt = 0;
+  voice.openingPhase = 0;
   stopInactivityWatch();
   cancelPresentationContinuation();
   if (voice.expiryTimer) { clearTimeout(voice.expiryTimer); voice.expiryTimer = null; }

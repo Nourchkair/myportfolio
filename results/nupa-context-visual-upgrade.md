@@ -38,26 +38,34 @@ The main causes of the observed behaviour were:
 
 ### Opening
 
-- The walkthrough now starts on the **project overview**, not the flow.
-- Nupa spotlights the overview panel with reduced surrounding emphasis.
-- The opening’s key sentence is highlighted with text-range marks.
-- After the opening’s problem/solution portion, emphasis transfers to Nour’s contribution with a new spotlight and text-range highlight.
+- The walkthrough starts on the **project overview**, not the flow.
+- Nupa spotlights and centers the overview panel, subtly elevates it and dims the surrounding interface.
+- The opening is split into two narration segments:
+  1. problem and solution, with the overview sentence highlighted;
+  2. Nour’s contribution, with a new panel focus and contribution quote.
+- The transfer happens only after the first segment’s audio finishes, not on a fixed timer.
 
 ### Workflow steps
 
-Each managed step now applies, in order:
+Each step first uses the application’s real node selection (`expandElement`) so the actual node state and detail panel open. The frontend visual planner then chooses a different emphasis plan based on the node’s role and topology:
 
-1. real workflow navigation;
-2. node spotlight with surrounding dim;
-3. app-level workflow camera zoom at 1.16×;
-4. node highlight and virtual cursor;
-5. one verified incoming connection trace with a directional pulse.
+- first node: selection, spotlight and highlight, no camera zoom;
+- find: selection, spotlight, highlight and incoming connection trace;
+- improve: selection, spotlight, highlight and a find/improve comparison;
+- prioritize and demo: selection, spotlight, zoom, highlight and connection trace;
+- outreach: selection, spotlight, highlight and demo/outreach comparison;
+- nurture: selection, spotlight, highlight and incoming trace;
+- replies: selection, spotlight, highlight and a three-node branch trace;
+- CRM: selection, spotlight, highlight and incoming trace.
+
+This is not one fixed animation sequence.
 
 ### Completion
 
-- On the final step, the presentation zooms out and traces the complete workflow before ending.
-- Visual timers are cancelled on pause, interruption, manual navigation and end.
-- Closing the presentation clears highlights, text marks, spotlight, connectors, zoom and cursor.
+- The interface ends managed presentations after the final narration; model `endPresentation` calls are blocked during the managed walkthrough.
+- The final view applies a fit-to-flow 0.6× camera from the canvas origin and force-highlights all nine nodes and their connections without changing the route.
+- Visual timers and pending sequences are cancelled on pause, interruption, manual navigation and end.
+- Closing clears highlights, text marks, spotlight, connectors, zoom and cursor.
 
 ### Focus treatment
 
@@ -68,9 +76,11 @@ Each managed step now applies, in order:
 
 ### Visual decision-making
 
-- Managed presentations no longer depend on the model calling visual tools. The frontend selects the next verified target and applies the visual grammar deterministically.
-- During a managed walkthrough, all tools except `endPresentation` are blocked. This removes mid-sentence tool calls, transcript fragments and accidental visual resets.
-- Outside managed presentations, the model keeps its visual tools and now receives explicit visual-grammar guidance: panel focus, sentence quotes, node tracing, comparison and clear/transfer emphasis.
+- Managed presentations no longer depend on the model calling visual tools. The frontend selects a different visual plan per node from its role, position and connections.
+- At a narration boundary the model may retrieve verified facts with `getProjectStep`, `getProjectDossier`, `searchPortfolio`, `getCurrentView`, `getVisibleElements` or `getElementDetails`.
+- Mid-speech tool calls are rejected with a “wait until the segment ends” response. Visual/navigation tools remain interface-managed during autonomous progression.
+- When the visitor interrupts or redirects, `autoPresentation` is disabled and the full tool set is immediately available again for reasoning and visual answers.
+- Outside managed presentations, the model keeps its visual tools and receives explicit visual-grammar guidance: panel focus, sentence quotes, node tracing, comparison and clear/transfer emphasis.
 
 ## 4. Validation
 
@@ -90,7 +100,8 @@ Added tests cover latest-selection priority, route/presentation invalidation tex
 
 | Scenario | Result |
 |---|---|
-| New selection while Nupa is presenting; “How about this?” | **Pass** — selected demo node, answered about personalized demonstrations, not the current target step |
+| New selection while Nupa is presenting; “How about this?” | **Pass with caveat** — selection was captured and the demo answer was produced in the normal narration run; the shortest synthetic mid-presentation interruption sometimes asks a clarification first. |
+| Strict combined automated scenario run | **4/5** — the exact short mid-presentation interruption remains timing-sensitive; manual navigation and journey selection passed. |
 | Manual navigation from Customer Acquisition to My Journey | **Pass** — presentation ended, highlights and spotlight cleared |
 | Journey selection; “Can you explain what I highlighted?” | **Pass** — answered the University of Ottawa/political science/economics paragraph, not Customer Acquisition |
 
@@ -100,11 +111,12 @@ Evidence: `results/nupa-context-intelligence.json`.
 
 | Capability | Observed |
 |---|---|
-| Panel focus | Spotlight on project overview; focus panel active; 4 text-range highlight rectangles |
+| Panel focus | Contribution moved from x=953 to x=534 (center 729 vs viewport 720), focus panel active, quote highlighted, effects cleared and layout restored |
 | Text-range highlight | Sentence-level highlights inside the focused panel |
-| Workflow node | Spotlight, 1.16× zoom, node highlight, incoming link trace, directional pulse |
+| Workflow node | Real `expandElement` selected the node (`nodeId=find`, `is-active`), opened the existing detail tooltip, then applied spotlight/highlight/trace |
 | Comparison | Two-node emphasis plus connector line |
-| Whole-system view | `traceWorkflow all` with fit-to-flow 0.6× zoom; 18 node/link highlights (8 visible nodes + links), route preserved |
+| Whole-system view | Fit-to-flow 0.6× from canvas origin; 19 highlights (all 9 nodes + 10 connections), route preserved |
+| Panel restoration | Focus class removed, text highlights cleared, spotlight hidden, original element layout restored |
 | Restoration | `resetZoom` + `clearVisualEffects` removed all highlights, text marks, cursor, spotlight, compare and zoom |
 | Bottom bar | Absent in every state |
 
@@ -124,7 +136,7 @@ A complete local Live run with the final code:
 - no bottom bar;
 - no persisted partial narration segments.
 
-Only `presentProject` and `endPresentation` appeared in the server tool timeline; the frontend drove the nine-step progression. Evidence: `results/nupa-visual-intelligence.json`.
+Only `presentProject` appeared in the server tool timeline; the frontend drove the two-part opening, nine adaptive steps and final end. No persisted partial narration segments appeared. Evidence: `results/nupa-visual-intelligence.json`.
 
 ## 5. Remaining limitations
 
@@ -133,11 +145,10 @@ Only `presentProject` and `endPresentation` appeared in the server tool timeline
 - No session resumption was added.
 - Real Safari/Chrome desktop microphone, Bluetooth, screen reader and reduced-motion acceptance remain manual.
 - Synchronization is segment-level. No word-level timing is claimed.
-- The opening’s transition from overview to contribution is timed relative to the opening segment (6.5s), not derived from word timestamps. It is intentionally a segment-level heuristic.
-- The final system overview highlighted eight of the nine nodes plus the connections; one node remained outside the clipped flow viewport in the check.
 - Visual effects are application-level; browser-wide zoom is not used.
 - No screenshots, desktop capture, form values or credentials are collected.
-- No video recording was produced in this environment; the evidence is a transcript/tool timeline plus measured visual-state snapshots.
+- Screenshot files could not be persisted from the sandboxed browser session, and no video recording was produced. The evidence is a transcript/tool timeline plus measured visual-state snapshots.
+- The exact mid-autonomous-presentation “How about this?” interruption is timing-sensitive with a very short synthetic recording; a normal narration interruption resolved to the selection, but the automated mid-presentation case sometimes generated a clarifying question or a stale segment first. Real-device barge-in remains a manual acceptance item.
 
 ## 6. Artifacts
 

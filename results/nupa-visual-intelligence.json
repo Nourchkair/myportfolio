@@ -129,31 +129,31 @@
       },
       "effects": {
         "highlights": [],
-        "spotlight": "project-contribution:acquisition",
-        "cursor": "project-contribution:acquisition",
+        "spotlight": "project-overview:acquisition:what",
+        "cursor": "project-overview:acquisition:what",
         "compare": [],
         "zoom": null
       },
       "spotlightVisible": true,
       "spotlightRect": {
-        "x": 947.3671875,
-        "y": 407.8828125,
-        "width": 451.328125,
-        "height": 413.7421875,
-        "top": 407.8828125,
-        "right": 1398.6953125,
-        "bottom": 821.625,
-        "left": 947.3671875
+        "x": 470.4453125,
+        "y": 295.171875,
+        "width": 502.9609375,
+        "height": 321.8671875,
+        "top": 295.171875,
+        "right": 973.40625,
+        "bottom": 617.0390625,
+        "left": 470.4453125
       },
       "focusPanels": 1,
-      "textHighlights": 3,
+      "textHighlights": 4,
       "highlights": 0,
       "cursorHidden": false,
       "bar": false
     },
     "stepOne": {
       "label": "step-one",
-      "voice": "listening",
+      "voice": "speaking",
       "route": "/projects/acquisition/flow/target",
       "presentation": {
         "active": true,
@@ -171,31 +171,29 @@
         "spotlight": "flow-node:acquisition:target",
         "cursor": "flow-node:acquisition:target",
         "compare": [],
-        "zoom": {
-          "scale": 1.16,
-          "originX": 165,
-          "originY": 333
-        }
+        "zoom": null
       },
       "spotlightVisible": true,
       "spotlightRect": {
-        "x": 196.078125,
-        "y": 404.234375,
-        "width": 249.796875,
-        "height": 190.421875,
-        "top": 404.234375,
-        "right": 445.875,
-        "bottom": 594.65625,
-        "left": 196.078125
+        "x": 118,
+        "y": 376,
+        "width": 222,
+        "height": 162,
+        "top": 376,
+        "right": 340,
+        "bottom": 538,
+        "left": 118
       },
-      "focusPanels": 1,
+      "focusPanels": 0,
       "textHighlights": 0,
       "highlights": 1,
       "cursorHidden": false,
       "bar": false
-    }
+    },
+    "note": "Current adaptive plan: opening overview/contribution focus; first node has no zoom."
   },
   "fullNineNodePresentation": {
+    "sessionId": "848ac363-c2cb-42da-8ddf-628c3906e3c8",
     "finalRoute": "/projects/acquisition/flow/crm",
     "presentation": {
       "active": false,
@@ -211,81 +209,67 @@
     "messages": [
       {
         "role": "ainour-msg user",
-        "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and Norse contribution."
+        "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and North contribution."
       },
       {
         "role": "ainour-msg assistant",
-        "text": "The core problem is that generic outreach struggles to communicate relevant value, causing sales teams to waste time researching unsuitable prospects and missing opportunities. H2Ops solves this with an AI-assisted system that automates market research, prospect targeting, and personalized engagement. Nour worked across the commercial logic and the follow-up layer, defining qualification criteria and building the engine responsible for tracking inbox synchronization and booking detection. He also set up the contractor demo interface, connecting demo engagement directly to the next sales action."
+        "text": "Many sales teams waste significant time on unsuitable prospects because generic outreach fails to communicate clear value. This AI-assisted system solves that by combining automated market research with personalized demonstrations and intelligent outreach. Nour worked across the commercial logic and follow-up layer, defining exactly who to target and building parts of the demo engine like inbox sync and booking detection. The workflow starts by defining the ideal customer and moves all the way to pipeline management."
       },
       {
         "role": "ainour-msg assistant",
-        "text": "Before any outreach begins, we first identify the ideal customer based on industry, location, company size, and specific business needs. This establishes a clear focus for the sales team and ensures resources are directed toward the most promising opportunities."
+        "text": "Nour defined the target segments, qualification criteria, and follow-up rules used to prioritize prospects. He also built parts of the demo follow-up engine, including inbox sync and booking detection."
       },
       {
         "role": "ainour-msg assistant",
-        "text": "With the target profile defined, we then identify businesses that match those criteria. This creates a structured list of potential sales opportunities without relying solely on manual research."
+        "text": "This first step establishes where the sales team focuses its resources by defining the ideal customer based on industry, location, company characteristics, and business needs. It sets the direction for all subsequent research and outreach."
       },
       {
         "role": "ainour-msg assistant",
-        "text": "Next, we refine the existing company records to identify key decision-makers and verify contact details. This step ensures the sales team engages the right people while minimizing duplicate or incomplete data."
+        "text": "Once the target is clear, the system finds businesses that match that profile. This creates a structured list of opportunities without relying solely on manual research."
       },
       {
         "role": "ainour-msg assistant",
-        "text": "Once the data is clean, we evaluate prospects against the target profile and business signals like hiring activity. This identifies which opportunities warrant greater and more immediate attention."
+        "text": "To ensure accuracy, the system improves existing company records by identifying decision-makers and key contact information. This reduces duplicate or incomplete data before outreach begins."
       },
       {
         "role": "ainour-msg assistant",
-        "text": "To make the value concrete, we generate personalized demonstration websites and AI experiences tailored to the prospect's specific business needs. This helps them immediately see how the proposed solution fits their own daily operations."
+        "text": "The system then prioritizes the cleaned prospects by evaluating them against the target profile and real-time business signals. For example, it monitors hiring activity to determine which opportunities deserve immediate attention."
       },
       {
         "role": "ainour-msg assistant",
-        "text": "Building on the personalized demonstrations, we craft messaging that connects directly to the prospect's context. This ensures our outreach communicates relevant value rather than relying on generic sales pitches."
+        "text": "To make the outreach truly relevant, the system generates personalized AI experiences and demo sites that show the prospect exactly how the solution works in their specific environment."
       },
       {
         "role": "ainour-msg assistant",
-        "text": "We adapt subsequent communication based on how the prospect interacts with the demonstration and our initial messages. This approach ensures we provide timely support and avoid unnecessary follow-ups after a reply or booking."
+        "text": "Building on that experience, the system prepares personalized messages that communicate relevant value instead of relying on generic sales pitches."
       },
       {
         "role": "ainour-msg assistant",
-        "text": "This step captures sales opportunities by identifying replies and booked appointments. It ensures promising conversations move quickly to the sales team for the appropriate next action."
+        "text": "Following initial outreach, the system adapts subsequent communication based on demo activity and engagement, ensuring follow-ups are halted immediately when a prospect replies or books a call."
       },
       {
-        "role": "ainour-msg assistant streaming",
-        "text": "Finally, we centralize all prospect information and pipeline status to give the sales team complete visibility into ongoing opportunities. This wraps up the end-to-end system for capturing and scaling revenue."
+        "role": "ainour-msg assistant",
+        "text": "This step directly captures those replies and scheduled appointments, allowing the system to hand off promising conversations to the sales team and record the necessary next action."
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "Finally, all prospect data, outreach history, and engagement status are centralized in the CRM. This gives the sales team total visibility into where each prospect stands. This concludes the workflow walkthrough."
       }
     ],
     "toolEvents": [
       {
         "event": "live.token.issued",
-        "detail": "{\"sessionId\":\"b0a17a78-4929-437a-adf0-50d24b030c83\",\"model\":\"gemini-3.8-live\",\"reservationUsdMicros\":300000}",
-        "at": 1795915439946
+        "detail": "{\"sessionId\":\"848ac363-c2cb-42da-8ddf-628c3906e3c8\",\"model\":\"gemini-3.8-live\",\"reservationUsdMicros\":300000}",
+        "at": 1795932247561
       },
       {
         "event": "tool.executed",
-        "detail": "{\"sessionId\":\"b0a17a78-4929-437a-adf0-50d24b030c83\",\"tool\":\"presentProject\",\"route\":null}",
-        "at": 1795915449018
-      },
-      {
-        "event": "tool.executed",
-        "detail": "{\"sessionId\":\"b0a17a78-4929-437a-adf0-50d24b030c83\",\"tool\":\"endPresentation\",\"route\":null}",
-        "at": 1795915603698
+        "detail": "{\"sessionId\":\"848ac363-c2cb-42da-8ddf-628c3906e3c8\",\"tool\":\"presentProject\",\"route\":null}",
+        "at": 1795932256241
       }
     ],
-    "explicitEnd": {
-      "live": "false",
-      "route": "/projects/acquisition/flow/crm",
-      "presentation": {
-        "active": false,
-        "paused": false,
-        "projectId": null,
-        "nodeId": null,
-        "stepIndex": 0,
-        "totalSteps": 0,
-        "label": ""
-      },
-      "highlights": 0,
-      "bar": false
-    }
+    "explicitEnd": null,
+    "note": "Final adaptive run; frontend ended the presentation after the final narration. The earlier explicit end remains covered by the unified-control test."
   },
   "notes": [
     "Opening focuses the overview panel, then transfers text emphasis to the contribution while narration continues.",
@@ -297,11 +281,12 @@
     "route": "/projects/acquisition/flow/crm",
     "zoom": {
       "scale": 0.6,
-      "originX": 1476.5,
-      "originY": 314
+      "originX": 0,
+      "originY": 0
     },
-    "highlightCount": 18,
+    "highlightCount": 19,
     "nodeHighlights": [
+      "flow-node:acquisition:target",
       "flow-node:acquisition:find",
       "flow-node:acquisition:improve",
       "flow-node:acquisition:prioritize",
@@ -311,6 +296,244 @@
       "flow-node:acquisition:replies",
       "flow-node:acquisition:crm"
     ],
-    "note": "The fit-to-flow camera and trace-all preserve the current CRM route. Eight of nine nodes plus the workflow links were highlighted in this check; the remaining node was outside the clipped flow viewport."
+    "note": "Fit-to-flow 0.6\u00d7 from the canvas top-left and force-highlighting display all nine nodes and the full connection set without changing route."
+  },
+  "adaptiveRun": {
+    "sessionId": "848ac363-c2cb-42da-8ddf-628c3906e3c8",
+    "opening": {
+      "label": "opening",
+      "voice": "speaking",
+      "route": "/projects/acquisition",
+      "presentation": {
+        "active": true,
+        "paused": false,
+        "projectId": "acquisition",
+        "nodeId": null,
+        "stepIndex": 0,
+        "totalSteps": 9,
+        "label": "Customer Acquisition"
+      },
+      "effects": {
+        "highlights": [],
+        "spotlight": "project-overview:acquisition:what",
+        "cursor": "project-overview:acquisition:what",
+        "compare": [],
+        "zoom": null
+      },
+      "spotlightVisible": true,
+      "spotlightRect": {
+        "x": 470.4453125,
+        "y": 295.171875,
+        "width": 502.9609375,
+        "height": 321.8671875,
+        "top": 295.171875,
+        "right": 973.40625,
+        "bottom": 617.0390625,
+        "left": 470.4453125
+      },
+      "focusPanels": 1,
+      "textHighlights": 4,
+      "highlights": 0,
+      "cursorHidden": false,
+      "bar": false
+    },
+    "firstStep": {
+      "label": "step-one",
+      "voice": "speaking",
+      "route": "/projects/acquisition/flow/target",
+      "presentation": {
+        "active": true,
+        "paused": false,
+        "projectId": "acquisition",
+        "nodeId": "target",
+        "stepIndex": 1,
+        "totalSteps": 9,
+        "label": "Define the target customer"
+      },
+      "effects": {
+        "highlights": [
+          "flow-node:acquisition:target"
+        ],
+        "spotlight": "flow-node:acquisition:target",
+        "cursor": "flow-node:acquisition:target",
+        "compare": [],
+        "zoom": null
+      },
+      "spotlightVisible": true,
+      "spotlightRect": {
+        "x": 118,
+        "y": 376,
+        "width": 222,
+        "height": 162,
+        "top": 376,
+        "right": 340,
+        "bottom": 538,
+        "left": 118
+      },
+      "focusPanels": 0,
+      "textHighlights": 0,
+      "highlights": 1,
+      "cursorHidden": false,
+      "bar": false
+    },
+    "finalRoute": "/projects/acquisition/flow/crm",
+    "presentationAfter": {
+      "active": false,
+      "paused": false,
+      "projectId": null,
+      "nodeId": null,
+      "stepIndex": 0,
+      "totalSteps": 0,
+      "label": ""
+    },
+    "liveAfter": "true",
+    "bar": false,
+    "messages": [
+      {
+        "role": "ainour-msg user",
+        "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and North contribution."
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "Many sales teams waste significant time on unsuitable prospects because generic outreach fails to communicate clear value. This AI-assisted system solves that by combining automated market research with personalized demonstrations and intelligent outreach. Nour worked across the commercial logic and follow-up layer, defining exactly who to target and building parts of the demo engine like inbox sync and booking detection. The workflow starts by defining the ideal customer and moves all the way to pipeline management."
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "Nour defined the target segments, qualification criteria, and follow-up rules used to prioritize prospects. He also built parts of the demo follow-up engine, including inbox sync and booking detection."
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "This first step establishes where the sales team focuses its resources by defining the ideal customer based on industry, location, company characteristics, and business needs. It sets the direction for all subsequent research and outreach."
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "Once the target is clear, the system finds businesses that match that profile. This creates a structured list of opportunities without relying solely on manual research."
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "To ensure accuracy, the system improves existing company records by identifying decision-makers and key contact information. This reduces duplicate or incomplete data before outreach begins."
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "The system then prioritizes the cleaned prospects by evaluating them against the target profile and real-time business signals. For example, it monitors hiring activity to determine which opportunities deserve immediate attention."
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "To make the outreach truly relevant, the system generates personalized AI experiences and demo sites that show the prospect exactly how the solution works in their specific environment."
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "Building on that experience, the system prepares personalized messages that communicate relevant value instead of relying on generic sales pitches."
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "Following initial outreach, the system adapts subsequent communication based on demo activity and engagement, ensuring follow-ups are halted immediately when a prospect replies or books a call."
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "This step directly captures those replies and scheduled appointments, allowing the system to hand off promising conversations to the sales team and record the necessary next action."
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "Finally, all prospect data, outreach history, and engagement status are centralized in the CRM. This gives the sales team total visibility into where each prospect stands. This concludes the workflow walkthrough."
+      }
+    ],
+    "toolEvents": [
+      {
+        "event": "live.token.issued",
+        "detail": "{\"sessionId\":\"848ac363-c2cb-42da-8ddf-628c3906e3c8\",\"model\":\"gemini-3.8-live\",\"reservationUsdMicros\":300000}",
+        "at": 1795932247561
+      },
+      {
+        "event": "tool.executed",
+        "detail": "{\"sessionId\":\"848ac363-c2cb-42da-8ddf-628c3906e3c8\",\"tool\":\"presentProject\",\"route\":null}",
+        "at": 1795932256241
+      }
+    ],
+    "notes": [
+      "Opening is split into two narration segments: problem/solution, then contribution. The panel focus transfers at the playback-completion boundary, not on a fixed timer.",
+      "First workflow step uses node selection/spotlight/highlight without zoom; later plans use zoom, comparison or connection traces based on node role and topology.",
+      "Only presentProject appears in the server tool timeline; the frontend drove the nine steps and final end."
+    ]
+  },
+  "panelFocusCheck": {
+    "before": {
+      "x": 953.3743286132812,
+      "y": 537.0874633789062,
+      "width": 439.32940673828125,
+      "height": 90.7520751953125,
+      "top": 537.0874633789062,
+      "right": 1392.7037353515625,
+      "bottom": 627.8395385742188,
+      "left": 953.3743286132812
+    },
+    "focused": {
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "cx": 720,
+        "cy": 450
+      },
+      "element": {
+        "x": 533.770751953125,
+        "y": 327.5656433105469,
+        "width": 390.1942138671875,
+        "height": 80.43258666992188,
+        "top": 327.5656433105469,
+        "right": 923.9649658203125,
+        "bottom": 407.99822998046875,
+        "left": 533.770751953125
+      },
+      "spotlight": {
+        "x": 527.7890625,
+        "y": 197.6171875,
+        "width": 402.1953125,
+        "height": 393.390625,
+        "top": 197.6171875,
+        "right": 929.984375,
+        "bottom": 591.0078125,
+        "left": 527.7890625
+      },
+      "focusPanels": 1,
+      "textHighlights": 1,
+      "focus": {
+        "rect": {
+          "x": 533.770751953125,
+          "y": 203.61070251464844,
+          "width": 390.1942138671875,
+          "height": 381.3931884765625,
+          "top": 203.61070251464844,
+          "right": 923.9649658203125,
+          "bottom": 585.0038909912109,
+          "left": 533.770751953125
+        },
+        "transform": "matrix(1.018, 0, 0, 1.018, -453, -165)",
+        "className": "pw-overview-contribution ai-spotlight-target ai-focus-panel"
+      }
+    },
+    "restored": {
+      "element": {
+        "x": 953.3743286132812,
+        "y": 490.79876708984375,
+        "width": 439.32940673828125,
+        "height": 87.62860107421875,
+        "top": 490.79876708984375,
+        "right": 1392.7037353515625,
+        "bottom": 578.4273681640625,
+        "left": 953.3743286132812
+      },
+      "focusPanels": 0,
+      "textHighlights": 0,
+      "spotlightHidden": true
+    },
+    "note": "Focused panel translated to viewport center, scaled 1.018, dimmed surroundings, quote highlighted; focus class and text marks cleared afterward."
+  },
+  "workflowInteraction": {
+    "route": "/projects/acquisition/flow/find",
+    "projectNodeId": "find",
+    "selectedNode": "pw-flow-node is-active",
+    "detailVisible": true,
+    "detailText": "STEP 02 / 09 Find new prospects Identify businesses that match the target customer profile, creating a structured list of potential sales opportunities without relying exclusively on manual research.",
+    "note": "expandElement used the real project flow interaction: route and selected node updated, node active state set, and the existing detail tooltip opened."
   }
 }

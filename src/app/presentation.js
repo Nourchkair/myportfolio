@@ -553,7 +553,15 @@ function clearHighlights() {
 }
 
 function clearSpotlight() {
-  if (spotlightId) resolveElement(spotlightId)?.classList.remove('ai-spotlight-target', 'ai-focus-panel');
+  if (spotlightId) {
+    const element = resolveElement(spotlightId);
+    if (element) {
+      element.classList.remove('ai-spotlight-target', 'ai-focus-panel');
+      element.style.removeProperty('--ai-focus-x');
+      element.style.removeProperty('--ai-focus-y');
+      element.style.removeProperty('--ai-focus-scale');
+    }
+  }
   spotlightId = null;
   if (dom?.spotlight) dom.spotlight.hidden = true;
 }
@@ -619,11 +627,12 @@ function clearEffects() {
   sync();
 }
 
-function highlightTargets(ids, style = 'glow') {
+function highlightTargets(ids, style = 'glow', options = {}) {
   const valid = [];
   for (const id of ids) {
     const element = resolveElement(effectiveId(id));
-    if (!element || !targetIsVisible(element)) continue;
+    if (!element) continue;
+    if (!options.force && !targetIsVisible(element)) continue;
     element.classList.add('ai-highlight', `ai-highlight--${style}`);
     highlights.set(id, element);
     valid.push(id);
@@ -717,8 +726,22 @@ async function applySpotlight(action) {
   const element = resolveElement(effectiveId(action.targetId));
   if (!element) return { ok: false, error: 'TARGET_NOT_RENDERED' };
   spotlightId = action.targetId;
+  const target = buildTargets().find((item) => item.id === action.targetId);
+  const isFlowTarget = target?.kind?.startsWith('flow');
   element.classList.add('ai-spotlight-target');
-  if (action.focus !== false) element.classList.add('ai-focus-panel');
+  if (action.focus !== false && !isFlowTarget) {
+    const rect = element.getBoundingClientRect();
+    const canCenter = rect.width < innerWidth * 0.78 && rect.height < innerHeight * 0.9;
+    const scale = canCenter ? 1.018 : 1;
+    const dx = canCenter ? Math.round(innerWidth / 2 - (rect.left + rect.width / 2)) : 0;
+    const dy = canCenter ? Math.round(innerHeight / 2 - (rect.top + rect.height / 2)) : 0;
+    element.style.setProperty('--ai-focus-x', `${dx}px`);
+    element.style.setProperty('--ai-focus-y', `${dy}px`);
+    element.style.setProperty('--ai-focus-scale', String(scale));
+    element.classList.add('ai-focus-panel');
+    element.scrollIntoView({ behavior: isReducedMotion() ? 'auto' : 'smooth', block: 'center', inline: 'center' });
+    setTimeout(scheduleSync, isReducedMotion() ? 0 : 420);
+  }
   if (dom?.spotlight) {
     dom.spotlight.hidden = false;
     dom.spotlight.dataset.dim = String(action.dim || 0.52);
@@ -945,7 +968,7 @@ async function applyTraceWorkflow(action) {
     ...[...nodeIds].map((nodeId) => `flow-node:${project.id}:${nodeId}`),
     ...links.map((connection) => `flow-link:${project.id}:${connection.from}->${connection.to}`)
   ];
-  highlightTargets(targets, action.mode === 'branch' ? 'emphasis' : 'glow');
+  highlightTargets(targets, action.mode === 'branch' ? 'emphasis' : 'glow', { force: action.preserveViewport === true || action.mode === 'all' });
   links.slice(0, 3).forEach((connection) => document.querySelector(`#projectFlow .pw-flow-link[data-from="${connection.from}"][data-to="${connection.to}"]`)?.classList.add('ai-flow-trace'));
   setCursor(`flow-node:${project.id}:${first}`);
   const firstLink = links[0] && findFlowPath(project.id, links[0].from, links[0].to);
@@ -962,8 +985,8 @@ async function applyZoom(action) {
   if (!canvas || !element) return { ok: false, error: 'ZOOM_UNSUPPORTED' };
   const canvasRect = canvas.getBoundingClientRect();
   const rect = element.getBoundingClientRect();
-  const originX = clamp(rect.left + rect.width / 2 - canvasRect.left, 0, canvasRect.width);
-  const originY = clamp(rect.top + rect.height / 2 - canvasRect.top, 0, canvasRect.height);
+  const originX = target.kind === 'flow' ? 0 : clamp(rect.left + rect.width / 2 - canvasRect.left, 0, canvasRect.width);
+  const originY = target.kind === 'flow' ? 0 : clamp(rect.top + rect.height / 2 - canvasRect.top, 0, canvasRect.height);
   const minimum = target.kind === 'flow' ? 0.55 : 1.1;
   const scale = clamp(Number(action.scale) || 1.35, minimum, 2);
   canvas.style.transformOrigin = `${originX}px ${originY}px`;
