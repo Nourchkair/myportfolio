@@ -129,6 +129,11 @@ const voice = {
   visitorActivityAt: 0,
   toolQueue: Promise.resolve(),
   narrationNudges: 0,
+  narrationCues: [],
+  narrationCueSentence: 0,
+  narrationCueQueue: [],
+  narrationCueBusy: false,
+  narrationCuePhase: '',
   visualTimers: [],
   usage: null,
   lastTotals: { text: 0, audioIn: 0, audioOut: 0, thoughts: 0 },
@@ -256,7 +261,7 @@ function mountCss() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=25', import.meta.url).href;
+  link.href = new URL('./companion.css?v=27', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
@@ -1335,6 +1340,7 @@ function rememberInteraction(type, element, extra = {}) {
     type,
     targetId: target.id || null,
     label: target.label || '',
+    description: target.description || '',
     at: Date.now(),
     ...extra
   };
@@ -1344,6 +1350,15 @@ function rememberInteraction(type, element, extra = {}) {
   interfaceContext.recent = [item, ...interfaceContext.recent.filter((entry) => !(entry.type === item.type && entry.targetId === item.targetId))].slice(0, 8);
   bumpInterfaceRevision();
   sendLiveContextUpdate(type === 'click' || type === 'focus');
+}
+
+function clearInteractionContext() {
+  interfaceContext.hover = null;
+  interfaceContext.focus = null;
+  interfaceContext.click = null;
+  interfaceContext.recent = [];
+  interfaceContext.scroll = null;
+  bumpInterfaceRevision();
 }
 
 function clearSelectionContext() {
@@ -1410,7 +1425,7 @@ function scheduleHoverCapture(event) {
     hoverTimer = null;
     const target = interactionTarget(element);
     if (target && (!interfaceContext.hover || interfaceContext.hover.targetId !== target.id)) rememberInteraction('hover', element);
-  }, 220);
+  }, 80);
 }
 
 function scheduleScrollCapture() {
@@ -1450,7 +1465,7 @@ function describeCurrentView() {
     : '';
   const latest = interfaceContext.recent.find((item) => item.type !== 'selection' && Date.now() - item.at < 120000);
   const component = latest
-    ? `LATEST ${latest.type.toUpperCase()} — ${latest.targetId || latest.label || 'current view'}`
+    ? `LATEST ${latest.type.toUpperCase()} — ${latest.targetId || latest.label || 'current view'}${latest.label ? ` (${latest.label})` : ''}${latest.description ? `: ${String(latest.description).slice(0, 180)}` : ''}`
     : '';
   const primary = selected
     ? `PRIMARY REFERENT — ${selected}`
@@ -2011,6 +2026,8 @@ async function runActions(actions) {
         label: action.label || state.presentation.label || ''
       };
       await status.applyPresentationAction?.(action);
+      if (action.type === 'presentationStart') beginNarrationCues(action.projectId || null, action.nodeId || action.startNodeId || null, 0);
+      else beginNarrationCues(action.projectId || null, action.nodeId || null, Number(action.stepIndex) || 0);
       applied.push(action);
       continue;
     }
@@ -2022,6 +2039,8 @@ async function runActions(actions) {
       voice.autoFinalPending = false;
       voice.autoStartedAt = 0;
       state.presentation = { active: false, projectId: null, nodeId: null, paused: false, stepIndex: 0, totalSteps: 0, label: '' };
+      voice.narrationCues = [];
+      voice.narrationCueQueue = [];
       await status.applyPresentationAction?.(action);
       applied.push(action);
       continue;
@@ -2082,6 +2101,7 @@ function onNourState(status) {
     voice.autoStartedAt = 0;
     clearVisualTimers();
     clearSelectionContext();
+    clearInteractionContext();
     bumpInterfaceRevision();
     if (state.presentation.active) {
       state.presentation = { active: false, projectId: null, nodeId: null, paused: false, stepIndex: 0, totalSteps: 0, label: '' };
@@ -2400,6 +2420,7 @@ async function applyContributionVisual(projectId) {
   const contribution = String(project?.overview?.contribution?.lead || '').trim();
   if (!project || !contribution) return;
   const targetId = `project-contribution:${projectId}`;
+  beginNarrationCues(projectId, null, 0, 'contribution');
   await runActions([
     { type: 'spotlightElement', targetId, dim: 0.42, focus: true },
     { type: 'highlightElement', targetId, quote: contribution.slice(0, 220), style: 'glow', keepSpotlight: true, waitForTarget: targetId }
@@ -2485,6 +2506,156 @@ function buildStepVisualPlan(project, node, stepIndex, total) {
     plan.push({ type: 'zoomToElement', targetId: target, scale: 1.12 }, highlight);
   }
   return plan;
+}
+
+function firstSentence(text = '') {
+  return String(text || '').trim().split(/(?<=[.!?])\s+/)[0]?.slice(0, 240) || '';
+}
+
+function beginNarrationCues(projectId, nodeId = null, stepIndex = 0, phase = '') {
+  voice.narrationCueSentence = 0;
+  voice.narrationCueQueue = [];
+  voice.narrationCueBusy = false;
+  voice.narrationCuePhase = phase || (nodeId ? `step:${nodeId}` : stepIndex === 0 ? 'opening' : 'general');
+  voice.narrationCues = buildNarrationCues(projectId, nodeId, stepIndex, phase);
+}
+
+function buildNarrationCues(projectId, nodeId, stepIndex, phase = '') {
+  const project = projectId ? PROJECT_BY_ID[projectId] : null;
+  if (!project) return [];
+  const cues = [];
+  const add = (pattern, actions, key) => {
+    if (!actions?.length) return;
+    cues.push({ pattern, actions, key, used: false });
+  };
+  const projectTarget = (view) => `project-overview:${project.id}:${view}`;
+  if (phase === 'contribution') {
+    const target = `project-contribution:${project.id}`;
+    const quote = firstSentence(project.overview?.contribution?.lead);
+    add(/contribution|built|defined|owned|tested|worked|helped|scope/i, [
+      { type: 'pointToElement', targetId: target, label: 'Nour’s contribution' },
+      ...(quote ? [{ type: 'highlightElement', targetId: target, quote, additive: true, keepSpotlight: true, style: 'glow' }] : [])
+    ], 'contribution');
+    return cues;
+  }
+  if (!nodeId) {
+    add(/problem|challenge|waste|friction|manual|generic|outreach/i, [
+      { type: 'spotlightElement', targetId: projectTarget('challenges'), dim: 0.42, focus: true },
+      { type: 'pointToElement', targetId: projectTarget('challenges'), label: 'The business problem' }
+    ], 'problem');
+    add(/solution|system|automat|combine|platform|helps|workflow/i, [
+      { type: 'spotlightElement', targetId: projectTarget('what'), dim: 0.42, focus: true },
+      { type: 'pointToElement', targetId: projectTarget('what'), label: 'The system' },
+      ...(firstSentence(project.overview?.whatItIs) ? [{ type: 'highlightElement', targetId: projectTarget('what'), quote: firstSentence(project.overview.whatItIs), additive: true, keepSpotlight: true, style: 'glow' }] : [])
+    ], 'solution');
+    return cues;
+  }
+  const node = project.flow?.nodes?.find((item) => item.id === nodeId);
+  if (!node) return cues;
+  const target = `flow-node:${project.id}:${node.id}`;
+  const detail = `flow-detail:${project.id}:${node.id}`;
+  const quote = firstSentence(node.explanation);
+  const focus = (label = node.title) => [
+    { type: 'pointToElement', targetId: target, label },
+    ...(quote ? [{ type: 'highlightElement', targetId: detail, quote, additive: true, keepSpotlight: true, style: 'glow' }] : [])
+  ];
+  const incoming = (project.flow?.connections || []).find((connection) => connection.to === node.id);
+  const outgoing = (project.flow?.connections || []).find((connection) => connection.from === node.id);
+  add(new RegExp(`(${node.id}|${node.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'i'), focus(), 'node');
+  add(/target|ideal customer|profile|industry|location|criteria|qualif|segment/i, focus('Target customer'), 'target');
+  add(/find|research|prospect|identify|market/i, [
+    ...(incoming ? [{ type: 'traceConnection', projectId: project.id, from: incoming.from, to: node.id, keepSpotlight: true, cursorTargetId: target }] : []),
+    { type: 'pointToElement', targetId: target, label: 'Finding prospects' }
+  ], 'find');
+  add(/improve|enrich|record|decision-maker|contact|data/i, [
+    { type: 'pointToElement', targetId: target, label: 'Improving prospect data' }
+  ], 'improve');
+  add(/priorit|scor|rank|focus/i, [
+    { type: 'zoomToElement', targetId: target, scale: 1.14 },
+    { type: 'pointToElement', targetId: target, label: 'Prioritising opportunities' }
+  ], 'prioritise');
+  add(/demo|personaliz|website|experience|show/i, [
+    { type: 'zoomToElement', targetId: target, scale: 1.16 },
+    { type: 'pointToElement', targetId: target, label: 'Personalised demonstration' }
+  ], 'demo');
+  add(/outreach|message|pitch|contact/i, [
+    { type: 'compareElements', targetIds: [`flow-node:${project.id}:demo`, target].filter((id) => id === target || project.flow.nodes.some((item) => `flow-node:${project.id}:${item.id}` === id)), label: 'Demo → outreach' },
+    { type: 'pointToElement', targetId: target, label: 'Relevant outreach' }
+  ], 'outreach');
+  add(/nurture|follow-up|sequence|remind/i, [
+    ...(incoming ? [{ type: 'traceConnection', projectId: project.id, from: incoming.from, to: node.id, keepSpotlight: true, cursorTargetId: target }] : []),
+    { type: 'pointToElement', targetId: target, label: 'Nurture sequence' }
+  ], 'nurture');
+  add(/reply|replies|book|booking|conversation|response/i, [
+    { type: 'traceWorkflow', projectId: project.id, mode: 'all', nodeIds: ['outreach', 'nurture', 'replies'].filter((id) => project.flow.nodes.some((item) => item.id === id)).map((id) => `flow-node:${project.id}:${id}`) },
+    { type: 'pointToElement', targetId: target, label: 'Replies and bookings' }
+  ], 'replies');
+  add(/crm|pipeline|track|status|visibility|data/i, [
+    ...(incoming ? [{ type: 'traceConnection', projectId: project.id, from: incoming.from, to: node.id, keepSpotlight: true, cursorTargetId: target }] : []),
+    { type: 'pointToElement', targetId: target, label: 'CRM visibility' }
+  ], 'crm');
+  if (project.flow.nodes.some((item) => item.id === 'voice') && project.flow.nodes.some((item) => item.id === 'sms')) {
+    add(/\b(voice|phone|call)\b/i, [
+      { type: 'pointToElement', targetId: `flow-node:${project.id}:voice`, label: 'AI voice agent' },
+      { type: 'highlightElement', targetId: `flow-node:${project.id}:voice`, additive: true, keepSpotlight: true, style: 'glow' }
+    ], 'voice-channel');
+    add(/\b(sms|text|messag)\b/i, [
+      { type: 'pointToElement', targetId: `flow-node:${project.id}:sms`, label: 'AI SMS agent' },
+      { type: 'highlightElement', targetId: `flow-node:${project.id}:sms`, additive: true, keepSpotlight: true, style: 'glow' }
+    ], 'sms-channel');
+  }
+  if (outgoing) {
+    add(/next|then|leads|after|following|conversation/i, [
+      { type: 'traceConnection', projectId: project.id, from: node.id, to: outgoing.to, keepSpotlight: true, cursorTargetId: `flow-node:${project.id}:${outgoing.to}` }
+    ], 'next-connection');
+  }
+  return cues;
+}
+
+function waitForPlaybackStart(maxMs = 1600) {
+  const started = Date.now();
+  return new Promise((resolve) => {
+    const check = () => {
+      if (!voice.active || !voice.autoPresentation || !state.presentation.active || state.presentation.paused) return resolve();
+      if (voice.playbackStarted || Date.now() - started >= maxMs) return resolve();
+      setTimeout(check, 80);
+    };
+    check();
+  });
+}
+
+function processNarrationCues(force = false) {
+  if (!voice.autoPresentation || !state.presentation.active || state.presentation.paused || !voice.narrationCues.length) return;
+  const text = String(voice.assistantText || '').trim();
+  if (!text) return;
+  const sentences = [...text.matchAll(/[^.!?]+[.!?]+/g)].map((match) => match[0].trim());
+  const complete = force ? sentences : (sentences.length && /[.!?]\s*$/.test(text) ? sentences : sentences.slice(0, -1));
+  while (voice.narrationCueSentence < complete.length) {
+    const sentence = complete[voice.narrationCueSentence++];
+    const cue = voice.narrationCues.find((item) => !item.used && item.pattern.test(sentence));
+    if (!cue) continue;
+    cue.used = true;
+    voice.narrationCueQueue.push(cue.actions);
+  }
+  if (voice.narrationCueQueue.length && !voice.narrationCueBusy) void drainNarrationCues();
+}
+
+async function drainNarrationCues() {
+  if (voice.narrationCueBusy) return;
+  voice.narrationCueBusy = true;
+  try {
+    while (voice.narrationCueQueue.length) {
+      if (!voice.active || !voice.autoPresentation || !state.presentation.active || state.presentation.paused) return;
+      await waitForPlaybackStart();
+      if (!voice.active || !voice.autoPresentation || !state.presentation.active || state.presentation.paused) return;
+      const actions = voice.narrationCueQueue.shift();
+      const epoch = aiActionEpoch;
+      await runActions(actions);
+      if (epoch !== aiActionEpoch) return;
+    }
+  } finally {
+    voice.narrationCueBusy = false;
+  }
 }
 
 async function advanceAutoPresentation() {
@@ -3189,6 +3360,7 @@ async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = 
             voice.narrationNudges = 0;
             voice.assistantText += message.serverContent.outputTranscription.text;
             appendVoiceTranscript('assistant', message.serverContent.outputTranscription.text);
+            processNarrationCues();
           }
           for (const part of message.serverContent?.modelTurn?.parts || []) {
             if (part.inlineData?.data) {
@@ -3199,6 +3371,7 @@ async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = 
           }
           if (message.usageMetadata) voice.usage = message.usageMetadata;
           if (message.serverContent?.turnComplete) {
+            processNarrationCues(true);
             const finalText = voice.assistantText;
             setState('listening');
             const persisted = await persistVoiceTurn();

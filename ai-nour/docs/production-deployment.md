@@ -201,7 +201,8 @@ These are internal token-based estimates, not confirmed Google invoices. The Gem
 - Transient abnormal closes get one bounded recovery attempt; quota closes do not auto-retry and show a clear text-chat message.
 - Validation: 88/88 unit, 282/282 portfolio, 79/79 legal, 24/24 presentation, 8/8 context, local preview CORS/diagnostic delivery, transient recovery and quota no-retry.
 - **Not deployed.** Complete ten-minute validation and production diagnostics remain blocked by the provider quota.
-- Report: `results/nupa-voice-reliability-fix.md`; evidence: `results/nupa-voice-reliability-diagnostics.json`.
+- Dynamic narration cues, an AI pointer, hover-precision improvements and manual-navigation context clearing are also local-only pending approval.
+- Report: `results/nupa-voice-reliability-fix.md` and `results/nupa-dynamic-context-reliability.md`; evidence: `results/nupa-voice-reliability-diagnostics.json`, `results/nupa-dynamic-context-reliability.json`.
 
 ### Voice refinement implementation (deployed)
 

@@ -1,0 +1,182 @@
+{
+  "generatedAt": "2026-11-29T20:19:11.034082+00:00",
+  "status": "Local implementation and validation; not deployed.",
+  "voiceReliability": {
+    "productionClose": {
+      "sessionId": "fc8415b4-3dc8-4b70-ab56-22a0ded5db9f",
+      "code": 1011,
+      "reason": "You exceeded your current quota, please check your plan and billing details.",
+      "conclusion": "Gemini provider quota/billing close; not CORS and not internal spending caps."
+    },
+    "corsRootCause": "Deployment-specific Pages preview origins (for example bb65d9dd.nourchkair.pages.dev) lacked Access-Control-Allow-Origin; the custom domain already returned it.",
+    "corsLocalFix": {
+      "previewPreflight": 204,
+      "previewError": 401,
+      "previewAllowOrigin": "present",
+      "unknownOriginAllowOrigin": "absent"
+    },
+    "diagnosticDelivery": "POST /api/live/diagnostic from preview origin returned 200 and was stored locally.",
+    "sendGating": "All audio/context/presentation/tool sends use canSendLive()/sendLive(); socketOpen false on close/error.",
+    "transientRecovery": {
+      "socketsBefore": 1,
+      "socketsAfter": 2,
+      "stateAfter": "listening",
+      "tokens": 2,
+      "note": "One bounded recovery; no duplicate loop."
+    },
+    "quotaRecovery": {
+      "socketsBefore": 1,
+      "socketsAfter": 1,
+      "stateAfter": "error",
+      "tokens": 1,
+      "error": "Voice is temporarily unavailable because the Gemini API quota or billing limit has been reached. Text chat remains available.",
+      "note": "No retry; full early-end settlement."
+    }
+  },
+  "dynamicPresentation": {
+    "segments": [
+      {
+        "at": 1795982961617,
+        "voice": "listening",
+        "step": 0,
+        "node": null,
+        "spotlight": null,
+        "highlights": [],
+        "compare": [],
+        "zoom": null,
+        "cursorVisible": false
+      },
+      {
+        "at": 1795982968657,
+        "voice": "listening",
+        "step": 0,
+        "node": null,
+        "spotlight": "project-overview:acquisition:what",
+        "highlights": [],
+        "compare": [],
+        "zoom": null,
+        "cursorVisible": true
+      },
+      {
+        "at": 1795982970664,
+        "voice": "speaking",
+        "step": 0,
+        "node": null,
+        "spotlight": "project-overview:acquisition:challenges",
+        "highlights": [],
+        "compare": [],
+        "zoom": null,
+        "cursorVisible": true
+      },
+      {
+        "at": 1795983001829,
+        "voice": "listening",
+        "step": 0,
+        "node": null,
+        "spotlight": "project-contribution:acquisition",
+        "highlights": [],
+        "compare": [],
+        "zoom": null,
+        "cursorVisible": true
+      },
+      {
+        "at": 1795983013891,
+        "voice": "listening",
+        "step": 1,
+        "node": "target",
+        "spotlight": "flow-node:acquisition:target",
+        "highlights": [
+          "flow-node:acquisition:target"
+        ],
+        "compare": [],
+        "zoom": null,
+        "cursorVisible": true
+      },
+      {
+        "at": 1795983016902,
+        "voice": "speaking",
+        "step": 1,
+        "node": "target",
+        "spotlight": "flow-node:acquisition:target",
+        "highlights": [
+          "flow-node:acquisition:target"
+        ],
+        "compare": [],
+        "zoom": {
+          "scale": 1.14,
+          "originX": 165,
+          "originY": 333
+        },
+        "cursorVisible": true
+      },
+      {
+        "at": 1795983027959,
+        "voice": "listening",
+        "step": 2,
+        "node": "find",
+        "spotlight": "flow-node:acquisition:find",
+        "highlights": [
+          "flow-node:acquisition:target",
+          "flow-node:acquisition:find",
+          "flow-link:acquisition:target->find"
+        ],
+        "compare": [],
+        "zoom": null,
+        "cursorVisible": true
+      }
+    ],
+    "pointerScreenshot": "results/nupa-pointer-context-1440.png",
+    "cueMechanism": "Sentence/concept cues from output transcription, gated by playback start; no word-level timing claim.",
+    "observed": "Opening problem/solution \u2192 problem panel \u2192 contribution panel \u2192 target node with pointer/highlight \u2192 find node with connection trace; distinct visual states, no fixed per-node template.",
+    "limitations": "Provider quota prevented a complete nine-node/production run; local run reached find before the test ended."
+  },
+  "contextPrecision": {
+    "hoverVoice": {
+      "target": {
+        "id": "flow-node:communications:voice",
+        "kind": "flow-node",
+        "label": "AI voice agent",
+        "description": "Enable customers to interact with an AI-powered voice receptionist capable of understanding inquiries and supporting routine customer interactions, including appointment-related requests. This reduces dependence on staff availability for routine telephone conversations.",
+        "knowledgeRef": "project:communications:flow:voice"
+      },
+      "active": "voice"
+    },
+    "hoverSms": {
+      "target": {
+        "id": "flow-node:communications:sms",
+        "kind": "flow-node",
+        "label": "AI SMS agent",
+        "description": "Use conversational AI to interpret customer messages, provide relevant responses and continue interactions through SMS. Customers can communicate asynchronously while the business maintains a more consistent response process.",
+        "knowledgeRef": "project:communications:flow:sms"
+      },
+      "active": "sms"
+    },
+    "answerVoice": {
+      "role": "ainour-msg assistant",
+      "text": "That's an automated receptionist that handles routine calls, like answering questions or booking appointments, so your staff isn't tied up on every phone line."
+    },
+    "answerSms": {
+      "role": "ainour-msg assistant",
+      "text": "It uses AI to chat with customers over text, answering questions or organizing services automatically while letting clients message at their own pace."
+    },
+    "result": "Pointer hover resolved Voice Agent and SMS Agent to their unique IDs; sequential questions described the correct node. Hover capture now 80ms, and manual navigation clears stale hover/click/focus context."
+  },
+  "validation": {
+    "context": "8/8",
+    "presentation": "24/24",
+    "nodeSelection": "5/5",
+    "unit": "88/88",
+    "portfolio": "282/282",
+    "legal": "79/79",
+    "publicControls": "23/23",
+    "cors": "passed locally",
+    "recovery": "passed locally",
+    "quotaNoRetry": "passed locally",
+    "tenMinute": "not run - provider quota"
+  },
+  "unresolved": [
+    "Provider Gemini quota/billing is exhausted; no purchase or billing change made.",
+    "CORS/recovery/dynamic changes are local only and not deployed.",
+    "Complete ten-minute and human microphone acceptance blocked by provider quota."
+  ]
+}

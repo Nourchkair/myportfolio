@@ -677,6 +677,18 @@ body[data-mode="index"] .ainour-pill {
   transition: transform .3s cubic-bezier(.2,.8,.2,1), opacity .2s ease;
   will-change: transform;
 }
+.ai-pres-pointer {
+  position: absolute;
+  left: -2px;
+  top: 8px;
+  width: 15px;
+  height: 15px;
+  background: linear-gradient(135deg, #ffe2bd, #d88942);
+  clip-path: polygon(0 0, 100% 42%, 45% 55%, 38% 100%);
+  filter: drop-shadow(0 2px 5px rgba(0,0,0,.45));
+  transform: rotate(-8deg);
+  opacity: .96;
+}
 .ai-pres-cursor-ring {
   position: absolute;
   left: -13px;
@@ -698,6 +710,7 @@ body[data-mode="index"] .ainour-pill {
   background: #ffd2a1;
   box-shadow: 0 0 12px rgba(255, 210, 161, .9);
 }
+.ai-pres-cursor[data-mode="text"] .ai-pres-cursor-label { display: none; }
 .ai-pres-cursor-label {
   position: absolute;
   left: 14px;

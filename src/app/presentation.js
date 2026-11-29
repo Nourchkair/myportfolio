@@ -11,6 +11,8 @@ let textHighlights = [];
 let spotlightId = null;
 let cursorId = null;
 let cursorLabel = '';
+let cursorPoint = null;
+let cursorRange = null;
 let hoverId = null;
 let compareIds = [];
 let zoomState = null;
@@ -317,6 +319,22 @@ function buildTargets() {
       knowledgeRef: `project:${project.id}:flow:${node.id}`,
       element: () => flowOpen(project.id) ? document.querySelector(`#projectFlow [data-flow-node="${node.id}"]`) : null
     }));
+    (project.flow?.nodes || []).forEach((node) => add({
+      id: `flow-detail:${project.id}:${node.id}`,
+      kind: 'flow-detail',
+      project,
+      nodeId: node.id,
+      label: `${node.title} detail`,
+      description: node.explanation,
+      actions: ['highlight', 'spotlight', 'point'],
+      relationships: [`flow-node:${project.id}:${node.id}`],
+      knowledgeRef: `project:${project.id}:flow:${node.id}`,
+      element: () => {
+        if (!flowOpen(project.id)) return null;
+        const active = document.querySelector(`#projectFlow .pw-flow-node.is-active[data-flow-node="${node.id}"]`);
+        return active ? document.getElementById('projectFlowTip') : null;
+      }
+    }));
     flowConnections(project.id).forEach((connection) => add({
       id: `flow-link:${project.id}:${connection.from}->${connection.to}`,
       kind: 'flow-link',
@@ -529,9 +547,11 @@ function waitForTarget(id, timeout = 2200) {
   });
 }
 
-function setCursor(id, label = '') {
+function setCursor(id, label = '', point = null) {
   cursorId = id ? effectiveId(id) : null;
   cursorLabel = label || '';
+  cursorPoint = point;
+  cursorRange = null;
   sync();
 }
 
@@ -544,6 +564,7 @@ function clearTextHighlights() {
     for (const element of entry.elements) element.remove();
   }
   textHighlights = [];
+  cursorRange = null;
 }
 
 function clearHighlights() {
@@ -701,6 +722,8 @@ function clearEffects() {
   clearFlowTraceClasses();
   cursorId = null;
   cursorLabel = '';
+  cursorPoint = null;
+  cursorRange = null;
   removePulse();
   if (dom?.cursor) dom.cursor.hidden = true;
   if (dom?.spotlight) dom.spotlight.hidden = true;
@@ -772,7 +795,7 @@ function applyTextHighlight(element, quote) {
   const elements = renderTextHighlight(range);
   if (!elements.length) return null;
   textHighlights.push({ range, elements });
-  return elements;
+  return { range, elements };
 }
 
 async function applyHighlight(action) {
@@ -783,6 +806,12 @@ async function applyHighlight(action) {
     await ensureVisible(ids[0]);
     const targetElement = action.quote ? resolveElement(effectiveId(ids[0])) : null;
     const textApplied = targetElement ? applyTextHighlight(targetElement, action.quote) : null;
+    if (textApplied) {
+      cursorRange = textApplied.range;
+      cursorPoint = null;
+      setCursor(ids[0], action.label || '');
+      cursorRange = textApplied.range;
+    }
     const applied = textApplied ? [ids[0]] : highlightTargets(ids, action.style);
     await nextFrame();
     sync();
@@ -936,16 +965,38 @@ function setSpotlightRect(element) {
 
 function setCursorPosition(element) {
   if (!dom?.cursor) return;
-  if (!element || !targetIsVisible(element)) {
+  let x = null;
+  let y = null;
+  if (cursorRange) {
+    const rect = [...cursorRange.getClientRects()].find((item) => item.width > 1 && item.height > 1);
+    if (rect) {
+      x = rect.left + rect.width * 0.5;
+      y = rect.top + rect.height * 0.5;
+    }
+  }
+  if (x === null && cursorPoint) {
+    x = cursorPoint.x;
+    y = cursorPoint.y;
+  }
+  if (!element && x === null) {
     dom.cursor.hidden = true;
     return;
   }
-  const rect = element.getBoundingClientRect();
-  const x = clamp(rect.right - 3, 16, innerWidth - 16);
-  const y = clamp(rect.top + Math.min(18, rect.height / 2), 16, innerHeight - 16);
+  if (x === null) {
+    if (!targetIsVisible(element)) {
+      dom.cursor.hidden = true;
+      return;
+    }
+    const rect = element.getBoundingClientRect();
+    x = rect.right - 3;
+    y = rect.top + Math.min(18, rect.height / 2);
+  }
+  x = clamp(x, 16, innerWidth - 16);
+  y = clamp(y, 16, innerHeight - 16);
   dom.cursor.hidden = false;
   dom.cursor.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
   dom.cursor.dataset.label = cursorLabel || 'Nupa';
+  dom.cursor.dataset.mode = cursorRange ? 'text' : 'target';
   const label = dom.cursor.querySelector('.ai-pres-cursor-label');
   if (label) label.textContent = cursorLabel || 'Nupa';
 }
@@ -1174,7 +1225,7 @@ function ensureDom() {
   layer.innerHTML = `
     <div class="ai-pres-spotlight" aria-hidden="true" hidden></div>
     <svg class="ai-pres-connectors" aria-hidden="true"></svg>
-    <div class="ai-pres-cursor" aria-hidden="true" hidden><span class="ai-pres-cursor-ring"></span><span class="ai-pres-cursor-dot"></span><span class="ai-pres-cursor-label">Nupa</span></div>
+    <div class="ai-pres-cursor" aria-hidden="true" hidden><span class="ai-pres-pointer" aria-hidden="true"></span><span class="ai-pres-cursor-ring"></span><span class="ai-pres-cursor-dot"></span><span class="ai-pres-cursor-label">Nupa</span></div>
     <div class="ai-pres-tooltip" role="status" aria-live="polite" hidden></div>`;
   document.body.appendChild(layer);
   dom = {

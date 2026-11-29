@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T20:00:49.171Z",
+  "generatedAt": "2026-11-29T20:20:28.899Z",
   "passed": 24,
   "failed": 0,
   "total": 24,
@@ -531,7 +531,7 @@
       "name": "flow target registry exposes nodes and connections",
       "pass": true,
       "detail": {
-        "count": 19
+        "count": 20
       }
     },
     {
@@ -1077,8 +1077,8 @@
       "detail": {
         "mobile": {
           "width": 106,
-          "left": 233,
-          "right": 339,
+          "left": 232,
+          "right": 338,
           "viewport": 390,
           "overflow": false,
           "css": true,
