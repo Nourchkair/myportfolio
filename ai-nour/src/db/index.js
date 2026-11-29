@@ -515,6 +515,12 @@ export function createDb(d1) {
     return d1.prepare('SELECT * FROM live_tokens WHERE id=?').bind(id).first();
   }
 
+  async function getHeldLiveTokenForSession({ ownerHash, sessionId, now }) {
+    return d1.prepare(
+      "SELECT * FROM live_tokens WHERE owner_hash=? AND session_id=? AND status='held' AND expires_at>? ORDER BY created_at DESC LIMIT 1"
+    ).bind(ownerHash, sessionId, now).first();
+  }
+
   async function addLiveTokenReportedUsage({ id, usdMicros, now }) {
     const result = await d1.prepare(
       "UPDATE live_tokens SET reported_usd_micros=COALESCE(reported_usd_micros,0)+? WHERE id=? AND status='held'"
@@ -649,6 +655,14 @@ export function createDb(d1) {
     return Number(row?.total || 0);
   }
 
+  async function hasLiveActivityForReservation({ reservationId, now = Date.now() }) {
+    if (!reservationId) return false;
+    const row = await d1.prepare(
+      "SELECT COUNT(*) AS total FROM ops_events WHERE event='live.activity' AND created_at>=? AND detail LIKE ?"
+    ).bind(now - 30 * 86_400_000, `%${reservationId}%`).first();
+    return Number(row?.total || 0) > 0;
+  }
+
   async function countActiveSessions(now = Date.now()) {
     const row = await d1.prepare('SELECT COUNT(*) AS total FROM sessions WHERE expires_at>?').bind(now).first();
     return Number(row?.total || 0);
@@ -762,6 +776,7 @@ export function createDb(d1) {
     listBookingsForReminder,
     createLiveTokenReservation,
     getLiveTokenReservation,
+    getHeldLiveTokenForSession,
     addLiveTokenReportedUsage,
     releaseLiveToken,
     createSpendReservation,
@@ -777,6 +792,7 @@ export function createDb(d1) {
     deleteLiveSessionLease,
     countLiveSessionLeases,
     countActiveSessions,
+    hasLiveActivityForReservation,
     failLiveToken,
     sumHeldLiveTokens,
     countLiveTokensSince,

@@ -1,0 +1,700 @@
+{
+  "generatedAt": "2026-11-29T17:43:52.477004+00:00",
+  "environment": "local Worker + local D1 + real Gemini 3.8 Live; production D1 read-only; no deployment",
+  "status": "Local fixes validated. Production unchanged and not deployed.",
+  "spendingReconciliation": {
+    "rootCause": [
+      "endLive() deliberately recorded reserved - reported as live_unreported on every end. A session with measured usage therefore still settled to the full $0.30 reservation by construction.",
+      "Client usage metadata was assigned after the turnComplete branch, so a turnComplete message carrying usageMetadata could persist the turn before the usage was available. Starting/ending a session mid-turn also skipped persistence entirely.",
+      "stopVoice() fired /api/live/end without first flushing pending usage, and did not send a termination reason.",
+      "Each /api/live/token call created a fresh hold; there was no guard against a second held token for the same session. The user session had three independent token mints.",
+      "A failed microphone/connect start still called the same settlement path, which could charge the full reservation even though no provider turn occurred."
+    ],
+    "corrections": [
+      "Usage metadata is applied before turnComplete handling; pending usage/text/output is flushed before end.",
+      "estimateLiveSettlement() distinguishes measured usage, a server time-based estimate for activity with no report, and a conservative full-reservation fallback only when no usage or activity exists.",
+      "A measured session settles at max(reported, elapsed pro-rata). A session with observed output/transcript but no usage metadata settles at the server time estimate. A zero-activity start_aborted session settles at zero.",
+      "Settlement records live_estimated separately from live_unreported and logs a live.settlement event with the reason and amounts.",
+      "A second held Live token for the same session is rejected with LIVE_SESSION_LIMIT.",
+      "All Live turn reports and closes carry a reason; failed starts release the reservation without charging.",
+      "No historical ledger rows were changed."
+    ],
+    "productionLedger": {
+      "readAt": "2026-11-29T08:39:08Z",
+      "dailyCapUsdMicros": 3000000,
+      "cumulativeCapUsdMicros": 7000000,
+      "todayUsdMicros": 2400000,
+      "cumulativeUsdMicros": 6814763,
+      "dailyRemainingUsdMicros": 600000,
+      "cumulativeRemainingUsdMicros": 185237,
+      "measuredLiveUsdMicros": 1489813,
+      "conservativeLiveUnreportedUsdMicros": 4341720,
+      "textOtherUsdMicros": 983230,
+      "heldLiveTokens": 0,
+      "heldTextReservations": 0,
+      "activeLeases": 0,
+      "newLiveReservationUsdMicros": 300000,
+      "newLiveStartPossible": false,
+      "note": "Cumulative ledger is below $7.00, but remaining $0.185237 is below the $0.30 Live reservation. The final cumulative voice message was genuine availability exhaustion.",
+      "recheckedAt": "2026-11-29T17:47:47Z",
+      "recheckResult": "Unchanged: cumulative 6814763, today 2400000, no held Live/text reservations, no active leases."
+    },
+    "userSession": {
+      "sessionId": "57a23ca0-04b2-495d-9d02-da934ea43933",
+      "tokenMints": 3,
+      "reservedUsdMicros": 900000,
+      "measuredUsdMicros": 32524,
+      "unreportedUsdMicros": 867476,
+      "settledUsdMicros": 900000,
+      "note": "Three token mints in about two minutes; each created a fresh $0.30 hold and settled to the reservation under the old rule."
+    },
+    "localSettlementExamples": [
+      {
+        "case": "measured completed turn",
+        "reportedUsdMicros": 10647,
+        "estimatedUsdMicros": 610,
+        "settledUsdMicros": 11257,
+        "reservationUsdMicros": 300000,
+        "mode": "measured_plus_estimate"
+      },
+      {
+        "case": "ended mid-turn, output observed, no usage metadata",
+        "reportedUsdMicros": 0,
+        "estimatedUsdMicros": 5773,
+        "settledUsdMicros": 5773,
+        "reservationUsdMicros": 300000,
+        "mode": "estimated_activity"
+      },
+      {
+        "case": "failed microphone start",
+        "reportedUsdMicros": 0,
+        "estimatedUsdMicros": 0,
+        "settledUsdMicros": 0,
+        "reservationUsdMicros": 300000,
+        "mode": "aborted_unused"
+      },
+      {
+        "case": "token expiry with measured usage",
+        "reportedUsdMicros": 11698,
+        "estimatedUsdMicros": 0,
+        "settledUsdMicros": 11698,
+        "reservationUsdMicros": 80000,
+        "mode": "measured"
+      },
+      {
+        "case": "local API duplicate token",
+        "status": 429,
+        "code": "LIVE_SESSION_LIMIT"
+      },
+      {
+        "case": "local API measured+estimate",
+        "reportedUsdMicros": 160,
+        "estimatedUsdMicros": 340,
+        "settledUsdMicros": 500,
+        "mode": "measured_plus_estimate"
+      },
+      {
+        "case": "final completed spoken turn",
+        "reportedUsdMicros": 9870,
+        "estimatedUsdMicros": 389,
+        "settledUsdMicros": 10259,
+        "reservationUsdMicros": 300000,
+        "mode": "measured_plus_estimate"
+      }
+    ],
+    "actualGoogleBilling": {
+      "accessible": false,
+      "note": "No active gcloud account or billing export is available on this machine. The Gemini API key cannot read Google invoices, credits or billing tier. Internal figures remain token-based estimates, not confirmed provider charges."
+    }
+  },
+  "voiceDiagnostics": {
+    "endpoint": "POST /api/live/diagnostic",
+    "loggedEvents": [
+      "socket_open",
+      "socket_close",
+      "socket_error",
+      "provider_error",
+      "init_failed",
+      "token_expired",
+      "microphone_error",
+      "explicit_end",
+      "replacement_ignored",
+      "start_aborted",
+      "session_end_requested",
+      "usage_report_failed",
+      "context_update_failed",
+      "context_update_sent",
+      "selection_captured",
+      "live.activity",
+      "live.settlement",
+      "live.token.duplicate",
+      "live.token.failed"
+    ],
+    "privacy": "Diagnostics contain session/reservation IDs, event names, close codes, sanitized short close reasons, error name/code, elapsed time and generation. They do not contain API keys, owner tokens, raw audio, transcripts or unnecessary personal data. Server truncates and redacts token-like strings before logging.",
+    "localEvidence": [
+      {
+        "event": "socket_close",
+        "closeCode": 1000,
+        "note": "Explicit End; no unexpected close."
+      },
+      {
+        "event": "microphone_error/init_failed",
+        "phase": "microphone",
+        "note": "NotAllowedError; aborted start settled $0."
+      },
+      {
+        "event": "token_expired",
+        "reason": "token_expired",
+        "note": "60-second local control; settlement used measured usage."
+      },
+      {
+        "event": "live.settlement",
+        "reason": "user_end",
+        "mode": "measured_plus_estimate",
+        "note": "Usage report was present and not replaced with full reservation."
+      },
+      {
+        "event": "live.settlement",
+        "reason": "start_aborted",
+        "mode": "aborted_unused",
+        "note": "Failed start did not consume $0.30."
+      }
+    ],
+    "privacyTest": {
+      "event": "socket_close",
+      "closeCode": 1006,
+      "loggedCloseReason": "Bearer [redacted] and [redacted]",
+      "note": "Server redacted token-like strings before writing ops_events."
+    }
+  },
+  "contextResponsiveness": {
+    "rootCauseOfPreviousFailure": "The previous strict test selected a flow node that was not visible because the flow view was not open; the selection text was empty, so no valid latest selection existed.",
+    "corrections": [
+      "Selection capture remains immediate and is deduplicated within 300 ms.",
+      "Selection context is sent as a user content update with turnComplete:false, with an explicit statement that the latest selection is the primary referent for this/that/what does that mean.",
+      "The existing silent system-context update remains the fallback.",
+      "Context is flushed when visitor speech starts."
+    ],
+    "checks": [
+      {
+        "name": "Nupa starts an autonomous presentation and is speaking",
+        "pass": true,
+        "detail": {}
+      },
+      {
+        "name": "visible selection is captured while Nupa is speaking",
+        "pass": true,
+        "detail": {
+          "firstSelection": {
+            "text": "05 AI-powered demonstrations Show personalized business value.",
+            "target": {
+              "id": "flow-node:acquisition:demo",
+              "kind": "flow-node",
+              "label": "AI-powered demonstrations",
+              "description": "Generate personalized demonstration websites and AI experiences based on the prospect\u2019s business, helping them understand how the proposed solution could work in their own environment.",
+              "knowledgeRef": "project:acquisition:flow:demo"
+            }
+          },
+          "firstAnswer": {
+            "label": "waiting",
+            "voice": "listening",
+            "live": "true",
+            "route": "/projects/acquisition/flow/demo",
+            "presentation": {
+              "active": true,
+              "paused": true,
+              "projectId": "acquisition",
+              "nodeId": null,
+              "stepIndex": 0,
+              "totalSteps": 9,
+              "label": "Customer Acquisition"
+            },
+            "messages": [
+              {
+                "role": "ainour-msg user",
+                "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and Norse contribution."
+              },
+              {
+                "role": "ainour-msg assistant",
+                "text": "The H2Ops Customer Acquisition system was built to solve a common challenge: generic, manual outreach often struggles to communicate relevant value,"
+              },
+              {
+                "role": "ainour-msg user",
+                "text": "Wait, how about this part here? Can you explain this one?"
+              },
+              {
+                "role": "ainour-msg assistant",
+                "text": "This step generates personalized demo websites and AI experiences for each prospect. It helps them see the value of the solution tailored to their specific business environment."
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "\u201cHow about this?\u201d resolves to the selected demo node",
+        "pass": true,
+        "detail": {
+          "firstText": "This step generates personalized demo websites and AI experiences for each prospect. It helps them see the value of the solution tailored to their specific business environment."
+        }
+      },
+      {
+        "name": "consecutive selection resolves to outreach",
+        "pass": true,
+        "detail": {
+          "secondSelection": {
+            "text": "06 Intelligent outreach Create relevant sales messages.",
+            "target": {
+              "id": "flow-node:acquisition:outreach",
+              "kind": "flow-node",
+              "label": "Intelligent outreach",
+              "description": "Use business information and prospect context to prepare personalized messages that communicate relevant value rather than relying on generic sales pitches.",
+              "knowledgeRef": "project:acquisition:flow:outreach"
+            }
+          },
+          "secondText": "This step uses the personalized demo insights to craft tailored sales messages. It moves away from generic pitches by communicating relevant value based on the prospect's context."
+        }
+      },
+      {
+        "name": "\u201cWhat does that mean?\u201d resolves to the latest target selection",
+        "pass": true,
+        "detail": {
+          "thirdSelection": {
+            "text": "01 Define the target customer Identify the ideal customer.",
+            "target": {
+              "id": "flow-node:acquisition:target",
+              "kind": "flow-node",
+              "label": "Define the target customer",
+              "description": "Define the ideal customer based on industry, location, company characteristics and business needs. This establishes where the sales team should focus its resources.",
+              "knowledgeRef": "project:acquisition:flow:target"
+            }
+          },
+          "thirdText": "This step is about establishing exactly who the team should target. We define the ideal customer based on criteria like industry, location, and specific business needs to focus efforts effectively."
+        }
+      },
+      {
+        "name": "journey selection overrides stale project context",
+        "pass": true,
+        "detail": {
+          "journeySelection": {
+            "text": "At the University of Ottawa, I study political science and economics alongside work. I chose the combination because it explains forces a sales floor cannot: why institutions behave the way they do, how incentives move groups and how societ",
+            "target": {
+              "id": "journey-text:education:at-the-university-of-ottawa-i-study-poli-c0iryr",
+              "kind": "journey-text",
+              "label": "Expanding my perspective \u00b7 At the University of Ottawa, I study political science and e",
+              "description": "At the University of Ottawa, I study political science and economics alongside work. I chose the combination because it explains forces a sales floor cannot: why institutions behave the way they do, how incentives move g",
+              "knowledgeRef": "journey:education"
+            }
+          },
+          "journeyText": "This highlights Nour's academic approach. By studying political science and economics, he aims to understand the broader systemic forces\u2014such as institutional behavior and incentives\u2014that shape commercial outcomes, things a sales floor alone can't reveal."
+        }
+      },
+      {
+        "name": "passive selection does not trigger unsolicited speech",
+        "pass": true,
+        "detail": {
+          "passiveSelection": {
+            "text": "At the University of Ottawa, I study political science and economics alongside work. I chose the combination because it explains forces a sales floor cannot: why institutions behave the way they do, how incentives move groups and how societ",
+            "target": {
+              "id": "journey-text:education:at-the-university-of-ottawa-i-study-poli-c0iryr",
+              "kind": "journey-text",
+              "label": "Expanding my perspective \u00b7 At the University of Ottawa, I study political science and e",
+              "description": "At the University of Ottawa, I study political science and economics alongside work. I chose the combination because it explains forces a sales floor cannot: why institutions behave the way they do, how incentives move g",
+              "knowledgeRef": "journey:education"
+            }
+          },
+          "passiveBefore": 5,
+          "passiveAfter": 5,
+          "passiveState": {
+            "label": "passive",
+            "voice": "listening",
+            "live": "true",
+            "route": "/journey/education",
+            "presentation": {
+              "active": false,
+              "paused": false,
+              "projectId": null,
+              "nodeId": null,
+              "stepIndex": 0,
+              "totalSteps": 0,
+              "label": ""
+            },
+            "messages": [
+              {
+                "role": "ainour-msg user",
+                "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and Norse contribution."
+              },
+              {
+                "role": "ainour-msg assistant",
+                "text": "The H2Ops Customer Acquisition system was built to solve a common challenge: generic, manual outreach often struggles to communicate relevant value,"
+              },
+              {
+                "role": "ainour-msg user",
+                "text": "Wait, how about this part here? Can you explain this one?"
+              },
+              {
+                "role": "ainour-msg assistant",
+                "text": "This step generates personalized demo websites and AI experiences for each prospect. It helps them see the value of the solution tailored to their specific business environment."
+              },
+              {
+                "role": "ainour-msg user",
+                "text": "And this one?"
+              },
+              {
+                "role": "ainour-msg assistant",
+                "text": "This step uses the personalized demo insights to craft tailored sales messages. It moves away from generic pitches by communicating relevant value based on the prospect's context."
+              },
+              {
+                "role": "ainour-msg user",
+                "text": "What does that mean?"
+              },
+              {
+                "role": "ainour-msg assistant",
+                "text": "This step is about establishing exactly who the team should target. We define the ideal customer based on criteria like industry, location, and specific business needs to focus efforts effectively."
+              },
+              {
+                "role": "ainour-msg user",
+                "text": "Can you explain what I highlighted?"
+              },
+              {
+                "role": "ainour-msg assistant",
+                "text": "This highlights Nour's academic approach. By studying political science and economics, he aims to understand the broader systemic forces\u2014such as institutional behavior and incentives\u2014that shape commercial outcomes, things a sales floor alone can't reveal."
+              }
+            ]
+          }
+        }
+      },
+      {
+        "name": "explicit end returns the pill to idle",
+        "pass": true,
+        "detail": {
+          "ended": {
+            "label": "ended",
+            "voice": "idle",
+            "live": "false",
+            "route": "/journey/education",
+            "presentation": {
+              "active": false,
+              "paused": false,
+              "projectId": null,
+              "nodeId": null,
+              "stepIndex": 0,
+              "totalSteps": 0,
+              "label": ""
+            },
+            "messages": [
+              {
+                "role": "ainour-msg user",
+                "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and Norse contribution."
+              },
+              {
+                "role": "ainour-msg assistant",
+                "text": "The H2Ops Customer Acquisition system was built to solve a common challenge: generic, manual outreach often struggles to communicate relevant value,"
+              },
+              {
+                "role": "ainour-msg user",
+                "text": "Wait, how about this part here? Can you explain this one?"
+              },
+              {
+                "role": "ainour-msg assistant",
+                "text": "This step generates personalized demo websites and AI experiences for each prospect. It helps them see the value of the solution tailored to their specific business environment."
+              },
+              {
+                "role": "ainour-msg user",
+                "text": "And this one?"
+              },
+              {
+                "role": "ainour-msg assistant",
+                "text": "This step uses the personalized demo insights to craft tailored sales messages. It moves away from generic pitches by communicating relevant value based on the prospect's context."
+              },
+              {
+                "role": "ainour-msg user",
+                "text": "What does that mean?"
+              },
+              {
+                "role": "ainour-msg assistant",
+                "text": "This step is about establishing exactly who the team should target. We define the ideal customer based on criteria like industry, location, and specific business needs to focus efforts effectively."
+              },
+              {
+                "role": "ainour-msg user",
+                "text": "Can you explain what I highlighted?"
+              },
+              {
+                "role": "ainour-msg assistant",
+                "text": "This highlights Nour's academic approach. By studying political science and economics, he aims to understand the broader systemic forces\u2014such as institutional behavior and incentives\u2014that shape commercial outcomes, things a sales floor alone can't reveal."
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "passed": 8,
+    "failed": 0,
+    "total": 8,
+    "rapidSelections": {
+      "selected": [
+        "flow-node:acquisition:demo",
+        "flow-node:acquisition:outreach",
+        "flow-node:acquisition:target"
+      ],
+      "finalVoice": "speaking",
+      "finalAnswer": "This step means identifying the ideal buyer based on industry, company size, location, and business needs. It ensures the sales team knows exactly where to focus their resources rather than wasting time on unsuitable prospects.",
+      "note": "Rapid demo \u2192 outreach \u2192 target selections; final answer addressed the target node."
+    }
+  },
+  "desktopValidation": {
+    "presentationSuite": {
+      "passed": 24,
+      "failed": 0,
+      "total": 24
+    },
+    "nodeSelection": {
+      "passed": 5,
+      "failed": 0,
+      "total": 5,
+      "result": {
+        "action": {
+          "ok": true,
+          "result": {
+            "ok": true,
+            "targetId": "flow-node:acquisition:demo"
+          },
+          "state": {
+            "apiVersion": "1.0.0",
+            "ready": true,
+            "route": {
+              "path": "/projects/acquisition/flow/demo",
+              "name": "flow",
+              "section": "projects"
+            },
+            "section": "projects",
+            "home": {
+              "deck": "projects",
+              "activeCard": "project",
+              "index": 0
+            },
+            "about": {
+              "open": false,
+              "view": "intro",
+              "chapterId": null,
+              "closing": false
+            },
+            "project": {
+              "open": true,
+              "id": "acquisition",
+              "view": "flow",
+              "nodeId": "demo",
+              "closing": false
+            },
+            "contact": {
+              "open": false
+            },
+            "environment": {
+              "index": 0,
+              "name": "Alpine Dawn"
+            },
+            "motion": {
+              "reduced": false
+            },
+            "transition": {
+              "active": false,
+              "type": null
+            },
+            "notFound": false
+          }
+        },
+        "route": "/projects/acquisition/flow/demo",
+        "nodeId": "demo",
+        "active": true,
+        "activeNodes": [
+          "demo"
+        ],
+        "detailVisible": true,
+        "detailText": "STEP 05 / 09 AI-powered demonstrations Generate personalized demonstration websites and AI experiences based on the prospect\u2019s business, helping them understand how the proposed so"
+      }
+    },
+    "focusRuns": [
+      {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "panelCenter": {
+          "x": 639.9921875,
+          "y": 400
+        },
+        "viewportCenter": {
+          "width": 1280,
+          "height": 800,
+          "cx": 640,
+          "cy": 400
+        },
+        "centerOffsetPx": {
+          "x": -0.01,
+          "y": 0
+        },
+        "targetInsidePanel": true,
+        "panelTransform": "matrix(1.018, 0, 0, 1.018, -400, -27)",
+        "stagePerspective": "none",
+        "stageTransform": "none",
+        "focusPanels": 1,
+        "dimmedPanels": 2,
+        "textHighlights": 2,
+        "restored": {
+          "panel": {
+            "x": 828.4329223632812,
+            "y": 79.97022247314453,
+            "width": 431.21295166015625,
+            "height": 698.2932739257812,
+            "top": 79.97022247314453,
+            "right": 1259.6458740234375,
+            "bottom": 778.2634963989258,
+            "left": 828.4329223632812
+          },
+          "panelTransform": "none",
+          "panelOpacity": "1",
+          "focusPanelCount": 0,
+          "dimCount": 0,
+          "focusActive": false,
+          "textHighlights": 0,
+          "spotlightHidden": true
+        }
+      },
+      {
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "panelCenter": {
+          "x": 720.421875,
+          "y": 449.9999694824219
+        },
+        "viewportCenter": {
+          "width": 1440,
+          "height": 900,
+          "cx": 720,
+          "cy": 450
+        },
+        "centerOffsetPx": {
+          "x": 0.42,
+          "y": -0.0
+        },
+        "targetInsidePanel": true,
+        "panelTransform": "matrix(1.018, 0, 0, 1.018, -447, -27)",
+        "stagePerspective": "none",
+        "stageTransform": "none",
+        "focusPanels": 1,
+        "dimmedPanels": 2,
+        "textHighlights": 1,
+        "restored": {
+          "panel": {
+            "x": 930.8684692382812,
+            "y": 84.52938842773438,
+            "width": 487.66546630859375,
+            "height": 790.366943359375,
+            "top": 84.52938842773438,
+            "right": 1418.533935546875,
+            "bottom": 874.8963317871094,
+            "left": 930.8684692382812
+          },
+          "panelTransform": "none",
+          "panelOpacity": "1",
+          "focusPanelCount": 0,
+          "dimCount": 0,
+          "focusActive": false,
+          "textHighlights": 0,
+          "spotlightHidden": true
+        }
+      },
+      {
+        "viewport": {
+          "width": 1180,
+          "height": 720
+        },
+        "panelCenter": {
+          "x": 595.7422027587891,
+          "y": 357.5000305175781
+        },
+        "viewportCenter": {
+          "width": 1180,
+          "height": 720,
+          "cx": 590,
+          "cy": 360
+        },
+        "centerOffsetPx": {
+          "x": 5.74,
+          "y": -2.5
+        },
+        "targetInsidePanel": true,
+        "panelTransform": "matrix(1.018, 0, 0, 1.018, -363, -29)",
+        "stagePerspective": "none",
+        "stageTransform": "none",
+        "focusPanels": 1,
+        "dimmedPanels": 2,
+        "textHighlights": 2,
+        "restored": {
+          "panel": {
+            "x": 761.0222778320312,
+            "y": 70.33374786376953,
+            "width": 388.45660400390625,
+            "height": 626.5011596679688,
+            "top": 70.33374786376953,
+            "right": 1149.4788818359375,
+            "bottom": 696.8349075317383,
+            "left": 761.0222778320312
+          },
+          "panelTransform": "none",
+          "panelOpacity": "1",
+          "focusPanelCount": 0,
+          "dimCount": 0,
+          "focusActive": false,
+          "textHighlights": 0,
+          "spotlightHidden": true
+        }
+      }
+    ],
+    "navigationAndInterruption": "Context suite passed manual navigation, consecutive selections, rapid interruption and passive selection.",
+    "sessionExpiry": "Passed with a 60-second local control; token expiry was logged and settlement used measured usage.",
+    "tenMinuteSession": "Not run; production voice cannot start with the remaining cumulative allowance, and no cap change was authorized.",
+    "humanAcceptance": "Not performed in this environment; all voice input was synthetic MediaStream audio."
+  },
+  "budgetAssessment": {
+    "measuredConsumptionUsdMicros": 2473043,
+    "measuredBreakdown": {
+      "live": 1489813,
+      "textAndOther": 983230
+    },
+    "conservativeSettlementUsdMicros": 4341720,
+    "internalCumulativeUsdMicros": 6814763,
+    "internalRemainingUsdMicros": 185237,
+    "actualProviderCharges": "Unverifiable; no billing export/authenticated billing account.",
+    "recommendedCorrections": [
+      "Keep the new measured + server-time-estimate policy for future sessions and preserve the full-reservation fallback when there is no usage and no activity.",
+      "Do not retroactively alter the existing ledger without a one-time owner-approved reconciliation against actual Google billing data.",
+      "Keep live_estimated, live_unreported and live_voice separate in reporting."
+    ],
+    "recommendedTestingHeadroom": {
+      "minimumToStartOneLiveSessionUsdMicros": 300000,
+      "currentCumulativeShortfallUsdMicros": 114763,
+      "recommendedTemporaryCumulativeHeadroomUsdMicros": 1500000,
+      "recommendedTemporaryDailyHeadroomUsdMicros": 600000,
+      "note": "Recommendation only. No cap or ledger change was made."
+    }
+  },
+  "limitations": [
+    "No deployment occurred.",
+    "Production voice remains unavailable for a new Live session under the current cumulative allowance.",
+    "Actual Google invoice/billing data is not accessible from this environment.",
+    "The historical session close reason before diagnostics existed is still unavailable; new diagnostics cover future sessions.",
+    "The ten-minute production session and real-device microphone/human acceptance were not run.",
+    "The focus screenshots remain from the corrected local build; mobile remains out of scope."
+  ],
+  "validation": {
+    "portfolio": "282/282",
+    "legal": "79/79",
+    "unit": "87/87",
+    "presentation": "24/24",
+    "nodeSelection": "5/5",
+    "context": "8/8",
+    "publicControls": "23/23"
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "generatedAt": "2026-11-29T17:46:03.613Z",
+  "passed": 5,
+  "failed": 0,
+  "total": 5,
+  "checks": [
+    {
+      "name": "expandElement reports success",
+      "pass": true
+    },
+    {
+      "name": "route points at the selected workflow node",
+      "pass": true
+    },
+    {
+      "name": "project context node matches",
+      "pass": true
+    },
+    {
+      "name": "only the selected node is active",
+      "pass": true
+    },
+    {
+      "name": "existing detail UI opens for the selected node",
+      "pass": true
+    }
+  ],
+  "result": {
+    "action": {
+      "ok": true,
+      "result": {
+        "ok": true,
+        "targetId": "flow-node:acquisition:demo"
+      },
+      "state": {
+        "apiVersion": "1.0.0",
+        "ready": true,
+        "route": {
+          "path": "/projects/acquisition/flow/demo",
+          "name": "flow",
+          "section": "projects"
+        },
+        "section": "projects",
+        "home": {
+          "deck": "projects",
+          "activeCard": "project",
+          "index": 0
+        },
+        "about": {
+          "open": false,
+          "view": "intro",
+          "chapterId": null,
+          "closing": false
+        },
+        "project": {
+          "open": true,
+          "id": "acquisition",
+          "view": "flow",
+          "nodeId": "demo",
+          "closing": false
+        },
+        "contact": {
+          "open": false
+        },
+        "environment": {
+          "index": 0,
+          "name": "Alpine Dawn"
+        },
+        "motion": {
+          "reduced": false
+        },
+        "transition": {
+          "active": false,
+          "type": null
+        },
+        "notFound": false
+      }
+    },
+    "route": "/projects/acquisition/flow/demo",
+    "nodeId": "demo",
+    "active": true,
+    "activeNodes": [
+      "demo"
+    ],
+    "detailVisible": true,
+    "detailText": "STEP 05 / 09 AI-powered demonstrations Generate personalized demonstration websites and AI experiences based on the prospect\u2019s business, helping them understand how the proposed so"
+  }
+}

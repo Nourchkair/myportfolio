@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { textCostMicros, liveCostMicros, boundLiveUsage, createCostService } from '../src/cost/service.js';
+import { textCostMicros, liveCostMicros, boundLiveUsage, estimateLiveSettlement, createCostService } from '../src/cost/service.js';
 
 const rates = {
   textInputPerMillion: 0.10,
@@ -118,4 +118,131 @@ test('expired Live reservations are charged as unreported usage and settled once
   assert.equal(events[0].usdMicros, 80_000);
   const second = await cost.settleExpiredLiveTokens({ now: 6000 });
   assert.equal(second.settled, 0);
+});
+
+test('Live settlement uses measured usage plus a time-based estimate for missing reports', () => {
+  const estimate = estimateLiveSettlement({
+    reservedUsdMicros: 300_000,
+    reportedUsdMicros: 27_050,
+    createdAt: 0,
+    now: 90_000,
+    sessionSeconds: 600,
+    reason: 'user_end'
+  });
+  assert.equal(estimate.mode, 'measured_plus_estimate');
+  assert.equal(estimate.settledUsdMicros, 45_000);
+  assert.equal(estimate.estimatedUsdMicros, 17_950);
+  assert.equal(estimate.unreportedUsdMicros, 0);
+});
+
+test('Live settlement remains conservative when no usage was reported', () => {
+  const estimate = estimateLiveSettlement({
+    reservedUsdMicros: 300_000,
+    reportedUsdMicros: 0,
+    createdAt: 0,
+    now: 90_000,
+    sessionSeconds: 600,
+    reason: 'user_end'
+  });
+  assert.equal(estimate.mode, 'conservative_no_report');
+  assert.equal(estimate.settledUsdMicros, 300_000);
+  assert.equal(estimate.unreportedUsdMicros, 300_000);
+});
+
+test('Activity without a usage report settles at the server time estimate, not the full reservation', () => {
+  const estimate = estimateLiveSettlement({
+    reservedUsdMicros: 300_000,
+    reportedUsdMicros: 0,
+    createdAt: 0,
+    now: 11_500,
+    sessionSeconds: 600,
+    reason: 'user_end',
+    hasActivity: true
+  });
+  assert.equal(estimate.mode, 'estimated_activity');
+  assert.equal(estimate.settledUsdMicros, 5_750);
+  assert.equal(estimate.unreportedUsdMicros, 0);
+});
+
+test('An aborted unused Live start settles without charging the reservation', () => {
+  const estimate = estimateLiveSettlement({
+    reservedUsdMicros: 300_000,
+    reportedUsdMicros: 0,
+    createdAt: 0,
+    now: 4_000,
+    sessionSeconds: 600,
+    reason: 'start_aborted'
+  });
+  assert.equal(estimate.mode, 'aborted_unused');
+  assert.equal(estimate.settledUsdMicros, 0);
+  assert.equal(estimate.unreportedUsdMicros, 0);
+});
+
+test('endLive records measured and estimated settlement, not the full reservation', async () => {
+  const events = [];
+  const logs = [];
+  const db = {
+    getLiveTokenReservation: async () => ({
+      id: 'live-1', owner_hash: 'owner', session_id: 'session', status: 'held',
+      reserved_usd_micros: 300_000, reported_usd_micros: 27_050, created_at: 0
+    }),
+    releaseLiveToken: async () => true,
+    recordCost: async (row) => events.push(row),
+    logEvent: async (row) => logs.push(row)
+  };
+  const config = { rates, liveModel: 'gemini-3.8-live', limits: { liveSessionSeconds: 600 } };
+  const cost = createCostService({ db, config });
+  const result = await cost.endLive({
+    reservationId: 'live-1', ownerHash: 'owner', sessionId: 'session', now: 90_000, reason: 'user_end'
+  });
+  assert.equal(result.ended, true);
+  assert.equal(result.settledUsdMicros, 45_000);
+  assert.equal(result.estimatedUsdMicros, 17_950);
+  assert.equal(events.length, 1);
+  assert.equal(events[0].capability, 'live_estimated');
+  assert.equal(events[0].usdMicros, 17_950);
+  assert.equal(logs[0].event, 'live.settlement');
+});
+
+test('endLive uses server-observed activity when usage metadata is absent', async () => {
+  const events = [];
+  const db = {
+    getLiveTokenReservation: async () => ({
+      id: 'live-3', owner_hash: 'owner', session_id: 'session', status: 'held',
+      reserved_usd_micros: 300_000, reported_usd_micros: null, created_at: 0
+    }),
+    hasLiveActivityForReservation: async () => true,
+    releaseLiveToken: async () => true,
+    recordCost: async (row) => events.push(row),
+    logEvent: async () => {}
+  };
+  const config = { rates, liveModel: 'gemini-3.8-live', limits: { liveSessionSeconds: 600 } };
+  const cost = createCostService({ db, config });
+  const result = await cost.endLive({
+    reservationId: 'live-3', ownerHash: 'owner', sessionId: 'session', now: 10_000, reason: 'user_end'
+  });
+  assert.equal(result.mode, 'estimated_activity');
+  assert.equal(result.settledUsdMicros, 5_000);
+  assert.equal(events[0].capability, 'live_estimated');
+  assert.equal(events[0].usdMicros, 5_000);
+});
+
+test('endLive settles an aborted unused token without a charge', async () => {
+  const events = [];
+  const db = {
+    getLiveTokenReservation: async () => ({
+      id: 'live-2', owner_hash: 'owner', session_id: 'session', status: 'held',
+      reserved_usd_micros: 300_000, reported_usd_micros: 0, created_at: 0
+    }),
+    releaseLiveToken: async () => true,
+    recordCost: async (row) => events.push(row),
+    logEvent: async () => {}
+  };
+  const config = { rates, liveModel: 'gemini-3.8-live', limits: { liveSessionSeconds: 600 } };
+  const cost = createCostService({ db, config });
+  const result = await cost.endLive({
+    reservationId: 'live-2', ownerHash: 'owner', sessionId: 'session', now: 4_000, reason: 'start_aborted'
+  });
+  assert.equal(result.settledUsdMicros, 0);
+  assert.equal(events.length, 0);
 });

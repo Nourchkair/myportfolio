@@ -11,6 +11,32 @@ import { normalizeConsent } from '../privacy/consent.js';
 import { badRequest, tooMany } from '../http/errors.js';
 import { sha256Hex } from '../auth/secure.js';
 
+const LIVE_END_REASONS = new Set([
+  'client_end', 'user_end', 'user_reset', 'page_hidden', 'provider_close',
+  'provider_error', 'token_expired', 'microphone_error', 'start_aborted',
+  'inactivity', 'replacement'
+]);
+
+const LIVE_DIAGNOSTIC_EVENTS = new Set([
+  'socket_open', 'socket_close', 'socket_error', 'provider_error', 'init_failed',
+  'token_expired', 'microphone_error', 'explicit_end', 'replacement_ignored',
+  'start_aborted', 'session_end_requested', 'usage_report_failed', 'usage_reported',
+  'context_update_failed', 'selection_captured', 'context_update_sent'
+]);
+
+function cleanDiagnosticText(value, max = 120) {
+  return String(value || '')
+    .replace(/\b(?:bearer|token|key|authorization)\s*[:=]\s*\S+/gi, '[redacted]')
+    .replace(/[A-Za-z0-9_-]{40,}/g, '[redacted]')
+    .slice(0, max);
+}
+
+function diagnosticNumber(value, min, max, fallback = null) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return fallback;
+  return Math.min(max, Math.max(min, number));
+}
+
 export function registerSessionRoutes(router, services) {
   const { db, config, textProvider, liveProvider, cost } = services;
 
@@ -187,16 +213,47 @@ export function registerSessionRoutes(router, services) {
     if (!body.sessionId) throw badRequest('sessionId is required');
     const now = Date.now();
     await getOwnedSession({ db, sessionId: body.sessionId, ownerHash, now });
+    const reason = LIVE_END_REASONS.has(body.reason) ? body.reason : 'client_end';
     const settled = await cost.endLive({
       reservationId: body.reservationId || null,
       ownerHash,
       sessionId: body.sessionId,
-      now
+      now,
+      reason
     });
     // Keep the active lease until the provider token expires. Closing the
     // browser UI does not revoke the ephemeral Gemini token, so releasing the
     // lease early would allow a second concurrent provider session.
     return json({ ok: true, ...settled });
+  });
+
+  router.post('/api/live/diagnostic', async ({ request }) => {
+    await requirePrototypeKey(request, config, db);
+    const ownerHash = await requireOwnerHash(request);
+    const body = await readJson(request);
+    if (!body.sessionId) throw badRequest('sessionId is required');
+    const now = Date.now();
+    await getOwnedSession({ db, sessionId: body.sessionId, ownerHash, now });
+    const event = LIVE_DIAGNOSTIC_EVENTS.has(body.event) ? body.event : 'unknown';
+    const detail = {
+      sessionId: body.sessionId,
+      reservationId: cleanDiagnosticText(body.reservationId, 64) || null,
+      closeCode: diagnosticNumber(body.closeCode, 0, 4999),
+      closeWasClean: typeof body.closeWasClean === 'boolean' ? body.closeWasClean : null,
+      closeReason: cleanDiagnosticText(body.closeReason),
+      errorName: cleanDiagnosticText(body.errorName, 64),
+      errorCode: cleanDiagnosticText(body.errorCode, 64),
+      elapsedMs: diagnosticNumber(body.elapsedMs, 0, 86_400_000),
+      generation: diagnosticNumber(body.generation, 0, 1_000_000_000),
+      phase: cleanDiagnosticText(body.phase, 40)
+    };
+    await db.logEvent({
+      level: event.includes('error') || event.includes('close') ? 'warning' : 'info',
+      event: `live.client.${event}`,
+      detail,
+      now
+    }).catch(() => {});
+    return json({ ok: true });
   });
 
   router.post('/api/tools/execute', async ({ request }) => {

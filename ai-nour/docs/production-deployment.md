@@ -184,9 +184,12 @@ These are internal token-based estimates, not confirmed Google invoices. The Gem
 - Panel focus was rebuilt locally after personal acceptance testing showed overlapping panels, clipped content and misaligned text highlights. The old code transformed the target fragment instead of its owning panel and did not flatten 3D ancestors or reflow highlights during the transition.
 - The local fix focuses the owning `.pw-window`/card, flattens ancestor perspective/3D transforms, dims unrelated panels, promotes the focused panel, and refreshes text highlights every frame during the transition. It restores the original panel rectangle and clears all focus state.
 - Stale Live callbacks were also guarded with session generations and a start guard, so an old close/expiry callback cannot tear down a replacement session.
+- Spending reconciliation now settles measured usage plus a server time-based estimate for observed activity; `live_estimated` is separate from `live_unreported`. The full reservation remains the fallback when there is no usage and no activity. Failed starts with no activity settle at $0. A second held token for the same session is rejected.
+- Live lifecycle diagnostics now log sanitized WebSocket close codes/reasons, provider/init/microphone errors, token expiry, explicit end, replacement races, activity and settlement decisions. No audio, transcripts, prompts or credentials are logged.
+- Contextual selection updates now identify the latest selection as the primary referent for “this/that” and are flushed before visitor speech. The corrected visible-selection suite is 8/8; the previous 4/5 run selected a hidden flow node.
 - Production evidence at 2026-11-29T08:39Z: cumulative ledger **$6.814763** with **$0.185237** remaining; no held Live/text reservations and no active leases. The observed cumulative voice message was genuine availability exhaustion: another Live session needs a **$0.30** reservation.
-- No cap, spending limit, voice, personality, explanation depth, session duration or D1 control was changed. No production deployment was made.
-- Report: `results/nupa-acceptance-investigation.md`; evidence: `results/nupa-acceptance-investigation.json`; screenshots: `results/nupa-focus-*.png`.
+- No cap, spending limit, voice, personality, explanation depth, session duration or D1 control was changed. No production deployment or retroactive ledger adjustment was made.
+- Report: `results/nupa-acceptance-investigation.md` and `results/nupa-reliability-reconciliation.md`; evidence: `results/nupa-acceptance-investigation.json`, `results/nupa-reliability-reconciliation.json`; screenshots: `results/nupa-focus-*.png`.
 - Further production voice testing requires owner approval for a ledger/cap decision because the cumulative allowance cannot cover another Live reservation.
 
 ### Voice refinement implementation (deployed)
@@ -296,12 +299,15 @@ npm run deploy
 | Legal validator (v1.1 production release) | 46/46 | `npm run validate:legal` |
 | Nupa legal validator (v1.4 paid/public) | 79/79 | `npm run validate:legal` |
 | Portfolio validator | 282/282 | `npm run validate` |
-| Nupa unit tests | 80/80 | `ai-nour && npm test` |
+| Nupa unit tests | 87/87 | `ai-nour && npm test` |
 | Adaptive visual/context release (local) | passed | `results/nupa-context-visual-upgrade.md` |
 | Context scenarios (strict combined) | 4/5 | `results/nupa-context-intelligence.json` |
 | Focus regression browser checks (local) | 24/24 | `results/nupa-immersive-presentation.json` |
+| Real workflow-node selection (local) | 5/5 | `results/nupa-node-selection.json` |
+| Visible/rapid contextual selection (local) | 8/8 | `results/nupa-context-real-selection.json` |
 | Production token/voice smoke (this release) | passed | `results/nupa-immersive-production-validation.json` |
-| Acceptance investigation (local fixes, not deployed) | passed locally | `results/nupa-acceptance-investigation.md` |
+| Reconciliation unit tests | 87/87 | `ai-nour && npm test` |
+| Acceptance/reliability investigation (local, not deployed) | passed locally | `results/nupa-reliability-reconciliation.md` |
 | Voice refinement local Live e2e | passed | `results/nupa-voice-local-e2e.json` |
 | Voice refinement interruption | passed | `results/nupa-voice-local-interruption.json` |
 | Production voice refinement check | passed | `results/nupa-voice-production-validation.json` |

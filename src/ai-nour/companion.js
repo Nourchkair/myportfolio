@@ -77,6 +77,13 @@ const voice = {
   active: false,
   starting: false,
   generation: 0,
+  stopping: false,
+  startedAt: 0,
+  startPhase: '',
+  endReason: null,
+  socketCloseCode: null,
+  socketCloseReason: '',
+  outputObserved: false,
   session: null,
   mic: null,
   inputContext: null,
@@ -1356,11 +1363,14 @@ function captureSelection() {
     return;
   }
   const target = interactionTarget(element);
+  const previous = interfaceContext.selection;
+  const now = Date.now();
+  if (previous && previous.text === text && previous.targetId === (target?.id || null) && now - previous.at < 300) return;
   interfaceContext.selection = {
     text,
     targetId: target?.id || null,
     label: target?.label || '',
-    at: Date.now()
+    at: now
   };
   interfaceContext.recent = [{ type: 'selection', targetId: target?.id || null, label: text.slice(0, 80), at: Date.now() }, ...interfaceContext.recent].slice(0, 8);
   if (voice.autoPresentation && state.presentation.active) {
@@ -1372,7 +1382,8 @@ function captureSelection() {
     updatePill();
   }
   bumpInterfaceRevision();
-  sendLiveContextUpdate(true);
+  liveDiagnostic('selection_captured', { targetId: target?.id || null, length: text.length });
+  sendLiveContextUpdate(true, { selection: true });
 }
 
 function scheduleSelectionCapture() {
@@ -1488,27 +1499,102 @@ function consumeAiRoute(route) {
   return true;
 }
 
-function sendLiveContextUpdate(force = false) {
+function liveDiagnostic(event, detail = {}) {
+  if (!state.sessionId) return;
+  try {
+    const payload = {
+      sessionId: state.sessionId,
+      reservationId: voice.reservationId || null,
+      event,
+      generation: voice.generation,
+      elapsedMs: voice.startedAt ? Math.max(0, Date.now() - voice.startedAt) : 0,
+      ...detail
+    };
+    void fetch(resolveApi('/api/live/diagnostic'), {
+      method: 'POST',
+      keepalive: true,
+      headers: {
+        'content-type': 'application/json',
+        'x-prototype-key': state.key,
+        'x-owner-token': state.owner
+      },
+      body: JSON.stringify(payload)
+    }).catch(() => {});
+  } catch {}
+}
+
+function installSocketDiagnostics() {
+  const Native = window.WebSocket;
+  if (typeof Native !== 'function') return () => {};
+  const DiagnosticSocket = class extends Native {
+    constructor(...args) {
+      super(...args);
+      this.addEventListener('open', () => liveDiagnostic('socket_open'));
+      this.addEventListener('error', () => liveDiagnostic('socket_error'));
+      this.addEventListener('close', (event) => {
+        voice.socketCloseCode = Number(event?.code) || 1006;
+        voice.socketCloseReason = String(event?.reason || '').slice(0, 120);
+        liveDiagnostic('socket_close', {
+          closeCode: voice.socketCloseCode,
+          closeReason: voice.socketCloseReason,
+          closeWasClean: Boolean(event?.wasClean)
+        });
+      });
+    }
+  };
+  window.WebSocket = DiagnosticSocket;
+  return () => { window.WebSocket = Native; };
+}
+
+function sendLiveContextUpdate(force = false, options = {}) {
   if (!voice.active || !voice.session) return;
   if (!force && (state.voice === 'speaking' || state.voice === 'processing' || state.voice === 'connecting')) {
     voice.contextPending = true;
     return;
   }
   if (force) voice.contextPending = false;
-  const text = `[Context update — not a visitor message]\n${describeCurrentView()}`;
+  const selectedText = interfaceContext.selection?.text ? String(interfaceContext.selection.text).slice(0, 500) : '';
+  const text = options.selection && selectedText
+    ? `[Selection update — not a visitor message] The visitor's latest selection is: "${selectedText}". Treat this selection as the primary referent for the next visitor question, including "this", "that", "these" and "what does that mean".\n${describeCurrentView()}`
+    : `[Context update — not a visitor message]\n${describeCurrentView()}`;
   if (text === lastLiveContext && interfaceContext.revision === voice.lastContextRevision) return;
   const send = () => {
     liveContextTimer = null;
     if (!voice.active || !voice.session) return;
     if (text === lastLiveContext && interfaceContext.revision === voice.lastContextRevision) return;
     try {
-      if (voice.systemInstruction && typeof voice.session.sendContextUpdate === 'function') {
-        const full = `${voice.systemInstruction}\n\nLIVE CONTEXT (silent; do not answer this block)\n${text}`;
-        voice.session.sendContextUpdate({ systemInstruction: { role: 'user', parts: [{ text: full }] } });
+      let sent = false;
+      if (options.selection) {
+        try {
+          voice.session.sendClientContent({ turns: { role: 'user', parts: [{ text }] }, turnComplete: false });
+          sent = true;
+        } catch {}
+      }
+      if (!sent && voice.systemInstruction && typeof voice.session.sendContextUpdate === 'function') {
+        try {
+          const full = `${voice.systemInstruction}\n\nLIVE CONTEXT (silent; do not answer this block)\n${text}`;
+          voice.session.sendContextUpdate({ systemInstruction: { role: 'user', parts: [{ text: full }] } });
+          sent = true;
+        } catch {}
+      }
+      if (!sent) {
+        voice.session.sendClientContent({ turns: { role: 'user', parts: [{ text }] }, turnComplete: false });
+        sent = true;
+      }
+      if (sent) {
         lastLiveContext = text;
         voice.lastContextRevision = interfaceContext.revision;
+        liveDiagnostic('context_update_sent', {
+          revision: interfaceContext.revision,
+          targetId: interfaceContext.selection?.targetId || null
+        });
       }
-    } catch {}
+    } catch (error) {
+      liveDiagnostic('context_update_failed', {
+        errorName: String(error?.name || '').slice(0, 64),
+        errorCode: String(error?.code || '').slice(0, 64)
+      });
+    }
   };
   if (liveContextTimer) clearTimeout(liveContextTimer);
   if (force) send();
@@ -2480,6 +2566,8 @@ function toggleMicMute() {
 
 async function endLiveSession() {
   if (!voiceIsActive()) return;
+  voice.endReason = 'user_end';
+  liveDiagnostic('explicit_end');
   aiActionEpoch += 1;
   clearVisualTimers();
   voice.resumeGraceUntil = 0;
@@ -2516,6 +2604,8 @@ function stopInactivityWatch() {
 
 async function endForInactivity() {
   if (!voiceIsActive()) return;
+  voice.endReason = 'inactivity';
+  liveDiagnostic('session_end_requested', { reason: 'inactivity' });
   await stopVoice();
   setState('error');
   showVoiceError(state.locale === 'fr'
@@ -2544,6 +2634,7 @@ function handleVisitorAudioLevel(level) {
         stopPlayback(60);
         setState('listening');
       }
+      flushLiveContextIfDirty();
     }
     return;
   }
@@ -2658,7 +2749,12 @@ async function refreshMicrophone() {
     voice.micSource = voice.inputContext.createMediaStreamSource(stream);
     connectMicSource(voice.micSource);
     for (const track of previous?.getTracks?.() || []) track.stop();
-  } catch {
+  } catch (error) {
+    voice.endReason = 'microphone_error';
+    liveDiagnostic('microphone_error', {
+      errorName: String(error?.name || '').slice(0, 64),
+      errorCode: String(error?.code || '').slice(0, 64)
+    });
     showVoiceError(state.locale === 'fr'
       ? 'Le microphone a changé ou n’est plus disponible. Relancez la voix.'
       : 'The microphone changed or is no longer available. Restart voice.');
@@ -2747,9 +2843,10 @@ async function persistVoiceTurn() {
   const userText = voice.userText.trim();
   const assistantText = voice.assistantText.trim();
   const usage = usageDelta();
+  const observedOutput = Boolean(voice.outputObserved);
   const turnId = voice.turnId || randomId(12);
-  voice.turnId = null;
-  if (!userText && !assistantText && !usage) return;
+  voice.turnId = turnId;
+  if (!userText && !assistantText && !usage && !observedOutput) return true;
   try {
     await api('/api/live/turn', {
       method: 'POST',
@@ -2758,22 +2855,31 @@ async function persistVoiceTurn() {
         turnId,
         reservationId: voice.reservationId,
         locale: state.locale,
-        userText: userText || (usage ? '[voice turn]' : ''),
-        assistantText: assistantText || (usage ? '[voice response]' : ''),
-        usage: usage || undefined
+        userText: userText || (usage || observedOutput ? '[voice turn]' : ''),
+        assistantText: assistantText || (usage || observedOutput ? '[voice response]' : ''),
+        usage: usage || undefined,
+        observedOutput
       })
     });
     voice.lastTotals = usageTotals(voice.usage);
-  } catch {
+    voice.turnId = null;
+    voice.outputObserved = false;
+    finalizeVoiceDrafts();
+    voice.userText = '';
+    voice.assistantText = '';
+    voice.tourPrompt = '';
+    voice.tourPromptSent = false;
+    voice.tourActive = false;
+    voice.tourVisitorSpoke = false;
+    return true;
+  } catch (error) {
+    liveDiagnostic('usage_report_failed', {
+      errorName: String(error?.name || '').slice(0, 64),
+      errorCode: String(error?.code || '').slice(0, 64)
+    });
     console.warn('Nupa voice turn could not be saved');
+    return false;
   }
-  finalizeVoiceDrafts();
-  voice.userText = '';
-  voice.assistantText = '';
-  voice.tourPrompt = '';
-  voice.tourPromptSent = false;
-  voice.tourActive = false;
-  voice.tourVisitorSpoke = false;
 }
 
 function pausePresentationForVoiceEnd() {
@@ -2893,7 +2999,14 @@ async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = 
   clearVoiceError();
   setState('connecting');
   voice.starting = true;
+  voice.stopping = false;
   const generation = ++voice.generation;
+  voice.startedAt = Date.now();
+  voice.startPhase = 'token';
+  voice.endReason = null;
+  voice.socketCloseCode = null;
+  voice.socketCloseReason = '';
+  voice.outputObserved = false;
   voice.turnId = randomId(12);
   voice.lastTotals = { text: 0, audioIn: 0, audioOut: 0, thoughts: 0 };
   voice.usage = null;
@@ -2937,6 +3050,7 @@ async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = 
     }
     state.sessionId = token.sessionId;
     voice.reservationId = token.reservationId;
+    voice.startPhase = 'microphone';
     voice.systemInstruction = typeof token.config?.systemInstruction === 'string'
       ? token.config.systemInstruction
       : (token.config?.systemInstruction?.parts || []).map((part) => part.text || '').join('\n');
@@ -2950,7 +3064,11 @@ async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = 
     const { GoogleGenAI } = await import('./vendor/genai.js');
     const ai = new GoogleGenAI({ apiKey: token.token, httpOptions: { apiVersion: 'v1alpha' } });
     voice.active = true;
-    const liveSession = await ai.live.connect({
+    voice.startPhase = 'connect';
+    const restoreSocket = installSocketDiagnostics();
+    let liveSession;
+    try {
+      liveSession = await ai.live.connect({
       model: token.model,
       config: token.config,
       callbacks: {
@@ -2958,6 +3076,7 @@ async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = 
           if (generation !== voice.generation || !voice.active) return;
           setState('listening');
           lastLiveContext = '';
+          voice.startPhase = 'connected';
         },
         onmessage: async (message) => {
           if (generation !== voice.generation || !voice.active) return;
@@ -2999,32 +3118,52 @@ async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = 
           }
           for (const part of message.serverContent?.modelTurn?.parts || []) {
             if (part.inlineData?.data) {
+              voice.outputObserved = true;
               playAudio(part.inlineData.data, part.inlineData.mimeType);
               setState('speaking');
             }
           }
+          if (message.usageMetadata) voice.usage = message.usageMetadata;
           if (message.serverContent?.turnComplete) {
             const finalText = voice.assistantText;
             setState('listening');
-            await persistVoiceTurn();
+            const persisted = await persistVoiceTurn();
             if (generation !== voice.generation) return;
-            voice.turnId = randomId(12);
+            if (persisted) voice.turnId = randomId(12);
             if (voice.contextPending) { voice.contextPending = false; sendLiveContextUpdate(); }
             if (voice.autoPresentation) scheduleAutoPresentation(finalText);
             else schedulePresentationContinuation(finalText);
           }
-          if (message.usageMetadata) voice.usage = message.usageMetadata;
           if (message.toolCall) await handleLiveTool(message.toolCall);
         },
-        onerror: async () => {
-          if (generation !== voice.generation || !voice.active) return;
+        onerror: async (event) => {
+          if (generation !== voice.generation) {
+            if (!voice.stopping) liveDiagnostic('replacement_ignored', { callback: 'onerror', staleGeneration: generation });
+            return;
+          }
+          if (!voice.active) return;
+          voice.endReason = 'provider_error';
+          liveDiagnostic('provider_error', {
+            errorName: String(event?.name || '').slice(0, 64),
+            errorCode: String(event?.code || '').slice(0, 64)
+          });
           await stopVoice();
           setState('error');
           showVoiceError(voiceErrorMessage({ code: 'PROVIDER_ERROR' }));
           setTimeout(() => { if (state.voice === 'error') setState('idle'); }, 7000);
         },
-        onclose: async () => {
-          if (generation !== voice.generation || !voice.active) return;
+        onclose: async (event) => {
+          if (generation !== voice.generation) {
+            if (!voice.stopping) liveDiagnostic('replacement_ignored', { callback: 'onclose', staleGeneration: generation });
+            return;
+          }
+          if (!voice.active) return;
+          voice.endReason = 'provider_close';
+          liveDiagnostic('provider_close', {
+            closeCode: Number(event?.code || voice.socketCloseCode) || 1006,
+            closeReason: String(event?.reason || voice.socketCloseReason || '').slice(0, 120),
+            closeWasClean: typeof event?.wasClean === 'boolean' ? event.wasClean : null
+          });
           pausePresentationForVoiceEnd();
           await stopVoice();
           setState('error');
@@ -3034,24 +3173,35 @@ async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = 
           setTimeout(() => { if (state.voice === 'error') setState('idle'); }, 7000);
         }
       }
-    });
+      });
+    } finally {
+      restoreSocket();
+    }
     if (generation !== voice.generation) {
       try { liveSession.close(); } catch {}
+      liveDiagnostic('start_aborted', { phase: 'replaced', staleGeneration: generation });
       try {
         await fetch(resolveApi('/api/live/end'), {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'x-prototype-key': state.key, 'x-owner-token': state.owner },
-          body: JSON.stringify({ sessionId: token.sessionId, reservationId: token.reservationId })
+          body: JSON.stringify({ sessionId: token.sessionId, reservationId: token.reservationId, reason: 'start_aborted' })
         });
       } catch {}
       return false;
     }
     voice.session = liveSession;
+    voice.startPhase = 'connected';
     void sendTourPromptIfNeeded();
     const expiresAt = Date.parse(token.expiresAt);
     if (Number.isFinite(expiresAt)) {
       voice.expiryTimer = setTimeout(async () => {
-        if (generation !== voice.generation || !voice.active) return;
+        if (generation !== voice.generation) {
+          if (!voice.stopping) liveDiagnostic('replacement_ignored', { callback: 'expiry', staleGeneration: generation });
+          return;
+        }
+        if (!voice.active) return;
+        voice.endReason = 'token_expired';
+        liveDiagnostic('token_expired', { expiresAt });
         pausePresentationForVoiceEnd();
         await stopVoice();
         setState('error');
@@ -3069,6 +3219,13 @@ async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = 
     setState('listening');
     return true;
   } catch (error) {
+    liveDiagnostic('init_failed', {
+      phase: voice.startPhase || 'unknown',
+      errorName: String(error?.name || '').slice(0, 64),
+      errorCode: String(error?.code || '').slice(0, 64),
+      status: Number(error?.status) || null
+    });
+    voice.endReason = 'start_aborted';
     await stopVoice();
     if (error?.code === 'CONSENT_REQUIRED') {
       state.sessionConsentRequired = true;
@@ -3093,10 +3250,40 @@ async function sendTourPromptIfNeeded() {
 
 function endVoiceOnPageHide() {
   if (!voice.active) return;
+  voice.endReason = 'page_hidden';
+  liveDiagnostic('session_end_requested', { reason: 'page_hidden' });
   voice.generation += 1;
   voice.starting = false;
   const sessionId = state.sessionId;
   const reservationId = voice.reservationId;
+  const usage = usageDelta();
+  const userText = voice.userText.trim();
+  const assistantText = voice.assistantText.trim();
+  const observedOutput = Boolean(voice.outputObserved);
+  if (sessionId && reservationId && (usage || userText || assistantText || observedOutput)) {
+    try {
+      const turnId = voice.turnId || randomId(12);
+      fetch(resolveApi('/api/live/turn'), {
+        method: 'POST',
+        keepalive: true,
+        headers: {
+          'content-type': 'application/json',
+          'x-prototype-key': state.key,
+          'x-owner-token': state.owner
+        },
+        body: JSON.stringify({
+          sessionId,
+          turnId,
+          reservationId,
+          locale: state.locale,
+          userText: userText || (usage || observedOutput ? '[voice turn]' : ''),
+          assistantText: assistantText || (usage || observedOutput ? '[voice response]' : ''),
+          usage: usage || undefined,
+          observedOutput
+        })
+      }).catch(() => {});
+    } catch {}
+  }
   voice.active = false;
   voice.resumeGraceUntil = 0;
   voice.visitorActivityAt = 0;
@@ -3124,7 +3311,7 @@ function endVoiceOnPageHide() {
           'x-prototype-key': state.key,
           'x-owner-token': state.owner
         },
-        body: JSON.stringify({ sessionId, reservationId })
+        body: JSON.stringify({ sessionId, reservationId, reason: 'page_hidden' })
       }).catch(() => {});
     } catch {}
   }
@@ -3132,9 +3319,15 @@ function endVoiceOnPageHide() {
 window.addEventListener('pagehide', endVoiceOnPageHide);
 
 async function stopVoice() {
+  const wasActive = voice.active;
+  const endReason = voice.endReason || 'client_end';
+  const sessionId = state.sessionId;
+  const reservationId = voice.reservationId;
+  const stopGeneration = ++voice.generation;
+  voice.stopping = true;
   voice.active = false;
   voice.starting = false;
-  voice.generation += 1;
+  if (wasActive) await persistVoiceTurn();
   clearVisualTimers();
   voice.visitorActivityAt = 0;
   voice.autoPresentation = false;
@@ -3172,14 +3365,20 @@ async function stopVoice() {
   voice.tourPromptSent = false;
   voice.tourActive = false;
   voice.tourVisitorSpoke = false;
-  if (state.sessionId) {
-    void api('/api/live/end', {
-      method: 'POST',
-      body: JSON.stringify({ sessionId: state.sessionId, reservationId: voice.reservationId })
-    }).catch(() => {});
+  if (sessionId) {
+    liveDiagnostic('session_end_requested', { reason: endReason });
+    try {
+      await api('/api/live/end', {
+        method: 'POST',
+        body: JSON.stringify({ sessionId, reservationId, reason: endReason })
+      });
+    } catch {}
   }
-  voice.reservationId = null;
-  setState('idle');
+  if (voice.generation === stopGeneration) {
+    voice.reservationId = null;
+    voice.endReason = null;
+    setState('idle');
+  }
 }
 
 function startOrbAnimation() {

@@ -369,6 +369,19 @@ export async function handleLiveToken({
   } catch (error) {
     await db.failLiveToken({ id: reservationId, now }).catch(() => {});
     await db.deleteLiveSessionLease(session.id, reservationId).catch(() => {});
+    await db.logEvent({
+      level: 'warning',
+      event: 'live.token.failed',
+      detail: {
+        sessionId: session.id,
+        model: config.liveModel,
+        stage: 'mint',
+        errorName: String(error?.name || '').slice(0, 64),
+        errorCode: String(error?.code || '').slice(0, 64),
+        status: Number(error?.status) || null
+      },
+      now
+    }).catch(() => {});
     throw error;
   }
 
@@ -427,6 +440,8 @@ export async function handleLiveTurn({
     if (!claimed) return { duplicate: true, sessionId: session.id, costUsdMicros: 0 };
   }
   const usage = body.usage || {};
+  const observedOutput = body.observedOutput === true;
+  const hasActivity = Boolean(userText || assistantText || observedOutput || Object.keys(usage).length);
   const locale = body.locale === 'fr' || body.locale === 'en' ? body.locale : detectLocale(userText, session.locale);
   const visitor = updateVisitorProfile(session.state?.visitor, { userText, assistantText, locale, now });
   const usdMicros = await cost.recordLive({
@@ -438,6 +453,19 @@ export async function handleLiveTurn({
     ownerHash,
     sessionId: session.id
   });
+  if (hasActivity) {
+    await db.logEvent({
+      level: 'info',
+      event: 'live.activity',
+      detail: {
+        sessionId: session.id,
+        reservationId: body.reservationId || null,
+        observedOutput,
+        hasUsage: Object.keys(usage).length > 0
+      },
+      now
+    }).catch(() => {});
+  }
   await appendTurn({
     db,
     session,

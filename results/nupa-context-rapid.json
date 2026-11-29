@@ -1,0 +1,124 @@
+{
+  "s1": {
+    "text": "05 AI-powered demonstrations Show personalized business value.",
+    "target": {
+      "id": "flow-node:acquisition:demo",
+      "kind": "flow-node",
+      "label": "AI-powered demonstrations",
+      "description": "Generate personalized demonstration websites and AI experiences based on the prospect\u2019s business, helping them understand how the proposed solution could work in their own environment.",
+      "knowledgeRef": "project:acquisition:flow:demo"
+    }
+  },
+  "s2": {
+    "text": "06 Intelligent outreach Create relevant sales messages.",
+    "target": {
+      "id": "flow-node:acquisition:outreach",
+      "kind": "flow-node",
+      "label": "Intelligent outreach",
+      "description": "Use business information and prospect context to prepare personalized messages that communicate relevant value rather than relying on generic sales pitches.",
+      "knowledgeRef": "project:acquisition:flow:outreach"
+    }
+  },
+  "s3": {
+    "text": "01 Define the target customer Identify the ideal customer.",
+    "target": {
+      "id": "flow-node:acquisition:target",
+      "kind": "flow-node",
+      "label": "Define the target customer",
+      "description": "Define the ideal customer based on industry, location, company characteristics and business needs. This establishes where the sales team should focus its resources.",
+      "knowledgeRef": "project:acquisition:flow:target"
+    }
+  },
+  "mid1": {
+    "label": "mid1",
+    "voice": "listening",
+    "live": "true",
+    "route": "/projects/acquisition/flow/demo",
+    "messages": [
+      {
+        "role": "ainour-msg user",
+        "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and North's contribution."
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "Sales teams often waste time on generic outreach that fails to communicate relevant value, while manual prospecting limits capacity and misses opportunities."
+      }
+    ]
+  },
+  "mid2": {
+    "label": "mid2",
+    "voice": "listening",
+    "live": "true",
+    "route": "/projects/acquisition/flow/demo",
+    "messages": [
+      {
+        "role": "ainour-msg user",
+        "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and North's contribution."
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "Sales teams often waste time on generic outreach that fails to communicate relevant value, while manual prospecting limits capacity and misses opportunities."
+      },
+      {
+        "role": "ainour-msg user",
+        "text": "Wait. How about this part here? Can you explain this one?"
+      }
+    ]
+  },
+  "final": {
+    "label": "final",
+    "voice": "speaking",
+    "live": "true",
+    "route": "/projects/acquisition/flow/demo",
+    "messages": [
+      {
+        "role": "ainour-msg user",
+        "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and North's contribution."
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "Sales teams often waste time on generic outreach that fails to communicate relevant value, while manual prospecting limits capacity and misses opportunities."
+      },
+      {
+        "role": "ainour-msg user",
+        "text": "Wait. How about this part here? Can you explain this one?"
+      },
+      {
+        "role": "ainour-msg user",
+        "text": "What does that mean?"
+      },
+      {
+        "role": "ainour-msg assistant streaming",
+        "text": "This step means identifying the ideal buyer based on industry, company size, location, and business needs. It ensures the sales team knows exactly where to focus their resources rather than wasting time on unsuitable prospects."
+      }
+    ]
+  },
+  "ended": {
+    "label": "ended",
+    "voice": "idle",
+    "live": "false",
+    "route": "/projects/acquisition/flow/demo",
+    "messages": [
+      {
+        "role": "ainour-msg user",
+        "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and North's contribution."
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "Sales teams often waste time on generic outreach that fails to communicate relevant value, while manual prospecting limits capacity and misses opportunities."
+      },
+      {
+        "role": "ainour-msg user",
+        "text": "Wait. How about this part here? Can you explain this one?"
+      },
+      {
+        "role": "ainour-msg user",
+        "text": "What does that mean?"
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "This step means identifying the ideal buyer based on industry, company size, location, and business needs. It ensures the sales team knows exactly where to focus their resources rather than wasting time on unsuitable prospects."
+      }
+    ]
+  }
+}

@@ -51,6 +51,44 @@ export function liveCostMicros(usage = {}, rates) {
     + micros(textOutput, rates.liveTextOutputPerMillion || 0);
 }
 
+export function estimateLiveSettlement({
+  reservedUsdMicros = 0,
+  reportedUsdMicros = 0,
+  createdAt = 0,
+  now = Date.now(),
+  sessionSeconds = 600,
+  reason = 'client_end',
+  hasActivity = false
+} = {}) {
+  const reserved = Math.max(0, Number(reservedUsdMicros) || 0);
+  const reported = Math.max(0, Number(reportedUsdMicros) || 0);
+  const seconds = Math.max(60, Number(sessionSeconds) || 600);
+  const elapsed = Math.max(0, Math.min(seconds, (Number(now) - Number(createdAt ?? now)) / 1000));
+  const base = {
+    reservedUsdMicros: reserved,
+    reportedUsdMicros: reported,
+    estimatedUsdMicros: 0,
+    unreportedUsdMicros: 0,
+    settledUsdMicros: 0,
+    elapsedSeconds: Math.round(elapsed * 1000) / 1000,
+    reason
+  };
+  if (reason === 'start_aborted' && elapsed <= 30 && !hasActivity) {
+    return { ...base, settledUsdMicros: reported, mode: reported > 0 ? 'measured_aborted' : 'aborted_unused' };
+  }
+  if (reported > 0) {
+    const proRata = Math.min(reserved, Math.ceil((reserved * Math.max(1, elapsed)) / seconds));
+    const settled = Math.max(reported, proRata);
+    const estimated = Math.max(0, settled - reported);
+    return { ...base, estimatedUsdMicros: estimated, settledUsdMicros: settled, mode: estimated > 0 ? 'measured_plus_estimate' : 'measured' };
+  }
+  if (hasActivity) {
+    const estimated = Math.min(reserved, Math.ceil((reserved * Math.max(1, elapsed)) / seconds));
+    return { ...base, estimatedUsdMicros: estimated, settledUsdMicros: estimated, mode: 'estimated_activity' };
+  }
+  return { ...base, unreportedUsdMicros: reserved, settledUsdMicros: reserved, mode: 'conservative_no_report' };
+}
+
 export function createCostService({ db, config }) {
   async function budget(now = Date.now()) {
     const dayStart = Math.floor(now / 86_400_000) * 86_400_000;
@@ -148,6 +186,20 @@ export function createCostService({ db, config }) {
   }
 
   async function reserveLive({ ownerHash, sessionId, reservedUsdMicros, now = Date.now(), expiresAt }) {
+    if (typeof db.getHeldLiveTokenForSession === 'function') {
+      const existing = await db.getHeldLiveTokenForSession({ ownerHash, sessionId, now });
+      if (existing) {
+        if (typeof db.logEvent === 'function') {
+          await db.logEvent({
+            level: 'warning',
+            event: 'live.token.duplicate',
+            detail: { sessionId, reservationId: existing.id, createdAt: existing.created_at, now },
+            now
+          }).catch(() => {});
+        }
+        throw liveSessionLimit('A Live token is already active for this session. End the previous session or wait for it to expire.');
+      }
+    }
     const state = await budget(now);
     const reservationId = crypto.randomUUID();
     const dayStart = Math.floor(now / 86_400_000) * 86_400_000;
@@ -211,23 +263,43 @@ export function createCostService({ db, config }) {
     let usdMicros = 0;
     let settled = 0;
     for (const row of rows) {
-      const reserved = Number(row.reserved_usd_micros || 0);
-      const reported = Number(row.reported_usd_micros || 0);
-      const amount = Math.max(0, reserved - reported);
+      const hasActivity = typeof db.hasLiveActivityForReservation === 'function'
+        ? await db.hasLiveActivityForReservation({ reservationId: row.id, now }).catch(() => false)
+        : false;
+      const estimate = estimateLiveSettlement({
+        reservedUsdMicros: row.reserved_usd_micros,
+        reportedUsdMicros: row.reported_usd_micros,
+        createdAt: row.created_at,
+        now,
+        sessionSeconds: config.limits?.liveSessionSeconds || 600,
+        reason: 'token_expired',
+        hasActivity
+      });
       const changed = await db.markLiveTokenExpired({ id: row.id, now });
       if (!changed) continue;
-      if (amount > 0) {
+      if (estimate.estimatedUsdMicros > 0) {
+        await record({
+          requestId: `live-estimate:${row.id}`,
+          model: config.liveModel || 'gemini-live',
+          capability: 'live_estimated',
+          inputTokens: 0,
+          outputTokens: 0,
+          usdMicros: estimate.estimatedUsdMicros,
+          now
+        });
+      }
+      if (estimate.unreportedUsdMicros > 0) {
         await record({
           requestId: `live-settle:${row.id}`,
           model: config.liveModel || 'gemini-live',
           capability: 'live_unreported',
           inputTokens: 0,
           outputTokens: 0,
-          usdMicros: amount,
+          usdMicros: estimate.unreportedUsdMicros,
           now
         });
-        usdMicros += amount;
       }
+      usdMicros += estimate.settledUsdMicros;
       settled++;
     }
     return { settled, usdMicros };
@@ -300,29 +372,78 @@ export function createCostService({ db, config }) {
     return actual;
   }
 
-  async function endLive({ reservationId, ownerHash, sessionId, now = Date.now() }) {
-    if (!reservationId) return { released: false, unreportedUsdMicros: 0 };
+  async function endLive({ reservationId, ownerHash, sessionId, now = Date.now(), reason = 'client_end' }) {
+    if (!reservationId) return { released: false, unreportedUsdMicros: 0, settledUsdMicros: 0, reason };
     const reservation = await db.getLiveTokenReservation(reservationId);
     if (!reservation || reservation.owner_hash !== ownerHash || reservation.session_id !== sessionId) {
       throw new AppError(409, 'LIVE_RESERVATION_INVALID', 'The Live token reservation is invalid for this session');
     }
-    if (reservation.status !== 'held') return { released: false, unreportedUsdMicros: 0 };
-    const reserved = Number(reservation.reserved_usd_micros || 0);
-    const reported = Number(reservation.reported_usd_micros || 0);
-    const unreported = Math.max(0, reserved - reported);
-    if (unreported > 0) {
+    if (reservation.status !== 'held') return { released: false, unreportedUsdMicros: 0, settledUsdMicros: 0, reason };
+    const hasActivity = typeof db.hasLiveActivityForReservation === 'function'
+      ? await db.hasLiveActivityForReservation({ reservationId, now }).catch(() => false)
+      : false;
+    const estimate = estimateLiveSettlement({
+      reservedUsdMicros: reservation.reserved_usd_micros,
+      reportedUsdMicros: reservation.reported_usd_micros,
+      createdAt: reservation.created_at,
+      now,
+      sessionSeconds: config.limits?.liveSessionSeconds || 600,
+      reason,
+      hasActivity
+    });
+    if (estimate.estimatedUsdMicros > 0) {
+      await record({
+        requestId: `live-estimate:${reservationId}`,
+        model: config.liveModel || 'gemini-live',
+        capability: 'live_estimated',
+        inputTokens: 0,
+        outputTokens: 0,
+        usdMicros: estimate.estimatedUsdMicros,
+        now
+      });
+    }
+    if (estimate.unreportedUsdMicros > 0) {
       await record({
         requestId: `live-end:${reservationId}`,
         model: config.liveModel || 'gemini-live',
         capability: 'live_unreported',
         inputTokens: 0,
         outputTokens: 0,
-        usdMicros: unreported,
+        usdMicros: estimate.unreportedUsdMicros,
         now
       });
     }
     await db.releaseLiveToken({ id: reservationId, now });
-    return { ended: true, released: true, unreportedUsdMicros: unreported };
+    if (typeof db.logEvent === 'function') {
+      await db.logEvent({
+        level: estimate.settledUsdMicros > 0 ? 'info' : 'warning',
+        event: 'live.settlement',
+        detail: {
+          reservationId,
+          sessionId,
+          reason,
+          mode: estimate.mode,
+          reservedUsdMicros: estimate.reservedUsdMicros,
+          reportedUsdMicros: estimate.reportedUsdMicros,
+          estimatedUsdMicros: estimate.estimatedUsdMicros,
+          unreportedUsdMicros: estimate.unreportedUsdMicros,
+          settledUsdMicros: estimate.settledUsdMicros,
+          elapsedSeconds: estimate.elapsedSeconds
+        },
+        now
+      }).catch(() => {});
+    }
+    return {
+      ended: true,
+      released: true,
+      settledUsdMicros: estimate.settledUsdMicros,
+      estimatedUsdMicros: estimate.estimatedUsdMicros,
+      unreportedUsdMicros: estimate.unreportedUsdMicros,
+      reportedUsdMicros: estimate.reportedUsdMicros,
+      reservedUsdMicros: estimate.reservedUsdMicros,
+      mode: estimate.mode,
+      reason
+    };
   }
 
   return {

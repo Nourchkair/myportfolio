@@ -1,28 +1,28 @@
 # Live voice spending and exposure analysis — Phase 4
 
-Status: **5-minute sessions are the current public deployment default (27 November 2026); 10 minutes remains the admin-configurable maximum. No WebSocket proxy.** The provider-issued ephemeral token expiry and the prepaid reservation are the enforcement points, not a frontend timer.
+Status: **10-minute sessions (600 seconds) are the current public deployment setting. No WebSocket proxy.** The provider-issued ephemeral token expiry and the prepaid reservation are the enforcement points, not a frontend timer. Reconciliation now separates measured usage, server time estimates and conservative unreported settlement; see `results/nupa-reliability-reconciliation.md`.
 
 ## Current controls
 
 | Control | Default | Effect |
 | --- | --- | --- |
 | Live model | `gemini-3.8-live` | Retained. |
-| Live session duration | **300 seconds** | Configurable 60–600s from the admin dashboard; 300s default. |
-| Ephemeral token expiry (`expireTime`) | **session duration** | Gemini rejects messages after this time; provider-enforced. |
+| Live session duration | **600 seconds** | Configurable 60–600s; current production control is 600s. |
+| Ephemeral token expiry (`expireTime`) | **600 seconds** | Gemini rejects messages after this time; provider-enforced. |
 | New-session window | 60 seconds | Token must be used promptly to start one session. |
 | Uses per token | 1 | One token cannot start multiple sessions. |
-| Reservation | **$0.125** at 300s | `max($0.08 floor, ceil(minutes × $0.025))`; $0.25 at the 600s maximum. |
+| Reservation | **$0.30** at 600s | `max($0.08 floor, ceil(minutes × $0.03))`; current 600s reservation is $0.30. |
 | Reservation hold | 15 minutes | Covers the 10-minute token plus a 5-minute reconciliation grace period. |
-| Daily minted-token cap | 12 | Secondary ceiling; the $1 daily budget is the binding ceiling at $0.125/token for 300s sessions. |
-| Rate limit | 12 token requests/10 minutes per client | Burst control. |
+| Daily minted-token cap | 0 = unlimited in the temporary acceptance configuration | The $3 daily budget and concurrent limits remain binding. |
+| Rate limits | 0 = unlimited in the temporary acceptance configuration | The Cloudflare edge rule and spending caps remain in force. |
 | Daily cap | $3.00 USD for acceptance testing (admin-lowerable; originally $1.00) | Blocks token issuance and text usage when reached. |
 | Cumulative cap | $7.00 USD (~$9.95 CAD; admin-lowerable) | Evaluation budget under the $10 CAD approval. |
 
 ## Production validation
 
-- Production `/api/live/token` is configured for `sessionSeconds=300` and an `expiresAt` 300 seconds ahead. The 600-second maximum remains available in admin.
+- Production `/api/live/token` is configured for `sessionSeconds=600` and an `expiresAt` 600 seconds ahead.
 - A real production Live session connected, produced audio and a transcript, executed portfolio navigation, and persisted the turn (12/12).
-- The reservation at 300 seconds is **$0.125**; the 600-second maximum remains **$0.25**.
+- The reservation at 600 seconds is **$0.30**.
 - Emergency shutdown blocked new sessions and restored cleanly (10/10).
 - Production budget after V2 validation: **$1.687531 USD / ~$2.3994 CAD** cumulative, **$0.790668 USD** daily, no held reservations.
 - Voice: **Sadachbia** (deployed 28 November 2026).
@@ -46,16 +46,18 @@ Using the configured rates and 25 input-audio tokens/second:
 | Text/system/input overhead | ~2,000 | $0.75 | ~$0.0015 |
 | **Total per 10-minute session** | | | **~$0.2265** |
 
-The **$0.25 reservation is larger than the modeled 10-minute maximum**. Under the approved $3.00 daily cap, reservations limit concurrent or sequential sessions; the 12-token/day limit and concurrent voice caps also govern exposure. The reservation remains conservative if the session is shorter or the model uses less output.
+The **$0.30 reservation is larger than the modeled 10-minute maximum**. Under the approved $3.00 daily cap, reservations limit concurrent or sequential sessions; the 12-token/day limit and concurrent voice caps also govern exposure. The reservation remains conservative if the session is shorter or the model uses less output.
 
 ## Abandoned and unreported connections
 
 1. Minting creates a held reservation for 15 minutes.
-2. Reported usage charges `max(actual, reservation)` and reconciles the hold.
-3. If the hold expires unreported, scheduled cleanup marks it `live_unreported` and records the reservation as spent.
-4. The global daily minted-token count remains a secondary cap.
+2. A reported turn records measured token usage under `live_voice` and reduces the unreported remainder.
+3. If a session has observed activity but no usage report, settlement uses the server time-based estimate under `live_estimated`, not the full reservation.
+4. If there is no measured usage and no activity, or a hold expires with no evidence of use, the conservative full reservation is recorded under `live_unreported`.
+5. Failed starts with no activity can release the reservation without a charge. Duplicate held tokens for the same session are rejected.
+6. The global daily minted-token count remains a secondary cap when configured.
 
-Residual risk: the reservation is an **internal accounting control**, not a provider-side billing cap. A party holding a valid token can consume up to the token lifetime of Gemini usage before the server sees a report. At 300s, the reservation is $0.125; at the 600s maximum, the modeled maximum ($0.2265) remains below the $0.25 reservation. Do not increase the session duration or lower the per-minute reservation without recalculating.
+Residual risk: the reservation is an **internal accounting control**, not a provider-side billing cap. A party holding a valid token can consume up to the token lifetime of Gemini usage before the server sees a report. At 600s, the reservation is $0.30; the modeled maximum ($0.2265) remains below the $0.30 reservation. Do not increase the session duration or lower the per-minute reservation without recalculating.
 
 ## Admin configuration
 
@@ -65,7 +67,7 @@ The admin **Controls** tab exposes:
 - Daily spending cap (at or below the approved deployment maximum).
 - Cumulative spending cap (at or below the approved deployment maximum).
 
-Changing the session duration affects the next token: the server reads `live_session_seconds`, calculates `reservation = max($0.08, ceil(minutes × $0.025))`, and mints the token with that `expireTime`. Existing tokens keep their issued expiry.
+Changing the session duration affects the next token: the server reads `live_session_seconds`, calculates the reservation from the configured per-minute rate and minimum, and mints the token with that `expireTime`. Existing tokens keep their issued expiry.
 
 The deployed maxima remain environment-configured (`DAILY_SPEND_CAP_USD_MICROS`, `CUMULATIVE_SPEND_CAP_USD_MICROS`) and cannot be exceeded from the dashboard.
 

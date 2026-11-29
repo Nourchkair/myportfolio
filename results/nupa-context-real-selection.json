@@ -1,0 +1,258 @@
+{
+  "generatedAt": "2026-11-29T17:47:39.079Z",
+  "passed": 8,
+  "failed": 0,
+  "total": 8,
+  "checks": [
+    {
+      "name": "Nupa starts an autonomous presentation and is speaking",
+      "pass": true,
+      "detail": {}
+    },
+    {
+      "name": "visible selection is captured while Nupa is speaking",
+      "pass": true,
+      "detail": {
+        "firstSelection": {
+          "text": "05 AI-powered demonstrations Show personalized business value.",
+          "target": {
+            "id": "flow-node:acquisition:demo",
+            "kind": "flow-node",
+            "label": "AI-powered demonstrations",
+            "description": "Generate personalized demonstration websites and AI experiences based on the prospect\u2019s business, helping them understand how the proposed solution could work in their own environment.",
+            "knowledgeRef": "project:acquisition:flow:demo"
+          }
+        },
+        "firstAnswer": {
+          "label": "waiting",
+          "voice": "listening",
+          "live": "true",
+          "route": "/projects/acquisition/flow/demo",
+          "presentation": {
+            "active": true,
+            "paused": true,
+            "projectId": "acquisition",
+            "nodeId": null,
+            "stepIndex": 0,
+            "totalSteps": 9,
+            "label": "Customer Acquisition"
+          },
+          "messages": [
+            {
+              "role": "ainour-msg user",
+              "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and Norse contribution."
+            },
+            {
+              "role": "ainour-msg assistant",
+              "text": "The main problem with sales teams today is that generic outreach makes it hard for prospects to see real value, and manual prospecting eats up valuable"
+            },
+            {
+              "role": "ainour-msg user",
+              "text": "Wait. How about this part here? Can you explain this one?"
+            },
+            {
+              "role": "ainour-msg assistant",
+              "text": "This step generates personalized demo websites and AI experiences tailored to the prospect's specific business, helping them visualize the value of the solution in their own work environment."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "\u201cHow about this?\u201d resolves to the selected demo node",
+      "pass": true,
+      "detail": {
+        "firstText": "This step generates personalized demo websites and AI experiences tailored to the prospect's specific business, helping them visualize the value of the solution in their own work environment."
+      }
+    },
+    {
+      "name": "consecutive selection resolves to outreach",
+      "pass": true,
+      "detail": {
+        "secondSelection": {
+          "text": "06 Intelligent outreach Create relevant sales messages.",
+          "target": {
+            "id": "flow-node:acquisition:outreach",
+            "kind": "flow-node",
+            "label": "Intelligent outreach",
+            "description": "Use business information and prospect context to prepare personalized messages that communicate relevant value rather than relying on generic sales pitches.",
+            "knowledgeRef": "project:acquisition:flow:outreach"
+          }
+        },
+        "secondText": "This step uses business information to craft personalized sales messages that focus on the prospect's specific needs, moving away from generic pitches to communicate relevant value."
+      }
+    },
+    {
+      "name": "\u201cWhat does that mean?\u201d resolves to the latest target selection",
+      "pass": true,
+      "detail": {
+        "thirdSelection": {
+          "text": "01 Define the target customer Identify the ideal customer.",
+          "target": {
+            "id": "flow-node:acquisition:target",
+            "kind": "flow-node",
+            "label": "Define the target customer",
+            "description": "Define the ideal customer based on industry, location, company characteristics and business needs. This establishes where the sales team should focus its resources.",
+            "knowledgeRef": "project:acquisition:flow:target"
+          }
+        },
+        "thirdText": "It means identifying the ideal customer based on factors like industry, location, and specific business needs to ensure sales resources are focused where they'll have the most impact."
+      }
+    },
+    {
+      "name": "journey selection overrides stale project context",
+      "pass": true,
+      "detail": {
+        "journeySelection": {
+          "text": "At the University of Ottawa, I study political science and economics alongside work. I chose the combination because it explains forces a sales floor cannot: why institutions behave the way they do, how incentives move groups and how societ",
+          "target": {
+            "id": "journey-text:education:at-the-university-of-ottawa-i-study-poli-c0iryr",
+            "kind": "journey-text",
+            "label": "Expanding my perspective \u00b7 At the University of Ottawa, I study political science and e",
+            "description": "At the University of Ottawa, I study political science and economics alongside work. I chose the combination because it explains forces a sales floor cannot: why institutions behave the way they do, how incentives move g",
+            "knowledgeRef": "journey:education"
+          }
+        },
+        "journeyText": "That quote means studying political science and economics provides a deeper understanding of why institutions behave the way they do, helping him grasp how group incentives and social trade offs work beyond just sales interactions."
+      }
+    },
+    {
+      "name": "passive selection does not trigger unsolicited speech",
+      "pass": true,
+      "detail": {
+        "passiveSelection": {
+          "text": "At the University of Ottawa, I study political science and economics alongside work. I chose the combination because it explains forces a sales floor cannot: why institutions behave the way they do, how incentives move groups and how societ",
+          "target": {
+            "id": "journey-text:education:at-the-university-of-ottawa-i-study-poli-c0iryr",
+            "kind": "journey-text",
+            "label": "Expanding my perspective \u00b7 At the University of Ottawa, I study political science and e",
+            "description": "At the University of Ottawa, I study political science and economics alongside work. I chose the combination because it explains forces a sales floor cannot: why institutions behave the way they do, how incentives move g",
+            "knowledgeRef": "journey:education"
+          }
+        },
+        "passiveBefore": 5,
+        "passiveAfter": 5,
+        "passiveState": {
+          "label": "passive",
+          "voice": "listening",
+          "live": "true",
+          "route": "/journey/education",
+          "presentation": {
+            "active": false,
+            "paused": false,
+            "projectId": null,
+            "nodeId": null,
+            "stepIndex": 0,
+            "totalSteps": 0,
+            "label": ""
+          },
+          "messages": [
+            {
+              "role": "ainour-msg user",
+              "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and Norse contribution."
+            },
+            {
+              "role": "ainour-msg assistant",
+              "text": "The main problem with sales teams today is that generic outreach makes it hard for prospects to see real value, and manual prospecting eats up valuable"
+            },
+            {
+              "role": "ainour-msg user",
+              "text": "Wait. How about this part here? Can you explain this one?"
+            },
+            {
+              "role": "ainour-msg assistant",
+              "text": "This step generates personalized demo websites and AI experiences tailored to the prospect's specific business, helping them visualize the value of the solution in their own work environment."
+            },
+            {
+              "role": "ainour-msg user",
+              "text": "And this one?"
+            },
+            {
+              "role": "ainour-msg assistant",
+              "text": "This step uses business information to craft personalized sales messages that focus on the prospect's specific needs, moving away from generic pitches to communicate relevant value."
+            },
+            {
+              "role": "ainour-msg user",
+              "text": "What does that mean?"
+            },
+            {
+              "role": "ainour-msg assistant",
+              "text": "It means identifying the ideal customer based on factors like industry, location, and specific business needs to ensure sales resources are focused where they'll have the most impact."
+            },
+            {
+              "role": "ainour-msg user",
+              "text": "Can you explain what I highlighted?"
+            },
+            {
+              "role": "ainour-msg assistant",
+              "text": "That quote means studying political science and economics provides a deeper understanding of why institutions behave the way they do, helping him grasp how group incentives and social trade offs work beyond just sales interactions."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "explicit end returns the pill to idle",
+      "pass": true,
+      "detail": {
+        "ended": {
+          "label": "ended",
+          "voice": "idle",
+          "live": "false",
+          "route": "/journey/education",
+          "presentation": {
+            "active": false,
+            "paused": false,
+            "projectId": null,
+            "nodeId": null,
+            "stepIndex": 0,
+            "totalSteps": 0,
+            "label": ""
+          },
+          "messages": [
+            {
+              "role": "ainour-msg user",
+              "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and Norse contribution."
+            },
+            {
+              "role": "ainour-msg assistant",
+              "text": "The main problem with sales teams today is that generic outreach makes it hard for prospects to see real value, and manual prospecting eats up valuable"
+            },
+            {
+              "role": "ainour-msg user",
+              "text": "Wait. How about this part here? Can you explain this one?"
+            },
+            {
+              "role": "ainour-msg assistant",
+              "text": "This step generates personalized demo websites and AI experiences tailored to the prospect's specific business, helping them visualize the value of the solution in their own work environment."
+            },
+            {
+              "role": "ainour-msg user",
+              "text": "And this one?"
+            },
+            {
+              "role": "ainour-msg assistant",
+              "text": "This step uses business information to craft personalized sales messages that focus on the prospect's specific needs, moving away from generic pitches to communicate relevant value."
+            },
+            {
+              "role": "ainour-msg user",
+              "text": "What does that mean?"
+            },
+            {
+              "role": "ainour-msg assistant",
+              "text": "It means identifying the ideal customer based on factors like industry, location, and specific business needs to ensure sales resources are focused where they'll have the most impact."
+            },
+            {
+              "role": "ainour-msg user",
+              "text": "Can you explain what I highlighted?"
+            },
+            {
+              "role": "ainour-msg assistant",
+              "text": "That quote means studying political science and economics provides a deeper understanding of why institutions behave the way they do, helping him grasp how group incentives and social trade offs work beyond just sales interactions."
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

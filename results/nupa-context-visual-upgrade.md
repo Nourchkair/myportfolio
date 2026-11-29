@@ -100,8 +100,8 @@ Added tests cover latest-selection priority, route/presentation invalidation tex
 
 | Scenario | Result |
 |---|---|
-| New selection while Nupa is presenting; “How about this?” | **Pass with caveat** — selection was captured and the demo answer was produced in the normal narration run; the shortest synthetic mid-presentation interruption sometimes asks a clarification first. |
-| Strict combined automated scenario run | **4/5** — the exact short mid-presentation interruption remains timing-sensitive; manual navigation and journey selection passed. |
+| New selection while Nupa is presenting; “How about this?” | **Pass** — visible demo selection was captured while Nupa was speaking and the answer addressed the selected demo node. |
+| Visible/rapid contextual run | **8/8** — consecutive selections, rapid interruptions, manual navigation and passive selection passed. The earlier 4/5 run selected a hidden, non-visible flow node. |
 | Manual navigation from Customer Acquisition to My Journey | **Pass** — presentation ended, highlights and spotlight cleared |
 | Journey selection; “Can you explain what I highlighted?” | **Pass** — answered the University of Ottawa/political science/economics paragraph, not Customer Acquisition |
 
@@ -159,7 +159,7 @@ Evidence: `results/nupa-immersive-production-validation.json`.
 
 ## 5. Remaining limitations
 
-- The exact short mid-autonomous “How about this?” interruption remains timing-sensitive and is retained as a personal acceptance item; real-device desktop microphone barge-in still needs manual testing.
+- The corrected visible-selection and rapid-context runs pass; real-device desktop microphone barge-in still needs manual testing.
 - The production smoke verified token issuance, the real spoken turn and controls, but did not re-run the full nine-node audio walkthrough in production; the same build passed the local nine-node run.
 - Full 10-minute wall-clock session and provider-initiated disconnect recovery were not re-run in this iteration.
 - No session resumption was added.
@@ -197,4 +197,4 @@ Evidence: `results/nupa-immersive-production-validation.json`.
 - No D1 migration or schema change was made in this release; the 600-second `live_session_seconds` control remains in place.
 - Rollback: redeploy the previous Worker and Pages versions together. Do not change D1. If only the static client is rolled back, keep it paired with the matching Worker.
 - Detailed runbook: `ai-nour/docs/production-deployment.md` §9.
-- **Post-deployment acceptance:** personal testing found panel-focus layering and voice-session lifecycle concerns. The local fixes and current spending findings are in `results/nupa-acceptance-investigation.md`; they are **not deployed**.
+- **Post-deployment acceptance:** personal testing found panel-focus layering and voice-session lifecycle concerns. The local fixes and current spending findings are in `results/nupa-acceptance-investigation.md` and `results/nupa-reliability-reconciliation.md`; they are **not deployed**. The earlier 4/5 context result came from selecting a hidden flow node that was not open; the corrected visible-selection test is 8/8.

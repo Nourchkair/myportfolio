@@ -2,6 +2,8 @@
 
 **Status:** fixes implemented and validated locally. **Not deployed.** No spending limit was changed or reset, no credits were purchased, and no production data was modified.
 
+> **Superseded detail:** the later `results/nupa-reliability-reconciliation.md` addresses the remaining spending reconciliation, diagnostics and contextual tests. The earlier 4/5 contextual result came from selecting a hidden flow node that was not open (empty selection); the corrected visible-selection test is 8/8.
+
 ## 1. Issue 1 — broken immersive panel focus
 
 ### Root cause
@@ -193,7 +195,7 @@ The three new presentation regression checks cover:
 - **Production voice is currently unavailable** for a new session because cumulative remaining ($0.185237) is below the $0.30 Live reservation. No cap was reset or increased.
 - Further production voice testing needs an explicit owner decision on the conservative ledger/cap; it cannot proceed under the current caps.
 - The historical production close reason is not recorded, so the exact trigger of the first two session endings remains unproven.
-- The shortest mid-autonomous “How about this?” interruption remains timing-sensitive (strict contextual run 4/5).
+- The earlier 4/5 contextual result came from selecting a hidden, non-visible flow node; the corrected visible-selection and rapid-selection tests are now 8/8. See `results/nupa-reliability-reconciliation.md`.
 - Real-device microphone barge-in, the full 10-minute wall-clock session, saved video and mobile remain manual/out of scope.
 
 Evidence JSON: `results/nupa-acceptance-investigation.json`.

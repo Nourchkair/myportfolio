@@ -295,5 +295,7 @@
   "limitations": [
     "Consecutive selection of several different components in one uninterrupted exchange was not separately automated.",
     "The short synthetic interruption phrase is less reliable than human barge-in; real-device microphone testing remains required for final acceptance."
-  ]
+  ],
+  "supersededBy": "results/nupa-context-real-selection.json",
+  "supersededReason": "The earlier strict run selected a hidden flow node that was not open; the corrected visible-selection run is 8/8."
 }
