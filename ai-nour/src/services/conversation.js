@@ -15,6 +15,7 @@ import { normalizePortfolioContext, contextInstruction } from '../knowledge/cont
 import { buildGroundingContext, normalizeOverrides } from '../knowledge/grounding.js';
 import { updateVisitorProfile } from '../sessions/visitor.js';
 import { normalizeConsent } from '../privacy/consent.js';
+import { concurrentTokenBudget } from '../live/token-budget.js';
 
 function cleanText(value, max) {
   const text = String(value || '').replace(/\s+/g, ' ').trim();
@@ -334,6 +335,15 @@ export async function handleLiveToken({
     await db.failLiveToken({ id: reservation.reservationId, now }).catch(() => {});
     throw liveSessionLimit('Another Nupa voice session is already active. Wait for it to end, then try again.');
   }
+  const activeSessions = typeof db.countLiveSessionLeases === 'function'
+    ? await db.countLiveSessionLeases({ now }).catch(() => 1)
+    : 1;
+  const tokenBudget = concurrentTokenBudget({
+    tierTpm: config.limits.liveInputTpmTierLimit,
+    softLimit: config.limits.liveInputTpmSoftLimit,
+    hardLimit: config.limits.liveInputTpmHardLimit,
+    activeSessions
+  });
   const messages = await db.listMessages(session.id, 14);
   const portfolioContext = normalizePortfolioContext(body.portfolioContext);
   const brief = buildConversationBrief({ session, messages, maxMessages: 6 });
@@ -403,7 +413,8 @@ export async function handleLiveToken({
       model: config.liveModel,
       reservationUsdMicros,
       contextTriggerTokens: triggerTokens,
-      contextTargetTokens: targetTokens
+      contextTargetTokens: targetTokens,
+      activeLiveSessions: tokenBudget.activeSessions
     },
     now
   });
@@ -427,9 +438,10 @@ export async function handleLiveToken({
       contextWindowCompression
     },
     tokenBudget: {
-      tierTpm: config.limits.liveInputTpmTierLimit,
-      softLimit: config.limits.liveInputTpmSoftLimit,
-      hardLimit: config.limits.liveInputTpmHardLimit,
+      tierTpm: tokenBudget.tierTpm,
+      softLimit: tokenBudget.softLimit,
+      hardLimit: tokenBudget.hardLimit,
+      activeSessions: tokenBudget.activeSessions,
       contextTriggerTokens: triggerTokens,
       contextTargetTokens: targetTokens
     },

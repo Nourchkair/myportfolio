@@ -37,7 +37,12 @@
       "searchModelResponseReductionPercent": 67,
       "visibleTargetsModelResponseReductionPercent": 86
     },
-    "quotaNoRetryPreserved": true
+    "quotaNoRetryPreserved": true,
+    "concurrencyAwareTokenBudget": {
+      "enabled": true,
+      "rule": "soft/hard divided by active Live leases",
+      "existingConcurrencyLimitsUnchanged": true
+    }
   },
   "beforeAfter": {
     "initialPromptTokens": {
@@ -146,12 +151,12 @@
   },
   "validation": {
     "unit": {
-      "passed": 98,
-      "total": 98
+      "passed": 101,
+      "total": 101
     },
     "portfolio": {
-      "passed": 284,
-      "total": 284
+      "passed": 285,
+      "total": 285
     },
     "legal": {
       "passed": 79,

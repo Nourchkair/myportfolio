@@ -196,10 +196,10 @@ These are internal token-based estimates, not confirmed Google invoices. The Gem
 
 - The Live TPM spike was caused by the non-selection context-update path re-sending the full system instruction and grounding (`~21,909` chars, `~5,478` tokens) on hovers, scrolls and route changes. At 30 updates/minute that is `~164,340` input TPM, matching AI Studio's reported `165,500` peak.
 - Local changes now send compact, deduplicated silent context deltas (`~124-253` chars), never re-send the system instruction, enable supported `contextWindowCompression` (`32k` trigger / `16k` target), compact tool responses, and trim continuation prompts.
-- A rolling 60-second input-TPM monitor uses per-turn prompt-token reports with soft/hard thresholds at `100k`/`125k`; it slows non-essential updates and autonomous turns without disconnecting the visitor.
+- A rolling 60-second input-TPM monitor uses per-turn prompt-token reports with soft/hard thresholds at `100k`/`125k`. At token minting those thresholds are divided by the number of active Live leases, so concurrent sessions share the project-wide TPM budget. Existing concurrency limits and spending reservations are unchanged.
 - Real provider validation: one 598-second session completed the **9/9** workflow presentation with a conservative peak of **62,775 input TPM** (58.2% below the Tier 1 limit), max context `14,976` tokens, no soft/hard pressure and no quota close.
 - A later rerun hit a transient provider `1011` “service currently unavailable” at 96.5 seconds. One bounded recovery worked; the presentation stayed paused because the test harness did not resume it. No quota close occurred.
-- Validation: **98/98** unit, **284/284** portfolio, **79/79** legal, **8/8** context, **24/24** presentation, **5/5** node selection, **23/23** public controls.
+- Validation: **101/101** unit, **285/285** portfolio, **79/79** legal, **8/8** context, **24/24** presentation, **5/5** node selection, **23/23** public controls.
 - **Not deployed.** Report: `results/nupa-live-token-optimization.md`; evidence: `results/nupa-live-token-optimization.json`, `results/nupa-live-token-audit.json`; architecture: `ai-nour/docs/live-token-optimization.md`.
 
 ### Voice reliability fix pending approval (not deployed)

@@ -83,6 +83,7 @@ Each Live `usageMetadata` report carries the prompt tokens processed for that tu
 - Selection, route and explicit interaction updates remain available.
 - The client never disconnects the visitor because of the monitor.
 - Sanitized diagnostics: `live.client.token_window` and `live.client.token_pressure`. They contain token counts and stable target IDs only, no audio, transcripts or prompts.
+- **Concurrent sessions:** at token minting, the soft/hard thresholds are divided by the number of active Live leases (including the new one). One session keeps 100k/125k; two sessions get 50k/62.5k each; four get 25k/31.25k each. Existing concurrency and spending limits are unchanged.
 
 ### Quota handling preserved
 
@@ -137,8 +138,8 @@ The internal ledger still settles an early end at the full `$0.30` reservation w
 
 | Check | Result |
 |---|---|
-| Unit tests | **98/98** |
-| Portfolio validator | **284/284** |
+| Unit tests | **101/101** |
+| Portfolio validator | **285/285** |
 | Legal validator | **79/79** |
 | Context scenarios | **8/8** |
 | Presentation/focus regression | **24/24** |

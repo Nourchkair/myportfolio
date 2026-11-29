@@ -220,6 +220,7 @@ check('interface awareness captures selection and interaction context',/selectio
 check('Live context updates are compact silent deltas',/buildContextDelta/.test(companionSource)&&/\[Context — silent/.test(read('src/ai-nour/context-delta.js'))&&!/sendContextUpdate/.test(companionSource));
 check('Live context-window compression is configured',/contextWindowCompression/.test(read('ai-nour/src/services/conversation.js'))&&/triggerTokens/.test(read('ai-nour/src/services/conversation.js'))&&/targetTokens/.test(read('ai-nour/src/services/conversation.js')));
 check('Live input TPM uses a rolling monitor',/rollingInputTokens/.test(companionSource)&&/classifyTokenPressure/.test(companionSource));
+check('Live TPM budget is shared across concurrent leases',/concurrentTokenBudget/.test(read('ai-nour/src/services/conversation.js'))&&/activeSessions/.test(read('ai-nour/src/live/token-budget.js')));
 check('explicit voice end retains the lease until token expiry',/Keep the active lease until the provider token expires/.test(read('ai-nour/src/routes/session.js')));
 check('context priority prefers latest selection and route',/Context priority is: explicit visitor instruction, then the latest text selection/.test(read('ai-nour/src/knowledge/context.js'))&&/do not continue the previous project/.test(read('ai-nour/src/knowledge/context.js')));
 check('manual navigation invalidates presentation state',/presentationEnd/.test(read('src/ai-nour/companion.js'))&&/manual navigation/i.test(read('ai-nour/src/sessions/manager.js')));

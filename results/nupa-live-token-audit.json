@@ -124,12 +124,12 @@
   },
   "validation": {
     "unit": {
-      "passed": 98,
-      "total": 98
+      "passed": 101,
+      "total": 101
     },
     "portfolio": {
-      "passed": 284,
-      "total": 284
+      "passed": 285,
+      "total": 285
     },
     "legal": {
       "passed": 79,
@@ -214,5 +214,12 @@
     "quota": false,
     "recoveryAttempts": 1,
     "note": "Client recovered voice but did not auto-resume the paused presentation."
+  },
+  "changes": {
+    "concurrencyAwareTokenBudget": {
+      "enabled": true,
+      "rule": "soft/hard divided by active Live leases",
+      "existingConcurrencyLimitsUnchanged": true
+    }
   }
 }

@@ -77,7 +77,7 @@ In Live mode (`mode: 'live'`), tool responses are compact:
 
 ### 6. Rolling input-token monitor and headroom
 
-Each Live `usageMetadata` report contains the prompt tokens processed for that turn. The client now sums those reports over a rolling 60-second window; this is a conservative input-TPM proxy.
+Each Live `usageMetadata` report contains the prompt tokens processed for that turn. The client now sums those reports over a rolling 60-second window; this is a conservative input-TPM proxy. At token minting the soft/hard thresholds are divided by the number of active Live leases, so concurrent sessions share the project-wide budget instead of each assuming the full Tier 1 limit.
 
 Defaults:
 
@@ -85,7 +85,7 @@ Defaults:
 - Soft threshold: **100,000 TPM**
 - Hard threshold: **125,000 TPM**
 
-At soft pressure, non-essential hover updates are throttled and continuation delays increase. At hard pressure, passive hover updates are skipped and autonomous turns slow down. Selection, route and explicit interaction updates remain available. The client never forcibly disconnects the visitor because of the monitor.
+At soft pressure, non-essential hover updates are throttled and continuation delays increase. At hard pressure, passive hover updates are skipped and autonomous turns slow down. Selection, route and explicit interaction updates remain available. The client never forcibly disconnects the visitor because of the monitor. Existing concurrency limits and spending reservations remain the authoritative controls.
 
 Token telemetry is sent through the existing sanitized diagnostic route:
 
