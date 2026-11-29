@@ -1,0 +1,88 @@
+{
+  "generatedAt": "2026-11-29T19:42:15.592677+00:00",
+  "status": "Production caps raised and voice availability confirmed.",
+  "environment": {
+    "site": "https://nourchkair.com",
+    "api": "https://api.nourchkair.com",
+    "worker": "21140bf7-c2f0-48a6-84eb-cda1969a5c6f",
+    "workerSource": "53382a3",
+    "pages": "bb65d9dd-53a4-4c1c-b6bc-4935b8b87456",
+    "pagesSource": "95500bd"
+  },
+  "configuration": {
+    "dailyCapUsdMicros": 5000000,
+    "cumulativeCapUsdMicros": 12000000,
+    "liveSessionSeconds": 600,
+    "reservationUsdMicros": 300000,
+    "model": "gemini-3.8-live",
+    "voice": "Sadachbia",
+    "historicalLedgerPreserved": true
+  },
+  "voiceSmoke": {
+    "sessionId": "fc8415b4-3dc8-4b70-ab56-22a0ded5db9f",
+    "reservationId": "cd2ee917-4b7c-4deb-89df-ed86b6033386",
+    "started": {
+      "state": "listening",
+      "live": "true",
+      "mic": "Mute microphone",
+      "bottomPresentationBar": false,
+      "error": ""
+    },
+    "turns": [
+      {
+        "role": "user",
+        "text": "Tell me about Nour and his experience."
+      },
+      {
+        "role": "assistant",
+        "text": "Nour is based in Ottawa, studying political science and economics while working across sales, business systems, and applied AI. He turns customer insight into commercial strategy, and he's generated over four hundred thousand dollars in individual sales while coaching ten-plus associates."
+      }
+    ],
+    "ended": {
+      "state": "idle",
+      "live": "false",
+      "mic": "Start voice with Nupa",
+      "route": "/home",
+      "presentationActive": false,
+      "highlights": 0,
+      "bottomPresentationBar": false
+    },
+    "settlement": {
+      "mode": "conservative_early_end",
+      "reservedUsdMicros": 300000,
+      "reportedUsdMicros": 10228,
+      "unreportedUsdMicros": 289772,
+      "settledUsdMicros": 300000,
+      "reason": "user_end",
+      "tokenUsable": true
+    },
+    "socketClose": {
+      "code": 1000,
+      "wasClean": true
+    }
+  },
+  "ledgerAfterSmoke": {
+    "todayUsdMicros": 3300000,
+    "cumulativeUsdMicros": 7714763,
+    "dailyRemainingUsdMicros": 1700000,
+    "cumulativeRemainingUsdMicros": 4285237,
+    "heldLiveTokens": 0,
+    "heldTextReservations": 0,
+    "activeLeases": 1
+  },
+  "guardrails": [
+    "Historical ledger preserved; no reset.",
+    "Reservation policy unchanged at $0.30 / 600 seconds.",
+    "No Google credits purchased, auto-reload unchanged, Google billing settings untouched.",
+    "Panels, personality, voice, privacy and security settings unchanged."
+  ],
+  "priorWorker": {
+    "id": "59f9b91a-26fe-42bd-9107-a8ca49c162a6",
+    "caps": "$3 daily / $8.50 cumulative"
+  },
+  "previousWorker": {
+    "id": "75007f5d-28da-4061-927b-84b9c8222372",
+    "caps": "$3 daily / $7 cumulative"
+  },
+  "rollbackPages": "a955e64d-9d94-4df4-8fd4-f9e080040f75"
+}

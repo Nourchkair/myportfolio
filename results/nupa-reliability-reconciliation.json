@@ -1,7 +1,7 @@
 {
   "generatedAt": "2026-11-29T17:43:52.477004+00:00",
   "environment": "Production deployed Worker 59f9b91a-26fe-42bd-9107-a8ca49c162a6; Pages bb65d9dd-53a4-4c1c-b6bc-4935b8b87456; source 95500bd. Local validation and production smoke evidence.",
-  "status": "Deployed and smoke-tested. Cumulative cap increased to $8.50; daily cap remains $3.00; historical ledger preserved.",
+  "status": "Deployed; caps raised to $5 daily / $12 cumulative; voice availability confirmed.",
   "spendingReconciliation": {
     "rootCause": [
       "endLive() deliberately recorded reserved - reported as live_unreported on every end. A session with measured usage therefore still settled to the full $0.30 reservation by construction.",
@@ -19,23 +19,23 @@
       "All Live turn reports and closes carry a reason; duplicate end calls are idempotent; no historical ledger rows were changed."
     ],
     "productionLedger": {
-      "readAt": "2026-11-29T17:47:47Z",
-      "postDeploymentReadAt": "2026-11-29T18:00:00Z",
-      "dailyCapUsdMicros": 3000000,
-      "cumulativeCapUsdMicros": 8500000,
-      "todayUsdMicros": 3000000,
-      "cumulativeUsdMicros": 7414763,
-      "dailyRemainingUsdMicros": 0,
-      "cumulativeRemainingUsdMicros": 1085237,
-      "measuredLiveUsdMicros": 1500042,
-      "conservativeLiveUnreportedUsdMicros": 4931491,
+      "readAt": "2026-11-29T18:00:00Z",
+      "postDeploymentReadAt": "2026-11-29T19:00:00Z",
+      "dailyCapUsdMicros": 5000000,
+      "cumulativeCapUsdMicros": 12000000,
+      "todayUsdMicros": 3300000,
+      "cumulativeUsdMicros": 7714763,
+      "dailyRemainingUsdMicros": 1700000,
+      "cumulativeRemainingUsdMicros": 4285237,
+      "measuredLiveUsdMicros": 1510270,
+      "conservativeLiveUnreportedUsdMicros": 5221263,
       "textOtherUsdMicros": 983230,
       "heldLiveTokens": 0,
       "heldTextReservations": 0,
-      "activeLeases": 2,
+      "activeLeases": 1,
       "newLiveReservationUsdMicros": 300000,
-      "newLiveStartPossible": false,
-      "note": "After deployment/smoke, daily allowance is exhausted; cumulative has $1.085237 remaining. Two early smoke sessions each settled the full $0.30 under the security policy."
+      "newLiveStartPossible": true,
+      "note": "Voice availability confirmed under $5/$12 limits. Historical ledger preserved."
     },
     "userSession": {
       "sessionId": "57a23ca0-04b2-495d-9d02-da934ea43933",
@@ -637,14 +637,14 @@
     "humanAcceptance": "Not performed in this environment; all voice input was synthetic MediaStream audio."
   },
   "budgetAssessment": {
-    "measuredConsumptionUsdMicros": 2483272,
+    "measuredConsumptionUsdMicros": 2493500,
     "measuredBreakdown": {
-      "live": 1500042,
+      "live": 1510270,
       "textAndOther": 983230
     },
-    "conservativeSettlementUsdMicros": 4931491,
-    "internalCumulativeUsdMicros": 7414763,
-    "internalRemainingUsdMicros": 1085237,
+    "conservativeSettlementUsdMicros": 5221263,
+    "internalCumulativeUsdMicros": 7714763,
+    "internalRemainingUsdMicros": 4285237,
     "actualProviderCharges": "Unverifiable; no billing export/authenticated billing account.",
     "recommendedCorrections": [
       "Keep measured-after-expiry reconciliation for future sessions.",
@@ -653,10 +653,9 @@
       "Use Google Cloud Billing export or an authenticated billing account for exact future comparisons."
     ],
     "recommendedTestingHeadroom": {
-      "minimumToStartOneLiveSessionUsdMicros": 300000,
-      "currentDailyRemainingUsdMicros": 0,
-      "currentCumulativeRemainingUsdMicros": 1085237,
-      "recommendation": "Daily cap will reset; cumulative $1.085237 can cover three more early-end reservations. No additional cap change is currently required; wait for daily reset before acceptance testing."
+      "dailyRemainingUsdMicros": 1700000,
+      "cumulativeRemainingUsdMicros": 4285237,
+      "note": "Enough for continued early-end acceptance sessions; no further cap change requested."
     }
   },
   "limitations": [
@@ -677,11 +676,11 @@
     "publicControls": "23/23"
   },
   "deployment": {
-    "worker": "59f9b91a-26fe-42bd-9107-a8ca49c162a6",
+    "worker": "21140bf7-c2f0-48a6-84eb-cda1969a5c6f",
+    "workerSource": "53382a3",
     "pages": "bb65d9dd-53a4-4c1c-b6bc-4935b8b87456",
-    "source": "95500bd",
-    "previousWorker": "75007f5d-28da-4061-927b-84b9c8222372",
-    "previousPages": "a955e64d-9d94-4df4-8fd4-f9e080040f75",
-    "previousSource": "3da19a6"
+    "pagesSource": "95500bd",
+    "previousWorker": "59f9b91a-26fe-42bd-9107-a8ca49c162a6",
+    "previousPages": "a955e64d-9d94-4df4-8fd4-f9e080040f75"
   }
 }

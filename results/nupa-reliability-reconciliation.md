@@ -1,6 +1,6 @@
 # Nupa — reliability, spending reconciliation and desktop acceptance
 
-**Status:** **deployed and smoke-tested 29 November 2026.** Worker `59f9b91a-26fe-42bd-9107-a8ca49c162a6`; Pages `bb65d9dd-53a4-4c1c-b6bc-4935b8b87456`; source `95500bd`. Panel-focus fixes from `9a72392` are preserved. Cumulative cap is **$8.50**; daily cap remains **$3.00**; historical ledger is unchanged.
+**Status:** **deployed and smoke-tested 29 November 2026.** Current Worker `21140bf7-c2f0-48a6-84eb-cda1969a5c6f` from limits source `53382a3`; Pages `bb65d9dd-53a4-4c1c-b6bc-4935b8b87456` (source `95500bd`). Panel-focus fixes from `9a72392` are preserved. Cumulative cap is **$12.00**; daily cap is **$5.00**; historical ledger is unchanged.
 
 ## 1. Spending reconciliation
 
@@ -70,20 +70,20 @@ Measured usage is still valuable after the token expires: the unit simulation se
 
 | Item | Value |
 |---|---:|
-| Daily cap | $3.000000 |
-| Cumulative cap | **$8.500000** |
-| Today, conservative ledger | **$3.000000** |
-| Cumulative, conservative ledger | **$7.414763** |
-| Daily remaining | **$0.000000** |
-| Cumulative remaining | **$1.085237** |
-| Measured Live usage | **$1.500042** |
-| Conservative `live_unreported` | **$4.931491** |
+| Daily cap | **$5.000000** |
+| Cumulative cap | **$12.000000** |
+| Today, conservative ledger | **$3.300000** |
+| Cumulative, conservative ledger | **$7.714763** |
+| Daily remaining | **$1.700000** |
+| Cumulative remaining | **$4.285237** |
+| Measured Live usage | **$1.510270** |
+| Conservative `live_unreported` | **$5.221263** |
 | Text/other | **$0.983230** |
 | Held Live tokens | **0** |
 | Held text reservations | **0** |
-| Active Live leases | **2** retained until token expiry |
+| Active Live leases | **1** retained until token expiry |
 
-The two smoke sessions both ended while their Gemini tokens were still usable, so each settled the full `$0.30` under the approved security policy. One was the successful voice smoke; the other was a failed first audio-route attempt whose pagehide ended the session. Neither was adjusted retroactively. **The daily allowance is now exhausted**; personal acceptance testing must resume after the daily reset. The cumulative allowance has **$1.085237** remaining, enough for three more early-end sessions.
+The earlier two reliability smoke sessions and the later limits/voice smoke all ended while their Gemini tokens were still usable, so each settled the full `$0.30` under the approved security policy. None was adjusted retroactively. **Voice availability is confirmed under the $5/$12 limits**: daily has **$1.70** remaining and cumulative has **$4.285237**, enough for continued early-end acceptance sessions.
 
 The old production session `57a23ca0-04b2-495d-9d02-da934ea43933` remains historical evidence of the old three-mint/full-settlement behavior; no historical ledger row was changed.
 
@@ -198,12 +198,12 @@ All voice validation used synthetic MediaStream audio. Real-device microphone an
 
 | Item | Amount |
 |---|---:|
-| Measured internal usage | **$2.483272** |
-| — Live token estimate | $1.500042 |
+| Measured internal usage | **$2.493500** |
+| — Live token estimate | $1.510270 |
 | — Text/other | $0.983230 |
-| Conservative `live_unreported` | **$4.931491** |
-| Internal cumulative ledger | **$7.414763** |
-| Internal remaining | **$1.085237** |
+| Conservative `live_unreported` | **$5.221263** |
+| Internal cumulative ledger | **$7.714763** |
+| Internal remaining | **$4.285237** |
 | Actual Google charges | **Not verifiable** |
 
 ### Recommended accounting corrections
@@ -215,32 +215,31 @@ All voice validation used synthetic MediaStream audio. Real-device microphone an
 
 ### Recommended testing allowance — approval required
 
-The daily allowance is exhausted; do not increase it without approval. After the daily reset, the **$1.085237** cumulative remainder can cover three more `$0.30` early-end reservations. No further cap change is required for the immediate desktop acceptance round.
+The current limits provide **$1.70 daily / $4.285237 cumulative** remaining, enough for continued early-end acceptance sessions without another cap change.
 
 Recommended approach:
 
-- resume personal acceptance after the daily reset;
-- keep the cumulative cap at **$8.50** and daily at **$3.00** unless a further testing round needs approval;
-- if a fourth session is needed, request approval rather than silently changing the ledger;
+- keep the caps at **$5.00 daily / $12.00 cumulative** for this acceptance round;
+- if further headroom is needed, request approval rather than changing the ledger silently;
 - compare future charges with Google Cloud Billing export or an invoice before any retroactive ledger correction.
 
-No historical ledger, daily cap or Google billing setting was changed.
+The cap increase did not alter historical ledger rows, the reservation policy, the ten-minute session duration or Google billing settings.
 
 ## 6. Deployment and rollback
 
-- Deployed source: `95500bd` (contains `0edebf7` plus the security hard-stop).
-- Worker: `59f9b91a-26fe-42bd-9107-a8ca49c162a6`.
-- Pages: `bb65d9dd-53a4-4c1c-b6bc-4935b8b87456` / `https://bb65d9dd.nourchkair.pages.dev`.
-- Production smoke: real Sadachbia voice answer; unified pill active; no bottom bar; explicit End returned to idle; early-end settlement full `$0.300000` with measured `$0.010229` and unreported `$0.289771`.
-- Rollback Worker: `75007f5d-28da-4061-927b-84b9c8222372`.
+- Worker: `21140bf7-c2f0-48a6-84eb-cda1969a5c6f` from limits source `53382a3` ($5 daily / $12 cumulative).
+- Pages: `bb65d9dd-53a4-4c1c-b6bc-4935b8b87456` / `https://bb65d9dd.nourchkair.pages.dev` (source `95500bd`).
+- Production smoke after the limits change: real Sadachbia voice answer; unified pill active; no bottom bar; explicit End returned to idle; early-end settlement full `$0.300000` with measured `$0.010228` and unreported `$0.289772`.
+- Rollback Worker: `59f9b91a-26fe-42bd-9107-a8ca49c162a6` (reliability release, $8.50 cumulative).
+- Rollback Worker before that: `75007f5d-28da-4061-927b-84b9c8222372`.
 - Rollback Pages: `a955e64d-9d94-4df4-8fd4-f9e080040f75` (source `3da19a6`).
-- Roll back Worker and Pages together. D1 was not migrated; historical ledger rows remain. Rolling back restores the `$7.00` cumulative configuration from the previous Worker.
+- Roll back Worker and Pages together. D1 was not migrated; historical ledger rows remain. Rolling back restores the lower cap configuration.
 - Runbook: `ai-nour/docs/production-deployment.md` §9.
 
 ## 6. Unresolved limitations
 
 - Deployment is live; rollback targets are recorded above.
-- Production Live is still blocked **for today** by the exhausted daily cap; cumulative room remains for tomorrow's acceptance work.
+- Production voice is available under the current $5 daily / $12 cumulative limits.
 - Actual Google invoice data is unavailable.
 - Historical close reasons before diagnostics existed cannot be recovered.
 - The complete ten-minute wall-clock session and real-device microphone/human acceptance were not run.
