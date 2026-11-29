@@ -1,6 +1,6 @@
 # Nupa (formerly AI Nour) production deployment
 
-Status: **Nupa v1.4 is deployed publicly. Legal v1.4 and consent `2026-11-27-v1.4` are live, no beta key is required, web research is removed, the simplified “Meet Nupa.” onboarding is live, and the approved $3.00 daily / $7.00 cumulative caps are enforced. Worker `00fb071e-77f7-4192-a46e-d09b9fd796fe`; Pages `d84f8883-dce2-4c6a-a55b-10815b6f6979`. External writes, Resend and the private admin remain restricted.**
+Status: **Nupa v1.4 is deployed publicly. Legal v1.4 and consent `2026-11-27-v1.4` are live, no beta key is required, web research is removed, the simplified “Meet Nupa.” onboarding is live, and the approved $3.00 daily / $7.00 cumulative caps are enforced. The contextual-intelligence and adaptive-visual release from source `3da19a6` is live: Worker `75007f5d-28da-4061-927b-84b9c8222372`; Pages `a955e64d-9d94-4df4-8fd4-f9e080040f75`. External writes, Resend and the private admin remain restricted.**
 
 ## 1. Live endpoints
 
@@ -28,13 +28,13 @@ Nupa is enabled by default on the public portfolio. No beta key or account is re
 | Resource | Value |
 | --- | --- |
 | Worker | `ai-nour-production` |
-| Worker version | `acb0f2cd-9ffe-4cc9-9674-16b4e1ea4e7f` (v1.4 public beta, 10-minute Live sessions, $3 daily cap, Sadachbia) |
+| Worker version | `75007f5d-28da-4061-927b-84b9c8222372` (contextual intelligence and adaptive visuals, source `3da19a6`) |
 | Custom domain | `api.nourchkair.com` |
 | D1 database | `ai-nour-production` |
 | D1 ID | `a1fa8975-2a79-4b56-b96e-ecf814eeaa02` |
 | D1 region | ENAM |
 | Pages project | `nourchkair` |
-| Latest Pages deployment | `10de271b-baee-40eb-98e6-e29c92285c4f` / `https://10de271b.nourchkair.pages.dev` (source `60dd1a7`) |
+| Latest Pages deployment | `a955e64d-9d94-4df4-8fd4-f9e080040f75` / `https://a955e64d.nourchkair.pages.dev` (source `3da19a6`) |
 
 Development and production are isolated: local D1, local Worker, and local admin remain separate from the production D1 and Worker.
 
@@ -124,7 +124,7 @@ Production ledger before the paid-tier verification calls:
 - Today: **$1.445858 USD** (read at report time)
 - Paid text test: **+$0.000717** internal estimate at the rates then configured
 - Paid Live tests: **+$0.250000** from two reservations settled at the old full-reservation policy
-- Current internal estimate: **$1.822042 USD today / $4.414763 cumulative** as of 2026-11-28T22:24Z (includes the $0.30 conservative 10-minute Live token smoke test). Daily remaining: **$1.177958**; cumulative remaining: **$2.585237**. Direct voice-audit API spend is outside this ledger (~$0.41 estimated total).
+- Current internal estimate: **$1.500000 USD today / $5.914763 cumulative** as of 2026-11-29T06:50Z (includes the deployment smoke reservations, each conservatively recorded at $0.30 when no provider turn usage was reported). Daily remaining: **$1.50**; cumulative remaining: **$1.085237**. Direct voice-audit API spend is outside this ledger (~$0.41 estimated total).
 - Held reservations: **$0** before the paid Live test
 - Daily cap: **$3.00 USD** (live); cumulative cap **$7.00 USD**
 - Cumulative cap: **$7.00 USD**
@@ -168,6 +168,17 @@ These are internal token-based estimates, not confirmed Google invoices. The Gem
 - Local validation: `results/nupa-immersive-local-validation.json`, `results/nupa-immersive-10m-token.json`, `results/nupa-immersive-walkthrough.json`.
 - Production smoke: 600-second token, `$0.30` reservation, Sadachbia, retained lease, unified pill and privacy copy verified 28 November 2026.
 
+### Contextual intelligence and adaptive visuals (deployed 29 November 2026)
+
+- Source: commit `3da19a6`. Worker `75007f5d-28da-4061-927b-84b9c8222372`; Pages `a955e64d-9d94-4df4-8fd4-f9e080040f75`.
+- No D1 migration or schema change. `live_session_seconds=600`, the $3 daily / $7 cumulative caps, 20 concurrent / 20 per owner limits, public access, consent `2026-11-27-v1.4` and `ENABLE_CRM_WRITES=false` remain in place.
+- Context: selections outrank older clicks, hovers and presentation context; new selections and route changes send an immediate silent context update, even while Nupa is speaking; manual navigation ends the stale presentation.
+- Visuals: the frontend selects a per-node plan using node role and connections (selection, spotlight, highlight, zoom, comparison, connection trace); panel focus centers and slightly enlarges the relevant panel; workflow steps use the real `expandElement` node selection and detail tooltip; the final view fit-to-flow highlights all nine nodes and ten connections.
+- Narration: the 6.5-second opening heuristic is removed; the problem/solution and contribution segments transfer at playback-completion boundaries. Tool calls are rejected mid-speech and knowledge/query tools are available only at segment boundaries; interruption restores the full tool set.
+- Production smoke: 600-second token, `$0.30` reservation, `gemini-3.8-live`, Sadachbia; explicit end retained the concurrency lease; a real spoken turn answered “Tell me about Nour and his experience.”; unified pill active, no bottom bar, route preserved.
+- Report: `results/nupa-context-visual-upgrade.md`; evidence: `results/nupa-context-intelligence.json`, `results/nupa-visual-intelligence.json`, `results/nupa-immersive-presentation.json`, `results/nupa-immersive-production-validation.json`.
+- Known acceptance item: the exact short “How about this?” interruption during autonomous progression remains timing-sensitive; real-device microphone barge-in remains manual.
+
 ### Voice refinement implementation (deployed)
 
 - Configured voice: `Sadachbia` through `LIVE_VOICE`; deployed and verified in production.
@@ -192,7 +203,8 @@ This was tested in production, including recovery.
 
 ## 9. Rollback
 
-- Current Worker version: `acb0f2cd-9ffe-4cc9-9674-16b4e1ea4e7f` (10-minute Live sessions, retained concurrency leases, token-mint fix)
+- Current Worker version: `75007f5d-28da-4061-927b-84b9c8222372` (contextual intelligence, adaptive visuals, source `3da19a6`)
+- Previous Worker: `acb0f2cd-9ffe-4cc9-9674-16b4e1ea4e7f` (10-minute Live sessions, retained concurrency leases, prior approved release)
 - Previous Worker: `7258a8c9-480f-4028-9d67-b0e6ad503719` (temporary testing limits, token-mint regression)
 - Previous Worker: `c9870564-3991-4015-a927-4b9f3bb0d7c5` (temporary unlimited daily Live tokens)
 - Previous Worker: `29667f8f-6d37-491c-b8ba-fbc9f9496040` (Sadachbia + voice refinement)
@@ -207,7 +219,8 @@ This was tested in production, including recovery.
 - Previous legal/voice release: `6df5e7b6-e447-49f9-804c-5ba6ab114719`
 - Previous V2 Worker: `6dfcd430-e175-4f70-842a-076516c921bb`
 - Previous pre-V2 Worker: `5596ba7b-c4a9-4256-8eea-aa46dd9f4735`
-- Static/legal rollback: Pages deployment `848ef7e8-13bf-4682-9c72-45abb73f2367` (source `b1de5b2`) is the last v1.3 public build. The current Pages deployment is `14a38369-7926-41a4-a966-67d80af1f14b` (source `ba12362`); the previous v1.4 deployment is `d84f8883-dce2-4c6a-a55b-10815b6f6979` (source `39b29ac`); the prior dynamic-tour deployment is `ba62a481-ca9b-40c4-8e2f-20536a844c8f` (source `93b7c3b`), and the first v1.4 deployment is `b1e253eb-2490-4c14-90f6-b14dfb07fa7f` (source `c7406a7`).
+- Static/legal rollback: current Pages deployment `a955e64d-9d94-4df4-8fd4-f9e080040f75` (source `3da19a6`); the previous 10-minute build is `10de271b-baee-40eb-98e6-e29c92285c4f` (source `60dd1a7`). Pages `848ef7e8-13bf-4682-9c72-45abb73f2367` (source `b1de5b2`) is the last v1.3 public build, and `d84f8883-dce2-4c6a-a55b-10815b6f6979` (source `39b29ac`) is an earlier v1.4 deployment.
+- This release made no D1 migration or schema change. Rolling back the Worker and Pages together does not require touching D1; keep `live_session_seconds=600` and the $3 / $7 caps.
 - Persona rollback: the pre-release persona (3,606 chars, SHA-256 `40070f3c6118bee8b67e0a3e05c3300083da05ce150d7d0008c023066fcae160`) is saved in `ai-nour/.wrangler/nupa-release-rollback-20261127/persona-before.txt`; restore it with `PATCH /api/admin/persona`.
 - D1 `0006_nupa_persona.sql` is data-only and was a no-op against the custom persona; no reverse schema migration is required.
 - Daily cap: the release uses `DAILY_SPEND_CAP_USD_MICROS = "3000000"`. After deployment, PATCH `/api/admin/limits` with `dailyCapUsdMicros: 3000000` if a lower stored control exists. Cumulative cap remains $7.00.
@@ -272,8 +285,11 @@ npm run deploy
 | Final restricted state | 8/8 | `results/production-final-state.json` |
 | Legal validator (v1.1 production release) | 46/46 | `npm run validate:legal` |
 | Nupa legal validator (v1.4 paid/public) | 79/79 | `npm run validate:legal` |
-| Portfolio validator | 278/278 | `npm run validate` |
-| Nupa unit tests | 78/78 | `ai-nour && npm test` |
+| Portfolio validator | 282/282 | `npm run validate` |
+| Nupa unit tests | 80/80 | `ai-nour && npm test` |
+| Adaptive visual/context release (local) | passed | `results/nupa-context-visual-upgrade.md` |
+| Context scenarios (strict combined) | 4/5 | `results/nupa-context-intelligence.json` |
+| Production token/voice smoke (this release) | passed | `results/nupa-immersive-production-validation.json` |
 | Voice refinement local Live e2e | passed | `results/nupa-voice-local-e2e.json` |
 | Voice refinement interruption | passed | `results/nupa-voice-local-interruption.json` |
 | Production voice refinement check | passed | `results/nupa-voice-production-validation.json` |

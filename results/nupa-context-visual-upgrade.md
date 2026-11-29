@@ -1,6 +1,6 @@
 # Nupa — Contextual Intelligence & Immersive Visual Experience
 
-**Status:** implemented and validated locally. **Not deployed.** Production remains the approved 10-minute release (`10de271b…`, Worker `acb0f2cd…`).
+**Status:** deployed 29 November 2026 from source `3da19a6`. Production Worker `75007f5d-28da-4061-927b-84b9c8222372`; Pages `a955e64d-9d94-4df4-8fd4-f9e080040f75`. Gemini 3.8 Live, Sadachbia, 10-minute sessions, the unified Nupa pill and the $3 daily / $7 cumulative caps are unchanged.
 
 ## 1. Audit findings
 
@@ -138,9 +138,29 @@ A complete local Live run with the final code:
 
 Only `presentProject` appeared in the server tool timeline; the frontend drove the two-part opening, nine adaptive steps and final end. No persisted partial narration segments appeared. Evidence: `results/nupa-visual-intelligence.json`.
 
+### Production deployment and smoke tests
+
+Deployed **29 November 2026** from commit `3da19a6`. No D1 migration or schema change was applied.
+
+| Check | Result |
+|---|---|
+| Worker | `75007f5d-28da-4061-927b-84b9c8222372` |
+| Pages | `a955e64d-9d94-4df4-8fd4-f9e080040f75` (source `3da19a6`) |
+| Live token | **200**, 600 seconds, `$0.30` reservation, `gemini-3.8-live`, Sadachbia, token issued |
+| Explicit end | **Pass** — reservation settled; concurrency lease retained until provider token expiry |
+| Voice smoke | **Pass** — “Tell me about Nour and his experience.” answered in a natural spoken turn |
+| Unified pill | **Pass** — active during the call; returned to idle and “Start voice with Nupa” after end |
+| Bottom presentation bar | **Absent** in every production state |
+| Route preserved | `/home` before, during and after the smoke conversation |
+| Production ledger | **$1.500000 today / $5.914763 cumulative**; **$1.50** daily and **$1.085237** cumulative remaining |
+| Protections | Public access with consent `2026-11-27-v1.4`; $3 / $7 caps; 20 concurrent / 20 per owner; Google and CRM writes disabled |
+
+Evidence: `results/nupa-immersive-production-validation.json`.
+
 ## 5. Remaining limitations
 
-- **Not deployed.** This is a local validation release.
+- The exact short mid-autonomous “How about this?” interruption remains timing-sensitive and is retained as a personal acceptance item; real-device desktop microphone barge-in still needs manual testing.
+- The production smoke verified token issuance, the real spoken turn and controls, but did not re-run the full nine-node audio walkthrough in production; the same build passed the local nine-node run.
 - Full 10-minute wall-clock session and provider-initiated disconnect recovery were not re-run in this iteration.
 - No session resumption was added.
 - Real Safari/Chrome desktop microphone, Bluetooth, screen reader and reduced-motion acceptance remain manual.
@@ -148,12 +168,15 @@ Only `presentProject` appeared in the server tool timeline; the frontend drove t
 - Visual effects are application-level; browser-wide zoom is not used.
 - No screenshots, desktop capture, form values or credentials are collected.
 - Screenshot files could not be persisted from the sandboxed browser session, and no video recording was produced. The evidence is a transcript/tool timeline plus measured visual-state snapshots.
-- The exact mid-autonomous-presentation “How about this?” interruption is timing-sensitive with a very short synthetic recording; a normal narration interruption resolved to the selection, but the automated mid-presentation case sometimes generated a clarifying question or a stale segment first. Real-device barge-in remains a manual acceptance item.
+- With the very short synthetic recording, the automated mid-presentation case sometimes generated a clarifying question or a stale segment first; a normal narration interruption resolved to the selection.
 
 ## 6. Artifacts
 
 - `results/nupa-context-intelligence.json`
 - `results/nupa-visual-intelligence.json`
+- `results/nupa-immersive-presentation.json`
+- `results/nupa-immersive-production-validation.json`
+- `ai-nour/docs/production-deployment.md`
 - `src/ai-nour/companion.js`
 - `src/ai-nour/companion.css`
 - `src/app/presentation.js`
@@ -164,6 +187,13 @@ Only `presentProject` appeared in the server tool timeline; the frontend drove t
 - `ai-nour/tests/tools.test.mjs`
 - `scripts/validate.mjs`
 
-## 7. Deployment state
+## 7. Deployment state and rollback
 
-Local only. Production remains the approved 10-minute release. Deployment requires explicit approval after reviewing this report and the local demonstrations.
+- Deployed source: commit `3da19a6`.
+- Production Worker: `75007f5d-28da-4061-927b-84b9c8222372`.
+- Production Pages: `a955e64d-9d94-4df4-8fd4-f9e080040f75`.
+- Previous Worker: `acb0f2cd-9ffe-4cc9-9674-16b4e1ea4e7f`.
+- Previous Pages: `10de271b-baee-40eb-98e6-e29c92285c4f` (source `60dd1a7`).
+- No D1 migration or schema change was made in this release; the 600-second `live_session_seconds` control remains in place.
+- Rollback: redeploy the previous Worker and Pages versions together. Do not change D1. If only the static client is rolled back, keep it paired with the matching Worker.
+- Detailed runbook: `ai-nour/docs/production-deployment.md` §9.
