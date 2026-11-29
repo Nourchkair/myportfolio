@@ -746,15 +746,53 @@ body[data-mode="index"] .ainour-pill {
 .ai-highlight--glow { box-shadow: 0 0 0 1px rgba(255, 210, 161, .3), 0 0 34px rgba(255, 177, 103, .38) !important; }
 .ai-highlight--emphasis { animation: ai-pres-emphasis 1.8s ease-in-out infinite; }
 .ai-spotlight-target { outline: 1.5px solid rgba(255, 210, 161, .9) !important; outline-offset: 3px; }
-.ai-spotlight-target.ai-focus-panel {
-  transform: translate(var(--ai-focus-x, 0px), var(--ai-focus-y, 0px)) scale(var(--ai-focus-scale, 1.018));
-  transform-origin: center;
+.ai-focus-active .pw-canvas,
+.ai-focus-active .about-stage { perspective: none !important; }
+.ai-focus-active .pw-stage,
+.ai-focus-active .pw-left:not(.ai-focus-panel),
+.ai-focus-active .pw-middle:not(.ai-focus-panel),
+.ai-focus-active .pw-right:not(.ai-focus-panel),
+.ai-focus-active .pw-left-slot,
+.ai-focus-active .about-stage,
+.ai-focus-active .about-stage > * {
+  transform: none !important;
+  transform-style: flat !important;
+  backface-visibility: visible !important;
+  will-change: auto !important;
+}
+.ai-focus-active .pw-stage > *:not(.ai-focus-ancestor) {
+  opacity: .08;
+  filter: blur(2px);
+  pointer-events: none;
+  transition: opacity .35s ease, filter .35s ease;
+}
+.ai-focus-active .pw-window.ai-focus-dim,
+.ai-focus-active .pw-project-card.ai-focus-dim,
+.ai-focus-active .os-card.ai-focus-dim,
+.ai-focus-active .panel.ai-focus-dim,
+.ai-focus-active .contact-panel.ai-focus-dim {
+  opacity: .07 !important;
+  filter: blur(2.5px) brightness(.72);
+  pointer-events: none;
+  transition: opacity .35s ease, filter .35s ease;
+}
+.ai-focus-active .ai-focus-ancestor { position: relative; z-index: 30; }
+.ai-focus-panel {
+  position: relative !important;
+  z-index: 40 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: translate(var(--ai-focus-x, 0px), var(--ai-focus-y, 0px)) scale(var(--ai-focus-scale, 1));
+  transform-origin: center center !important;
   filter: brightness(1.035) saturate(1.02);
-  box-shadow: 0 22px 60px rgba(0, 0, 0, .34), 0 0 0 1px rgba(255, 210, 161, .22) !important;
-  transition: transform .4s cubic-bezier(.2,.8,.2,1), filter .35s ease, box-shadow .35s ease;
+  box-shadow: 0 26px 70px rgba(0, 0, 0, .42), 0 0 0 1px rgba(255, 210, 161, .28) !important;
+  transition: transform .42s cubic-bezier(.2,.8,.2,1), filter .35s ease, box-shadow .35s ease;
+  will-change: transform;
 }
 @media (prefers-reduced-motion: reduce) {
-  .ai-spotlight-target.ai-focus-panel { transition: none !important; }
+  .ai-focus-active .pw-stage > *:not(.ai-focus-ancestor),
+  .ai-focus-active .ai-focus-dim,
+  .ai-focus-panel { transition: none !important; }
 }
 .ai-hover { box-shadow: 0 0 0 1px rgba(255, 210, 161, .34), 0 0 26px rgba(255, 210, 161, .22) !important; }
 .pw-flow-node.ai-highlight, .pw-flow-node.ai-spotlight-target, .pw-flow-node.ai-hover { border-color: rgba(255, 210, 161, .8) !important; }

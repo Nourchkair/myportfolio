@@ -1,0 +1,994 @@
+{
+  "generatedAt": "2026-11-29T08:39:28.797368+00:00",
+  "environment": "local Worker + local D1 + real Gemini 3.8 Live; production D1 read-only queries",
+  "status": "Fixes validated locally. Not deployed.",
+  "issue1PanelFocus": {
+    "rootCause": [
+      "The previous focus code applied translate/scale to the resolved target element. For project-overview and contribution targets that element is a content block inside a .pw-window, so the block was pulled out of its panel while the panel and sibling panels stayed in place.",
+      "The 3D project stage (perspective:1800px, translateZ on .pw-middle/.pw-right, rotateY on .pw-left) created stacking contexts and perspective composition; the moved fragment could render behind or across unrelated panels, producing overlaps and obscured content.",
+      "No surrounding panels were hidden or receded as a group, and no panel z-index/ancestor promotion was applied.",
+      "Text highlight rectangles were measured in the fixed overlay layer and refreshed only once after a 420ms timeout; smooth scrolling and the 0.4s transform transition left marks stale during the transition."
+    ],
+    "changes": [
+      "Focus now resolves the owning semantic panel (.pw-window, .pw-project-card, .pw-project-frame, #projectHero, .contact-panel, .panel) and never transforms a paragraph/sentence fragment.",
+      "Ancestor 3D/perspective transforms are flattened while focused; the focused panel gets a 2D transform, explicit z-index and elevated shadow.",
+      "Unrelated panels are dimmed/blurred and excluded from pointer interaction; focused ancestors receive a stacking layer.",
+      "Spotlight/cursor and quote highlights follow the focused panel. A requestAnimationFrame sync loop refreshes text positions for the full transition, then event/resize/scroll sync continues.",
+      "All classes and CSS variables are removed on clear; the original panel rect, transforms and layout are restored."
+    ],
+    "runs": [
+      {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "panelCenter": {
+          "x": 639.9921875,
+          "y": 400
+        },
+        "viewportCenter": {
+          "width": 1280,
+          "height": 800,
+          "cx": 640,
+          "cy": 400
+        },
+        "centerOffsetPx": {
+          "x": -0.01,
+          "y": 0
+        },
+        "targetInsidePanel": true,
+        "panelTransform": "matrix(1.018, 0, 0, 1.018, -400, -27)",
+        "stagePerspective": "none",
+        "stageTransform": "none",
+        "focusPanels": 1,
+        "dimmedPanels": 2,
+        "textHighlights": 2,
+        "restored": {
+          "panel": {
+            "x": 828.4329223632812,
+            "y": 79.97022247314453,
+            "width": 431.21295166015625,
+            "height": 698.2932739257812,
+            "top": 79.97022247314453,
+            "right": 1259.6458740234375,
+            "bottom": 778.2634963989258,
+            "left": 828.4329223632812
+          },
+          "panelTransform": "none",
+          "panelOpacity": "1",
+          "focusPanelCount": 0,
+          "dimCount": 0,
+          "focusActive": false,
+          "textHighlights": 0,
+          "spotlightHidden": true
+        }
+      },
+      {
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "panelCenter": {
+          "x": 720.421875,
+          "y": 449.9999694824219
+        },
+        "viewportCenter": {
+          "width": 1440,
+          "height": 900,
+          "cx": 720,
+          "cy": 450
+        },
+        "centerOffsetPx": {
+          "x": 0.42,
+          "y": -0.0
+        },
+        "targetInsidePanel": true,
+        "panelTransform": "matrix(1.018, 0, 0, 1.018, -447, -27)",
+        "stagePerspective": "none",
+        "stageTransform": "none",
+        "focusPanels": 1,
+        "dimmedPanels": 2,
+        "textHighlights": 1,
+        "restored": {
+          "panel": {
+            "x": 930.8684692382812,
+            "y": 84.52938842773438,
+            "width": 487.66546630859375,
+            "height": 790.366943359375,
+            "top": 84.52938842773438,
+            "right": 1418.533935546875,
+            "bottom": 874.8963317871094,
+            "left": 930.8684692382812
+          },
+          "panelTransform": "none",
+          "panelOpacity": "1",
+          "focusPanelCount": 0,
+          "dimCount": 0,
+          "focusActive": false,
+          "textHighlights": 0,
+          "spotlightHidden": true
+        }
+      },
+      {
+        "viewport": {
+          "width": 1180,
+          "height": 720
+        },
+        "panelCenter": {
+          "x": 595.7422027587891,
+          "y": 357.5000305175781
+        },
+        "viewportCenter": {
+          "width": 1180,
+          "height": 720,
+          "cx": 590,
+          "cy": 360
+        },
+        "centerOffsetPx": {
+          "x": 5.74,
+          "y": -2.5
+        },
+        "targetInsidePanel": true,
+        "panelTransform": "matrix(1.018, 0, 0, 1.018, -363, -29)",
+        "stagePerspective": "none",
+        "stageTransform": "none",
+        "focusPanels": 1,
+        "dimmedPanels": 2,
+        "textHighlights": 2,
+        "restored": {
+          "panel": {
+            "x": 761.0222778320312,
+            "y": 70.33374786376953,
+            "width": 388.45660400390625,
+            "height": 626.5011596679688,
+            "top": 70.33374786376953,
+            "right": 1149.4788818359375,
+            "bottom": 696.8349075317383,
+            "left": 761.0222778320312
+          },
+          "panelTransform": "none",
+          "panelOpacity": "1",
+          "focusPanelCount": 0,
+          "dimCount": 0,
+          "focusActive": false,
+          "textHighlights": 0,
+          "spotlightHidden": true
+        }
+      }
+    ],
+    "transition": {
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "samples": [
+        {
+          "delay": 0,
+          "center": {
+            "x": 640.3542327880859,
+            "y": 400.0244445800781
+          },
+          "viewport": {
+            "x": 640,
+            "y": 400
+          },
+          "targetInside": true,
+          "marks": [
+            {
+              "x": 449.0234375,
+              "y": 255.9609375,
+              "width": 378.3828125,
+              "height": 20.28125,
+              "top": 255.9609375,
+              "right": 827.40625,
+              "bottom": 276.2421875,
+              "left": 449.0234375
+            },
+            {
+              "x": 449.0234375,
+              "y": 277.1015625,
+              "width": 55.2421875,
+              "height": 20.28125,
+              "top": 277.1015625,
+              "right": 504.265625,
+              "bottom": 297.3828125,
+              "left": 449.0234375
+            }
+          ],
+          "rangeRects": [
+            {
+              "x": 452.0272521972656,
+              "y": 257.968017578125,
+              "width": 372.3831481933594,
+              "height": 16.2877197265625,
+              "top": 257.968017578125,
+              "right": 824.410400390625,
+              "bottom": 274.2557373046875,
+              "left": 452.0272521972656
+            },
+            {
+              "x": 452.0272521972656,
+              "y": 279.1070556640625,
+              "width": 49.244964599609375,
+              "height": 16.287750244140625,
+              "top": 279.1070556640625,
+              "right": 501.272216796875,
+              "bottom": 295.3948059082031,
+              "left": 452.0272521972656
+            }
+          ],
+          "aligned": true,
+          "focus": 1,
+          "dim": 4
+        },
+        {
+          "delay": 80,
+          "center": {
+            "x": 639.9921875,
+            "y": 400
+          },
+          "viewport": {
+            "x": 640,
+            "y": 400
+          },
+          "targetInside": true,
+          "marks": [
+            {
+              "x": 448.65625,
+              "y": 255.9375,
+              "width": 378.3828125,
+              "height": 20.28125,
+              "top": 255.9375,
+              "right": 827.0390625,
+              "bottom": 276.21875,
+              "left": 448.65625
+            },
+            {
+              "x": 448.65625,
+              "y": 277.078125,
+              "width": 55.2421875,
+              "height": 20.28125,
+              "top": 277.078125,
+              "right": 503.8984375,
+              "bottom": 297.359375,
+              "left": 448.65625
+            }
+          ],
+          "rangeRects": [
+            {
+              "x": 451.66217041015625,
+              "y": 257.9412841796875,
+              "width": 372.38916015625,
+              "height": 16.28802490234375,
+              "top": 257.9412841796875,
+              "right": 824.0513305664062,
+              "bottom": 274.22930908203125,
+              "left": 451.66217041015625
+            },
+            {
+              "x": 451.66217041015625,
+              "y": 279.0806884765625,
+              "width": 49.245758056640625,
+              "height": 16.28802490234375,
+              "top": 279.0806884765625,
+              "right": 500.9079284667969,
+              "bottom": 295.36871337890625,
+              "left": 451.66217041015625
+            }
+          ],
+          "aligned": true,
+          "focus": 1,
+          "dim": 4
+        },
+        {
+          "delay": 100,
+          "center": {
+            "x": 639.9921875,
+            "y": 400
+          },
+          "viewport": {
+            "x": 640,
+            "y": 400
+          },
+          "targetInside": true,
+          "marks": [
+            {
+              "x": 448.65625,
+              "y": 255.9375,
+              "width": 378.3828125,
+              "height": 20.28125,
+              "top": 255.9375,
+              "right": 827.0390625,
+              "bottom": 276.21875,
+              "left": 448.65625
+            },
+            {
+              "x": 448.65625,
+              "y": 277.078125,
+              "width": 55.2421875,
+              "height": 20.28125,
+              "top": 277.078125,
+              "right": 503.8984375,
+              "bottom": 297.359375,
+              "left": 448.65625
+            }
+          ],
+          "rangeRects": [
+            {
+              "x": 451.66217041015625,
+              "y": 257.9412841796875,
+              "width": 372.38916015625,
+              "height": 16.28802490234375,
+              "top": 257.9412841796875,
+              "right": 824.0513305664062,
+              "bottom": 274.22930908203125,
+              "left": 451.66217041015625
+            },
+            {
+              "x": 451.66217041015625,
+              "y": 279.0806884765625,
+              "width": 49.245758056640625,
+              "height": 16.28802490234375,
+              "top": 279.0806884765625,
+              "right": 500.9079284667969,
+              "bottom": 295.36871337890625,
+              "left": 451.66217041015625
+            }
+          ],
+          "aligned": true,
+          "focus": 1,
+          "dim": 4
+        },
+        {
+          "delay": 140,
+          "center": {
+            "x": 639.9921875,
+            "y": 400
+          },
+          "viewport": {
+            "x": 640,
+            "y": 400
+          },
+          "targetInside": true,
+          "marks": [
+            {
+              "x": 448.65625,
+              "y": 255.9375,
+              "width": 378.3828125,
+              "height": 20.28125,
+              "top": 255.9375,
+              "right": 827.0390625,
+              "bottom": 276.21875,
+              "left": 448.65625
+            },
+            {
+              "x": 448.65625,
+              "y": 277.078125,
+              "width": 55.2421875,
+              "height": 20.28125,
+              "top": 277.078125,
+              "right": 503.8984375,
+              "bottom": 297.359375,
+              "left": 448.65625
+            }
+          ],
+          "rangeRects": [
+            {
+              "x": 451.66217041015625,
+              "y": 257.9412841796875,
+              "width": 372.38916015625,
+              "height": 16.28802490234375,
+              "top": 257.9412841796875,
+              "right": 824.0513305664062,
+              "bottom": 274.22930908203125,
+              "left": 451.66217041015625
+            },
+            {
+              "x": 451.66217041015625,
+              "y": 279.0806884765625,
+              "width": 49.245758056640625,
+              "height": 16.28802490234375,
+              "top": 279.0806884765625,
+              "right": 500.9079284667969,
+              "bottom": 295.36871337890625,
+              "left": 451.66217041015625
+            }
+          ],
+          "aligned": true,
+          "focus": 1,
+          "dim": 4
+        },
+        {
+          "delay": 200,
+          "center": {
+            "x": 639.9921875,
+            "y": 400
+          },
+          "viewport": {
+            "x": 640,
+            "y": 400
+          },
+          "targetInside": true,
+          "marks": [
+            {
+              "x": 448.65625,
+              "y": 255.9375,
+              "width": 378.3828125,
+              "height": 20.28125,
+              "top": 255.9375,
+              "right": 827.0390625,
+              "bottom": 276.21875,
+              "left": 448.65625
+            },
+            {
+              "x": 448.65625,
+              "y": 277.078125,
+              "width": 55.2421875,
+              "height": 20.28125,
+              "top": 277.078125,
+              "right": 503.8984375,
+              "bottom": 297.359375,
+              "left": 448.65625
+            }
+          ],
+          "rangeRects": [
+            {
+              "x": 451.66217041015625,
+              "y": 257.9412841796875,
+              "width": 372.38916015625,
+              "height": 16.28802490234375,
+              "top": 257.9412841796875,
+              "right": 824.0513305664062,
+              "bottom": 274.22930908203125,
+              "left": 451.66217041015625
+            },
+            {
+              "x": 451.66217041015625,
+              "y": 279.0806884765625,
+              "width": 49.245758056640625,
+              "height": 16.28802490234375,
+              "top": 279.0806884765625,
+              "right": 500.9079284667969,
+              "bottom": 295.36871337890625,
+              "left": 451.66217041015625
+            }
+          ],
+          "aligned": true,
+          "focus": 1,
+          "dim": 4
+        },
+        {
+          "delay": 300,
+          "center": {
+            "x": 639.9921875,
+            "y": 400
+          },
+          "viewport": {
+            "x": 640,
+            "y": 400
+          },
+          "targetInside": true,
+          "marks": [
+            {
+              "x": 448.65625,
+              "y": 255.9375,
+              "width": 378.3828125,
+              "height": 20.28125,
+              "top": 255.9375,
+              "right": 827.0390625,
+              "bottom": 276.21875,
+              "left": 448.65625
+            },
+            {
+              "x": 448.65625,
+              "y": 277.078125,
+              "width": 55.2421875,
+              "height": 20.28125,
+              "top": 277.078125,
+              "right": 503.8984375,
+              "bottom": 297.359375,
+              "left": 448.65625
+            }
+          ],
+          "rangeRects": [
+            {
+              "x": 451.66217041015625,
+              "y": 257.9412841796875,
+              "width": 372.38916015625,
+              "height": 16.28802490234375,
+              "top": 257.9412841796875,
+              "right": 824.0513305664062,
+              "bottom": 274.22930908203125,
+              "left": 451.66217041015625
+            },
+            {
+              "x": 451.66217041015625,
+              "y": 279.0806884765625,
+              "width": 49.245758056640625,
+              "height": 16.28802490234375,
+              "top": 279.0806884765625,
+              "right": 500.9079284667969,
+              "bottom": 295.36871337890625,
+              "left": 451.66217041015625
+            }
+          ],
+          "aligned": true,
+          "focus": 1,
+          "dim": 4
+        }
+      ],
+      "final": {
+        "center": {
+          "x": 639.9921875,
+          "y": 400
+        },
+        "viewport": {
+          "x": 640,
+          "y": 400
+        },
+        "targetInside": true,
+        "marks": [
+          {
+            "x": 448.65625,
+            "y": 255.9375,
+            "width": 378.3828125,
+            "height": 20.28125,
+            "top": 255.9375,
+            "right": 827.0390625,
+            "bottom": 276.21875,
+            "left": 448.65625
+          },
+          {
+            "x": 448.65625,
+            "y": 277.078125,
+            "width": 55.2421875,
+            "height": 20.28125,
+            "top": 277.078125,
+            "right": 503.8984375,
+            "bottom": 297.359375,
+            "left": 448.65625
+          }
+        ],
+        "rangeRects": [
+          {
+            "x": 451.66217041015625,
+            "y": 257.9412841796875,
+            "width": 372.38916015625,
+            "height": 16.28802490234375,
+            "top": 257.9412841796875,
+            "right": 824.0513305664062,
+            "bottom": 274.22930908203125,
+            "left": 451.66217041015625
+          },
+          {
+            "x": 451.66217041015625,
+            "y": 279.0806884765625,
+            "width": 49.245758056640625,
+            "height": 16.28802490234375,
+            "top": 279.0806884765625,
+            "right": 500.9079284667969,
+            "bottom": 295.36871337890625,
+            "left": 451.66217041015625
+          }
+        ],
+        "aligned": true
+      },
+      "restored": {
+        "panel": {
+          "x": 828.4329223632812,
+          "y": 79.97022247314453,
+          "width": 431.21295166015625,
+          "height": 698.2932739257812,
+          "top": 79.97022247314453,
+          "right": 1259.6458740234375,
+          "bottom": 778.2634963989258,
+          "left": 828.4329223632812
+        },
+        "transform": "none",
+        "focus": 0,
+        "dim": 0,
+        "active": false,
+        "marks": 0,
+        "spotlightHidden": true
+      },
+      "note": "At every sample the focused panel contained the target and every text mark overlapped the intended quote range."
+    },
+    "screenshots": [
+      "results/nupa-focus-focus-1280.png",
+      "results/nupa-focus-transition-1280.png",
+      "results/nupa-focus-1180x720.png",
+      "results/nupa-focus-hero-1024.png",
+      "results/nupa-focus-restore-1280.png"
+    ]
+  },
+  "issue2VoiceLifecycle": {
+    "productionSpendingAt": "2026-11-29T08:39:08Z",
+    "capsUsdMicros": {
+      "daily": 3000000,
+      "cumulative": 7000000
+    },
+    "ledgerUsdMicros": {
+      "today": 2400000,
+      "cumulative": 6814763
+    },
+    "remainingUsdMicros": {
+      "today": 600000,
+      "cumulative": 185237
+    },
+    "breakdownUsdMicros": {
+      "measuredLiveVoice": 1489813,
+      "conservativeLiveUnreported": 4341720,
+      "textAndOther": 983230,
+      "total": 6814763
+    },
+    "outstanding": {
+      "heldLiveTokens": 0,
+      "heldTextReservations": 0,
+      "activeLeases": 0
+    },
+    "liveReservationUsdMicros": 300000,
+    "liveStartAllowed": false,
+    "liveBlockReason": "Cumulative remaining $0.185237 is below the $0.30 reservation required for a new Live session. The ledger cumulative is $6.814763, below the $7.00 cap, but the application cannot cover another Live hold.",
+    "userSession": {
+      "sessionId": "57a23ca0-04b2-495d-9d02-da934ea43933",
+      "tokens": [
+        {
+          "createdAt": "2026-11-29T03:11:21-05:00",
+          "id": "3642df45-8a76-4f99-91f2-91e8bf32e680",
+          "reservedUsdMicros": 300000,
+          "reportedUsdMicros": 27050,
+          "settledUsdMicros": 300000
+        },
+        {
+          "createdAt": "2026-11-29T03:13:00-05:00",
+          "id": "96f1abaa-76f2-4d3c-90fa-f9924b6bf9e6",
+          "reservedUsdMicros": 300000,
+          "reportedUsdMicros": 5474,
+          "settledUsdMicros": 300000
+        },
+        {
+          "createdAt": "2026-11-29T03:13:15-05:00",
+          "id": "bc2d6480-9acc-4f44-86b2-f1c689c4f606",
+          "reservedUsdMicros": 300000,
+          "reportedUsdMicros": 0,
+          "settledUsdMicros": 300000
+        }
+      ],
+      "measuredUsageUsdMicros": 32524,
+      "unreportedSettlementUsdMicros": 867476,
+      "totalSettledUsdMicros": 900000,
+      "note": "Three separate token mints for one session in roughly two minutes. Each mint created a fresh $0.30 hold; each session settled to the full reservation."
+    },
+    "navigationAndSelection": {
+      "codePath": "Manual navigation only ends/cancels the presentation. Selection/hover/click and interruption send context and pause/redirect presentation; none calls stopVoice, voice.session.close or /api/live/end.",
+      "localRealGeminiTest": {
+        "sessions": 5,
+        "tokenMints": 2,
+        "result": "First session remained open through manual project navigation, flow navigation, text selection and synthetic barge-in; it closed only on explicit End. The immediate restart produced a second open session that stayed live for the observation period and closed only on explicit End.",
+        "websocketEvents": [
+          {
+            "at": 1795941124767,
+            "event": "open"
+          },
+          {
+            "at": 1795941139394,
+            "event": "close",
+            "code": 1000,
+            "reason": ""
+          },
+          {
+            "at": 1795941141549,
+            "event": "open"
+          },
+          {
+            "at": 1795941150646,
+            "event": "close",
+            "code": 1000,
+            "reason": ""
+          }
+        ],
+        "states": [
+          {
+            "at": 1795941125817,
+            "voice": "listening",
+            "live": "true",
+            "route": "/home",
+            "presentation": {
+              "active": false,
+              "paused": false,
+              "projectId": null,
+              "nodeId": null,
+              "stepIndex": 0,
+              "totalSteps": 0,
+              "label": ""
+            },
+            "ws": [
+              {
+                "at": 1795941124767,
+                "event": "open"
+              }
+            ],
+            "lastMessages": [
+              {
+                "role": "ainour-msg system",
+                "text": "ASK ABOUT NOUR\u2019S WORK, THINKING, OR THIS SECTION. NUPA CAN ALSO OPEN A PROJECT WHEN YOU ASK."
+              }
+            ]
+          },
+          {
+            "at": 1795941132863,
+            "voice": "listening",
+            "live": "true",
+            "route": "/projects/acquisition",
+            "presentation": {
+              "active": true,
+              "paused": false,
+              "projectId": "acquisition",
+              "nodeId": null,
+              "stepIndex": 0,
+              "totalSteps": 9,
+              "label": "Customer Acquisition"
+            },
+            "ws": [
+              {
+                "at": 1795941124767,
+                "event": "open"
+              }
+            ],
+            "lastMessages": [
+              {
+                "role": "ainour-msg user",
+                "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and Norse contribution."
+              }
+            ]
+          },
+          {
+            "at": 1795941139367,
+            "voice": "listening",
+            "live": "true",
+            "route": "/projects/acquisition/flow/demo",
+            "presentation": {
+              "active": true,
+              "paused": true,
+              "projectId": "acquisition",
+              "nodeId": null,
+              "stepIndex": 0,
+              "totalSteps": 9,
+              "label": "Customer Acquisition"
+            },
+            "ws": [
+              {
+                "at": 1795941124767,
+                "event": "open"
+              }
+            ],
+            "lastMessages": [
+              {
+                "role": "ainour-msg user",
+                "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and Norse contribution."
+              },
+              {
+                "role": "ainour-msg assistant",
+                "text": "Sales teams often waste"
+              },
+              {
+                "role": "ainour-msg user",
+                "text": "wait, how about this part here? Can you explain this one?"
+              }
+            ]
+          },
+          {
+            "at": 1795941141184,
+            "voice": "idle",
+            "live": "false",
+            "route": "/projects/acquisition/flow/demo",
+            "presentation": {
+              "active": false,
+              "paused": false,
+              "projectId": null,
+              "nodeId": null,
+              "stepIndex": 0,
+              "totalSteps": 0,
+              "label": ""
+            },
+            "ws": [
+              {
+                "at": 1795941124767,
+                "event": "open"
+              },
+              {
+                "at": 1795941139394,
+                "event": "close",
+                "code": 1000,
+                "reason": ""
+              }
+            ],
+            "lastMessages": [
+              {
+                "role": "ainour-msg user",
+                "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and Norse contribution."
+              },
+              {
+                "role": "ainour-msg assistant",
+                "text": "Sales teams often waste"
+              },
+              {
+                "role": "ainour-msg user",
+                "text": "wait, how about this part here? Can you explain this one?"
+              }
+            ]
+          },
+          {
+            "at": 1795941142614,
+            "voice": "listening",
+            "live": "true",
+            "route": "/projects/acquisition/flow/demo",
+            "presentation": {
+              "active": false,
+              "paused": false,
+              "projectId": null,
+              "nodeId": null,
+              "stepIndex": 0,
+              "totalSteps": 0,
+              "label": ""
+            },
+            "ws": [
+              {
+                "at": 1795941124767,
+                "event": "open"
+              },
+              {
+                "at": 1795941139394,
+                "event": "close",
+                "code": 1000,
+                "reason": ""
+              },
+              {
+                "at": 1795941141549,
+                "event": "open"
+              }
+            ],
+            "lastMessages": [
+              {
+                "role": "ainour-msg user",
+                "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and Norse contribution."
+              },
+              {
+                "role": "ainour-msg assistant",
+                "text": "Sales teams often waste"
+              },
+              {
+                "role": "ainour-msg user",
+                "text": "wait, how about this part here? Can you explain this one?"
+              }
+            ]
+          },
+          {
+            "at": 1795941150619,
+            "voice": "listening",
+            "live": "true",
+            "route": "/projects/acquisition/flow/demo",
+            "presentation": {
+              "active": false,
+              "paused": false,
+              "projectId": null,
+              "nodeId": null,
+              "stepIndex": 0,
+              "totalSteps": 0,
+              "label": ""
+            },
+            "ws": [
+              {
+                "at": 1795941124767,
+                "event": "open"
+              },
+              {
+                "at": 1795941139394,
+                "event": "close",
+                "code": 1000,
+                "reason": ""
+              },
+              {
+                "at": 1795941141549,
+                "event": "open"
+              }
+            ],
+            "lastMessages": [
+              {
+                "role": "ainour-msg user",
+                "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and Norse contribution."
+              },
+              {
+                "role": "ainour-msg assistant",
+                "text": "Sales teams often waste"
+              },
+              {
+                "role": "ainour-msg user",
+                "text": "wait, how about this part here? Can you explain this one?"
+              }
+            ]
+          },
+          {
+            "at": 1795941152130,
+            "voice": "idle",
+            "live": "false",
+            "route": "/projects/acquisition/flow/demo",
+            "presentation": {
+              "active": false,
+              "paused": false,
+              "projectId": null,
+              "nodeId": null,
+              "stepIndex": 0,
+              "totalSteps": 0,
+              "label": ""
+            },
+            "ws": [
+              {
+                "at": 1795941124767,
+                "event": "open"
+              },
+              {
+                "at": 1795941139394,
+                "event": "close",
+                "code": 1000,
+                "reason": ""
+              },
+              {
+                "at": 1795941141549,
+                "event": "open"
+              },
+              {
+                "at": 1795941150646,
+                "event": "close",
+                "code": 1000,
+                "reason": ""
+              }
+            ],
+            "lastMessages": [
+              {
+                "role": "ainour-msg user",
+                "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and Norse contribution."
+              },
+              {
+                "role": "ainour-msg assistant",
+                "text": "Sales teams often waste"
+              },
+              {
+                "role": "ainour-msg user",
+                "text": "wait, how about this part here? Can you explain this one?"
+              }
+            ]
+          }
+        ]
+      },
+      "contextUpdates": "A separate local stress run sent 21 contextUpdate payloads (approximately 17.5\u201318.2 KB each) across project/flow/journey navigation and selections; the WebSocket stayed open with one token."
+    },
+    "conclusion": [
+      "The final production message is genuine voice availability exhaustion: cumulative remaining is below the Live reservation, not a false cap message and not an active held reservation.",
+      "The production ledger is dominated by conservative live_unreported settlements ($4.341720) while measured Live token usage is $1.489813. The $7.00 cap applies to the conservative ledger.",
+      "Navigation, selection, hovering and interruption did not independently terminate a healthy local Live session. The historical production close reason is not recorded by the client, so the exact trigger of the first two session endings cannot be proven from D1 alone.",
+      "A latent lifecycle race was found and fixed: stale onclose/onerror/expiry callbacks from a previous session could tear down a newly started session. Generation guards and a start lock now make callbacks generation-specific."
+    ],
+    "changes": [
+      "Added voice session generation tokens; all Live callbacks and the expiry timer ignore stale generations.",
+      "Added a starting guard so callbacks cannot tear down a replacement session; aborted starts release their token reservation.",
+      "Clarified the cumulative voice error to state that the remaining allowance is below the minimum for another session."
+    ]
+  },
+  "validation": {
+    "portfolio": "282/282",
+    "legal": "79/79",
+    "unit": "80/80",
+    "presentation": "24/24",
+    "publicControls": "23/23",
+    "contextStrict": "4/5",
+    "focus": "24/24"
+  },
+  "limitations": [
+    "Production fixes are not deployed; no deployment or cap change was made.",
+    "Production Live testing remains blocked by the current cumulative-availability state unless the owner approves a ledger/cap decision.",
+    "The historical production client close reason is not logged; only server token/cost records and local reproductions are available.",
+    "The exact shortest mid-presentation interruption remains timing-sensitive (strict context 4/5).",
+    "Real-device microphone barge-in, full 10-minute wall-clock sessions, video capture and mobile remain manual/out of scope."
+  ]
+}

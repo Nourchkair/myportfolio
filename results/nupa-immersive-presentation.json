@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-11-29T06:37:52.187Z",
-  "passed": 21,
+  "generatedAt": "2026-11-29T08:36:35.051Z",
+  "passed": 24,
   "failed": 0,
-  "total": 21,
+  "total": 24,
   "checks": [
     {
       "name": "visible target registry exposes approved home targets",
@@ -294,6 +294,236 @@
             }
           },
           "highlighted": 1
+        }
+      }
+    },
+    {
+      "name": "panel focus centers the owning panel without 3D interference",
+      "pass": true,
+      "detail": {
+        "focusBefore": {
+          "before": {
+            "x": 930.6839599609375,
+            "y": 84.70824432373047,
+            "width": 487.651611328125,
+            "height": 790.3670043945312,
+            "top": 84.70824432373047,
+            "right": 1418.3355712890625,
+            "bottom": 875.0752487182617,
+            "left": 930.6839599609375
+          },
+          "spotlight": {
+            "ok": true,
+            "result": {
+              "ok": true,
+              "targetId": "project-contribution:acquisition"
+            },
+            "state": {
+              "apiVersion": "1.0.0",
+              "ready": true,
+              "route": {
+                "path": "/projects/acquisition",
+                "name": "project",
+                "section": "projects"
+              },
+              "section": "projects",
+              "home": {
+                "deck": "projects",
+                "activeCard": "project",
+                "index": 0
+              },
+              "about": {
+                "open": false,
+                "view": "intro",
+                "chapterId": null,
+                "closing": false
+              },
+              "project": {
+                "open": true,
+                "id": "acquisition",
+                "view": "overview",
+                "nodeId": null,
+                "closing": false
+              },
+              "contact": {
+                "open": false
+              },
+              "environment": {
+                "index": 0,
+                "name": "Alpine Dawn"
+              },
+              "motion": {
+                "reduced": false
+              },
+              "transition": {
+                "active": false,
+                "type": null
+              },
+              "notFound": false
+            }
+          },
+          "highlight": {
+            "ok": true,
+            "result": {
+              "ok": true,
+              "targetIds": [
+                "project-contribution:acquisition"
+              ],
+              "quote": "I worked across the commercial logic and the demo/follow-up layer"
+            },
+            "state": {
+              "apiVersion": "1.0.0",
+              "ready": true,
+              "route": {
+                "path": "/projects/acquisition",
+                "name": "project",
+                "section": "projects"
+              },
+              "section": "projects",
+              "home": {
+                "deck": "projects",
+                "activeCard": "project",
+                "index": 0
+              },
+              "about": {
+                "open": false,
+                "view": "intro",
+                "chapterId": null,
+                "closing": false
+              },
+              "project": {
+                "open": true,
+                "id": "acquisition",
+                "view": "overview",
+                "nodeId": null,
+                "closing": false
+              },
+              "contact": {
+                "open": false
+              },
+              "environment": {
+                "index": 0,
+                "name": "Alpine Dawn"
+              },
+              "motion": {
+                "reduced": false
+              },
+              "transition": {
+                "active": false,
+                "type": null
+              },
+              "notFound": false
+            }
+          },
+          "panel": {
+            "x": 483.665283203125,
+            "y": 68.75900268554688,
+            "width": 473.51318359375,
+            "height": 762.48193359375,
+            "top": 68.75900268554688,
+            "right": 957.178466796875,
+            "bottom": 831.2409362792969,
+            "left": 483.665283203125
+          },
+          "target": {
+            "x": 507.07928466796875,
+            "y": 386.44659423828125,
+            "width": 426.68511962890625,
+            "height": 389.01116943359375,
+            "top": 386.44659423828125,
+            "right": 933.764404296875,
+            "bottom": 775.457763671875,
+            "left": 507.07928466796875
+          },
+          "targetConnected": true,
+          "center": {
+            "x": 720.421875,
+            "y": 449.9999694824219
+          },
+          "viewport": {
+            "x": 720,
+            "y": 450
+          },
+          "targetInsidePanel": true,
+          "stageTransform": "none",
+          "perspective": "none",
+          "focusPanels": 1,
+          "dimmed": 4,
+          "marks": [
+            {
+              "x": 504.078125,
+              "y": 436.2578125,
+              "width": 427.625,
+              "height": 20.28125,
+              "top": 436.2578125,
+              "right": 931.703125,
+              "bottom": 456.5390625,
+              "left": 504.078125
+            }
+          ],
+          "marksInsidePanel": true
+        }
+      }
+    },
+    {
+      "name": "panel focus keeps text highlights aligned inside the focused panel",
+      "pass": true,
+      "detail": {
+        "marks": [
+          {
+            "x": 504.078125,
+            "y": 436.2578125,
+            "width": 427.625,
+            "height": 20.28125,
+            "top": 436.2578125,
+            "right": 931.703125,
+            "bottom": 456.5390625,
+            "left": 504.078125
+          }
+        ],
+        "panel": {
+          "x": 483.665283203125,
+          "y": 68.75900268554688,
+          "width": 473.51318359375,
+          "height": 762.48193359375,
+          "top": 68.75900268554688,
+          "right": 957.178466796875,
+          "bottom": 831.2409362792969,
+          "left": 483.665283203125
+        }
+      }
+    },
+    {
+      "name": "panel focus restores the original layout and clears focus styles",
+      "pass": true,
+      "detail": {
+        "focusAfter": {
+          "before": {
+            "x": 930.6839599609375,
+            "y": 84.70824432373047,
+            "width": 487.651611328125,
+            "height": 790.3670043945312,
+            "top": 84.70824432373047,
+            "right": 1418.3355712890625,
+            "bottom": 875.0752487182617,
+            "left": 930.6839599609375
+          },
+          "rect": {
+            "x": 930.6839599609375,
+            "y": 84.70824432373047,
+            "width": 487.651611328125,
+            "height": 790.3670043945312,
+            "top": 84.70824432373047,
+            "right": 1418.3355712890625,
+            "bottom": 875.0752487182617,
+            "left": 930.6839599609375
+          },
+          "transform": "none",
+          "focusPanels": 0,
+          "dimmed": 0,
+          "active": false,
+          "marks": 0,
+          "spotlightHidden": true
         }
       }
     },
@@ -847,8 +1077,8 @@
       "detail": {
         "mobile": {
           "width": 106,
-          "left": 232,
-          "right": 338,
+          "left": 234,
+          "right": 340,
           "viewport": 390,
           "overflow": false,
           "css": true,

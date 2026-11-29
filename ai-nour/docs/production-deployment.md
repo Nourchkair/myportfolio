@@ -124,7 +124,7 @@ Production ledger before the paid-tier verification calls:
 - Today: **$1.445858 USD** (read at report time)
 - Paid text test: **+$0.000717** internal estimate at the rates then configured
 - Paid Live tests: **+$0.250000** from two reservations settled at the old full-reservation policy
-- Current internal estimate: **$1.500000 USD today / $5.914763 cumulative** as of 2026-11-29T06:50Z (includes the deployment smoke reservations, each conservatively recorded at $0.30 when no provider turn usage was reported). Daily remaining: **$1.50**; cumulative remaining: **$1.085237**. Direct voice-audit API spend is outside this ledger (~$0.41 estimated total).
+- Current internal estimate: **$2.400000 USD today / $6.814763 cumulative** as of 2026-11-29T08:39Z. Breakdown: **$1.489813** measured Live token usage, **$4.341720** conservative unreported Live settlement, **$0.983230** text/other. Daily remaining: **$0.60**; cumulative remaining: **$0.185237**, which is below the **$0.30** Live reservation. **New Live sessions are currently blocked by cumulative availability**, not by a held reservation; text chat still has enough room for its $0.02 reservation. Direct voice-audit API spend is outside this ledger (~$0.41 estimated total).
 - Held reservations: **$0** before the paid Live test
 - Daily cap: **$3.00 USD** (live); cumulative cap **$7.00 USD**
 - Cumulative cap: **$7.00 USD**
@@ -178,6 +178,16 @@ These are internal token-based estimates, not confirmed Google invoices. The Gem
 - Production smoke: 600-second token, `$0.30` reservation, `gemini-3.8-live`, Sadachbia; explicit end retained the concurrency lease; a real spoken turn answered “Tell me about Nour and his experience.”; unified pill active, no bottom bar, route preserved.
 - Report: `results/nupa-context-visual-upgrade.md`; evidence: `results/nupa-context-intelligence.json`, `results/nupa-visual-intelligence.json`, `results/nupa-immersive-presentation.json`, `results/nupa-immersive-production-validation.json`.
 - Known acceptance item: the exact short “How about this?” interruption during autonomous progression remains timing-sensitive; real-device microphone barge-in remains manual.
+
+### Acceptance fixes pending review (not deployed)
+
+- Panel focus was rebuilt locally after personal acceptance testing showed overlapping panels, clipped content and misaligned text highlights. The old code transformed the target fragment instead of its owning panel and did not flatten 3D ancestors or reflow highlights during the transition.
+- The local fix focuses the owning `.pw-window`/card, flattens ancestor perspective/3D transforms, dims unrelated panels, promotes the focused panel, and refreshes text highlights every frame during the transition. It restores the original panel rectangle and clears all focus state.
+- Stale Live callbacks were also guarded with session generations and a start guard, so an old close/expiry callback cannot tear down a replacement session.
+- Production evidence at 2026-11-29T08:39Z: cumulative ledger **$6.814763** with **$0.185237** remaining; no held Live/text reservations and no active leases. The observed cumulative voice message was genuine availability exhaustion: another Live session needs a **$0.30** reservation.
+- No cap, spending limit, voice, personality, explanation depth, session duration or D1 control was changed. No production deployment was made.
+- Report: `results/nupa-acceptance-investigation.md`; evidence: `results/nupa-acceptance-investigation.json`; screenshots: `results/nupa-focus-*.png`.
+- Further production voice testing requires owner approval for a ledger/cap decision because the cumulative allowance cannot cover another Live reservation.
 
 ### Voice refinement implementation (deployed)
 
@@ -289,7 +299,9 @@ npm run deploy
 | Nupa unit tests | 80/80 | `ai-nour && npm test` |
 | Adaptive visual/context release (local) | passed | `results/nupa-context-visual-upgrade.md` |
 | Context scenarios (strict combined) | 4/5 | `results/nupa-context-intelligence.json` |
+| Focus regression browser checks (local) | 24/24 | `results/nupa-immersive-presentation.json` |
 | Production token/voice smoke (this release) | passed | `results/nupa-immersive-production-validation.json` |
+| Acceptance investigation (local fixes, not deployed) | passed locally | `results/nupa-acceptance-investigation.md` |
 | Voice refinement local Live e2e | passed | `results/nupa-voice-local-e2e.json` |
 | Voice refinement interruption | passed | `results/nupa-voice-local-interruption.json` |
 | Production voice refinement check | passed | `results/nupa-voice-production-validation.json` |

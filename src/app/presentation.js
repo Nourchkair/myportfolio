@@ -23,6 +23,9 @@ let syncFrame = null;
 let tooltipId = null;
 let lastFocus = null;
 let observer = null;
+let focusState = null;
+let focusSyncFrame = null;
+let focusSyncUntil = 0;
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
@@ -552,16 +555,94 @@ function clearHighlights() {
   highlights.clear();
 }
 
-function clearSpotlight() {
-  if (spotlightId) {
-    const element = resolveElement(spotlightId);
-    if (element) {
-      element.classList.remove('ai-spotlight-target', 'ai-focus-panel');
-      element.style.removeProperty('--ai-focus-x');
-      element.style.removeProperty('--ai-focus-y');
-      element.style.removeProperty('--ai-focus-scale');
-    }
+const FOCUS_PANEL_SELECTOR = '.pw-window, .pw-project-card, .pw-project-frame, #projectHero, .contact-panel, .panel';
+
+function focusRootFor(panel) {
+  return panel.closest('#project, #aboutView, #contactPanel, .pw-overlay') || document.body;
+}
+
+function findFocusPanel(element) {
+  const panel = element?.closest?.(FOCUS_PANEL_SELECTOR);
+  if (!panel) return null;
+  const rect = panel.getBoundingClientRect();
+  if (rect.width < 120 || rect.height < 90) return null;
+  if (rect.width > innerWidth * 1.08 || rect.height > innerHeight * 1.4) return null;
+  return panel;
+}
+
+function stopFocusSync() {
+  focusSyncUntil = 0;
+  if (focusSyncFrame) cancelAnimationFrame(focusSyncFrame);
+  focusSyncFrame = null;
+}
+
+function startFocusSync(duration = 700) {
+  focusSyncUntil = performance.now() + duration;
+  if (focusSyncFrame) return;
+  const tick = () => {
+    focusSyncFrame = null;
+    if (!focusState) return;
+    sync();
+    if (performance.now() < focusSyncUntil) focusSyncFrame = requestAnimationFrame(tick);
+  };
+  focusSyncFrame = requestAnimationFrame(tick);
+}
+
+function clearFocusPanel() {
+  stopFocusSync();
+  if (!focusState) return;
+  const { panel, root, dimmed } = focusState;
+  focusState = null;
+  panel.classList.remove('ai-focus-panel');
+  panel.style.removeProperty('--ai-focus-x');
+  panel.style.removeProperty('--ai-focus-y');
+  panel.style.removeProperty('--ai-focus-scale');
+  for (const element of dimmed) element.classList.remove('ai-focus-dim');
+  let node = panel;
+  while (node && node !== root) {
+    node.classList.remove('ai-focus-ancestor');
+    node = node.parentElement;
   }
+  root.classList.remove('ai-focus-active');
+}
+
+async function applyFocusPanel(panel) {
+  clearFocusPanel();
+  if (!panel) return null;
+  const root = focusRootFor(panel);
+  root.classList.add('ai-focus-active');
+  const dimmed = [...root.querySelectorAll(FOCUS_PANEL_SELECTOR)]
+    .filter((element) => element !== panel && !element.contains(panel) && !panel.contains(element));
+  for (const element of dimmed) element.classList.add('ai-focus-dim');
+  let node = panel;
+  while (node && node !== root) {
+    node.classList.add('ai-focus-ancestor');
+    node = node.parentElement;
+  }
+  focusState = { panel, root, dimmed };
+  panel.classList.add('ai-focus-panel');
+  panel.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'nearest' });
+  await nextFrame();
+  const rect = panel.getBoundingClientRect();
+  const pad = Math.max(18, Math.min(32, innerWidth * 0.025));
+  const scale = clamp(Math.min(
+    1.018,
+    (innerWidth - pad * 2) / Math.max(1, rect.width),
+    (innerHeight - pad * 2) / Math.max(1, rect.height)
+  ), 0.72, 1.018);
+  const x = Math.round(innerWidth / 2 - (rect.left + rect.width / 2));
+  const y = Math.round(innerHeight / 2 - (rect.top + rect.height / 2));
+  panel.style.setProperty('--ai-focus-x', `${x}px`);
+  panel.style.setProperty('--ai-focus-y', `${y}px`);
+  panel.style.setProperty('--ai-focus-scale', String(scale));
+  startFocusSync();
+  scheduleSync();
+  return panel;
+}
+
+function clearSpotlight() {
+  if (spotlightId) resolveElement(spotlightId)?.classList.remove('ai-spotlight-target');
+  clearFocusPanel();
   spotlightId = null;
   if (dom?.spotlight) dom.spotlight.hidden = true;
 }
@@ -730,17 +811,8 @@ async function applySpotlight(action) {
   const isFlowTarget = target?.kind?.startsWith('flow');
   element.classList.add('ai-spotlight-target');
   if (action.focus !== false && !isFlowTarget) {
-    const rect = element.getBoundingClientRect();
-    const canCenter = rect.width < innerWidth * 0.78 && rect.height < innerHeight * 0.9;
-    const scale = canCenter ? 1.018 : 1;
-    const dx = canCenter ? Math.round(innerWidth / 2 - (rect.left + rect.width / 2)) : 0;
-    const dy = canCenter ? Math.round(innerHeight / 2 - (rect.top + rect.height / 2)) : 0;
-    element.style.setProperty('--ai-focus-x', `${dx}px`);
-    element.style.setProperty('--ai-focus-y', `${dy}px`);
-    element.style.setProperty('--ai-focus-scale', String(scale));
-    element.classList.add('ai-focus-panel');
-    element.scrollIntoView({ behavior: isReducedMotion() ? 'auto' : 'smooth', block: 'center', inline: 'center' });
-    setTimeout(scheduleSync, isReducedMotion() ? 0 : 420);
+    const panel = findFocusPanel(element);
+    if (panel) await applyFocusPanel(panel);
   }
   if (dom?.spotlight) {
     dom.spotlight.hidden = false;
@@ -1083,7 +1155,7 @@ function sync() {
       else highlights.delete(id);
     }
   }
-  setSpotlightRect(spotlightId ? resolveElement(effectiveId(spotlightId)) : null);
+  setSpotlightRect(focusState?.panel || (spotlightId ? resolveElement(effectiveId(spotlightId)) : null));
   setCursorPosition(cursorId ? resolveElement(effectiveId(cursorId)) : null);
   if (tooltipId) {
     const element = resolveElement(effectiveId(tooltipId));

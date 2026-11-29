@@ -197,3 +197,4 @@ Evidence: `results/nupa-immersive-production-validation.json`.
 - No D1 migration or schema change was made in this release; the 600-second `live_session_seconds` control remains in place.
 - Rollback: redeploy the previous Worker and Pages versions together. Do not change D1. If only the static client is rolled back, keep it paired with the matching Worker.
 - Detailed runbook: `ai-nour/docs/production-deployment.md` §9.
+- **Post-deployment acceptance:** personal testing found panel-focus layering and voice-session lifecycle concerns. The local fixes and current spending findings are in `results/nupa-acceptance-investigation.md`; they are **not deployed**.

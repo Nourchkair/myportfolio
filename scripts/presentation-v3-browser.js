@@ -49,6 +49,92 @@ const stableText = await p.evaluate(async () => {
 });
 check('paragraph targets use stable semantic ids and resolve', stableText.target?.id.startsWith('project-text:acquisition:what:') && /^[a-z0-9-]+$/.test(stableText.target.id.split(':').at(-1)) && stableText.result?.ok === true && stableText.highlighted === 1, { stableText });
 
+const focusBefore = await p.evaluate(async () => {
+  await window.NourOS.openProject('acquisition');
+  for (let index = 0; index < 20; index += 1) {
+    if (!document.querySelector('#project')?.classList.contains('entering')) break;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  const target = document.querySelector('#projectGallery .pw-overview-contribution');
+  const panel = target?.closest('.pw-window');
+  const before = panel?.getBoundingClientRect().toJSON();
+  const spotlight = await window.NourOS.applyPresentationAction({ type: 'spotlightElement', targetId: 'project-contribution:acquisition', dim: 0.42, focus: true });
+  const highlight = await window.NourOS.applyPresentationAction({ type: 'highlightElement', targetId: 'project-contribution:acquisition', quote: 'I worked across the commercial logic and the demo/follow-up layer', style: 'glow', keepSpotlight: true });
+  await new Promise((resolve) => setTimeout(resolve, 850));
+  const targetAfter = document.querySelector('#projectGallery .pw-overview-contribution');
+  const panelAfter = targetAfter?.closest('.pw-window');
+  const panelRect = panelAfter?.getBoundingClientRect();
+  const targetRect = targetAfter?.getBoundingClientRect();
+  const stage = document.querySelector('#project .pw-stage');
+  const canvas = document.querySelector('#project .pw-canvas');
+  const marks = [...document.querySelectorAll('.ai-text-highlight')].map((element) => element.getBoundingClientRect().toJSON());
+  return {
+    before,
+    spotlight,
+    highlight,
+    panel: panelRect?.toJSON(),
+    target: targetRect?.toJSON(),
+    targetConnected: Boolean(targetAfter?.isConnected && panelAfter?.isConnected),
+    center: panelRect ? { x: panelRect.left + panelRect.width / 2, y: panelRect.top + panelRect.height / 2 } : null,
+    viewport: { x: innerWidth / 2, y: innerHeight / 2 },
+    targetInsidePanel: Boolean(panelRect && targetRect && targetRect.left >= panelRect.left - 1 && targetRect.right <= panelRect.right + 1 && targetRect.top >= panelRect.top - 1 && targetRect.bottom <= panelRect.bottom + 1),
+    stageTransform: getComputedStyle(stage).transform,
+    perspective: getComputedStyle(canvas).perspective,
+    focusPanels: document.querySelectorAll('.ai-focus-panel').length,
+    dimmed: document.querySelectorAll('.ai-focus-dim').length,
+    marks,
+    marksInsidePanel: Boolean(panelRect && marks.length && marks.every((mark) => mark.left >= panelRect.left - 8 && mark.right <= panelRect.right + 8 && mark.top >= panelRect.top - 8 && mark.bottom <= panelRect.bottom + 8))
+  };
+});
+check(
+  'panel focus centers the owning panel without 3D interference',
+  focusBefore.spotlight.ok === true
+    && focusBefore.targetInsidePanel === true
+    && Math.abs(focusBefore.center.x - focusBefore.viewport.x) <= 3
+    && Math.abs(focusBefore.center.y - focusBefore.viewport.y) <= 3
+    && focusBefore.stageTransform === 'none'
+    && focusBefore.perspective === 'none'
+    && focusBefore.focusPanels === 1
+    && focusBefore.dimmed >= 1,
+  { focusBefore }
+);
+check(
+  'panel focus keeps text highlights aligned inside the focused panel',
+  focusBefore.highlight.ok === true && focusBefore.marks.length > 0 && focusBefore.marksInsidePanel === true,
+  { marks: focusBefore.marks, panel: focusBefore.panel }
+);
+const focusAfter = await p.evaluate(async (before) => {
+  await window.NourOS.applyPresentationAction({ type: 'clearVisualEffects' });
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  const target = document.querySelector('#projectGallery .pw-overview-contribution');
+  const panel = target?.closest('.pw-window');
+  const rect = panel?.getBoundingClientRect().toJSON();
+  return {
+    before,
+    rect,
+    transform: panel ? getComputedStyle(panel).transform : null,
+    focusPanels: document.querySelectorAll('.ai-focus-panel').length,
+    dimmed: document.querySelectorAll('.ai-focus-dim').length,
+    active: Boolean(document.querySelector('.ai-focus-active')),
+    marks: document.querySelectorAll('.ai-text-highlight').length,
+    spotlightHidden: document.querySelector('.ai-pres-spotlight')?.hidden
+  };
+}, focusBefore.before);
+check(
+  'panel focus restores the original layout and clears focus styles',
+  Math.abs(focusAfter.rect.left - focusAfter.before.left) <= 1.5
+    && Math.abs(focusAfter.rect.top - focusAfter.before.top) <= 1.5
+    && Math.abs(focusAfter.rect.width - focusAfter.before.width) <= 1.5
+    && focusAfter.transform === 'none'
+    && focusAfter.focusPanels === 0
+    && focusAfter.dimmed === 0
+    && focusAfter.active === false
+    && focusAfter.marks === 0
+    && focusAfter.spotlightHidden === true,
+  { focusAfter }
+);
+
 const flow = await p.evaluate(async () => {
   await window.NourOS.openProject('acquisition');
   await window.NourOS.openProjectFlow('acquisition', 'demo');
