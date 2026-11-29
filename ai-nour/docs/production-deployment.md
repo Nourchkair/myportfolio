@@ -1,6 +1,6 @@
 # Nupa (formerly AI Nour) production deployment
 
-Status: **Nupa v1.4 is deployed publicly. Legal v1.4 and consent `2026-11-27-v1.4` are live, no beta key is required, web research is removed, the simplified “Meet Nupa.” onboarding is live, and the approved $5.00 daily / $12.00 cumulative caps are enforced. The limits update from source `53382a3` is live on Worker `21140bf7-c2f0-48a6-84eb-cda1969a5c6f`; Pages remain `bb65d9dd-53a4-4c1c-b6bc-4935b8b87456` (source `95500bd`). External writes, Resend and the private admin remain restricted.**
+Status: **Nupa v1.4 is deployed publicly. Legal v1.4 and consent `2026-11-27-v1.4` are live, no beta key is required, web research is removed, the simplified “Meet Nupa.” onboarding is live, and the approved $5.00 daily / $12.00 cumulative caps are enforced. Source `37445d2` is live on Worker `c3960ca4-4b33-4ddd-9b07-e3158adab882` and Pages `c65f2041-b1d8-4759-86dc-bc32247f1019`. External writes, Resend and the private admin remain restricted.**
 
 ## 1. Live endpoints
 
@@ -28,13 +28,13 @@ Nupa is enabled by default on the public portfolio. No beta key or account is re
 | Resource | Value |
 | --- | --- |
 | Worker | `ai-nour-production` |
-| Worker version | `21140bf7-c2f0-48a6-84eb-cda1969a5c6f` ($5 daily / $12 cumulative limits, source `53382a3`) |
+| Worker version | `c3960ca4-4b33-4ddd-9b07-e3158adab882` (token optimization + all prior reliability/dynamic fixes, source `37445d2`) |
 | Custom domain | `api.nourchkair.com` |
 | D1 database | `ai-nour-production` |
 | D1 ID | `a1fa8975-2a79-4b56-b96e-ecf814eeaa02` |
 | D1 region | ENAM |
 | Pages project | `nourchkair` |
-| Latest Pages deployment | `bb65d9dd-53a4-4c1c-b6bc-4935b8b87456` / `https://bb65d9dd.nourchkair.pages.dev` (source `95500bd`) |
+| Latest Pages deployment | `c65f2041-b1d8-4759-86dc-bc32247f1019` / `https://c65f2041.nourchkair.pages.dev` (source `37445d2`) |
 
 Development and production are isolated: local D1, local Worker, and local admin remain separate from the production D1 and Worker.
 
@@ -53,7 +53,7 @@ No Resend key is installed. No permanent Google, Gemini or admin credential is s
 - Live grounding: foundational portfolio context plus `searchPortfolio`, `getProjectDossier`, `getProjectStep`, `getJourneyChapter` and `getCurrentView`.
 - Visitor profile: inferred per session and persisted in D1 session state.
 - Presentation controls: start, step, pause, resume and end; manual navigation cancels the presentation.
-- Dynamic page context: silent `[Context update]` messages while Live is active.
+- Dynamic page context: compact `[Context — silent]` deltas while Live is active; the full system instruction is not re-sent.
 - Web research: **removed**. There is no `webResearch` tool, Google Search grounding, research endpoint, configuration flag, provider method, admin control or dependency. Neither text nor voice can initiate external search.
 - Scope: the system prompt keeps Nupa portfolio-focused, allows relevant business/technical reasoning, and redirects unrelated requests naturally without inventing Nour facts.
 - V2 evidence: `docs/ai-nour-v2-conversational.md` and `results/v2-*`.
@@ -125,7 +125,8 @@ Production ledger before the paid-tier verification calls:
 - Paid text test: **+$0.000717** internal estimate at the rates then configured
 - Paid Live tests: **+$0.250000** from two reservations settled at the old full-reservation policy
 - Current internal estimate after the limits/voice smoke: **$3.300000 USD today / $7.714763 cumulative**. Breakdown: **$1.510270** measured Live token usage, **$5.221263** conservative unreported Live settlement, **$0.983230** text/other. Daily remaining: **$1.700000**; cumulative remaining: **$4.285237**. The newest voice smoke settled the full **$0.30** early-end reservation while confirming Sadachbia availability. Direct voice-audit API spend is outside this ledger (~$0.41 estimated total).
-- Held reservations: **$0** before the paid Live test
+- Current ledger after the token-optimization production smoke (29 November 2026): **$3.900000 today / $8.314763 cumulative**. Daily remaining: **$1.100000**; cumulative remaining: **$3.685237**. Breakdown: **$5.766668** conservative unreported Live settlement, **$1.564865** measured Live usage, **$0.931422** carryover, **$0.051719** text/other, **$0.000089** summaries. The smoke settled the full **$0.30** reservation; reported token usage was **$0.009757**. No held Live/text reservations. One retained lease remains until the provider token expires by policy.
+- Held reservations: **$0**
 - Daily cap: **$5.00 USD** (live); cumulative cap **$12.00 USD**
 - Cumulative cap: **$12.00 USD**
 - Live default: **600 seconds / $0.30 reservation**; 900-second reservation hold. Explicit end retains the lease until token expiry.
@@ -192,7 +193,7 @@ These are internal token-based estimates, not confirmed Google invoices. The Gem
 - Report: `results/nupa-acceptance-investigation.md` and `results/nupa-reliability-reconciliation.md`; evidence: `results/nupa-acceptance-investigation.json`, `results/nupa-reliability-reconciliation.json`; screenshots: `results/nupa-focus-*.png`.
 - Further production voice testing requires owner approval for a ledger/cap decision because the cumulative allowance cannot cover another Live reservation.
 
-### Live token optimization pending approval (not deployed)
+### Live token optimization (deployed 29 November 2026)
 
 - The Live TPM spike was caused by the non-selection context-update path re-sending the full system instruction and grounding (`~21,909` chars, `~5,478` tokens) on hovers, scrolls and route changes. At 30 updates/minute that is `~164,340` input TPM, matching AI Studio's reported `165,500` peak.
 - Local changes now send compact, deduplicated silent context deltas (`~124-253` chars), never re-send the system instruction, enable supported `contextWindowCompression` (`32k` trigger / `16k` target), compact tool responses, and trim continuation prompts.
@@ -200,18 +201,18 @@ These are internal token-based estimates, not confirmed Google invoices. The Gem
 - Real provider validation: one 598-second session completed the **9/9** workflow presentation with a conservative peak of **62,775 input TPM** (58.2% below the Tier 1 limit), max context `14,976` tokens, no soft/hard pressure and no quota close.
 - A later rerun hit a transient provider `1011` “service currently unavailable” at 96.5 seconds. One bounded recovery worked; the presentation stayed paused because the test harness did not resume it. No quota close occurred.
 - Validation: **101/101** unit, **285/285** portfolio, **79/79** legal, **8/8** context, **24/24** presentation, **5/5** node selection, **23/23** public controls.
-- **Not deployed.** Report: `results/nupa-live-token-optimization.md`; evidence: `results/nupa-live-token-optimization.json`, `results/nupa-live-token-audit.json`; architecture: `ai-nour/docs/live-token-optimization.md`.
+- **Deployed** on Worker `c3960ca4-4b33-4ddd-9b07-e3158adab882` and Pages `c65f2041-b1d8-4759-86dc-bc32247f1019` (source `37445d2`). Production smoke: **6/6** (voice connection, Voice/SMS recognition, compact context updates, dynamic spotlight transition, AI pointer movement, clean termination). Context updates measured **197** and **189** chars; token budget `activeLiveSessions=1`; socket close **1000**; no quota close. Report: `results/nupa-live-token-optimization.md`; production evidence: `results/nupa-production-token-smoke.json`, `results/nupa-production-token-smoke-1440.png`; architecture: `ai-nour/docs/live-token-optimization.md`.
 
-### Voice reliability fix pending approval (not deployed)
+### Voice reliability fix (deployed 29 November 2026)
 
 - Production incident: Gemini closed a Live WebSocket with **1011** and “You exceeded your current quota, please check your plan and billing details.” This was provider quota/billing, not CORS and not an internal cap.
 - CORS for deployment-specific `*.nourchkair.pages.dev` preview origins is fixed locally. The custom domain already had CORS headers.
 - Live sends are now gated by socket state so audio/context cannot be written through a closing or closed WebSocket.
 - Diagnostic delivery retries once, and high-frequency context/selection diagnostics are throttled.
 - Transient abnormal closes get one bounded recovery attempt; quota closes do not auto-retry and show a clear text-chat message.
-- Validation: 88/88 unit, 282/282 portfolio, 79/79 legal, 24/24 presentation, 8/8 context, local preview CORS/diagnostic delivery, transient recovery and quota no-retry.
-- **Not deployed.** Complete ten-minute validation and production diagnostics remain blocked by the provider quota.
-- Dynamic narration cues, an AI pointer, hover-precision improvements and manual-navigation context clearing are also local-only pending approval.
+- Validation: 101/101 unit, 285/285 portfolio, 79/79 legal, 24/24 presentation, 8/8 context, local preview CORS/diagnostic delivery, transient recovery and quota no-retry; production diagnostic delivery and compact context updates verified 29 November 2026.
+- Deployed with source `37445d2` on Worker `c3960ca4-4b33-4ddd-9b07-e3158adab882` and Pages `c65f2041-b1d8-4759-86dc-bc32247f1019`.
+- Dynamic narration cues, an AI pointer, hover-precision improvements and manual-navigation context clearing are included and deployed.
 - Report: `results/nupa-voice-reliability-fix.md` and `results/nupa-dynamic-context-reliability.md`; evidence: `results/nupa-voice-reliability-diagnostics.json`, `results/nupa-dynamic-context-reliability.json`.
 
 ### Voice refinement implementation (deployed)
@@ -238,7 +239,8 @@ This was tested in production, including recovery.
 
 ## 9. Rollback
 
-- Current Worker version: `21140bf7-c2f0-48a6-84eb-cda1969a5c6f` ($5 daily / $12 cumulative, source `53382a3`)
+- Current Worker version: `c3960ca4-4b33-4ddd-9b07-e3158adab882` (token optimization, all reliability/dynamic fixes, source `37445d2`)
+- Previous Worker: `21140bf7-c2f0-48a6-84eb-cda1969a5c6f` ($5 daily / $12 cumulative, source `53382a3`)
 - Previous Worker: `59f9b91a-26fe-42bd-9107-a8ca49c162a6` (reliability/reconciliation, source `95500bd`)
 - Previous Worker: `75007f5d-28da-4061-927b-84b9c8222372` (contextual intelligence, adaptive visuals, source `3da19a6`)
 - Previous Worker: `acb0f2cd-9ffe-4cc9-9674-16b4e1ea4e7f` (10-minute Live sessions, retained concurrency leases)
@@ -256,11 +258,13 @@ This was tested in production, including recovery.
 - Previous legal/voice release: `6df5e7b6-e447-49f9-804c-5ba6ab114719`
 - Previous V2 Worker: `6dfcd430-e175-4f70-842a-076516c921bb`
 - Previous pre-V2 Worker: `5596ba7b-c4a9-4256-8eea-aa46dd9f4735`
-- Static/legal rollback: current Pages deployment `bb65d9dd-53a4-4c1c-b6bc-4935b8b87456` (source `95500bd`); the previous contextual/visual build is `a955e64d-9d94-4df4-8fd4-f9e080040f75` (source `3da19a6`); the previous 10-minute build is `10de271b-baee-40eb-98e6-e29c92285c4f` (source `60dd1a7`). Pages `848ef7e8-13bf-4682-9c72-45abb73f2367` (source `b1de5b2`) is the last v1.3 public build, and `d84f8883-dce2-4c6a-a55b-10815b6f6979` (source `39b29ac`) is an earlier v1.4 deployment.
-- This release made no D1 migration or schema change. Rolling back the Worker and Pages together does not require touching D1; keep `live_session_seconds=600` and the $3 / $7 caps.
+- Static/legal rollback: current Pages deployment `c65f2041-b1d8-4759-86dc-bc32247f1019` (source `37445d2`); previous Pages deployment `bb65d9dd-53a4-4c1c-b6bc-4935b8b87456` (source `95500bd`); the previous contextual/visual build is `a955e64d-9d94-4df4-8fd4-f9e080040f75` (source `3da19a6`); the previous 10-minute build is `10de271b-baee-40eb-98e6-e29c92285c4f` (source `60dd1a7`). Pages `848ef7e8-13bf-4682-9c72-45abb73f2367` (source `b1de5b2`) is the last v1.3 public build, and `d84f8883-dce2-4c6a-a55b-10815b6f6979` (source `39b29ac`) is an earlier v1.4 deployment.
+- This release made no D1 migration or schema change. Rolling back the Worker and Pages together does not require touching D1; keep `live_session_seconds=600` and the $5 / $12 caps.
 - Persona rollback: the pre-release persona (3,606 chars, SHA-256 `40070f3c6118bee8b67e0a3e05c3300083da05ce150d7d0008c023066fcae160`) is saved in `ai-nour/.wrangler/nupa-release-rollback-20261127/persona-before.txt`; restore it with `PATCH /api/admin/persona`.
 - D1 `0006_nupa_persona.sql` is data-only and was a no-op against the custom persona; no reverse schema migration is required.
 - Daily cap: the release uses `DAILY_SPEND_CAP_USD_MICROS = "5000000"`. After deployment, PATCH `/api/admin/limits` with `dailyCapUsdMicros: 5000000` if a lower stored control exists. Cumulative cap remains $12.00.
+- Worker rollback command: `cd ai-nour && npx wrangler rollback 21140bf7-c2f0-48a6-84eb-cda1969a5c6f --config wrangler.production.toml --name ai-nour-production -m "Rollback token optimization" -y`.
+- Pages rollback: Cloudflare dashboard → Pages → `nourchkair` → Deployments → `bb65d9dd-53a4-4c1c-b6bc-4935b8b87456` → **Rollback to this deployment**; or redeploy the prior commit `95500bd` from a clean checkout.
 - Safe notes: rolling back the Worker does not revert the production `persona_instruction` control; restore it separately if a full conversational rollback is intended. Full details are in `ai-nour/.wrangler/nupa-release-rollback-20261127/ROLLBACK.md`.
 - Do **not** roll back to `f2841548-3f7f-46f9-8d5a-d784ef9b2f6b`; that temporary version enabled CRM writes.
 
@@ -322,8 +326,8 @@ npm run deploy
 | Final restricted state | 8/8 | `results/production-final-state.json` |
 | Legal validator (v1.1 production release) | 46/46 | `npm run validate:legal` |
 | Nupa legal validator (v1.4 paid/public) | 79/79 | `npm run validate:legal` |
-| Portfolio validator | 282/282 | `npm run validate` |
-| Nupa unit tests | 88/88 | `ai-nour && npm test` |
+| Portfolio validator | 285/285 | `npm run validate` |
+| Nupa unit tests | 101/101 | `ai-nour && npm test` |
 | Adaptive visual/context release (local) | passed | `results/nupa-context-visual-upgrade.md` |
 | Context scenarios (corrected visible selection) | 8/8 | `results/nupa-context-real-selection.json` |
 | Focus regression browser checks (local) | 24/24 | `results/nupa-immersive-presentation.json` |
@@ -333,6 +337,10 @@ npm run deploy
 | Production $5/$12 cap increase + voice availability | passed | `results/nupa-cap-increase-production-validation.json` |
 | Reconciliation unit tests | 88/88 | `ai-nour && npm test` |
 | Reliability/reconciliation release | deployed/smoke-tested | `results/nupa-reliability-reconciliation.md` |
+| Token optimization production smoke | 6/6 | `results/nupa-production-token-smoke.json` |
+| Production compact context updates | 197 / 189 chars | `results/nupa-production-token-smoke.json` |
+| Production Voice Agent vs SMS recognition | 2/2 | `results/nupa-production-token-smoke.json` |
+| Production dynamic spotlight + AI pointer | 2/2 | `results/nupa-production-token-smoke-1440.png` |
 | Voice refinement local Live e2e | passed | `results/nupa-voice-local-e2e.json` |
 | Voice refinement interruption | passed | `results/nupa-voice-local-interruption.json` |
 | Production voice refinement check | passed | `results/nupa-voice-production-validation.json` |

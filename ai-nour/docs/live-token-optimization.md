@@ -1,6 +1,6 @@
 # Live voice token optimization
 
-Status: **local implementation; not deployed.** Model, voice, session duration and spending caps are unchanged.
+Status: **deployed 29 November 2026** as source `37445d2` on Worker `c3960ca4-4b33-4ddd-9b07-e3158adab882` and Pages `c65f2041-b1d8-4759-86dc-bc32247f1019`. Model, voice, session duration and spending caps are unchanged.
 
 ## Root cause of the input-TPM spike
 
@@ -133,4 +133,4 @@ Use one provider session at a time. Do not run a development session while a pro
 - Internal Live cost accounting still uses the pre-existing per-turn delta path. Early-end settlement charges the full reservation, so spending controls remain conservative. Provider invoices remain authoritative.
 - A later provider rerun hit a transient `1011` “service currently unavailable” at 96.5 seconds. One bounded recovery worked; the paused presentation was not automatically resumed. This is provider availability, not quota/TPM pressure.
 - Compression was configured and accepted by the provider, but did not trigger in the ten-minute validation because context stayed below 32k.
-- No production deployment has been made.
+- Deployed 29 November 2026; production smoke 6/6.

@@ -1,0 +1,132 @@
+{
+  "generatedAt": "2026-11-29T22:35:00Z",
+  "status": "Deployed and smoke-tested",
+  "source": {
+    "commit": "37445d2",
+    "includes": [
+      "0f2aa5c token optimization",
+      "1d36080 dynamic narration, AI pointer, contextual precision",
+      "ab1924d CORS, send gating, transient recovery",
+      "37445d2 concurrent-session TPM budget"
+    ]
+  },
+  "deployment": {
+    "worker": {
+      "id": "c3960ca4-4b33-4ddd-9b07-e3158adab882",
+      "previous": "21140bf7-c2f0-48a6-84eb-cda1969a5c6f",
+      "deployedAt": "2026-11-29T22:31:30Z"
+    },
+    "pages": {
+      "id": "c65f2041-b1d8-4759-86dc-bc32247f1019",
+      "url": "https://c65f2041.nourchkair.pages.dev",
+      "previous": "bb65d9dd-53a4-4c1c-b6bc-4935b8b87456",
+      "source": "37445d2"
+    },
+    "health": {
+      "ok": true,
+      "service": "ai-nour-production",
+      "d1": true
+    }
+  },
+  "protectedSettings": {
+    "model": "gemini-3.8-live",
+    "voice": "Sadachbia",
+    "liveSessionSeconds": 600,
+    "dailyCapUsd": 5,
+    "cumulativeCapUsd": 12,
+    "reservationUsd": 0.3,
+    "maxConcurrentLiveSessions": 20,
+    "maxLiveSessionsPerOwner": 20,
+    "externalWrites": false,
+    "email": false
+  },
+  "concurrencyVerification": {
+    "serverSideBudget": "soft/hard TPM thresholds divided by active Live leases at token minting",
+    "smokeActiveLiveSessions": 1,
+    "smokeContextTriggerTokens": 32000,
+    "smokeContextTargetTokens": 16000,
+    "existingConcurrencyLimitsUnchanged": true,
+    "financialCapsUnchanged": true,
+    "heldLiveReservations": 0,
+    "heldTextReservations": 0,
+    "retainedLease": {
+      "sessionId": "d93437a7-9b36-4cb1-a8c6-db76c5fb494d",
+      "createdAt": "2026-11-29T22:32:56Z",
+      "expiresAt": "2026-11-29T22:42:56Z",
+      "note": "Explicit end retains the lease until provider token expiry by existing policy."
+    }
+  },
+  "smoke": {
+    "sessionId": "d93437a7-9b36-4cb1-a8c6-db76c5fb494d",
+    "reservationId": "0c61b082-4506-4dc5-842d-657960d1ce89",
+    "elapsedSeconds": 27.5,
+    "checks": {
+      "voiceConnection": true,
+      "diagnosticDelivery": true,
+      "compactContextUpdates": true,
+      "voiceAgentRecognition": true,
+      "smsAgentRecognition": true,
+      "dynamicSpotlightTransition": true,
+      "aiPointerMovement": true,
+      "cleanTermination": true
+    },
+    "contextUpdateChars": [197, 189],
+    "contextUpdateTargets": [
+      "flow-node:communications:voice",
+      "flow-node:communications:sms"
+    ],
+    "tokenWindows": [
+      {"inputTpm": 6738, "contextTokens": 6738, "pressure": "normal"},
+      {"inputTpm": 13909, "contextTokens": 7171, "pressure": "normal"}
+    ],
+    "closeCode": 1000,
+    "closeWasClean": true,
+    "settlement": {
+      "reason": "user_end",
+      "mode": "conservative_early_end",
+      "reservedUsdMicros": 300000,
+      "reportedUsdMicros": 9757,
+      "settledUsdMicros": 300000
+    },
+    "voiceAnswer": "That step enables an AI-powered voice receptionist to handle natural phone conversations and support routine tasks like scheduling, so the team doesn't have to manage every routine call personally.",
+    "smsAnswer": "It automates text-based conversations so customers can receive updates or schedule appointments directly through SMS without needing staff to reply manually.",
+    "pointer": {
+      "voiceTransform": "translate3d(871px, 292px, 0px)",
+      "smsTransform": "translate3d(871px, 550px, 0px)",
+      "moved": true,
+      "spotlightSwitched": true
+    },
+    "evidence": [
+      "results/nupa-production-token-smoke.json",
+      "results/nupa-production-token-smoke-1440.png"
+    ]
+  },
+  "balances": {
+    "internalLedger": {
+      "todayUsdMicros": 3900000,
+      "cumulativeUsdMicros": 8314763,
+      "todayUsd": 3.9,
+      "cumulativeUsd": 8.314763,
+      "dailyRemainingUsd": 1.1,
+      "cumulativeRemainingUsd": 3.685237,
+      "breakdownUsd": {
+        "liveUnreported": 5.766668,
+        "liveVoiceMeasured": 1.564865,
+        "carryover": 0.931422,
+        "textOther": 0.051719,
+        "summaries": 0.000089
+      }
+    },
+    "googleCredits": {
+      "apiReadable": false,
+      "userProvidedBeforeSmoke": "CA$4.66 prepaid credit; CA$17.01 monthly project spend",
+      "smokeProviderEstimateUsd": 0.009757,
+      "note": "Google AI Studio remains the authoritative balance. No credits were purchased and billing was not changed."
+    }
+  },
+  "rollback": {
+    "workerCommand": "cd ai-nour && npx wrangler rollback 21140bf7-c2f0-48a6-84eb-cda1969a5c6f --config wrangler.production.toml --name ai-nour-production -m \"Rollback token optimization\" -y",
+    "pages": "Cloudflare dashboard -> Pages -> nourchkair -> Deployments -> bb65d9dd-53a4-4c1c-b6bc-4935b8b87456 -> Rollback to this deployment, or redeploy source 95500bd",
+    "d1": "No migration or schema change; do not delete production records."
+  }
+}

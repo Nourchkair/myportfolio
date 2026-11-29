@@ -1,0 +1,213 @@
+{
+  "checks": [
+    {
+      "name": "voice connection reaches listening",
+      "pass": true,
+      "detail": {
+        "label": "initial",
+        "voice": "listening",
+        "live": "true",
+        "error": "",
+        "route": "/projects/communications/flow/voice",
+        "messages": [
+          {
+            "role": "ainour-msg system",
+            "text": "ASK ABOUT NOUR\u2019S WORK, THINKING, OR THIS SECTION. NUPA CAN ALSO OPEN A PROJECT WHEN YOU ASK."
+          }
+        ]
+      }
+    },
+    {
+      "name": "Voice Agent node recognition",
+      "pass": true,
+      "detail": {
+        "voiceAnswer": {
+          "current": {
+            "label": "waiting",
+            "voice": "listening",
+            "live": "true",
+            "error": "",
+            "route": "/projects/communications/flow/voice",
+            "messages": [
+              {
+                "role": "ainour-msg user streaming",
+                "text": "What does that mean?"
+              },
+              {
+                "role": "ainour-msg assistant streaming",
+                "text": "That step enables an AI-powered voice receptionist to handle natural phone conversations and support routine tasks like scheduling, so the team doesn't have to manage every routine call personally."
+              }
+            ]
+          },
+          "text": "That step enables an AI-powered voice receptionist to handle natural phone conversations and support routine tasks like scheduling, so the team doesn't have to manage every routine call personally."
+        }
+      }
+    },
+    {
+      "name": "SMS Agent node recognition",
+      "pass": true,
+      "detail": {
+        "smsAnswer": {
+          "current": {
+            "label": "waiting",
+            "voice": "listening",
+            "live": "true",
+            "error": "",
+            "route": "/projects/communications/flow/voice",
+            "messages": [
+              {
+                "role": "ainour-msg user",
+                "text": "What does that mean?"
+              },
+              {
+                "role": "ainour-msg assistant",
+                "text": "That step enables an AI-powered voice receptionist to handle natural phone conversations and support routine tasks like scheduling, so the team doesn't have to manage every routine call personally."
+              },
+              {
+                "role": "ainour-msg user",
+                "text": "What does that mean?"
+              },
+              {
+                "role": "ainour-msg assistant",
+                "text": "It automates text-based conversations so customers can receive updates or schedule appointments directly through SMS without needing staff to reply manually."
+              }
+            ]
+          },
+          "text": "It automates text-based conversations so customers can receive updates or schedule appointments directly through SMS without needing staff to reply manually."
+        }
+      }
+    },
+    {
+      "name": "clean voice termination",
+      "pass": true,
+      "detail": {
+        "label": "ended",
+        "voice": "idle",
+        "live": "false",
+        "error": "",
+        "route": "/projects/communications/flow/voice",
+        "messages": [
+          {
+            "role": "ainour-msg user",
+            "text": "What does that mean?"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "That step enables an AI-powered voice receptionist to handle natural phone conversations and support routine tasks like scheduling, so the team doesn't have to manage every routine call personally."
+          },
+          {
+            "role": "ainour-msg user",
+            "text": "What does that mean?"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "It automates text-based conversations so customers can receive updates or schedule appointments directly through SMS without needing staff to reply manually."
+          }
+        ]
+      }
+    },
+    {
+      "name": "dynamic panel transition switches spotlight",
+      "pass": true,
+      "detail": {
+        "first": {
+          "spotlight": "flow-node:communications:voice",
+          "cursor": "flow-node:communications:voice",
+          "transform": "translate3d(871px, 292px, 0px)",
+          "hidden": false,
+          "label": "AI voice agent"
+        },
+        "second": {
+          "spotlight": "flow-node:communications:sms",
+          "cursor": "flow-node:communications:sms",
+          "transform": "translate3d(871px, 550px, 0px)",
+          "hidden": false,
+          "label": "AI SMS agent"
+        },
+        "moved": true,
+        "switched": true
+      }
+    },
+    {
+      "name": "independent AI pointer is visible and moves",
+      "pass": true,
+      "detail": {
+        "first": {
+          "spotlight": "flow-node:communications:voice",
+          "cursor": "flow-node:communications:voice",
+          "transform": "translate3d(871px, 292px, 0px)",
+          "hidden": false,
+          "label": "AI voice agent"
+        },
+        "second": {
+          "spotlight": "flow-node:communications:sms",
+          "cursor": "flow-node:communications:sms",
+          "transform": "translate3d(871px, 550px, 0px)",
+          "hidden": false,
+          "label": "AI SMS agent"
+        },
+        "moved": true,
+        "switched": true
+      }
+    }
+  ],
+  "passed": 6,
+  "failed": 0,
+  "total": 6,
+  "initial": {
+    "label": "initial",
+    "voice": "listening",
+    "live": "true",
+    "error": "",
+    "route": "/projects/communications/flow/voice",
+    "messages": [
+      {
+        "role": "ainour-msg system",
+        "text": "ASK ABOUT NOUR\u2019S WORK, THINKING, OR THIS SECTION. NUPA CAN ALSO OPEN A PROJECT WHEN YOU ASK."
+      }
+    ]
+  },
+  "ended": {
+    "label": "ended",
+    "voice": "idle",
+    "live": "false",
+    "error": "",
+    "route": "/projects/communications/flow/voice",
+    "messages": [
+      {
+        "role": "ainour-msg user",
+        "text": "What does that mean?"
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "That step enables an AI-powered voice receptionist to handle natural phone conversations and support routine tasks like scheduling, so the team doesn't have to manage every routine call personally."
+      },
+      {
+        "role": "ainour-msg user",
+        "text": "What does that mean?"
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "It automates text-based conversations so customers can receive updates or schedule appointments directly through SMS without needing staff to reply manually."
+      }
+    ]
+  },
+  "visual": {
+    "first": {
+      "spotlight": "flow-node:communications:voice",
+      "cursor": "flow-node:communications:voice",
+      "transform": "translate3d(871px, 292px, 0px)",
+      "hidden": false,
+      "label": "AI voice agent"
+    },
+    "second": {
+      "spotlight": "flow-node:communications:sms",
+      "cursor": "flow-node:communications:sms",
+      "transform": "translate3d(871px, 550px, 0px)",
+      "hidden": false,
+      "label": "AI SMS agent"
+    },
+    "moved": true,
+    "switched": true
+  }
+}

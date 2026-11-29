@@ -152,7 +152,12 @@
       "total": 23
     },
     "providerSmoke": "Live connection with compression accepted; correct current-node answer.",
-    "browserFlakeNote": "One context and one presentation run were discarded after a partial transcription/visible-target timing flake; immediate reruns passed 8/8 and 24/24."
+    "browserFlakeNote": "One context and one presentation run were discarded after a partial transcription/visible-target timing flake; immediate reruns passed 8/8 and 24/24.",
+    "productionSmoke": {
+      "passed": 6,
+      "total": 6,
+      "evidence": "results/nupa-production-token-smoke.json"
+    }
   },
   "cost": {
     "internalLedgerNotInvoice": true,

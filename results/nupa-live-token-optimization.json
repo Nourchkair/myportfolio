@@ -1,14 +1,15 @@
 {
   "generatedAt": "2026-11-29T21:51:31.364814+00:00",
-  "status": "Local implementation and validation complete; not deployed.",
+  "status": "Deployed and smoke-tested on 29 November 2026.",
   "production": {
-    "worker": "21140bf7-c2f0-48a6-84eb-cda1969a5c6f",
-    "pages": "bb65d9dd-53a4-4c1c-b6bc-4935b8b87456",
+    "worker": "c3960ca4-4b33-4ddd-9b07-e3158adab882",
+    "pages": "c65f2041-b1d8-4759-86dc-bc32247f1019",
     "dailyCapUsd": 5.0,
     "cumulativeCapUsd": 12.0,
     "model": "gemini-3.8-live",
     "voice": "Sadachbia",
-    "sessionSeconds": 600
+    "sessionSeconds": 600,
+    "source": "37445d2"
   },
   "rootCause": {
     "path": "sendLiveContextUpdate non-selection branch used sendContextUpdate with the full system instruction",
@@ -179,7 +180,12 @@
       "total": 23
     },
     "providerSmoke": "Live connection with compression accepted; correct current-node answer.",
-    "browserFlakeNote": "One context and one presentation run were discarded after a partial transcription/visible-target timing flake; immediate reruns passed 8/8 and 24/24."
+    "browserFlakeNote": "One context and one presentation run were discarded after a partial transcription/visible-target timing flake; immediate reruns passed 8/8 and 24/24.",
+    "productionSmoke": {
+      "passed": 6,
+      "total": 6,
+      "evidence": "results/nupa-production-token-smoke.json"
+    }
   },
   "limitations": [
     "No production deployment; approval required.",

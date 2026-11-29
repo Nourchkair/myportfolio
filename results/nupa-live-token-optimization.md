@@ -1,6 +1,6 @@
 # Nupa — Gemini Live token optimization
 
-**Status:** local implementation and validation complete. **Not deployed.** Production remains Worker `21140bf7-c2f0-48a6-84eb-cda1969a5c6f` and Pages `bb65d9dd-53a4-4c1c-b6bc-4935b8b87456`, with the existing `$5.00` daily / `$12.00` cumulative caps. Model (`gemini-3.8-live`), voice (Sadachbia), session duration and billing settings are unchanged.
+**Status:** deployed 29 November 2026 as source `37445d2` on Worker `c3960ca4-4b33-4ddd-9b07-e3158adab882` and Pages `c65f2041-b1d8-4759-86dc-bc32247f1019`, with the existing `$5.00` daily / `$12.00` cumulative caps. Model (`gemini-3.8-live`), voice (Sadachbia), session duration and billing settings are unchanged.
 
 ## 1. Root cause
 
@@ -145,12 +145,13 @@ The internal ledger still settles an early end at the full `$0.30` reservation w
 | Presentation/focus regression | **24/24** |
 | Real node selection | **5/5** |
 | Public controls | **23/23** |
+| Production token smoke | **6/6** |
 | CORS preview/diagnostic delivery | passed locally (unchanged from `ab1924d`) |
 | Transient recovery / quota no-retry | passed locally (unchanged from `ab1924d`) |
 
 ## 6. Remaining limitations
 
-- **No production deployment.** All changes are local and require approval.
+- Production deployment completed 29 November 2026; see `results/nupa-production-token-deployment.md`.
 - The provider exposes no direct TPM meter; the monitor uses per-turn prompt-token reports as a conservative proxy.
 - Compression was configured and accepted, but did not trigger in the ten-minute run because context peaked at ~14,976 tokens, below the 32k trigger.
 - Internal Live cost reporting still uses the pre-existing delta path; early-end settlement is conservative at the full reservation. Provider invoices remain authoritative.
