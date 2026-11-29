@@ -1,0 +1,83 @@
+{
+  "generatedAt": "2026-11-29T18:42:00.678343+00:00",
+  "environment": {
+    "site": "https://nourchkair.com",
+    "api": "https://api.nourchkair.com",
+    "worker": "59f9b91a-26fe-42bd-9107-a8ca49c162a6",
+    "pages": "bb65d9dd-53a4-4c1c-b6bc-4935b8b87456",
+    "source": "95500bd",
+    "previousWorker": "75007f5d-28da-4061-927b-84b9c8222372",
+    "previousPages": "a955e64d-9d94-4df4-8fd4-f9e080040f75",
+    "previousSource": "3da19a6"
+  },
+  "configuration": {
+    "model": "gemini-3.8-live",
+    "voice": "Sadachbia",
+    "liveSessionSeconds": 600,
+    "reservationUsdMicros": 300000,
+    "dailyCapUsdMicros": 3000000,
+    "cumulativeCapUsdMicros": 8500000,
+    "maxConcurrentLiveSessions": 20,
+    "maxLiveSessionsPerOwner": 20,
+    "publicAccess": true,
+    "consentVersion": "2026-11-27-v1.4",
+    "crmWritesEnabled": false
+  },
+  "smoke": {
+    "started": {
+      "state": "listening",
+      "live": "true",
+      "mic": "Mute microphone",
+      "bottomPresentationBar": false,
+      "error": ""
+    },
+    "voice": {
+      "user": "Tell me about Nour and his experience.",
+      "assistant": "I'm Nupa, Nour's portfolio assistant. Nour is based in Ottawa, where he splits his time between studying political science and economics and working in sales, business systems, and applied AI. He turns customer insight into commercial strategy using AI to make it happen."
+    },
+    "ended": {
+      "state": "idle",
+      "live": "false",
+      "mic": "Start voice with Nupa",
+      "route": "/home",
+      "presentationActive": false,
+      "highlights": 0,
+      "bottomPresentationBar": false
+    },
+    "sessionId": "49ea4947-3096-4d0d-a7f4-7fa77a2d7b6e",
+    "reservationId": "bd6e7d46-e22f-449f-ab74-8105f6a80414",
+    "socketClose": {
+      "code": 1000,
+      "wasClean": true
+    },
+    "settlement": {
+      "mode": "conservative_early_end",
+      "reservedUsdMicros": 300000,
+      "reportedUsdMicros": 10229,
+      "unreportedUsdMicros": 289771,
+      "settledUsdMicros": 300000,
+      "reason": "user_end",
+      "tokenUsable": true
+    },
+    "note": "Early end while the Gemini token was still usable settled the full reservation despite measured usage; this is the approved security policy."
+  },
+  "capIncrease": {
+    "effectiveCumulativeCapUsdMicros": 8500000,
+    "evidence": "The voice session minted successfully after prior cumulative $6.814763 and old $7.00 cap; old remaining was $0.185237, below the $0.30 reservation.",
+    "dailyCapUnchangedUsdMicros": 3000000
+  },
+  "ledgerAfterSmoke": {
+    "todayUsdMicros": 3000000,
+    "cumulativeUsdMicros": 7414763,
+    "dailyRemainingUsdMicros": 0,
+    "cumulativeRemainingUsdMicros": 1085237,
+    "heldLiveTokens": 0,
+    "heldTextReservations": 0,
+    "activeLeases": 2
+  },
+  "notes": [
+    "A failed first smoke attempt (audio route/decode error before End) was later settled by page_hidden at $0.30 under the security policy; it is included in the ledger and not adjusted.",
+    "Daily allowance is exhausted after the two smoke sessions; personal acceptance must resume after the daily reset. Cumulative allowance still has $1.085237.",
+    "No historical ledger row, daily cap, Google billing setting or D1 migration was changed."
+  ]
+}

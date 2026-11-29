@@ -1,7 +1,7 @@
 {
   "generatedAt": "2026-11-29T17:43:52.477004+00:00",
-  "environment": "local Worker + local D1 + real Gemini 3.8 Live; production D1 read-only; no deployment",
-  "status": "Security-hardened local build; approved cumulative cap $8.50 prepared for deployment. Not deployed yet.",
+  "environment": "Production deployed Worker 59f9b91a-26fe-42bd-9107-a8ca49c162a6; Pages bb65d9dd-53a4-4c1c-b6bc-4935b8b87456; source 95500bd. Local validation and production smoke evidence.",
+  "status": "Deployed and smoke-tested. Cumulative cap increased to $8.50; daily cap remains $3.00; historical ledger preserved.",
   "spendingReconciliation": {
     "rootCause": [
       "endLive() deliberately recorded reserved - reported as live_unreported on every end. A session with measured usage therefore still settled to the full $0.30 reservation by construction.",
@@ -19,24 +19,23 @@
       "All Live turn reports and closes carry a reason; duplicate end calls are idempotent; no historical ledger rows were changed."
     ],
     "productionLedger": {
-      "readAt": "2026-11-29T08:39:08Z",
+      "readAt": "2026-11-29T17:47:47Z",
+      "postDeploymentReadAt": "2026-11-29T18:00:00Z",
       "dailyCapUsdMicros": 3000000,
-      "cumulativeCapUsdMicros": 7000000,
-      "todayUsdMicros": 2400000,
-      "cumulativeUsdMicros": 6814763,
-      "dailyRemainingUsdMicros": 600000,
-      "cumulativeRemainingUsdMicros": 185237,
-      "measuredLiveUsdMicros": 1489813,
-      "conservativeLiveUnreportedUsdMicros": 4341720,
+      "cumulativeCapUsdMicros": 8500000,
+      "todayUsdMicros": 3000000,
+      "cumulativeUsdMicros": 7414763,
+      "dailyRemainingUsdMicros": 0,
+      "cumulativeRemainingUsdMicros": 1085237,
+      "measuredLiveUsdMicros": 1500042,
+      "conservativeLiveUnreportedUsdMicros": 4931491,
       "textOtherUsdMicros": 983230,
       "heldLiveTokens": 0,
       "heldTextReservations": 0,
-      "activeLeases": 0,
+      "activeLeases": 2,
       "newLiveReservationUsdMicros": 300000,
       "newLiveStartPossible": false,
-      "note": "Cumulative ledger is below $7.00, but remaining $0.185237 is below the $0.30 Live reservation. The final cumulative voice message was genuine availability exhaustion.",
-      "recheckedAt": "2026-11-29T17:47:47Z",
-      "recheckResult": "Unchanged: cumulative 6814763, today 2400000, no held Live/text reservations, no active leases."
+      "note": "After deployment/smoke, daily allowance is exhausted; cumulative has $1.085237 remaining. Two early smoke sessions each settled the full $0.30 under the security policy."
     },
     "userSession": {
       "sessionId": "57a23ca0-04b2-495d-9d02-da934ea43933",
@@ -638,14 +637,14 @@
     "humanAcceptance": "Not performed in this environment; all voice input was synthetic MediaStream audio."
   },
   "budgetAssessment": {
-    "measuredConsumptionUsdMicros": 2473043,
+    "measuredConsumptionUsdMicros": 2483272,
     "measuredBreakdown": {
-      "live": 1489813,
+      "live": 1500042,
       "textAndOther": 983230
     },
-    "conservativeSettlementUsdMicros": 4341720,
-    "internalCumulativeUsdMicros": 6814763,
-    "internalRemainingUsdMicros": 185237,
+    "conservativeSettlementUsdMicros": 4931491,
+    "internalCumulativeUsdMicros": 7414763,
+    "internalRemainingUsdMicros": 1085237,
     "actualProviderCharges": "Unverifiable; no billing export/authenticated billing account.",
     "recommendedCorrections": [
       "Keep measured-after-expiry reconciliation for future sessions.",
@@ -655,10 +654,9 @@
     ],
     "recommendedTestingHeadroom": {
       "minimumToStartOneLiveSessionUsdMicros": 300000,
-      "currentCumulativeShortfallUsdMicros": 114763,
-      "recommendedTemporaryCumulativeHeadroomUsdMicros": 1500000,
-      "recommendedTemporaryDailyHeadroomUsdMicros": 600000,
-      "note": "Recommendation only. No cap or ledger change was made."
+      "currentDailyRemainingUsdMicros": 0,
+      "currentCumulativeRemainingUsdMicros": 1085237,
+      "recommendation": "Daily cap will reset; cumulative $1.085237 can cover three more early-end reservations. No additional cap change is currently required; wait for daily reset before acceptance testing."
     }
   },
   "limitations": [
@@ -677,5 +675,13 @@
     "nodeSelection": "5/5",
     "context": "8/8",
     "publicControls": "23/23"
+  },
+  "deployment": {
+    "worker": "59f9b91a-26fe-42bd-9107-a8ca49c162a6",
+    "pages": "bb65d9dd-53a4-4c1c-b6bc-4935b8b87456",
+    "source": "95500bd",
+    "previousWorker": "75007f5d-28da-4061-927b-84b9c8222372",
+    "previousPages": "a955e64d-9d94-4df4-8fd4-f9e080040f75",
+    "previousSource": "3da19a6"
   }
 }

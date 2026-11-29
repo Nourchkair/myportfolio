@@ -2,7 +2,7 @@
 
 **Status:** fixes implemented and validated locally. **Not deployed.** No spending limit was changed or reset, no credits were purchased, and no production data was modified.
 
-> **Superseded detail:** the later `results/nupa-reliability-reconciliation.md` addresses the remaining spending reconciliation, diagnostics and contextual tests. The earlier 4/5 contextual result came from selecting a hidden flow node that was not open (empty selection); the corrected visible-selection test is 8/8.
+> **Superseded detail:** the later `results/nupa-reliability-reconciliation.md` addresses the remaining spending reconciliation, diagnostics and contextual tests. A security-hardened successor (`95500bd`) was deployed on 29 November 2026 as Worker `59f9b91a-26fe-42bd-9107-a8ca49c162a6` / Pages `bb65d9dd-53a4-4c1c-b6bc-4935b8b87456`. The earlier 4/5 contextual result came from selecting a hidden flow node that was not open (empty selection); the corrected visible-selection test is 8/8.
 
 ## 1. Issue 1 — broken immersive panel focus
 
