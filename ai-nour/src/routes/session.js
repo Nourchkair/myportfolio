@@ -13,15 +13,16 @@ import { sha256Hex } from '../auth/secure.js';
 
 const LIVE_END_REASONS = new Set([
   'client_end', 'user_end', 'user_reset', 'page_hidden', 'provider_close',
-  'provider_error', 'token_expired', 'microphone_error', 'start_aborted',
+  'provider_error', 'provider_quota', 'token_expired', 'microphone_error', 'start_aborted',
   'inactivity', 'replacement'
 ]);
 
 const LIVE_DIAGNOSTIC_EVENTS = new Set([
-  'socket_open', 'socket_close', 'socket_error', 'provider_error', 'init_failed',
+  'socket_open', 'socket_close', 'socket_error', 'provider_error', 'provider_close', 'provider_quota', 'init_failed',
   'token_expired', 'microphone_error', 'explicit_end', 'replacement_ignored',
   'start_aborted', 'session_end_requested', 'usage_report_failed', 'usage_reported',
-  'context_update_failed', 'selection_captured', 'context_update_sent'
+  'context_update_failed', 'selection_captured', 'context_update_sent', 'socket_send_failed',
+  'recovery_scheduled', 'recovery_started', 'recovery_failed'
 ]);
 
 function cleanDiagnosticText(value, max = 120) {

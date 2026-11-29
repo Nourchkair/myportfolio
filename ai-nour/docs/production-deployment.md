@@ -192,6 +192,17 @@ These are internal token-based estimates, not confirmed Google invoices. The Gem
 - Report: `results/nupa-acceptance-investigation.md` and `results/nupa-reliability-reconciliation.md`; evidence: `results/nupa-acceptance-investigation.json`, `results/nupa-reliability-reconciliation.json`; screenshots: `results/nupa-focus-*.png`.
 - Further production voice testing requires owner approval for a ledger/cap decision because the cumulative allowance cannot cover another Live reservation.
 
+### Voice reliability fix pending approval (not deployed)
+
+- Production incident: Gemini closed a Live WebSocket with **1011** and “You exceeded your current quota, please check your plan and billing details.” This was provider quota/billing, not CORS and not an internal cap.
+- CORS for deployment-specific `*.nourchkair.pages.dev` preview origins is fixed locally. The custom domain already had CORS headers.
+- Live sends are now gated by socket state so audio/context cannot be written through a closing or closed WebSocket.
+- Diagnostic delivery retries once, and high-frequency context/selection diagnostics are throttled.
+- Transient abnormal closes get one bounded recovery attempt; quota closes do not auto-retry and show a clear text-chat message.
+- Validation: 88/88 unit, 282/282 portfolio, 79/79 legal, 24/24 presentation, 8/8 context, local preview CORS/diagnostic delivery, transient recovery and quota no-retry.
+- **Not deployed.** Complete ten-minute validation and production diagnostics remain blocked by the provider quota.
+- Report: `results/nupa-voice-reliability-fix.md`; evidence: `results/nupa-voice-reliability-diagnostics.json`.
+
 ### Voice refinement implementation (deployed)
 
 - Configured voice: `Sadachbia` through `LIVE_VOICE`; deployed and verified in production.

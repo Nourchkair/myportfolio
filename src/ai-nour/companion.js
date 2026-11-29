@@ -83,7 +83,12 @@ const voice = {
   endReason: null,
   socketCloseCode: null,
   socketCloseReason: '',
+  socketOpen: false,
   outputObserved: false,
+  lastContextDiagnosticAt: 0,
+  lastSelectionDiagnosticAt: 0,
+  recoveryTimer: null,
+  recoveryBlockedUntil: 0,
   session: null,
   mic: null,
   inputContext: null,
@@ -1074,6 +1079,11 @@ function voiceErrorMessage(error) {
       ? 'La voix est temporairement désactivée. Le clavardage texte reste disponible.'
       : 'Voice is temporarily disabled. Text chat is still available.';
   }
+  if (code === 'PROVIDER_QUOTA' || /quota|billing|plan|exceeded/i.test(String(error?.message || ''))) {
+    return fr
+      ? 'La voix est temporairement indisponible : la limite de quota ou de facturation de l’API Gemini est atteinte. Le clavardage texte reste disponible.'
+      : 'Voice is temporarily unavailable because the Gemini API quota or billing limit has been reached. Text chat remains available.';
+  }
   if (code === 'GEMINI_LIVE_TOKEN_ERROR' || code === 'GEMINI_LIVE_TIMEOUT' || code === 'PROVIDER_ERROR' || (error?.status >= 500 && error?.status < 600)) {
     return fr
       ? 'La voix est temporairement indisponible en raison d’un problème du fournisseur vocal. Le portfolio et le clavardage texte restent accessibles; réessayez bientôt.'
@@ -1499,8 +1509,53 @@ function consumeAiRoute(route) {
   return true;
 }
 
+function canSendLive() {
+  return Boolean(voice.active && voice.session && voice.socketOpen && !voice.stopping);
+}
+
+function sendLive(method, payload) {
+  if (!canSendLive() || typeof voice.session?.[method] !== 'function') return false;
+  try {
+    voice.session[method](payload);
+    return true;
+  } catch (error) {
+    voice.socketOpen = false;
+    liveDiagnostic('socket_send_failed', {
+      method,
+      errorName: String(error?.name || '').slice(0, 64),
+      errorCode: String(error?.code || '').slice(0, 64)
+    });
+    return false;
+  }
+}
+
+function cancelVoiceRecovery() {
+  if (voice.recoveryTimer) clearTimeout(voice.recoveryTimer);
+  voice.recoveryTimer = null;
+}
+
+function scheduleVoiceRecovery() {
+  if (voice.recoveryTimer || voice.active || voice.starting) return;
+  voice.stopping = false;
+  if (document.hidden || Date.now() < voice.recoveryBlockedUntil) return;
+  voice.recoveryBlockedUntil = Date.now() + 60_000;
+  liveDiagnostic('recovery_scheduled');
+  voice.recoveryTimer = setTimeout(async () => {
+    voice.recoveryTimer = null;
+    if (voice.active || voice.starting || voice.stopping || document.hidden) return;
+    liveDiagnostic('recovery_started');
+    const started = await startVoice({ openPanel: false, skipMicConsent: true, recovery: true });
+    if (!started) liveDiagnostic('recovery_failed');
+  }, 1200);
+}
+
 function liveDiagnostic(event, detail = {}) {
   if (!state.sessionId) return;
+  const now = Date.now();
+  if (event === 'context_update_sent' && voice.lastContextDiagnosticAt && now - voice.lastContextDiagnosticAt < 5000) return;
+  if (event === 'selection_captured' && voice.lastSelectionDiagnosticAt && now - voice.lastSelectionDiagnosticAt < 1000) return;
+  if (event === 'context_update_sent') voice.lastContextDiagnosticAt = now;
+  if (event === 'selection_captured') voice.lastSelectionDiagnosticAt = now;
   try {
     const payload = {
       sessionId: state.sessionId,
@@ -1510,7 +1565,7 @@ function liveDiagnostic(event, detail = {}) {
       elapsedMs: voice.startedAt ? Math.max(0, Date.now() - voice.startedAt) : 0,
       ...detail
     };
-    void fetch(resolveApi('/api/live/diagnostic'), {
+    const post = (attempt = 0) => fetch(resolveApi('/api/live/diagnostic'), {
       method: 'POST',
       keepalive: true,
       headers: {
@@ -1519,7 +1574,12 @@ function liveDiagnostic(event, detail = {}) {
         'x-owner-token': state.owner
       },
       body: JSON.stringify(payload)
-    }).catch(() => {});
+    }).then((response) => {
+      if (!response.ok && attempt < 1) setTimeout(() => post(attempt + 1), 1000);
+    }).catch(() => {
+      if (attempt < 1) setTimeout(() => post(attempt + 1), 1000);
+    });
+    void post();
   } catch {}
 }
 
@@ -1529,9 +1589,10 @@ function installSocketDiagnostics() {
   const DiagnosticSocket = class extends Native {
     constructor(...args) {
       super(...args);
-      this.addEventListener('open', () => liveDiagnostic('socket_open'));
-      this.addEventListener('error', () => liveDiagnostic('socket_error'));
+      this.addEventListener('open', () => { voice.socketOpen = true; liveDiagnostic('socket_open'); });
+      this.addEventListener('error', () => { voice.socketOpen = false; liveDiagnostic('socket_error'); });
       this.addEventListener('close', (event) => {
+        voice.socketOpen = false;
         voice.socketCloseCode = Number(event?.code) || 1006;
         voice.socketCloseReason = String(event?.reason || '').slice(0, 120);
         liveDiagnostic('socket_close', {
@@ -1547,7 +1608,7 @@ function installSocketDiagnostics() {
 }
 
 function sendLiveContextUpdate(force = false, options = {}) {
-  if (!voice.active || !voice.session) return;
+  if (!canSendLive()) return;
   if (!force && (state.voice === 'speaking' || state.voice === 'processing' || state.voice === 'connecting')) {
     voice.contextPending = true;
     return;
@@ -1560,26 +1621,23 @@ function sendLiveContextUpdate(force = false, options = {}) {
   if (text === lastLiveContext && interfaceContext.revision === voice.lastContextRevision) return;
   const send = () => {
     liveContextTimer = null;
-    if (!voice.active || !voice.session) return;
+    if (!canSendLive()) return;
     if (text === lastLiveContext && interfaceContext.revision === voice.lastContextRevision) return;
     try {
       let sent = false;
       if (options.selection) {
         try {
-          voice.session.sendClientContent({ turns: { role: 'user', parts: [{ text }] }, turnComplete: false });
-          sent = true;
+          sent = sendLive('sendClientContent', { turns: { role: 'user', parts: [{ text }] }, turnComplete: false });
         } catch {}
       }
       if (!sent && voice.systemInstruction && typeof voice.session.sendContextUpdate === 'function') {
         try {
           const full = `${voice.systemInstruction}\n\nLIVE CONTEXT (silent; do not answer this block)\n${text}`;
-          voice.session.sendContextUpdate({ systemInstruction: { role: 'user', parts: [{ text: full }] } });
-          sent = true;
+          sent = sendLive('sendContextUpdate', { systemInstruction: { role: 'user', parts: [{ text: full }] } });
         } catch {}
       }
       if (!sent) {
-        voice.session.sendClientContent({ turns: { role: 'user', parts: [{ text }] }, turnComplete: false });
-        sent = true;
+        sent = sendLive('sendClientContent', { turns: { role: 'user', parts: [{ text }] }, turnComplete: false });
       }
       if (sent) {
         lastLiveContext = text;
@@ -2438,7 +2496,7 @@ async function advanceAutoPresentation() {
     if (!voice.autoFinalPending) {
       voice.autoFinalPending = true;
       try {
-        voice.session?.sendClientContent({ turns: '[Presentation conclusion — not a visitor message] Conclude the presentation naturally in one short sentence. Do not call presentation tools; the interface will end it.', turnComplete: true });
+        sendLive('sendClientContent', { turns: '[Presentation conclusion — not a visitor message] Conclude the presentation naturally in one short sentence. Do not call presentation tools; the interface will end it.', turnComplete: true });
       } catch {}
     }
     return true;
@@ -2451,7 +2509,7 @@ async function advanceAutoPresentation() {
   if (epoch !== aiActionEpoch || !voiceIsActive() || !voice.autoPresentation || !state.presentation.active || state.presentation.paused) return false;
   if (next >= data.total) voice.autoFinalPending = true;
   try {
-    voice.session?.sendClientContent({ turns: autoStepPrompt(projectId, next), turnComplete: true });
+    sendLive('sendClientContent', { turns: autoStepPrompt(projectId, next), turnComplete: true });
   } catch {}
   return true;
 }
@@ -2469,14 +2527,14 @@ function scheduleAutoPresentation(finalText = '') {
     if (!spoken && voice.narrationNudges < 3) {
       voice.narrationNudges += 1;
       const nudge = state.presentation.stepIndex > 0 ? autoStepPrompt(state.presentation.projectId, state.presentation.stepIndex) : autoOpeningPrompt();
-      try { voice.session?.sendClientContent({ turns: nudge, turnComplete: true }); } catch {}
+      sendLive('sendClientContent', { turns: nudge, turnComplete: true });
       return;
     }
     if (state.presentation.stepIndex === 0 && voice.openingPhase === 0) {
       voice.openingPhase = 1;
       await applyContributionVisual(state.presentation.projectId);
       try {
-        voice.session?.sendClientContent({ turns: autoContributionPrompt(state.presentation.projectId), turnComplete: true });
+        sendLive('sendClientContent', { turns: autoContributionPrompt(state.presentation.projectId), turnComplete: true });
       } catch {}
       return;
     }
@@ -2528,7 +2586,7 @@ function schedulePresentationContinuation(finalText = '') {
     voice.autonomousTurn = true;
     try {
       const nudge = '[Presentation continuation — not a visitor message] Continue the active presentation from the current step. Advance one meaningful segment of two or three sentences, use the next relevant visual target, and connect it to the previous point. The interface manages workflow-step selection and visuals; narrate the selected step and then stop. Do not call presentation-step or navigation tools. Do not ask permission or repeat covered material. If the requested subject is complete, conclude naturally and call endPresentation.';
-      voice.session?.sendClientContent({ turns: nudge, turnComplete: true });
+      sendLive('sendClientContent', { turns: nudge, turnComplete: true });
     } catch {}
   }, 650);
 }
@@ -2547,7 +2605,7 @@ function requestPresentationResume() {
       const nudge = state.presentation.stepIndex > 0
         ? autoStepPrompt(state.presentation.projectId, state.presentation.stepIndex).replace('Narrate this step', 'Resume this step and narrate it')
         : '[Presentation resume — not a visitor message] Resume the presentation from the current context. Continue one meaningful segment without asking permission or repeating what was already covered.';
-      voice.session?.sendClientContent({ turns: nudge, turnComplete: true });
+      sendLive('sendClientContent', { turns: nudge, turnComplete: true });
     } catch {}
   }, 350);
 }
@@ -2640,7 +2698,7 @@ function handleVisitorAudioLevel(level) {
   }
   if (voice.userSpeaking && now - voice.lastVoiceAt > 350) {
     voice.userSpeaking = false;
-    try { voice.session?.sendRealtimeInput({ audioStreamEnd: true }); } catch {}
+    sendLive('sendRealtimeInput', { audioStreamEnd: true });
   }
 }
 
@@ -2689,14 +2747,14 @@ async function setupInputGraph() {
     voice.micNode = worklet;
     worklet.port.onmessage = (event) => {
       const data = event.data;
-      if (data?.type !== 'samples' || !voice.active || !voice.session || voice.muted) return;
+      if (data?.type !== 'samples' || !canSendLive() || voice.muted) return;
       const pcm = new Int16Array(data.buffer);
       if (!pcm.length) return;
       let energy = 0;
       for (let index = 0; index < pcm.length; index += 1) energy += pcm[index] * pcm[index];
       handleVisitorAudioLevel(Math.sqrt(energy / pcm.length));
       try {
-        voice.session.sendRealtimeInput({ audio: { data: base64FromInt16(pcm), mimeType: 'audio/pcm;rate=16000' } });
+        sendLive('sendRealtimeInput', { audio: { data: base64FromInt16(pcm), mimeType: 'audio/pcm;rate=16000' } });
       } catch {}
     };
     worklet.connect(voice.silentGain);
@@ -2715,14 +2773,14 @@ async function setupInputGraph() {
   voice.micFilters = [first, second];
   voice.processor = context.createScriptProcessor(4096, 1, 1);
   voice.processor.onaudioprocess = (event) => {
-    if (!voice.session || !voice.active || voice.muted) return;
+    if (!canSendLive() || voice.muted) return;
     const samples = event.inputBuffer.getChannelData(0);
     let energy = 0;
     for (let index = 0; index < samples.length; index += 1) energy += samples[index] * samples[index];
     handleVisitorAudioLevel(Math.sqrt(energy / samples.length) * 32768);
     const pcm16 = resampleTo16k(samples, context.sampleRate);
     try {
-      voice.session.sendRealtimeInput({ audio: { data: base64FromInt16(pcm16), mimeType: 'audio/pcm;rate=16000' } });
+      sendLive('sendRealtimeInput', { audio: { data: base64FromInt16(pcm16), mimeType: 'audio/pcm;rate=16000' } });
     } catch {}
   };
   second.connect(voice.processor);
@@ -2963,10 +3021,10 @@ async function handleLiveToolNow(toolCall) {
       responses.push({ id: call.id, name: call.name, response: { ok: false, error: 'TOOL_FAILED' } });
     }
   }
-  voice.session?.sendToolResponse({ functionResponses: responses });
+  sendLive('sendToolResponse', { functionResponses: responses });
 }
 
-async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = false, tour = false } = {}) {
+async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = false, tour = false, recovery = false } = {}) {
   if (voiceIsActive()) {
     if (shouldOpenPanel) openPanel();
     return true;
@@ -3000,13 +3058,18 @@ async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = 
   setState('connecting');
   voice.starting = true;
   voice.stopping = false;
+  cancelVoiceRecovery();
+  if (!recovery) voice.recoveryBlockedUntil = 0;
   const generation = ++voice.generation;
   voice.startedAt = Date.now();
   voice.startPhase = 'token';
   voice.endReason = null;
   voice.socketCloseCode = null;
   voice.socketCloseReason = '';
+  voice.socketOpen = false;
   voice.outputObserved = false;
+  voice.lastContextDiagnosticAt = 0;
+  voice.lastSelectionDiagnosticAt = 0;
   voice.turnId = randomId(12);
   voice.lastTotals = { text: 0, audioIn: 0, audioOut: 0, thoughts: 0 };
   voice.usage = null;
@@ -3086,6 +3149,7 @@ async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = 
           if (generation !== voice.generation || !voice.active) return;
           setState('listening');
           lastLiveContext = '';
+          voice.socketOpen = true;
           voice.startPhase = 'connected';
         },
         onmessage: async (message) => {
@@ -3168,18 +3232,26 @@ async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = 
             return;
           }
           if (!voice.active) return;
-          voice.endReason = 'provider_close';
-          liveDiagnostic('provider_close', {
-            closeCode: Number(event?.code || voice.socketCloseCode) || 1006,
-            closeReason: String(event?.reason || voice.socketCloseReason || '').slice(0, 120),
+          const closeCode = Number(event?.code || voice.socketCloseCode) || 1006;
+          const closeReason = String(event?.reason || voice.socketCloseReason || '').slice(0, 120);
+          const quotaClose = /quota|billing|plan|exceeded/i.test(closeReason);
+          voice.endReason = quotaClose ? 'provider_quota' : 'provider_close';
+          liveDiagnostic(quotaClose ? 'provider_quota' : 'provider_close', {
+            closeCode,
+            closeReason,
             closeWasClean: typeof event?.wasClean === 'boolean' ? event.wasClean : null
           });
           pausePresentationForVoiceEnd();
           await stopVoice();
           setState('error');
-          showVoiceError(state.locale === 'fr'
-            ? (state.presentation.active ? 'La session vocale a pris fin. La présentation est en pause; continuez en texte ou relancez la voix.' : 'La session vocale a pris fin. Relancez la voix pour continuer.')
-            : (state.presentation.active ? 'The voice session ended. The presentation is paused; continue in text or restart voice.' : 'The voice session ended. Start voice again to continue.'));
+          if (quotaClose) {
+            showVoiceError(voiceErrorMessage({ code: 'PROVIDER_QUOTA' }));
+          } else {
+            showVoiceError(state.locale === 'fr'
+              ? 'La connexion vocale a été interrompue. Nouvelle tentative…'
+              : 'The voice connection was interrupted. Reconnecting…');
+            if (closeCode === 1006 || closeCode === 1011) scheduleVoiceRecovery();
+          }
           setTimeout(() => { if (state.voice === 'error') setState('idle'); }, 7000);
         }
       }
@@ -3253,14 +3325,15 @@ async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = 
 }
 
 async function sendTourPromptIfNeeded() {
-  if (!voice.active || !voice.tourPrompt || voice.tourPromptSent || !voice.session) return;
+  if (!canSendLive() || !voice.tourPrompt || voice.tourPromptSent) return;
   voice.tourPromptSent = true;
-  voice.session.sendClientContent({ turns: voice.tourPrompt, turnComplete: true });
+  sendLive('sendClientContent', { turns: voice.tourPrompt, turnComplete: true });
 }
 
 function endVoiceOnPageHide() {
   if (!voice.active) return;
   voice.endReason = 'page_hidden';
+  cancelVoiceRecovery();
   liveDiagnostic('session_end_requested', { reason: 'page_hidden' });
   voice.generation += 1;
   voice.starting = false;
@@ -3336,6 +3409,8 @@ async function stopVoice() {
   const stopGeneration = ++voice.generation;
   voice.stopping = true;
   voice.active = false;
+  voice.socketOpen = false;
+  cancelVoiceRecovery();
   voice.starting = false;
   if (wasActive) await persistVoiceTurn();
   clearVisualTimers();

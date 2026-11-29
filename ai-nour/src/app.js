@@ -19,9 +19,20 @@ import { registerAdminRoutes } from './routes/admin.js';
 import { registerCrmRoutes } from './routes/crm.js';
 import { registerEmailRoutes } from './routes/email.js';
 
+function isAllowedOrigin(origin, config) {
+  if (!origin) return false;
+  if (config.allowedOrigins.includes(origin)) return true;
+  try {
+    const parsed = new URL(origin);
+    return parsed.protocol === 'https:' && /^[a-z0-9-]+\.nourchkair\.pages\.dev$/i.test(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
 function corsHeaders(request, config) {
   const origin = request.headers.get('origin');
-  if (!origin || !config.allowedOrigins.includes(origin)) return {};
+  if (!isAllowedOrigin(origin, config)) return {};
   return {
     'access-control-allow-origin': origin,
     'access-control-allow-methods': 'GET,POST,PATCH,OPTIONS',

@@ -37,11 +37,11 @@
     "messages": [
       {
         "role": "ainour-msg user",
-        "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and North's contribution."
+        "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and Nord's contribution."
       },
       {
         "role": "ainour-msg assistant",
-        "text": "Sales teams often waste time on generic outreach that fails to communicate relevant value, while manual prospecting limits capacity and misses opportunities."
+        "text": "The problem was that generic outreach made it difficult for a prospect to see how the offer applied to their business, while the team needed replies and bookings to drive the next step."
       }
     ]
   },
@@ -53,11 +53,11 @@
     "messages": [
       {
         "role": "ainour-msg user",
-        "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and North's contribution."
+        "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and Nord's contribution."
       },
       {
         "role": "ainour-msg assistant",
-        "text": "Sales teams often waste time on generic outreach that fails to communicate relevant value, while manual prospecting limits capacity and misses opportunities."
+        "text": "The problem was that generic outreach made it difficult for a prospect to see how the offer applied to their business, while the team needed replies and bookings to drive the next step."
       },
       {
         "role": "ainour-msg user",
@@ -67,29 +67,33 @@
   },
   "final": {
     "label": "final",
-    "voice": "speaking",
+    "voice": "listening",
     "live": "true",
     "route": "/projects/acquisition/flow/demo",
     "messages": [
       {
         "role": "ainour-msg user",
-        "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and North's contribution."
+        "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and Nord's contribution."
       },
       {
         "role": "ainour-msg assistant",
-        "text": "Sales teams often waste time on generic outreach that fails to communicate relevant value, while manual prospecting limits capacity and misses opportunities."
+        "text": "The problem was that generic outreach made it difficult for a prospect to see how the offer applied to their business, while the team needed replies and bookings to drive the next step."
       },
       {
         "role": "ainour-msg user",
         "text": "Wait. How about this part here? Can you explain this one?"
       },
       {
+        "role": "ainour-msg assistant",
+        "text": "This stage focuses"
+      },
+      {
         "role": "ainour-msg user",
         "text": "What does that mean?"
       },
       {
-        "role": "ainour-msg assistant streaming",
-        "text": "This step means identifying the ideal buyer based on industry, company size, location, and business needs. It ensures the sales team knows exactly where to focus their resources rather than wasting time on unsuitable prospects."
+        "role": "ainour-msg assistant",
+        "text": "This step is about defining who to target by looking at factors like industry, location, and specific business needs. It determines where the sales team should focus their energy to get the best results."
       }
     ]
   },
@@ -101,15 +105,19 @@
     "messages": [
       {
         "role": "ainour-msg user",
-        "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and North's contribution."
+        "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and Nord's contribution."
       },
       {
         "role": "ainour-msg assistant",
-        "text": "Sales teams often waste time on generic outreach that fails to communicate relevant value, while manual prospecting limits capacity and misses opportunities."
+        "text": "The problem was that generic outreach made it difficult for a prospect to see how the offer applied to their business, while the team needed replies and bookings to drive the next step."
       },
       {
         "role": "ainour-msg user",
         "text": "Wait. How about this part here? Can you explain this one?"
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "This stage focuses"
       },
       {
         "role": "ainour-msg user",
@@ -117,7 +125,7 @@
       },
       {
         "role": "ainour-msg assistant",
-        "text": "This step means identifying the ideal buyer based on industry, company size, location, and business needs. It ensures the sales team knows exactly where to focus their resources rather than wasting time on unsuitable prospects."
+        "text": "This step is about defining who to target by looking at factors like industry, location, and specific business needs. It determines where the sales team should focus their energy to get the best results."
       }
     ]
   }

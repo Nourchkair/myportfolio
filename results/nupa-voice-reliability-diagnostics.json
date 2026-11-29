@@ -1,0 +1,110 @@
+{
+  "generatedAt": "2026-11-29T20:01:09.793414+00:00",
+  "status": "Investigated and locally fixed; not deployed. Production caps remain $5 daily / $12 cumulative.",
+  "productionIncident": {
+    "sessionId": "fc8415b4-3dc8-4b70-ab56-22a0ded5db9f",
+    "reservationId": "45a2487c-d212-4bfe-8c45-f14cab13c6b2",
+    "closeCode": 1011,
+    "closeReason": "You exceeded your current quota, please check your plan and billing details.",
+    "elapsedSeconds": 145.9,
+    "settlement": {
+      "mode": "conservative_early_end",
+      "reservedUsdMicros": 300000,
+      "reportedUsdMicros": 44838,
+      "unreportedUsdMicros": 255162,
+      "settledUsdMicros": 300000,
+      "reason": "provider_close"
+    },
+    "conclusion": "The WebSocket was closed by the Gemini provider because the Google API quota/billing limit was reached. CORS did not close the WebSocket. Internal spending caps were not the cause.",
+    "currentInternalLedger": {
+      "todayUsdMicros": 3300000,
+      "cumulativeUsdMicros": 7714763,
+      "dailyCapUsdMicros": 5000000,
+      "cumulativeCapUsdMicros": 12000000
+    }
+  },
+  "cors": {
+    "rootCause": "Deployment-specific Cloudflare Pages preview origins such as https://bb65d9dd.nourchkair.pages.dev were not in ALLOWED_ORIGINS. The custom domain https://nourchkair.com already had CORS headers.",
+    "preFix": {
+      "mainDomain": "allowed",
+      "deploymentPreview": "missing access-control-allow-origin",
+      "preflight": "204 but no CORS header for preview origin"
+    },
+    "fix": "Allow exact configured origins plus HTTPS project subdomains matching *.nourchkair.pages.dev; CORS headers are applied to preflight, success and error responses. Unknown origins receive no CORS header.",
+    "localPostFix": {
+      "previewPreflight": {
+        "status": 204,
+        "allowOrigin": "https://preview.nourchkair.pages.dev"
+      },
+      "previewSuccess": {
+        "status": 200,
+        "allowOrigin": "https://preview.nourchkair.pages.dev"
+      },
+      "previewError": {
+        "status": 401,
+        "allowOrigin": "https://preview.nourchkair.pages.dev"
+      },
+      "evilOrigin": {
+        "allowOrigin": null
+      }
+    },
+    "diagnosticDelivery": {
+      "status": 200,
+      "event": "socket_close",
+      "stored": true,
+      "note": "POST /api/live/diagnostic delivered successfully from a preview origin in local validation."
+    }
+  },
+  "webSocketSafety": {
+    "sendGating": "All audio, context, presentation and tool sends pass through canSendLive()/sendLive(); socketOpen is set false on close/error and every send is caught and marked closed.",
+    "rapidInteractions": "Local rapid demo \u2192 outreach \u2192 target selections and mobile-like rapid updates did not close the socket. The production close reason was provider quota.",
+    "transientRecovery": {
+      "simulatedClose": 1006,
+      "before": {
+        "state": "listening",
+        "sockets": 1
+      },
+      "after": {
+        "state": "listening",
+        "sockets": 2,
+        "live": true
+      },
+      "tokens": 2,
+      "result": "One bounded recovery session; no duplicate session or endless reconnect. Explicit End returned idle."
+    },
+    "quotaClose": {
+      "simulatedClose": 1011,
+      "before": {
+        "state": "listening",
+        "sockets": 1
+      },
+      "after": {
+        "state": "error",
+        "sockets": 1,
+        "live": false,
+        "error": "Voice is temporarily unavailable because the Gemini API quota or billing limit has been reached. Text chat remains available."
+      },
+      "tokens": 1,
+      "result": "No automatic retry for quota; one token, no extra reservation."
+    }
+  },
+  "validation": {
+    "unit": "88/88",
+    "portfolio": "282/282",
+    "legal": "79/79",
+    "presentation": "24/24",
+    "context": "8/8",
+    "publicControls": "23/23",
+    "corsPreviewDelivery": "passed locally",
+    "transientRecovery": "passed locally",
+    "quotaNoRetry": "passed locally",
+    "tenMinuteSession": "not run; provider quota prevents it",
+    "productionDiagnosticAfterFix": "not run; fixes not deployed"
+  },
+  "unresolved": [
+    "Google API quota/billing is exhausted. No purchase, auto-reload or Google billing change was made; production voice cannot reconnect until the provider quota is restored/reset.",
+    "CORS and recovery fixes are local only and need deployment approval.",
+    "The complete ten-minute session and real-device microphone acceptance remain manual.",
+    "Recovery restarts the voice session but does not resume a cancelled presentation."
+  ]
+}
