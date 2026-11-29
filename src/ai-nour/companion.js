@@ -17,7 +17,6 @@ const MIC_TARGET_RATE = 16000;
 const PLAYBACK_MIN_LEAD = 0.06;
 const PLAYBACK_MAX_LEAD = 0.25;
 const PLAYBACK_LEAD_STEP = 0.04;
-const AUTO_BLOCKED_TOOLS = new Set(['presentProject','presentProjectStep','openProject','openProjectFlow','openSection','openJourneyChapter','openContact','navigateToElement','highlightElement','spotlightElement','hoverElement','expandElement','collapseElement','pointToElement','traceConnection','traceWorkflow','scrollToElement','zoomToElement','resetZoom','compareElements','clearVisualEffects','pausePresentation','resumePresentation']);
 
 function readConsent() {
   try {
@@ -60,11 +59,17 @@ const interfaceContext = {
   focus: null,
   click: null,
   scroll: null,
-  recent: []
+  recent: [],
+  revision: 0
 };
 let selectionTimer = null;
 let hoverTimer = null;
 let scrollTimer = null;
+
+function bumpInterfaceRevision() {
+  interfaceContext.revision += 1;
+}
+
 
 
 const voice = {
@@ -95,6 +100,18 @@ const voice = {
   continuationTimer: null,
   continuationCount: 0,
   inactivityTimer: null,
+  contextPending: false,
+  lastContextRevision: -1,
+  autoPresentation: false,
+  autoFinalPending: false,
+  autoStartedAt: 0,
+  userSpeechStartedAt: 0,
+  autonomousTurn: false,
+  resumeGraceUntil: 0,
+  visitorActivityAt: 0,
+  toolQueue: Promise.resolve(),
+  narrationNudges: 0,
+  visualTimers: [],
   usage: null,
   lastTotals: { text: 0, audioIn: 0, audioOut: 0, thoughts: 0 },
   userText: '',
@@ -221,7 +238,7 @@ function mountCss() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=19', import.meta.url).href;
+  link.href = new URL('./companion.css?v=20', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
@@ -1241,6 +1258,7 @@ function portfolioContext() {
   return {
     section: status.section,
     route: status.route?.path,
+    revision: interfaceContext.revision,
     projectId: project?.open ? project.id : null,
     projectView: project?.open ? project.view : null,
     nodeId: project?.open ? project.nodeId : null,
@@ -1263,7 +1281,8 @@ function portfolioContext() {
       focus: interfaceContext.focus ? { targetId: interfaceContext.focus.targetId, label: interfaceContext.focus.label, at: interfaceContext.focus.at } : null,
       click: interfaceContext.click ? { targetId: interfaceContext.click.targetId, label: interfaceContext.click.label, at: interfaceContext.click.at } : null,
       scroll: interfaceContext.scroll,
-      recent: interfaceContext.recent.slice(0, 6)
+      recent: interfaceContext.recent.slice(0, 6),
+      revision: interfaceContext.revision
     }
   };
 }
@@ -1296,12 +1315,14 @@ function rememberInteraction(type, element, extra = {}) {
   else if (type === 'focus') interfaceContext.focus = item;
   else if (type === 'click') interfaceContext.click = item;
   interfaceContext.recent = [item, ...interfaceContext.recent.filter((entry) => !(entry.type === item.type && entry.targetId === item.targetId))].slice(0, 8);
-  sendLiveContextUpdate();
+  bumpInterfaceRevision();
+  sendLiveContextUpdate(type === 'click' || type === 'focus');
 }
 
 function clearSelectionContext() {
   interfaceContext.selection = null;
   interfaceContext.recent = interfaceContext.recent.filter((entry) => entry.type !== 'selection');
+  bumpInterfaceRevision();
 }
 
 function captureSelection() {
@@ -1332,7 +1353,8 @@ function captureSelection() {
     at: Date.now()
   };
   interfaceContext.recent = [{ type: 'selection', targetId: target?.id || null, label: text.slice(0, 80), at: Date.now() }, ...interfaceContext.recent].slice(0, 8);
-  sendLiveContextUpdate();
+  bumpInterfaceRevision();
+  sendLiveContextUpdate(true);
 }
 
 function scheduleSelectionCapture() {
@@ -1382,18 +1404,23 @@ function describeCurrentView() {
   const chapter = status.context?.about?.open
     ? PROFESSIONAL_CHAPTERS.find((item) => item.id === status.context.about.chapterId)
     : null;
-  const selected = interfaceContext.selection?.text
-    ? `SELECTED TEXT — use when the visitor says "highlighted", "selected" or "this text": "${interfaceContext.selection.text}"${interfaceContext.selection.targetId ? ` (target ${interfaceContext.selection.targetId})` : ''}`
+  const selectionAge = interfaceContext.selection?.at ? Date.now() - interfaceContext.selection.at : Infinity;
+  const selected = interfaceContext.selection?.text && selectionAge < 300000
+    ? `SELECTED TEXT — latest selection, priority over previous conversation: "${interfaceContext.selection.text}"${interfaceContext.selection.targetId ? ` (target ${interfaceContext.selection.targetId})` : ''}`
     : '';
-  const latest = interfaceContext.recent[0];
-  const primary = latest
-    ? (latest.type === 'selection'
-      ? selected
-      : `PRIMARY REFERENT — ${latest.type}: ${latest.targetId || latest.label || 'current view'}`)
+  const latest = interfaceContext.recent.find((item) => item.type !== 'selection' && Date.now() - item.at < 120000);
+  const component = latest
+    ? `LATEST ${latest.type.toUpperCase()} — ${latest.targetId || latest.label || 'current view'}`
     : '';
+  const primary = selected
+    ? `PRIMARY REFERENT — ${selected}`
+    : component
+      ? `PRIMARY REFERENT — ${component}`
+      : '';
   return [
     primary,
-    selected && primary !== selected ? selected : '',
+    selected && component ? component : '',
+    `Context revision: ${interfaceContext.revision}`,
     `Section: ${status.section || 'portfolio'}`,
     project ? `Project: ${project.title} (${project.id})` : '',
     project ? `Project view: ${status.context.project.view || 'overview'}` : '',
@@ -1442,26 +1469,36 @@ function consumeAiRoute(route) {
   return true;
 }
 
-function sendLiveContextUpdate() {
+function sendLiveContextUpdate(force = false) {
   if (!voice.active || !voice.session) return;
-  if (state.voice === 'speaking' || state.voice === 'processing' || state.voice === 'connecting') {
+  if (!force && (state.voice === 'speaking' || state.voice === 'processing' || state.voice === 'connecting')) {
     voice.contextPending = true;
     return;
   }
+  if (force) voice.contextPending = false;
   const text = `[Context update — not a visitor message]\n${describeCurrentView()}`;
-  if (text === lastLiveContext) return;
-  if (liveContextTimer) clearTimeout(liveContextTimer);
-  liveContextTimer = setTimeout(() => {
+  if (text === lastLiveContext && interfaceContext.revision === voice.lastContextRevision) return;
+  const send = () => {
     liveContextTimer = null;
-    if (!voice.active || !voice.session || text === lastLiveContext) return;
+    if (!voice.active || !voice.session) return;
+    if (text === lastLiveContext && interfaceContext.revision === voice.lastContextRevision) return;
     try {
       if (voice.systemInstruction && typeof voice.session.sendContextUpdate === 'function') {
         const full = `${voice.systemInstruction}\n\nLIVE CONTEXT (silent; do not answer this block)\n${text}`;
         voice.session.sendContextUpdate({ systemInstruction: { role: 'user', parts: [{ text: full }] } });
         lastLiveContext = text;
+        voice.lastContextRevision = interfaceContext.revision;
       }
     } catch {}
-  }, 180);
+  };
+  if (liveContextTimer) clearTimeout(liveContextTimer);
+  if (force) send();
+  else liveContextTimer = setTimeout(send, 180);
+}
+
+function flushLiveContextIfDirty() {
+  if (!voice.active || !voice.session) return;
+  if (interfaceContext.revision !== voice.lastContextRevision || voice.contextPending) sendLiveContextUpdate(true);
 }
 
 function addMessage(role, content, actions = []) {
@@ -1817,6 +1854,10 @@ async function runActions(actions) {
     if (action.type === 'presentationPause') { state.presentation = { ...state.presentation, paused: true }; await status.applyPresentationAction?.(action); applied.push(action); continue; }
     if (action.type === 'presentationResume') { state.presentation = { ...state.presentation, paused: false }; await status.applyPresentationAction?.(action); applied.push(action); continue; }
     if (action.type === 'presentationEnd') {
+      clearVisualTimers();
+      voice.autoPresentation = false;
+      voice.autoFinalPending = false;
+      voice.autoStartedAt = 0;
       state.presentation = { active: false, projectId: null, nodeId: null, paused: false, stepIndex: 0, totalSteps: 0, label: '' };
       await status.applyPresentationAction?.(action);
       applied.push(action);
@@ -1873,40 +1914,21 @@ function onNourState(status) {
     aiActionEpoch += 1;
     cancelPresentationContinuation();
     voice.presentationActionPending = false;
-    if (state.presentation.active && Date.now() > voice.resumeGraceUntil) {
-      voice.autoPresentation = false;
-      const project = status?.context?.project;
-      const projectId = project?.open ? project.id : state.presentation.projectId;
-      const projectData = projectId ? PROJECT_BY_ID[projectId] : null;
-      const nodeId = project?.open ? project.nodeId : null;
-      const nodes = projectData?.flow?.nodes || [];
-      const nodeIndex = nodeId ? nodes.findIndex((node) => node.id === nodeId) : -1;
-      state.presentation = {
-        ...state.presentation,
-        active: true,
-        paused: true,
-        projectId,
-        nodeId,
-        stepIndex: nodeIndex >= 0 ? nodeIndex + 1 : 0,
-        totalSteps: nodes.length || state.presentation.totalSteps || 0,
-        label: projectData?.title || state.presentation.label || ''
-      };
+    voice.autoPresentation = false;
+    voice.autoFinalPending = false;
+    voice.autoStartedAt = 0;
+    clearVisualTimers();
+    bumpInterfaceRevision();
+    if (state.presentation.active) {
+      state.presentation = { active: false, projectId: null, nodeId: null, paused: false, stepIndex: 0, totalSteps: 0, label: '' };
       window.NourOS?.cancelPresentationActions?.();
-      window.NourOS?.applyPresentationAction?.({
-        type: 'presentationPause',
-        projectId,
-        nodeId,
-        stepIndex: state.presentation.stepIndex,
-        totalSteps: state.presentation.totalSteps,
-        label: state.presentation.label
-      });
-      window.NourOS?.applyPresentationAction?.({ type: 'clearVisualEffects' });
+      window.NourOS?.applyPresentationAction?.({ type: 'presentationEnd' });
+      updatePill();
     }
-    updatePill();
   }
   updateContext();
   schedulePillPosition();
-  if (routeChanged) sendLiveContextUpdate();
+  if (routeChanged) sendLiveContextUpdate(true);
   lastRoute = nextRoute;
 }
 
@@ -1915,7 +1937,9 @@ async function handlePresentationControl(action) {
   const status = window.NourOS;
   if (!status) return;
   if (action === 'pause') {
+    clearVisualTimers();
     voice.autoPresentation = false;
+    voice.autoStartedAt = 0;
     state.presentation = { ...state.presentation, paused: true };
     voice.resumeGraceUntil = 0;
     cancelPresentationContinuation();
@@ -1936,9 +1960,11 @@ async function handlePresentationControl(action) {
     return;
   }
   if (action === 'end') {
+    clearVisualTimers();
     voice.resumeGraceUntil = 0;
     voice.autoPresentation = false;
     voice.autoFinalPending = false;
+    voice.autoStartedAt = 0;
       state.presentation = { active: false, projectId: null, nodeId: null, paused: false, stepIndex: 0, totalSteps: 0, label: '' };
     aiActionEpoch += 1;
     cancelPresentationContinuation();
@@ -2179,6 +2205,42 @@ function waitForPlaybackIdle(maxMs = 120000) {
   });
 }
 
+function clearVisualTimers() {
+  for (const timer of voice.visualTimers) clearTimeout(timer);
+  voice.visualTimers = [];
+}
+
+function scheduleVisual(fn, delay) {
+  const timer = setTimeout(() => {
+    voice.visualTimers = voice.visualTimers.filter((item) => item !== timer);
+    if (!voice.active || !state.presentation.active || state.presentation.paused) return;
+    fn();
+  }, delay);
+  voice.visualTimers.push(timer);
+}
+
+async function applyOpeningVisual(projectId) {
+  const project = projectId ? PROJECT_BY_ID[projectId] : null;
+  if (!project) return;
+  clearVisualTimers();
+  const panelTarget = `project-overview:${projectId}:what`;
+  const overviewTarget = panelTarget;
+  const what = String(project.overview?.whatItIs || '').trim();
+  const quote = what.split(/(?<=[.!?])\s/)[0]?.slice(0, 180) || '';
+  const actions = [{ type: 'spotlightElement', targetId: panelTarget, dim: 0.42, focus: true }];
+  if (quote) actions.push({ type: 'highlightElement', targetId: overviewTarget, quote, style: 'glow', keepSpotlight: true, waitForTarget: overviewTarget });
+  await runActions(actions);
+  const contribution = String(project.overview?.contribution?.lead || '').trim();
+  if (!contribution) return;
+  scheduleVisual(() => {
+    if (!voice.autoPresentation || state.presentation.stepIndex !== 0) return;
+    void runActions([
+      { type: 'spotlightElement', targetId: `project-contribution:${projectId}`, dim: 0.42, focus: true },
+      { type: 'highlightElement', targetId: `project-contribution:${projectId}`, quote: contribution.slice(0, 220), style: 'glow', keepSpotlight: true, waitForTarget: `project-contribution:${projectId}` }
+    ]);
+  }, 6500);
+}
+
 function autoNode(projectId, stepIndex) {
   const project = projectId ? PROJECT_BY_ID[projectId] : null;
   const nodes = project?.flow?.nodes || [];
@@ -2192,7 +2254,7 @@ function autoStepPrompt(projectId, stepIndex) {
   const final = stepIndex >= data.total;
   return `[Presentation continuation — not a visitor message] The interface has selected step ${stepIndex}/${data.total}: ${data.node.title}.
 ${data.node.explanation}
-Narrate this step in two or three sentences and connect it to the previous point. The visual is already selected; do not call presentProjectStep or another navigation tool.${final ? ' This is the final step; end with one short concluding sentence.' : ' Then stop; the interface will advance to the next step.'}`;
+Narrate this step in two or three sentences and connect it to the previous point. The visual is already selected; do not call presentProjectStep or another navigation tool.${final ? ' This is the final step; end with one short concluding sentence. Do not call endPresentation; the interface will end the presentation after this segment.' : ' Then stop; the interface will advance to the next step.'}`;
 }
 
 function autoOpeningPrompt() {
@@ -2215,11 +2277,18 @@ async function advanceAutoPresentation() {
   }
   const next = current + 1;
   const epoch = aiActionEpoch;
-  await runActions([
+  const nodeTarget = `flow-node:${projectId}:${data.node.id}`;
+  const project = PROJECT_BY_ID[projectId];
+  const incoming = project?.flow?.connections?.find((connection) => connection.to === data.node.id);
+  const actions = [
     { type: 'presentationStep', projectId, nodeId: data.node.id, stepIndex: next, totalSteps: data.total, label: data.node.title },
-    { type: 'openProjectFlow', projectId, nodeId: data.node.id, route: `/projects/${projectId}/flow/${data.node.id}`, waitForTarget: `flow-node:${projectId}:${data.node.id}` },
-    { type: 'highlightElement', targetIds: [`flow-node:${projectId}:${data.node.id}`], style: 'glow', waitForTarget: `flow-node:${projectId}:${data.node.id}` }
-  ]);
+    { type: 'openProjectFlow', projectId, nodeId: data.node.id, route: `/projects/${projectId}/flow/${data.node.id}`, waitForTarget: nodeTarget },
+    { type: 'spotlightElement', targetId: nodeTarget, dim: 0.38, focus: true },
+    { type: 'zoomToElement', targetId: nodeTarget, scale: 1.16 },
+    { type: 'highlightElement', targetIds: [nodeTarget], style: 'glow', keepSpotlight: true, waitForTarget: nodeTarget }
+  ];
+  if (incoming) actions.push({ type: 'traceConnection', projectId, from: incoming.from, to: data.node.id, keepSpotlight: true, cursorTargetId: nodeTarget });
+  await runActions(actions);
   if (epoch !== aiActionEpoch || !voiceIsActive() || !voice.autoPresentation || !state.presentation.active || state.presentation.paused) return false;
   if (next >= data.total) voice.autoFinalPending = true;
   try {
@@ -2245,8 +2314,23 @@ function scheduleAutoPresentation(finalText = '') {
       return;
     }
     if (voice.autoFinalPending) {
+      const projectId = state.presentation.projectId;
+      const finalEpoch = aiActionEpoch;
       voice.autoPresentation = false;
       voice.autoFinalPending = false;
+      voice.autoStartedAt = 0;
+      clearVisualTimers();
+      await runActions([
+        { type: 'resetZoom' },
+        { type: 'zoomToElement', targetId: `flow:${projectId}`, scale: 0.6 },
+        { type: 'traceWorkflow', projectId, mode: 'all', preserveViewport: true }
+      ]);
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      if (finalEpoch === aiActionEpoch && !state.presentation.paused) {
+        await runActions([{ type: 'traceWorkflow', projectId, mode: 'all', preserveViewport: true }]);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      if (finalEpoch !== aiActionEpoch || state.presentation.paused || !voice.active) return;
       state.presentation = { active: false, projectId: null, nodeId: null, paused: false, stepIndex: 0, totalSteps: 0, label: '' };
       await window.NourOS?.applyPresentationAction?.({ type: 'presentationEnd' });
       window.NourOS?.cancelPresentationActions?.();
@@ -2316,11 +2400,14 @@ function toggleMicMute() {
 async function endLiveSession() {
   if (!voiceIsActive()) return;
   aiActionEpoch += 1;
+  clearVisualTimers();
   voice.resumeGraceUntil = 0;
   voice.visitorActivityAt = 0;
   voice.autoPresentation = false;
   voice.autoFinalPending = false;
+  voice.autoStartedAt = 0;
   voice.narrationNudges = 0;
+  clearVisualTimers();
   cancelPresentationContinuation();
   window.NourOS?.cancelPresentationActions?.();
   state.presentation = { active: false, projectId: null, nodeId: null, paused: false, stepIndex: 0, totalSteps: 0, label: '' };
@@ -2403,7 +2490,7 @@ async function setupInputGraph() {
       if (!pcm.length) return;
       let energy = 0;
       for (let index = 0; index < pcm.length; index += 1) energy += pcm[index] * pcm[index];
-      if (Math.sqrt(energy / pcm.length) > 500) voice.visitorActivityAt = Date.now();
+      if (Math.sqrt(energy / pcm.length) > 500) { voice.visitorActivityAt = Date.now(); voice.userSpeechStartedAt = Date.now(); }
       try {
         voice.session.sendRealtimeInput({ audio: { data: base64FromInt16(pcm), mimeType: 'audio/pcm;rate=16000' } });
       } catch {}
@@ -2428,7 +2515,7 @@ async function setupInputGraph() {
     const samples = event.inputBuffer.getChannelData(0);
     let energy = 0;
     for (let index = 0; index < samples.length; index += 1) energy += samples[index] * samples[index];
-    if (Math.sqrt(energy / samples.length) * 32768 > 500) voice.visitorActivityAt = Date.now();
+    if (Math.sqrt(energy / samples.length) * 32768 > 500) { voice.visitorActivityAt = Date.now(); voice.userSpeechStartedAt = Date.now(); }
     const pcm16 = resampleTo16k(samples, context.sampleRate);
     try {
       voice.session.sendRealtimeInput({ audio: { data: base64FromInt16(pcm16), mimeType: 'audio/pcm;rate=16000' } });
@@ -2594,8 +2681,8 @@ async function handleLiveToolNow(toolCall) {
   const responses = [];
   for (const call of calls) {
     try {
-      if (voice.autoPresentation && AUTO_BLOCKED_TOOLS.has(call.name)) {
-        responses.push({ id: call.id, name: call.name, response: { ok: true, managedByFrontend: true, step: state.presentation.stepIndex, totalSteps: state.presentation.totalSteps, message: 'The interface manages the presentation and its visuals. Narrate the selected step; do not call presentation, navigation or visual tools.' } });
+      if (voice.autoPresentation) {
+        responses.push({ id: call.id, name: call.name, response: { ok: true, managedByFrontend: true, step: state.presentation.stepIndex, totalSteps: state.presentation.totalSteps, message: 'The interface manages the presentation, its visuals and its facts. Narrate the selected step from the supplied explanation; do not call tools during the managed walkthrough. Do not call endPresentation; the interface ends it after the final narration.' } });
         continue;
       }
       const result = await api('/api/tools/execute', {
@@ -2617,6 +2704,8 @@ async function handleLiveToolNow(toolCall) {
           voice.continuationCount = 0;
           voice.autoPresentation = true;
           voice.autoFinalPending = false;
+          voice.autoStartedAt = Date.now();
+          if (state.presentation.stepIndex === 0) await applyOpeningVisual(state.presentation.projectId);
         }
         voice.presentationActionPending = true;
       }
@@ -2734,12 +2823,13 @@ async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = 
           if (message.serverContent || message.toolCall || message.voiceActivity) touchVoiceActivity();
           if (message.setupComplete) { setState('listening'); lastLiveContext = ''; sendLiveContextUpdate(); void sendTourPromptIfNeeded(); }
           const activity = message.voiceActivity?.voiceActivityType || message.voiceActivity?.type;
-          if (activity === 'START_OF_SPEECH') { voice.autonomousTurn = false; voice.autoPresentation = false; voice.visitorActivityAt = Date.now(); setState('listening'); }
+          if (activity === 'START_OF_SPEECH') { voice.autonomousTurn = false; voice.autoPresentation = false; voice.userSpeechStartedAt = Date.now(); voice.visitorActivityAt = Date.now(); setState('listening'); flushLiveContextIfDirty(); }
           else if (activity === 'END_OF_SPEECH') setState('processing');
           if (message.serverContent?.interrupted) {
-            const visitorInterruption = Date.now() - voice.visitorActivityAt < 1500;
+            const visitorInterruption = voice.userSpeechStartedAt > voice.autoStartedAt && Date.now() - voice.userSpeechStartedAt < 2000;
             const selfManaged = voice.autoPresentation;
             aiActionEpoch += 1;
+            clearVisualTimers();
             cancelPresentationContinuation();
             voice.presentationActionPending = false;
             window.NourOS?.cancelPresentationActions?.();
@@ -2750,11 +2840,13 @@ async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = 
             }
             stopPlayback();
             setState('listening');
+            flushLiveContextIfDirty();
           }
           if (message.serverContent?.inputTranscription?.text) {
             voice.autonomousTurn = false;
-            voice.autoPresentation = false;
+            if (!voice.autoStartedAt || voice.userSpeechStartedAt > voice.autoStartedAt) voice.autoPresentation = false;
             voice.visitorActivityAt = Date.now();
+            flushLiveContextIfDirty();
             voice.tourVisitorSpoke = true;
             voice.userText += message.serverContent.inputTranscription.text;
             appendVoiceTranscript('user', message.serverContent.inputTranscription.text);
@@ -2852,6 +2944,7 @@ function endVoiceOnPageHide() {
   voice.visitorActivityAt = 0;
   voice.autoPresentation = false;
   voice.autoFinalPending = false;
+  voice.autoStartedAt = 0;
   voice.narrationNudges = 0;
   stopInactivityWatch();
   cancelPresentationContinuation();
@@ -2882,9 +2975,11 @@ window.addEventListener('pagehide', endVoiceOnPageHide);
 
 async function stopVoice() {
   voice.active = false;
+  clearVisualTimers();
   voice.visitorActivityAt = 0;
   voice.autoPresentation = false;
   voice.autoFinalPending = false;
+  voice.autoStartedAt = 0;
   stopInactivityWatch();
   cancelPresentationContinuation();
   if (voice.expiryTimer) { clearTimeout(voice.expiryTimer); voice.expiryTimer = null; }

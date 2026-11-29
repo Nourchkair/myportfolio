@@ -553,7 +553,7 @@ function clearHighlights() {
 }
 
 function clearSpotlight() {
-  if (spotlightId) resolveElement(spotlightId)?.classList.remove('ai-spotlight-target');
+  if (spotlightId) resolveElement(spotlightId)?.classList.remove('ai-spotlight-target', 'ai-focus-panel');
   spotlightId = null;
   if (dom?.spotlight) dom.spotlight.hidden = true;
 }
@@ -688,7 +688,7 @@ function applyTextHighlight(element, quote) {
 async function applyHighlight(action) {
   const ids = action.targetIds || [action.targetId];
   if (!action.additive) clearHighlights();
-  clearSpotlight();
+  if (!action.keepSpotlight) clearSpotlight();
   if (!action.sequence) {
     await ensureVisible(ids[0]);
     const targetElement = action.quote ? resolveElement(effectiveId(ids[0])) : null;
@@ -718,6 +718,7 @@ async function applySpotlight(action) {
   if (!element) return { ok: false, error: 'TARGET_NOT_RENDERED' };
   spotlightId = action.targetId;
   element.classList.add('ai-spotlight-target');
+  if (action.focus !== false) element.classList.add('ai-focus-panel');
   if (dom?.spotlight) {
     dom.spotlight.hidden = false;
     dom.spotlight.dataset.dim = String(action.dim || 0.52);
@@ -917,11 +918,11 @@ async function applyTraceConnection(action) {
   const path = findFlowPath(action.projectId, action.from, action.to);
   if (!path) return { ok: false, error: 'UNKNOWN_CONNECTION' };
   clearHighlights();
-  clearSpotlight();
+  if (!action.keepSpotlight) clearSpotlight();
   await ensureVisible(`flow-node:${action.projectId}:${action.to}`);
   highlightTargets([`flow-node:${action.projectId}:${action.from}`, `flow-node:${action.projectId}:${action.to}`, `flow-link:${action.projectId}:${action.from}->${action.to}`], 'glow');
   path.classList.add('ai-flow-trace');
-  setCursor(`flow-node:${action.projectId}:${action.from}`);
+  setCursor(action.cursorTargetId || `flow-node:${action.projectId}:${action.from}`);
   animatePathPulse(path);
   return { ok: true, projectId: action.projectId, from: action.from, to: action.to };
 }
@@ -931,7 +932,7 @@ async function applyTraceWorkflow(action) {
   if (!project?.flow) return { ok: false, error: 'UNKNOWN_PROJECT' };
   clearFlowTraceClasses();
   const first = action.nodeIds?.[0] || project.flow.nodes[0]?.id;
-  if (first && !(await ensureVisible(`flow-node:${project.id}:${first}`))) return { ok: false, error: 'TARGET_NOT_RENDERED' };
+  if (!action.preserveViewport && first && !(await ensureVisible(`flow-node:${project.id}:${first}`))) return { ok: false, error: 'TARGET_NOT_RENDERED' };
   clearHighlights();
   clearSpotlight();
   const nodeIds = new Set(action.nodeIds?.length ? action.nodeIds : project.flow.nodes.map((node) => node.id));
@@ -963,7 +964,8 @@ async function applyZoom(action) {
   const rect = element.getBoundingClientRect();
   const originX = clamp(rect.left + rect.width / 2 - canvasRect.left, 0, canvasRect.width);
   const originY = clamp(rect.top + rect.height / 2 - canvasRect.top, 0, canvasRect.height);
-  const scale = clamp(Number(action.scale) || 1.35, 1.1, 2);
+  const minimum = target.kind === 'flow' ? 0.55 : 1.1;
+  const scale = clamp(Number(action.scale) || 1.35, minimum, 2);
   canvas.style.transformOrigin = `${originX}px ${originY}px`;
   canvas.style.transform = `scale(${scale})`;
   canvas.classList.add('ai-zoomed');

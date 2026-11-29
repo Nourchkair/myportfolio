@@ -1,0 +1,304 @@
+{
+  "generatedAt": "2026-11-29T01:28:00.579614+00:00",
+  "environment": "local Worker + local D1 + real Gemini 3.8 Live; synthetic WAV through a fake MediaStreamDestination",
+  "checks": [
+    {
+      "name": "new selection while presenting is available",
+      "pass": true,
+      "detail": {
+        "selectedDemo": {
+          "text": "05 AI-powered demonstrations Show personalized business value.",
+          "target": {
+            "id": "flow-node:acquisition:demo",
+            "kind": "flow-node",
+            "label": "AI-powered demonstrations",
+            "description": "Generate personalized demonstration websites and AI experiences based on the prospect\u2019s business, helping them understand how the proposed solution could work in their own environment.",
+            "knowledgeRef": "project:acquisition:flow:demo"
+          }
+        },
+        "beforeSelection": {
+          "voice": "speaking",
+          "route": "/projects/acquisition/flow/target",
+          "presentation": {
+            "active": true,
+            "paused": false,
+            "projectId": "acquisition",
+            "nodeId": "target",
+            "stepIndex": 1,
+            "totalSteps": 9,
+            "label": "Define the target customer"
+          },
+          "debug": [
+            {
+              "type": "manualNav",
+              "at": 1795915075407,
+              "nextRoute": "/home",
+              "presentation": false,
+              "step": 0
+            },
+            {
+              "type": "manualNav",
+              "at": 1795915075498,
+              "nextRoute": "/projects",
+              "presentation": false,
+              "step": 0
+            },
+            {
+              "type": "manualNav",
+              "at": 1795915075531,
+              "nextRoute": "/projects/acquisition",
+              "presentation": false,
+              "step": 0
+            },
+            {
+              "type": "autoStart",
+              "at": 1795915085298,
+              "step": 0
+            },
+            {
+              "type": "advance",
+              "at": 1795915116454,
+              "step": 0,
+              "paused": false,
+              "auto": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "\u201cHow about this?\u201d answers the new selection",
+      "pass": true,
+      "detail": {
+        "last": {
+          "role": "ainour-msg assistant streaming",
+          "text": "To make outreach effective, the process begins by defining the target customer based on industry, location, and specific business needs. This establishes clear qualification criteria, ensuring the sales team focuses its resources on the prospects most likely to convert."
+        }
+      }
+    },
+    {
+      "name": "manual navigation invalidates the old presentation and visuals",
+      "pass": true,
+      "detail": {
+        "route": "/journey/education",
+        "presentation": {
+          "active": false,
+          "paused": false,
+          "projectId": null,
+          "nodeId": null,
+          "stepIndex": 0,
+          "totalSteps": 0,
+          "label": ""
+        },
+        "highlights": 0,
+        "spotlightVisible": false
+      }
+    },
+    {
+      "name": "journey selection resolves to the new route",
+      "pass": true,
+      "detail": {
+        "selectedJourney": {
+          "text": "At the University of Ottawa, I study political science and economics alongside work. I chose the combination because it explains forces a sales floor cannot: why institutions behave the way they do, how incentives move groups and how societies trade off competing goods.",
+          "target": {
+            "id": "journey-text:education:at-the-university-of-ottawa-i-study-poli-c0iryr",
+            "kind": "journey-text",
+            "label": "Expanding my perspective \u00b7 At the University of Ottawa, I study political science and e",
+            "description": "At the University of Ottawa, I study political science and economics alongside work. I chose the combination because it explains forces a sales floor cannot: why institutions behave the way they do, how incentives move g",
+            "knowledgeRef": "journey:education"
+          }
+        },
+        "afterManualNavigation": {
+          "route": "/journey/education",
+          "presentation": {
+            "active": false,
+            "paused": false,
+            "projectId": null,
+            "nodeId": null,
+            "stepIndex": 0,
+            "totalSteps": 0,
+            "label": ""
+          },
+          "highlights": 0,
+          "spotlightVisible": false
+        }
+      }
+    },
+    {
+      "name": "\u201cWhat I highlighted\u201d explains the journey selection, not the old project",
+      "pass": true,
+      "detail": {
+        "last": {
+          "role": "ainour-msg assistant",
+          "text": "That selection highlights your academic background in political science and economics. It explains why you chose those subjects alongside your work to better understand institutional behavior and group incentives."
+        },
+        "selectedJourney": {
+          "text": "At the University of Ottawa, I study political science and economics alongside work. I chose the combination because it explains forces a sales floor cannot: why institutions behave the way they do, how incentives move groups and how societies trade off competing goods.",
+          "target": {
+            "id": "journey-text:education:at-the-university-of-ottawa-i-study-poli-c0iryr",
+            "kind": "journey-text",
+            "label": "Expanding my perspective \u00b7 At the University of Ottawa, I study political science and e",
+            "description": "At the University of Ottawa, I study political science and economics alongside work. I chose the combination because it explains forces a sales floor cannot: why institutions behave the way they do, how incentives move g",
+            "knowledgeRef": "journey:education"
+          }
+        }
+      }
+    }
+  ],
+  "passed": 5,
+  "failed": 0,
+  "total": 5,
+  "newSelectionWhilePresenting": {
+    "before": {
+      "voice": "speaking",
+      "route": "/projects/acquisition/flow/target",
+      "presentation": {
+        "active": true,
+        "paused": false,
+        "projectId": "acquisition",
+        "nodeId": "target",
+        "stepIndex": 1,
+        "totalSteps": 9,
+        "label": "Define the target customer"
+      },
+      "debug": [
+        {
+          "type": "manualNav",
+          "at": 1795915075407,
+          "nextRoute": "/home",
+          "presentation": false,
+          "step": 0
+        },
+        {
+          "type": "manualNav",
+          "at": 1795915075498,
+          "nextRoute": "/projects",
+          "presentation": false,
+          "step": 0
+        },
+        {
+          "type": "manualNav",
+          "at": 1795915075531,
+          "nextRoute": "/projects/acquisition",
+          "presentation": false,
+          "step": 0
+        },
+        {
+          "type": "autoStart",
+          "at": 1795915085298,
+          "step": 0
+        },
+        {
+          "type": "advance",
+          "at": 1795915116454,
+          "step": 0,
+          "paused": false,
+          "auto": true
+        }
+      ]
+    },
+    "selected": {
+      "text": "05 AI-powered demonstrations Show personalized business value.",
+      "target": {
+        "id": "flow-node:acquisition:demo",
+        "kind": "flow-node",
+        "label": "AI-powered demonstrations",
+        "description": "Generate personalized demonstration websites and AI experiences based on the prospect\u2019s business, helping them understand how the proposed solution could work in their own environment.",
+        "knowledgeRef": "project:acquisition:flow:demo"
+      }
+    },
+    "answer": "To make outreach effective, the process begins by defining the target customer based on industry, location, and specific business needs. This establishes clear qualification criteria, ensuring the sales team focuses its resources on the prospects most likely to convert.",
+    "presentationAfter": {
+      "active": true,
+      "paused": true,
+      "projectId": "acquisition",
+      "nodeId": "target",
+      "stepIndex": 1,
+      "totalSteps": 9,
+      "label": "Define the target customer"
+    },
+    "debug": [
+      {
+        "type": "manualNav",
+        "at": 1795915075407,
+        "nextRoute": "/home",
+        "presentation": false,
+        "step": 0
+      },
+      {
+        "type": "manualNav",
+        "at": 1795915075498,
+        "nextRoute": "/projects",
+        "presentation": false,
+        "step": 0
+      },
+      {
+        "type": "manualNav",
+        "at": 1795915075531,
+        "nextRoute": "/projects/acquisition",
+        "presentation": false,
+        "step": 0
+      },
+      {
+        "type": "autoStart",
+        "at": 1795915085298,
+        "step": 0
+      },
+      {
+        "type": "advance",
+        "at": 1795915116454,
+        "step": 0,
+        "paused": false,
+        "auto": true
+      },
+      {
+        "type": "interrupted",
+        "at": 1795915118970,
+        "selfManaged": true,
+        "visitorInterruption": true,
+        "step": 1
+      }
+    ]
+  },
+  "manualNavigation": {
+    "state": {
+      "route": "/journey/education",
+      "presentation": {
+        "active": false,
+        "paused": false,
+        "projectId": null,
+        "nodeId": null,
+        "stepIndex": 0,
+        "totalSteps": 0,
+        "label": ""
+      },
+      "highlights": 0,
+      "spotlightVisible": false
+    },
+    "selected": {
+      "text": "At the University of Ottawa, I study political science and economics alongside work. I chose the combination because it explains forces a sales floor cannot: why institutions behave the way they do, how incentives move groups and how societies trade off competing goods.",
+      "target": {
+        "id": "journey-text:education:at-the-university-of-ottawa-i-study-poli-c0iryr",
+        "kind": "journey-text",
+        "label": "Expanding my perspective \u00b7 At the University of Ottawa, I study political science and e",
+        "description": "At the University of Ottawa, I study political science and economics alongside work. I chose the combination because it explains forces a sales floor cannot: why institutions behave the way they do, how incentives move g",
+        "knowledgeRef": "journey:education"
+      }
+    },
+    "answer": "That selection highlights your academic background in political science and economics. It explains why you chose those subjects alongside your work to better understand institutional behavior and group incentives.",
+    "route": "/journey/education",
+    "presentation": {
+      "active": false,
+      "paused": false,
+      "projectId": null,
+      "nodeId": null,
+      "stepIndex": 0,
+      "totalSteps": 0,
+      "label": ""
+    }
+  },
+  "notes": [
+    "Selection and route changes are now sent immediately through the silent context channel when priority context changes.",
+    "Manual navigation ends the stale presentation instead of pausing it."
+  ]
+}

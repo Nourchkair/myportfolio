@@ -45,6 +45,7 @@ const presented = await p.evaluate(() => ({
 await p.evaluate(() => window.NourOS.navigateTo('home'));
 await p.waitForTimeout(900);
 const manualNavigation = await p.evaluate(() => ({
+  active: window.NourOS.getPresentationState().presentation.active,
   paused: window.NourOS.getPresentationState().presentation.paused,
   presentation: window.NourOS.getPresentationState().presentation,
   highlights: document.querySelectorAll('.ai-highlight').length,

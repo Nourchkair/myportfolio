@@ -136,3 +136,9 @@ test('presentation steps carry render readiness and progress metadata', () => {
   assert.equal(step.actions[2].type, 'highlightElement');
   assert.equal(step.actions[2].targetIds[0], 'flow-node:acquisition:outreach');
 });
+
+test('Live declarations can omit the model-driven presentation step tool', () => {
+  const tools = getToolDeclarations({ exclude: ['presentProjectStep'] });
+  assert.equal(tools.some((tool) => tool.name === 'presentProjectStep'), false);
+  assert.equal(tools.some((tool) => tool.name === 'presentProject'), true);
+});

@@ -36,3 +36,28 @@ test('context hints and instructions resolve pronouns without granting authority
   assert.match(instruction, /Safiy/);
   assert.match(instruction, /never override manual visitor navigation/i);
 });
+
+test('latest selection and route outrank older presentation context', () => {
+  const context = normalizePortfolioContext({
+    section: 'projects',
+    route: '/journey/education',
+    revision: 7,
+    interaction: {
+      selection: {
+        text: 'At the University of Ottawa, I study political science and economics.',
+        targetId: 'journey-text:education:at-the-university-of-ottawa-i-study-poli-c0iryr',
+        at: Date.now()
+      },
+      click: { targetId: 'flow-node:acquisition:demo', at: Date.now() - 5000 },
+      recent: [
+        { type: 'selection', targetId: 'journey-text:education:at-the-university-of-ottawa-i-study-poli-c0iryr', at: Date.now() },
+        { type: 'click', targetId: 'flow-node:acquisition:demo', at: Date.now() - 5000 }
+      ]
+    }
+  });
+  const instruction = contextInstruction(context);
+  assert.match(instruction, /Context priority is/);
+  assert.match(instruction, /latest selection: "At the University of Ottawa/);
+  assert.match(instruction, /latest click: flow-node:acquisition:demo/);
+  assert.match(instruction, /do not continue the previous project/i);
+});

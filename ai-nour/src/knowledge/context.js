@@ -102,6 +102,7 @@ export function normalizePortfolioContext(input) {
     nodeId,
     view: text(input.view, 40) || null,
     navigationSource: input.navigationSource === 'assistant' ? 'assistant' : 'visitor',
+    revision: Number(input.revision) || 0,
     targets,
     interaction: normalizeInteraction(input.interaction),
     presentation: input.presentation && typeof input.presentation === 'object'
@@ -109,7 +110,10 @@ export function normalizePortfolioContext(input) {
           active: input.presentation.active === true,
           projectId: presentationProject?.id || null,
           nodeId: presentationNodeId,
-          paused: input.presentation.paused === true
+          paused: input.presentation.paused === true,
+          stepIndex: Number(input.presentation.stepIndex) || 0,
+          totalSteps: Number(input.presentation.totalSteps) || 0,
+          label: text(input.presentation.label, 100) || null
         }
       : null
   };
@@ -139,11 +143,12 @@ export function contextInstruction(context) {
   if (context.nodeId) parts.push(`flow node: ${context.nodeId}`);
   if (context.chapterTitle) parts.push(`journey chapter: ${context.chapterTitle} (${context.chapterId})`);
   if (context.route) parts.push(`route: ${context.route}`);
+  if (context.revision) parts.push(`context revision: ${context.revision}`);
   if (context.navigationSource) parts.push(`last navigation: ${context.navigationSource}`);
-  if (context.presentation?.active) parts.push(`active presentation: ${context.presentation.projectId || 'unknown'}${context.presentation.nodeId ? ` at ${context.presentation.nodeId}` : ''}${context.presentation.paused ? ' (paused)' : ''}`);
+  if (context.presentation?.active) parts.push(`active presentation: ${context.presentation.projectId || 'unknown'}${context.presentation.nodeId ? ` at ${context.presentation.nodeId}` : ''}${context.presentation.paused ? ' (paused)' : ''}${context.presentation.stepIndex ? ` step ${context.presentation.stepIndex}/${context.presentation.totalSteps || '?'}` : ''}`);
   if (context.targets?.length) parts.push(`visible presentation targets: ${context.targets.filter((target) => target.visible).slice(0, 24).map((target) => target.id).join(', ') || 'none'}`);
-  if (context.interaction?.selection?.text) parts.push(`selected text: "${context.interaction.selection.text}"${context.interaction.selection.targetId ? ` (target ${context.interaction.selection.targetId})` : ''}`);
-  const latest = context.interaction?.recent?.[0];
-  if (latest && latest.type !== 'selection') parts.push(`most recent interaction: ${latest.type}${latest.targetId ? ` (${latest.targetId})` : latest.label ? ` (${latest.label})` : ''}`);
-  return `The visitor is currently viewing the portfolio with ${parts.join('; ')}. Resolve pronouns and "this/that" against this view, and prioritize selected text when present. Never override manual visitor navigation or assume they want to leave the current view. Use only the listed presentation target IDs for visual actions.`;
+  if (context.interaction?.selection?.text) parts.push(`latest selection: "${context.interaction.selection.text}"${context.interaction.selection.targetId ? ` (target ${context.interaction.selection.targetId})` : ''}`);
+  const latest = context.interaction?.recent?.find((item) => item.type !== 'selection');
+  if (latest) parts.push(`latest ${latest.type}: ${latest.targetId || latest.label || 'element'}`);
+  return `The visitor is currently viewing the portfolio with ${parts.join('; ')}. Context priority is: explicit visitor instruction, then the latest text selection, then the latest clicked/focused/hovered component, then the current route and visible content, then earlier conversation and presentation. If the route or selection differs from an earlier presentation, use the latest context and do not continue the previous project. Resolve "this/that" against this view; ask a brief clarifying question if the reference is genuinely ambiguous. Never override manual visitor navigation or assume they want to leave the current view. Use only the listed presentation target IDs for visual actions.`;
 }

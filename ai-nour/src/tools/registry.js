@@ -81,7 +81,7 @@ const presentationDefinitions = [
   },
   {
     name: 'spotlightElement',
-    description: 'Temporarily dim the surrounding portfolio and spotlight one approved element.',
+    description: 'Temporarily dim the surrounding portfolio and spotlight one approved panel, node or section. Use for panel explanations, then pair with highlightElement and a quote for the specific sentence being discussed.',
     parameters: {
       type: 'OBJECT',
       properties: {
@@ -170,7 +170,7 @@ const presentationDefinitions = [
   },
   {
     name: 'zoomToElement',
-    description: 'Zoom into an approved workflow node, connection or flow section. Use only for a complex workflow target.',
+    description: 'Zoom into an approved workflow node, connection or flow section. Use only for a complex workflow target, not for whole-page or browser zoom.',
     parameters: {
       type: 'OBJECT',
       properties: {
@@ -187,7 +187,7 @@ const presentationDefinitions = [
   },
   {
     name: 'compareElements',
-    description: 'Highlight two approved elements simultaneously and draw a connector between them. Use for differences, contrasts and dependencies.',
+    description: 'Highlight two approved elements simultaneously and draw a connector between them. Use for comparisons, relationships, challenge/solution pairs and dependencies.',
     parameters: {
       type: 'OBJECT',
       properties: {
