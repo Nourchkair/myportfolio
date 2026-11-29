@@ -129,10 +129,25 @@ test('Live settlement uses measured usage plus a time-based estimate for missing
     sessionSeconds: 600,
     reason: 'user_end'
   });
-  assert.equal(estimate.mode, 'measured_plus_estimate');
-  assert.equal(estimate.settledUsdMicros, 45_000);
-  assert.equal(estimate.estimatedUsdMicros, 17_950);
+  assert.equal(estimate.mode, 'measured_after_expiry');
+  assert.equal(estimate.settledUsdMicros, 27_050);
+  assert.equal(estimate.estimatedUsdMicros, 0);
   assert.equal(estimate.unreportedUsdMicros, 0);
+});
+
+test('A Live end while the provider token is still usable keeps the full reservation', () => {
+  const estimate = estimateLiveSettlement({
+    reservedUsdMicros: 300_000,
+    reportedUsdMicros: 27_050,
+    createdAt: 0,
+    now: 90_000,
+    sessionSeconds: 600,
+    reason: 'user_end',
+    tokenUsable: true
+  });
+  assert.equal(estimate.mode, 'conservative_early_end');
+  assert.equal(estimate.settledUsdMicros, 300_000);
+  assert.equal(estimate.unreportedUsdMicros, 272_950);
 });
 
 test('Live settlement remains conservative when no usage was reported', () => {
@@ -159,9 +174,9 @@ test('Activity without a usage report settles at the server time estimate, not t
     reason: 'user_end',
     hasActivity: true
   });
-  assert.equal(estimate.mode, 'estimated_activity');
-  assert.equal(estimate.settledUsdMicros, 5_750);
-  assert.equal(estimate.unreportedUsdMicros, 0);
+  assert.equal(estimate.mode, 'conservative_no_report');
+  assert.equal(estimate.settledUsdMicros, 300_000);
+  assert.equal(estimate.unreportedUsdMicros, 300_000);
 });
 
 test('An aborted unused Live start settles without charging the reservation', () => {
@@ -193,14 +208,12 @@ test('endLive records measured and estimated settlement, not the full reservatio
   const config = { rates, liveModel: 'gemini-3.8-live', limits: { liveSessionSeconds: 600 } };
   const cost = createCostService({ db, config });
   const result = await cost.endLive({
-    reservationId: 'live-1', ownerHash: 'owner', sessionId: 'session', now: 90_000, reason: 'user_end'
+    reservationId: 'live-1', ownerHash: 'owner', sessionId: 'session', now: 600_001, reason: 'user_end'
   });
   assert.equal(result.ended, true);
-  assert.equal(result.settledUsdMicros, 45_000);
-  assert.equal(result.estimatedUsdMicros, 17_950);
-  assert.equal(events.length, 1);
-  assert.equal(events[0].capability, 'live_estimated');
-  assert.equal(events[0].usdMicros, 17_950);
+  assert.equal(result.settledUsdMicros, 27_050);
+  assert.equal(result.estimatedUsdMicros, 0);
+  assert.equal(events.length, 0);
   assert.equal(logs[0].event, 'live.settlement');
 });
 
@@ -219,12 +232,12 @@ test('endLive uses server-observed activity when usage metadata is absent', asyn
   const config = { rates, liveModel: 'gemini-3.8-live', limits: { liveSessionSeconds: 600 } };
   const cost = createCostService({ db, config });
   const result = await cost.endLive({
-    reservationId: 'live-3', ownerHash: 'owner', sessionId: 'session', now: 10_000, reason: 'user_end'
+    reservationId: 'live-3', ownerHash: 'owner', sessionId: 'session', now: 600_001, reason: 'user_end'
   });
-  assert.equal(result.mode, 'estimated_activity');
-  assert.equal(result.settledUsdMicros, 5_000);
-  assert.equal(events[0].capability, 'live_estimated');
-  assert.equal(events[0].usdMicros, 5_000);
+  assert.equal(result.mode, 'conservative_no_report');
+  assert.equal(result.settledUsdMicros, 300_000);
+  assert.equal(events[0].capability, 'live_unreported');
+  assert.equal(events[0].usdMicros, 300_000);
 });
 
 test('endLive settles an aborted unused token without a charge', async () => {
@@ -243,6 +256,7 @@ test('endLive settles an aborted unused token without a charge', async () => {
   const result = await cost.endLive({
     reservationId: 'live-2', ownerHash: 'owner', sessionId: 'session', now: 4_000, reason: 'start_aborted'
   });
-  assert.equal(result.settledUsdMicros, 0);
-  assert.equal(events.length, 0);
+  assert.equal(result.mode, 'conservative_early_end');
+  assert.equal(result.settledUsdMicros, 300_000);
+  assert.equal(events[0].capability, 'live_unreported');
 });

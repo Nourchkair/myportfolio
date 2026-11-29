@@ -1,6 +1,6 @@
 # Live voice spending and exposure analysis — Phase 4
 
-Status: **10-minute sessions (600 seconds) are the current public deployment setting. No WebSocket proxy.** The provider-issued ephemeral token expiry and the prepaid reservation are the enforcement points, not a frontend timer. Reconciliation now separates measured usage, server time estimates and conservative unreported settlement; see `results/nupa-reliability-reconciliation.md`.
+Status: **10-minute sessions (600 seconds) are the current public deployment setting. No WebSocket proxy.** The provider-issued ephemeral token expiry and the prepaid reservation are the enforcement points, not a frontend timer. Reconciliation now uses measured usage after token expiry and a conservative full-reservation hold for early termination while the token is still usable; see `results/nupa-reliability-reconciliation.md`.
 
 ## Current controls
 
@@ -51,10 +51,10 @@ The **$0.30 reservation is larger than the modeled 10-minute maximum**. Under th
 ## Abandoned and unreported connections
 
 1. Minting creates a held reservation for 15 minutes.
-2. A reported turn records measured token usage under `live_voice` and reduces the unreported remainder.
-3. If a session has observed activity but no usage report, settlement uses the server time-based estimate under `live_estimated`, not the full reservation.
-4. If there is no measured usage and no activity, or a hold expires with no evidence of use, the conservative full reservation is recorded under `live_unreported`.
-5. Failed starts with no activity can release the reservation without a charge. Duplicate held tokens for the same session are rejected.
+2. A reported turn records measured token usage under `live_voice`.
+3. **Early end while the Gemini token is still usable retains/charges the full reservation.** The ephemeral token cannot be revoked and remains usable through expiry, so refunding an early end would permit free provider use.
+4. After token expiry, measured usage settles at the measured amount. If there is no measured usage, the conservative full reservation is recorded under `live_unreported`.
+5. Microphone permission is acquired before token minting; a denied microphone creates no token or reservation. Duplicate held tokens for the same session are rejected.
 6. The global daily minted-token count remains a secondary cap when configured.
 
 Residual risk: the reservation is an **internal accounting control**, not a provider-side billing cap. A party holding a valid token can consume up to the token lifetime of Gemini usage before the server sees a report. At 600s, the reservation is $0.30; the modeled maximum ($0.2265) remains below the $0.30 reservation. Do not increase the session duration or lower the per-minute reservation without recalculating.

@@ -58,7 +58,8 @@ export function estimateLiveSettlement({
   now = Date.now(),
   sessionSeconds = 600,
   reason = 'client_end',
-  hasActivity = false
+  hasActivity = false,
+  tokenUsable = false
 } = {}) {
   const reserved = Math.max(0, Number(reservedUsdMicros) || 0);
   const reported = Math.max(0, Number(reportedUsdMicros) || 0);
@@ -73,18 +74,19 @@ export function estimateLiveSettlement({
     elapsedSeconds: Math.round(elapsed * 1000) / 1000,
     reason
   };
+  if (tokenUsable) {
+    return {
+      ...base,
+      unreportedUsdMicros: Math.max(0, reserved - reported),
+      settledUsdMicros: Math.max(reported, reserved),
+      mode: 'conservative_early_end'
+    };
+  }
   if (reason === 'start_aborted' && elapsed <= 30 && !hasActivity) {
     return { ...base, settledUsdMicros: reported, mode: reported > 0 ? 'measured_aborted' : 'aborted_unused' };
   }
   if (reported > 0) {
-    const proRata = Math.min(reserved, Math.ceil((reserved * Math.max(1, elapsed)) / seconds));
-    const settled = Math.max(reported, proRata);
-    const estimated = Math.max(0, settled - reported);
-    return { ...base, estimatedUsdMicros: estimated, settledUsdMicros: settled, mode: estimated > 0 ? 'measured_plus_estimate' : 'measured' };
-  }
-  if (hasActivity) {
-    const estimated = Math.min(reserved, Math.ceil((reserved * Math.max(1, elapsed)) / seconds));
-    return { ...base, estimatedUsdMicros: estimated, settledUsdMicros: estimated, mode: 'estimated_activity' };
+    return { ...base, settledUsdMicros: reported, mode: 'measured_after_expiry' };
   }
   return { ...base, unreportedUsdMicros: reserved, settledUsdMicros: reserved, mode: 'conservative_no_report' };
 }
@@ -379,6 +381,10 @@ export function createCostService({ db, config }) {
       throw new AppError(409, 'LIVE_RESERVATION_INVALID', 'The Live token reservation is invalid for this session');
     }
     if (reservation.status !== 'held') return { released: false, unreportedUsdMicros: 0, settledUsdMicros: 0, reason };
+    const perMinute = Number(config.limits?.liveTokenReservationPerMinuteUsdMicros) || 30_000;
+    const derivedSeconds = Math.max(60, Math.round((Number(reservation.reserved_usd_micros || 0) / perMinute) * 60));
+    const tokenSeconds = Math.min(config.limits?.maxLiveSessionSeconds || 600, derivedSeconds);
+    const tokenUsable = now < Number(reservation.created_at ?? now) + tokenSeconds * 1000;
     const hasActivity = typeof db.hasLiveActivityForReservation === 'function'
       ? await db.hasLiveActivityForReservation({ reservationId, now }).catch(() => false)
       : false;
@@ -389,7 +395,8 @@ export function createCostService({ db, config }) {
       now,
       sessionSeconds: config.limits?.liveSessionSeconds || 600,
       reason,
-      hasActivity
+      hasActivity,
+      tokenUsable
     });
     if (estimate.estimatedUsdMicros > 0) {
       await record({
@@ -428,7 +435,8 @@ export function createCostService({ db, config }) {
           estimatedUsdMicros: estimate.estimatedUsdMicros,
           unreportedUsdMicros: estimate.unreportedUsdMicros,
           settledUsdMicros: estimate.settledUsdMicros,
-          elapsedSeconds: estimate.elapsedSeconds
+          elapsedSeconds: estimate.elapsedSeconds,
+          tokenUsable
         },
         now
       }).catch(() => {});

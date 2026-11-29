@@ -1,7 +1,7 @@
 # Nupa — reliability, spending reconciliation and desktop acceptance
 
 **Status:** local implementation and validation complete. **Nothing deployed.**  
-Panel-focus fixes from `9a72392` are preserved. No spending cap, ledger, voice, personality, explanation depth, session duration or D1 control was changed.
+Panel-focus fixes from `9a72392` are preserved. The approved cumulative cap increase to **$8.50** is prepared for deployment; no historical ledger or daily cap is being changed.
 
 ## 1. Spending reconciliation
 
@@ -29,25 +29,20 @@ The production test session also showed a separate lifecycle problem:
 - no server guard prevented a second held token for the same session;
 - a failed microphone start used the same settlement path and could charge the full reservation with no provider turn.
 
-### New settlement rules
+### Security-first settlement rules
 
-`estimateLiveSettlement()` now distinguishes four cases:
+`estimateLiveSettlement()` now distinguishes these cases:
 
 | Case | Treatment |
 |---|---|
-| Measured usage reported | `max(reported, elapsed pro-rata)`, capped by the reservation |
-| Observed activity but no usage report | Server time-based estimate, not the full reservation |
-| No usage and no activity | Conservative full reservation fallback |
-| Failed/aborted start with no activity and ≤30s | Settle `$0`, release the hold |
+| End while the Gemini token is still usable | **Full reservation**; no refund |
+| Token has expired, measured usage reported | Measured usage |
+| Token has expired, no measured usage | Conservative full reservation fallback |
+| Failed microphone/device start before token mint | No token, no reservation, no charge |
 
-The server records:
+The server records `live_voice` for measured usage and `live_unreported` for the conservative full-reservation fallback. It logs each `live.settlement` decision with `tokenUsable` and mode.
 
-- `live_voice` for measured token usage;
-- `live_estimated` for the time-based difference;
-- `live_unreported` only when there is no usage and no activity;
-- a `live.settlement` operational event with reason, mode, reserved, reported, estimated, unreported and settled amounts.
-
-**The client is not authoritative on amounts.** Usage is clamped against the session duration, the server performs the settlement calculation, and a client cannot request a lower settlement merely by sending a reason. `start_aborted` is accepted only when there is no reported usage or activity and the elapsed time is short.
+**The client is not authoritative on amounts.** Usage is clamped against the session duration, and the server calculates settlement. Early end cannot request a lower settlement: while the provider token remains usable, the full reservation is retained/charged. This closes the free-token bypass in `0edebf7`.
 
 ### Prevent duplicate reservations and settlements
 
@@ -55,20 +50,22 @@ The server records:
 - Live generation/start guards prevent stale callbacks or double starts from replacing a new session.
 - `/api/live/end` is idempotent: once the reservation is released, a repeat returns `released:false` without another charge.
 - Turn reports remain idempotent by `turnId`.
-- A failed start sends `reason:'start_aborted'`; the local microphone-denial test settled **$0**.
+- Microphone permission is obtained **before** token minting, so a denied/failed microphone creates no reservation at all.
+- An aborted start after token minting remains covered by the full reservation; it cannot be refunded while the token is usable.
 
-### Local reconciliation evidence
+### Local security/reconciliation evidence
 
-| Case | Reserved | Measured | Estimated / unreported | Settled |
-|---|---:|---:|---:|---:|
-| Completed spoken turn | $0.300000 | $0.009870 | $0.000389 estimated | **$0.010259** |
-| Ended mid-answer, audio observed, no usage metadata | $0.300000 | $0.000000 | $0.005773 estimated | **$0.005773** |
-| Microphone denied / failed start | $0.300000 | $0.000000 | $0.000000 | **$0.000000** |
-| 60-second expiry with measured usage | $0.080000 local control | $0.011698 | $0.000000 | **$0.011698** |
-| API duplicate token | — | — | — | **429, no second hold** |
-| API measured + estimate | $0.300000 | $0.000160 | $0.000340 estimated | **$0.000500** |
+| Case | Reserved | Measured | Settled | Mode |
+|---|---:|---:|---:|---|
+| Explicit End while token usable | $0.300000 | $0 | **$0.300000** | `conservative_early_end` |
+| Engineered `start_aborted` while token usable | $0.300000 | $0 | **$0.300000** | `conservative_early_end` |
+| Microphone denied before token mint | — | — | **$0 and no token row** | `init_failed` |
+| Unit-simulated expired token with measured usage | $0.300000 | $0.027050 | **$0.027050** | `measured_after_expiry` |
+| Duplicate token attempt | — | — | **429, no second hold** | `LIVE_SESSION_LIMIT` |
 
-The completed-turn case proves usage is now persisted before settlement (the final rerun measured $0.009870 and settled $0.010259, not $0.30). The mid-answer case proves a session is not forced to the full reservation simply because usage metadata was not received. The failed-start case proves a denied microphone does not consume the allowance.
+The original local proof showed the bypass: a token was minted, `/api/live/end` with `start_aborted` settled `$0`, and the provider token still had a future `expiresAt`. After the fix, the same request settles the full `$0.300000`; the token remains usable but is fully paid. A denied microphone now produces **zero token rows and zero cost** because the microphone is acquired first.
+
+Measured usage is still valuable after the token expires: the unit simulation settles `$0.027050`, not the full `$0.30`. The full reservation is only a security fallback while the token can still be used.
 
 ### Production spending at 2026-11-29T08:39:08Z
 
@@ -134,10 +131,10 @@ live.client.init_failed phase=microphone errorName=NotAllowedError
 live.client.token_expired
 live.client.replacement_ignored (only for a real stale replacement)
 live.activity observedOutput=true hasUsage=false
-live.settlement reason=user_end mode=estimated_activity settled=5773
+live.settlement reason=user_end mode=conservative_early_end settled=300000
 ```
 
-The explicit-End test produced `socket_close(1000)` and no false replacement event. The microphone-denial test produced `init_failed` at the microphone phase and a `$0` settlement. A diagnostic with a token in its close reason logged `Bearer [redacted] and [redacted]`, confirming server-side redaction.
+The explicit-End test produced `socket_close(1000)` and no false replacement event. The microphone-denial test produced `init_failed` at the microphone phase with **no token and no cost**. A diagnostic with a token in its close reason logged `Bearer [redacted] and [redacted]`, confirming server-side redaction.
 
 ## 3. Contextual responsiveness
 
@@ -212,11 +209,10 @@ All voice validation used synthetic MediaStream audio. Real-device microphone an
 
 ### Recommended accounting corrections
 
-1. Keep the new measured + server-time-estimate policy for **future** sessions.
-2. Keep the conservative full-reservation fallback where there is no measured usage and no activity.
-3. Keep `live_estimated` separate from `live_unreported`.
-4. Do **not** retroactively adjust the existing ledger without a one-time owner-approved reconciliation against actual Google billing data.
-5. For exact future comparisons, use Google Cloud Billing export or an authenticated billing account. That is not configured.
+1. Keep measured-after-expiry reconciliation for future sessions.
+2. Keep the full-reservation early-end policy while the provider token remains usable.
+3. Do **not** retroactively adjust the existing ledger without a one-time owner-approved reconciliation against actual Google billing data.
+4. For exact future comparisons, use Google Cloud Billing export or an authenticated billing account. That is not configured.
 
 ### Recommended testing allowance — approval required
 

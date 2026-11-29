@@ -1,7 +1,7 @@
 {
   "generatedAt": "2026-11-29T17:43:52.477004+00:00",
   "environment": "local Worker + local D1 + real Gemini 3.8 Live; production D1 read-only; no deployment",
-  "status": "Local fixes validated. Production unchanged and not deployed.",
+  "status": "Security-hardened local build; approved cumulative cap $8.50 prepared for deployment. Not deployed yet.",
   "spendingReconciliation": {
     "rootCause": [
       "endLive() deliberately recorded reserved - reported as live_unreported on every end. A session with measured usage therefore still settled to the full $0.30 reservation by construction.",
@@ -12,12 +12,11 @@
     ],
     "corrections": [
       "Usage metadata is applied before turnComplete handling; pending usage/text/output is flushed before end.",
-      "estimateLiveSettlement() distinguishes measured usage, a server time-based estimate for activity with no report, and a conservative full-reservation fallback only when no usage or activity exists.",
-      "A measured session settles at max(reported, elapsed pro-rata). A session with observed output/transcript but no usage metadata settles at the server time estimate. A zero-activity start_aborted session settles at zero.",
-      "Settlement records live_estimated separately from live_unreported and logs a live.settlement event with the reason and amounts.",
+      "While the Gemini token remains usable, early end or abort retains the full reservation. This closes the free-token bypass: a manipulated client cannot release the reservation and keep using the provider session.",
+      "After token expiry (when no further provider use is possible), measured usage settles at measured value; no report/activity falls back to the full reservation.",
+      "Microphone permission is acquired before token minting, so a denied/failed microphone creates no token row or cost.",
       "A second held Live token for the same session is rejected with LIVE_SESSION_LIMIT.",
-      "All Live turn reports and closes carry a reason; failed starts release the reservation without charging.",
-      "No historical ledger rows were changed."
+      "All Live turn reports and closes carry a reason; duplicate end calls are idempotent; no historical ledger rows were changed."
     ],
     "productionLedger": {
       "readAt": "2026-11-29T08:39:08Z",
@@ -50,56 +49,35 @@
     },
     "localSettlementExamples": [
       {
-        "case": "measured completed turn",
-        "reportedUsdMicros": 10647,
-        "estimatedUsdMicros": 610,
-        "settledUsdMicros": 11257,
-        "reservationUsdMicros": 300000,
-        "mode": "measured_plus_estimate"
-      },
-      {
-        "case": "ended mid-turn, output observed, no usage metadata",
+        "case": "explicit End while token usable",
         "reportedUsdMicros": 0,
-        "estimatedUsdMicros": 5773,
-        "settledUsdMicros": 5773,
-        "reservationUsdMicros": 300000,
-        "mode": "estimated_activity"
+        "settledUsdMicros": 300000,
+        "mode": "conservative_early_end",
+        "tokenUsable": true
       },
       {
-        "case": "failed microphone start",
+        "case": "engineered start_aborted while token usable",
         "reportedUsdMicros": 0,
-        "estimatedUsdMicros": 0,
-        "settledUsdMicros": 0,
-        "reservationUsdMicros": 300000,
-        "mode": "aborted_unused"
+        "settledUsdMicros": 300000,
+        "mode": "conservative_early_end",
+        "tokenUsable": true
       },
       {
-        "case": "token expiry with measured usage",
-        "reportedUsdMicros": 11698,
-        "estimatedUsdMicros": 0,
-        "settledUsdMicros": 11698,
-        "reservationUsdMicros": 80000,
-        "mode": "measured"
+        "case": "microphone denied before token mint",
+        "tokens": 0,
+        "costs": 0,
+        "mode": "init_failed"
+      },
+      {
+        "case": "unit-simulated expired token with measured usage",
+        "reportedUsdMicros": 27050,
+        "settledUsdMicros": 27050,
+        "mode": "measured_after_expiry"
       },
       {
         "case": "local API duplicate token",
         "status": 429,
         "code": "LIVE_SESSION_LIMIT"
-      },
-      {
-        "case": "local API measured+estimate",
-        "reportedUsdMicros": 160,
-        "estimatedUsdMicros": 340,
-        "settledUsdMicros": 500,
-        "mode": "measured_plus_estimate"
-      },
-      {
-        "case": "final completed spoken turn",
-        "reportedUsdMicros": 9870,
-        "estimatedUsdMicros": 389,
-        "settledUsdMicros": 10259,
-        "reservationUsdMicros": 300000,
-        "mode": "measured_plus_estimate"
       }
     ],
     "actualGoogleBilling": {
@@ -138,26 +116,28 @@
         "note": "Explicit End; no unexpected close."
       },
       {
-        "event": "microphone_error/init_failed",
+        "event": "init_failed",
         "phase": "microphone",
-        "note": "NotAllowedError; aborted start settled $0."
+        "note": "Mic denied before token mint; no token rows, no cost."
+      },
+      {
+        "event": "conservative_early_end",
+        "note": "Explicit End/start_aborted while token usable settled full reservation."
       },
       {
         "event": "token_expired",
-        "reason": "token_expired",
-        "note": "60-second local control; settlement used measured usage."
+        "note": "Expiry path available for measured settlement after token is no longer usable."
       },
       {
         "event": "live.settlement",
         "reason": "user_end",
-        "mode": "measured_plus_estimate",
-        "note": "Usage report was present and not replaced with full reservation."
+        "mode": "conservative_early_end",
+        "settledUsdMicros": 300000
       },
       {
-        "event": "live.settlement",
-        "reason": "start_aborted",
-        "mode": "aborted_unused",
-        "note": "Failed start did not consume $0.30."
+        "event": "live.token.duplicate",
+        "status": 429,
+        "note": "No second hold."
       }
     ],
     "privacyTest": {
@@ -668,9 +648,10 @@
     "internalRemainingUsdMicros": 185237,
     "actualProviderCharges": "Unverifiable; no billing export/authenticated billing account.",
     "recommendedCorrections": [
-      "Keep the new measured + server-time-estimate policy for future sessions and preserve the full-reservation fallback when there is no usage and no activity.",
-      "Do not retroactively alter the existing ledger without a one-time owner-approved reconciliation against actual Google billing data.",
-      "Keep live_estimated, live_unreported and live_voice separate in reporting."
+      "Keep measured-after-expiry reconciliation for future sessions.",
+      "Keep the full-reservation early-end policy while the provider token remains usable.",
+      "Do not retroactively adjust the existing ledger without owner-approved reconciliation against actual Google billing data.",
+      "Use Google Cloud Billing export or an authenticated billing account for exact future comparisons."
     ],
     "recommendedTestingHeadroom": {
       "minimumToStartOneLiveSessionUsdMicros": 300000,
@@ -691,7 +672,7 @@
   "validation": {
     "portfolio": "282/282",
     "legal": "79/79",
-    "unit": "87/87",
+    "unit": "88/88",
     "presentation": "24/24",
     "nodeSelection": "5/5",
     "context": "8/8",

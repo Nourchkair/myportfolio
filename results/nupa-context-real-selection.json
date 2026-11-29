@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T17:47:39.079Z",
+  "generatedAt": "2026-11-29T18:39:04.744Z",
   "passed": 8,
   "failed": 0,
   "total": 8,
@@ -24,8 +24,8 @@
           }
         },
         "firstAnswer": {
-          "label": "waiting",
-          "voice": "listening",
+          "label": "timeout",
+          "voice": "speaking",
           "live": "true",
           "route": "/projects/acquisition/flow/demo",
           "presentation": {
@@ -40,19 +40,19 @@
           "messages": [
             {
               "role": "ainour-msg user",
-              "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and Norse contribution."
+              "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and North's contribution."
             },
             {
               "role": "ainour-msg assistant",
-              "text": "The main problem with sales teams today is that generic outreach makes it hard for prospects to see real value, and manual prospecting eats up valuable"
+              "text": "The business problem with traditional sales outreach is that it's often generic and manual, leaving teams struggling to communicate real value while missing opportunities through"
             },
             {
               "role": "ainour-msg user",
               "text": "Wait. How about this part here? Can you explain this one?"
             },
             {
-              "role": "ainour-msg assistant",
-              "text": "This step generates personalized demo websites and AI experiences tailored to the prospect's specific business, helping them visualize the value of the solution in their own work environment."
+              "role": "ainour-msg assistant streaming",
+              "text": "This step solves the problem of prospects struggling to see how an offer applies to them. It generates personalized demonstration sites and AI experiences based on the prospect's specific business, allowing them to see the immediate value. Nour worked across this layer, setting up the contractor demo interface and connecting the engagement to the next sales action."
             }
           ]
         }
@@ -62,7 +62,7 @@
       "name": "\u201cHow about this?\u201d resolves to the selected demo node",
       "pass": true,
       "detail": {
-        "firstText": "This step generates personalized demo websites and AI experiences tailored to the prospect's specific business, helping them visualize the value of the solution in their own work environment."
+        "firstText": "This step solves the problem of prospects struggling to see how an offer applies to them. It generates personalized demonstration sites and AI experiences based on the prospect's specific business, allowing them to see the immediate value. Nour worked across this layer, setting up the contractor demo interface and connecting the engagement to the next sales action."
       }
     },
     {
@@ -79,7 +79,7 @@
             "knowledgeRef": "project:acquisition:flow:outreach"
           }
         },
-        "secondText": "This step uses business information to craft personalized sales messages that focus on the prospect's specific needs, moving away from generic pitches to communicate relevant value."
+        "secondText": "This step is about turning those insights into personalized, relevant sales messages. Instead of generic pitches, it uses business information and prospect context to explain exactly why the offer matters to them."
       }
     },
     {
@@ -96,7 +96,7 @@
             "knowledgeRef": "project:acquisition:flow:target"
           }
         },
-        "thirdText": "It means identifying the ideal customer based on factors like industry, location, and specific business needs to ensure sales resources are focused where they'll have the most impact."
+        "thirdText": "That means identifying the ideal customer based on specific criteria like industry, location, and company characteristics. It establishes exactly where the sales team should focus its resources to ensure outreach is effective."
       }
     },
     {
@@ -113,7 +113,7 @@
             "knowledgeRef": "journey:education"
           }
         },
-        "journeyText": "That quote means studying political science and economics provides a deeper understanding of why institutions behave the way they do, helping him grasp how group incentives and social trade offs work beyond just sales interactions."
+        "journeyText": "That part explains how his studies in economics and political science provide a theoretical framework for understanding broader system dynamics. It helps explain why institutions behave the way they do and how incentives drive group behaviors, complementing his practical sales experience."
       }
     },
     {
@@ -149,11 +149,11 @@
           "messages": [
             {
               "role": "ainour-msg user",
-              "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and Norse contribution."
+              "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and North's contribution."
             },
             {
               "role": "ainour-msg assistant",
-              "text": "The main problem with sales teams today is that generic outreach makes it hard for prospects to see real value, and manual prospecting eats up valuable"
+              "text": "The business problem with traditional sales outreach is that it's often generic and manual, leaving teams struggling to communicate real value while missing opportunities through"
             },
             {
               "role": "ainour-msg user",
@@ -161,7 +161,7 @@
             },
             {
               "role": "ainour-msg assistant",
-              "text": "This step generates personalized demo websites and AI experiences tailored to the prospect's specific business, helping them visualize the value of the solution in their own work environment."
+              "text": "This step solves the problem of prospects struggling to see how an offer applies to them. It generates personalized demonstration sites and AI experiences based on the prospect's specific business, allowing them to see the immediate value. Nour worked across this layer, setting up the contractor demo interface and connecting the engagement to the next sales action."
             },
             {
               "role": "ainour-msg user",
@@ -169,7 +169,7 @@
             },
             {
               "role": "ainour-msg assistant",
-              "text": "This step uses business information to craft personalized sales messages that focus on the prospect's specific needs, moving away from generic pitches to communicate relevant value."
+              "text": "This step is about turning those insights into personalized, relevant sales messages. Instead of generic pitches, it uses business information and prospect context to explain exactly why the offer matters to them."
             },
             {
               "role": "ainour-msg user",
@@ -177,7 +177,7 @@
             },
             {
               "role": "ainour-msg assistant",
-              "text": "It means identifying the ideal customer based on factors like industry, location, and specific business needs to ensure sales resources are focused where they'll have the most impact."
+              "text": "That means identifying the ideal customer based on specific criteria like industry, location, and company characteristics. It establishes exactly where the sales team should focus its resources to ensure outreach is effective."
             },
             {
               "role": "ainour-msg user",
@@ -185,7 +185,7 @@
             },
             {
               "role": "ainour-msg assistant",
-              "text": "That quote means studying political science and economics provides a deeper understanding of why institutions behave the way they do, helping him grasp how group incentives and social trade offs work beyond just sales interactions."
+              "text": "That part explains how his studies in economics and political science provide a theoretical framework for understanding broader system dynamics. It helps explain why institutions behave the way they do and how incentives drive group behaviors, complementing his practical sales experience."
             }
           ]
         }
@@ -212,11 +212,11 @@
           "messages": [
             {
               "role": "ainour-msg user",
-              "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and Norse contribution."
+              "text": "Walk me through the customer acquisition system. Explain the problem. The workflow and North's contribution."
             },
             {
               "role": "ainour-msg assistant",
-              "text": "The main problem with sales teams today is that generic outreach makes it hard for prospects to see real value, and manual prospecting eats up valuable"
+              "text": "The business problem with traditional sales outreach is that it's often generic and manual, leaving teams struggling to communicate real value while missing opportunities through"
             },
             {
               "role": "ainour-msg user",
@@ -224,7 +224,7 @@
             },
             {
               "role": "ainour-msg assistant",
-              "text": "This step generates personalized demo websites and AI experiences tailored to the prospect's specific business, helping them visualize the value of the solution in their own work environment."
+              "text": "This step solves the problem of prospects struggling to see how an offer applies to them. It generates personalized demonstration sites and AI experiences based on the prospect's specific business, allowing them to see the immediate value. Nour worked across this layer, setting up the contractor demo interface and connecting the engagement to the next sales action."
             },
             {
               "role": "ainour-msg user",
@@ -232,7 +232,7 @@
             },
             {
               "role": "ainour-msg assistant",
-              "text": "This step uses business information to craft personalized sales messages that focus on the prospect's specific needs, moving away from generic pitches to communicate relevant value."
+              "text": "This step is about turning those insights into personalized, relevant sales messages. Instead of generic pitches, it uses business information and prospect context to explain exactly why the offer matters to them."
             },
             {
               "role": "ainour-msg user",
@@ -240,7 +240,7 @@
             },
             {
               "role": "ainour-msg assistant",
-              "text": "It means identifying the ideal customer based on factors like industry, location, and specific business needs to ensure sales resources are focused where they'll have the most impact."
+              "text": "That means identifying the ideal customer based on specific criteria like industry, location, and company characteristics. It establishes exactly where the sales team should focus its resources to ensure outreach is effective."
             },
             {
               "role": "ainour-msg user",
@@ -248,7 +248,7 @@
             },
             {
               "role": "ainour-msg assistant",
-              "text": "That quote means studying political science and economics provides a deeper understanding of why institutions behave the way they do, helping him grasp how group incentives and social trade offs work beyond just sales interactions."
+              "text": "That part explains how his studies in economics and political science provide a theoretical framework for understanding broader system dynamics. It helps explain why institutions behave the way they do and how incentives drive group behaviors, complementing his practical sales experience."
             }
           ]
         }

@@ -3034,6 +3034,23 @@ async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = 
       : "Start like a person, not a presenter. Introduce yourself in one sentence, then ask one genuine question about what brought the person to Nour's portfolio. Do not list features, explain the interface, or mention that the experience is live, interactive or personalized. Do not start presenting yet. After the answer, choose the most relevant direction from the portfolio knowledge and begin naturally, without a rigid tour or script.")
     : '';
   try {
+    voice.startPhase = 'microphone';
+    voice.mic = await navigator.mediaDevices.getUserMedia(micConstraints());
+    if (generation !== voice.generation) {
+      for (const track of voice.mic?.getTracks?.() || []) track.stop();
+      voice.mic = null;
+      return false;
+    }
+    attachMicTrackEnd(voice.mic);
+    voice.inputContext = new AudioContext({ latencyHint: 'interactive' });
+    voice.outputContext = new AudioContext({ latencyHint: 'interactive' });
+    voice.outputContext.onstatechange = () => { if (voice.outputContext?.state === 'running') resumeAudioContexts(); };
+    await setupInputGraph();
+    if (generation !== voice.generation) {
+      await stopVoice();
+      return false;
+    }
+    voice.startPhase = 'token';
     const token = await api('/api/live/token', {
       method: 'POST',
       body: JSON.stringify({ sessionId: state.sessionId, locale: state.locale, portfolioContext: portfolioContext() })
@@ -3043,24 +3060,17 @@ async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = 
         await fetch(resolveApi('/api/live/end'), {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'x-prototype-key': state.key, 'x-owner-token': state.owner },
-          body: JSON.stringify({ sessionId: token.sessionId, reservationId: token.reservationId })
+          body: JSON.stringify({ sessionId: token.sessionId, reservationId: token.reservationId, reason: 'start_aborted' })
         });
       } catch {}
       return false;
     }
     state.sessionId = token.sessionId;
     voice.reservationId = token.reservationId;
-    voice.startPhase = 'microphone';
     voice.systemInstruction = typeof token.config?.systemInstruction === 'string'
       ? token.config.systemInstruction
       : (token.config?.systemInstruction?.parts || []).map((part) => part.text || '').join('\n');
     localStorage.setItem(STORE.session, state.sessionId);
-    voice.mic = await navigator.mediaDevices.getUserMedia(micConstraints());
-    attachMicTrackEnd(voice.mic);
-    voice.inputContext = new AudioContext({ latencyHint: 'interactive' });
-    voice.outputContext = new AudioContext({ latencyHint: 'interactive' });
-    voice.outputContext.onstatechange = () => { if (voice.outputContext?.state === 'running') resumeAudioContexts(); };
-    await setupInputGraph();
     const { GoogleGenAI } = await import('./vendor/genai.js');
     const ai = new GoogleGenAI({ apiKey: token.token, httpOptions: { apiVersion: 'v1alpha' } });
     voice.active = true;
