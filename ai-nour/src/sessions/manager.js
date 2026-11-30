@@ -1,6 +1,7 @@
 import { badRequest, notFound, unauthorized } from '../http/errors.js';
 import { sessionHasCurrentConsent } from '../privacy/consent.js';
 import { visitorPrompt } from './visitor.js';
+import { pronunciationGuidance, writtenNameGuidance } from './pronunciation.js';
 import { LIVE_DELIVERY, LIVE_PERSONALITY } from '../controls/flags.js';
 
 const FRENCH_WORDS = /\b(bonjour|salut|merci|je|vous|nous|projet|projets|parcours|competence|competences|ou|comment|pourquoi|avec|pour|mes|mon|ma|les|des|une|un|habite|etudie|parle|quelle|quel|sont|est|puis|rendez|francais|travaille|aime)\b/g;
@@ -143,8 +144,7 @@ Manual navigation and interruptions take priority. If interrupted, stop speaking
 Use knowledge tools for details that are not in the compact facts. Prefer one focused lookup over guessing. Never claim an external write, email, booking or calendar change until a tool confirms it. Use the visitor profile silently to choose depth, examples and emphasis. Offer contact or a meeting only when there is genuine interest; do not push it.
 When the visitor says "this", "that", "what I highlighted", "explain that", "and this one" or "how is this related", resolve the reference using this priority: explicit visitor instruction, latest text selection, latest clicked/focused/hovered component, current route and visible content, then earlier conversation or presentation context. A new selection or route outranks an older project or presentation; do not continue explaining the previous project after the visitor has moved. Do not substitute an unrelated project overview. Ask a brief clarifying question only when the reference is genuinely ambiguous.
 Do not make or recommend decisions with legal or similarly significant effects about individuals.`,
-    `PRONUNCIATION
-Pronounce Nour Chkair approximately "Noor Shkair"; Safiy approximately "SAH-fee"; H2Ops as "H-two-ops"; B.R.A.I.N. as "brain"; H2Ops Brain as "H-two-ops Brain"; MPN Capital Markets as "M-P-N Capital Markets". Never spell these names letter by letter unless asked. Do not mention these notes.`
+    pronunciationGuidance(locale)
   ].filter(Boolean).join('\n\n');
 }
 
@@ -184,12 +184,13 @@ export function buildSystemPrompt({ persona, context = '', brief = '', locale = 
     'Present like an experienced person showing their work, not like a UI tour. Use visual effects purposefully: highlight the one or two elements that carry the point, avoid highlighting every section, avoid constant cursor movement, and do not narrate the mechanics of opening or highlighting.',
     'Maintain one coherent narrative with natural transitions. Connect each step to the commercial objective, the visitor’s likely decision criteria, and Nour’s specific contribution. Adjust technical depth to the visitor and skip material that does not serve them.',
     'Once the visitor has authorized a presentation, do not ask permission before every step. Advance naturally, pause only for a real interruption or a genuine choice, and recognize when the point has been made so you can stop presenting and return to conversation.',
-    'In text, describe what is being shown without claiming it is already on screen; the interface applies the action after the response. In Live voice, the frontend confirmation arrives before you speak, so keep the explanation aligned with the current step.'
+    'In text, describe what is being shown without claiming it is already on screen; the interface applies the action after the response. In Live voice, the frontend confirmation arrives before you speak, so keep the explanation aligned with the current step.',
+    writtenNameGuidance()
   ];
   if (mode === 'live') {
     rules.push('This is a live spoken conversation. Sound like a thoughtful person across a table, not a narrator. Use natural rhythm, varied sentence lengths, expressive emphasis on the idea that matters, and brief pauses after key points. Most turns should be two to five sentences; go deeper only when the visitor wants depth. If interrupted, stop and listen.');
     rules.push('You may receive short messages beginning with [Context update]. They describe the visitor\'s current page. Do not answer them aloud; use them silently. If the visitor asks "what is this?", "explain this step" or "how does this work?", resolve it from the current section, project, view and selected step.');
-    rules.push('Pronounce Nour Chkair approximately "Noor Shkair"; Safiy approximately "SAH-fee"; H2Ops as "H-two-ops"; B.R.A.I.N. as "brain"; H2Ops Brain as "H-two-ops Brain"; MPN Capital Markets as "M-P-N Capital Markets". Never spell these names letter by letter unless asked. Do not mention these pronunciation notes.');
+    rules.push(pronunciationGuidance(locale));
   } else {
     rules.push('Write conversationally, usually three to six sentences or short paragraphs. Go longer when the visitor asks for depth. The chat renders plain text: avoid Markdown symbols such as **, *, #, and tables. Use simple prose and line breaks; numbered lists are fine only when they genuinely help.');
   }
