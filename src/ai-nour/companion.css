@@ -211,6 +211,34 @@ body[data-mode="index"] .ainour-pill {
 .ainour-context-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ainour-context b { color: rgba(255,255,255,.76); font-weight: 600; }
 .ainour-context-actions { display: flex; align-items: center; gap: 5px; flex: none; }
+.ainour-context-actions .ainour-availability {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  max-width: 132px;
+  padding: 0 2px;
+  overflow: hidden;
+  color: rgba(255,210,161,.82);
+  font: 8.5px/1 var(--mono, ui-monospace, monospace);
+  font-weight: 650;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ainour-context-actions .ainour-availability[hidden] { display: none; }
+.ainour-availability:before {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px rgba(255,210,161,.08);
+}
+.ainour-availability[data-kind="offline"] { color: rgba(255,180,180,.86); }
+.ainour-availability[data-kind="offline"]:before { box-shadow: 0 0 0 3px rgba(255,180,180,.09); }
 .ainour-context-actions button {
   height: 28px;
   padding: 0 9px;
@@ -521,6 +549,46 @@ body[data-mode="index"] .ainour-pill {
   color: rgba(255,255,255,.4);
   text-align: center;
 }
+.ainour-notice {
+  align-self: stretch;
+  padding: 8px 10px;
+  border: 1px solid rgba(255,180,180,.22);
+  border-radius: 10px;
+  background: rgba(120,35,35,.13);
+  color: rgba(255,210,210,.9);
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: normal;
+  animation: ainour-notice-in .16s ease-out;
+}
+@keyframes ainour-notice-in {
+  from { opacity: 0; transform: translateY(2px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.ainour-msg.ainour-thinking {
+  display: flex;
+  align-items: center;
+  min-height: 1.62em;
+}
+.ainour-thinking-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 1em;
+}
+.ainour-thinking-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(255,210,161,.8);
+  animation: ainour-thinking 1.2s infinite ease-in-out;
+}
+.ainour-thinking-dots i:nth-child(2) { animation-delay: .14s; }
+.ainour-thinking-dots i:nth-child(3) { animation-delay: .28s; }
+@keyframes ainour-thinking {
+  0%, 60%, 100% { opacity: .25; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-2px); }
+}
 .ainour-msg.streaming .ainour-msg-text::after {
   content: "";
   display: inline-block;
@@ -779,4 +847,6 @@ body[data-mode="index"] .ainour-pill {
   .ai-pres-cursor, .pw-flow-canvas.ai-zoomed { transition: none !important; }
   .ai-pres-cursor-ring, .ai-highlight--emphasis, .pw-flow-link.ai-flow-trace { animation: none !important; }
   .ai-highlight, .ai-spotlight-target { transition: none !important; }
+  .ainour-thinking-dots i { animation: none !important; opacity: .7; }
+  .ainour-notice { animation: none !important; }
 }

@@ -1,6 +1,12 @@
 import { PROJECT_BY_ID } from '../data/projects.js';
 import { PROFESSIONAL_CHAPTERS } from '../data/journey.js';
 import { buildContextDelta } from './context-delta.js?v=1';
+import {
+  CHAT_NOTICE_MS,
+  availabilityLabel,
+  chatErrorStatus,
+  resolveConversationLocale
+} from './chat-feedback.js?v=1';
 import { isPrepaymentDepleted, isQuotaCloseReason } from './live-errors.js?v=1';
 import { resolveApiBase } from './api-destination.js?v=1';
 import { classifyTokenPressure, pruneUsageSamples, rollingInputTokens, tokenLimitsFromResponse } from './token-monitor.js?v=2';
@@ -42,7 +48,9 @@ const state = {
   ownerReady: localStorage.getItem(OWNER_SOURCE_STORE) === 'server' && Boolean(localStorage.getItem(STORE.owner)),
   sessionId: localStorage.getItem(STORE.session) || null,
   locale: localStorage.getItem(STORE.locale) || 'en',
+  conversationLocale: null,
   messages: [],
+  notice: null,
   meta: null,
   size: 'standard',
   busy: false,
@@ -57,7 +65,8 @@ const state = {
   exploreIntroStarted: false,
   consentIntent: 'panel',
   aiPausedUntil: 0,
-  aiPauseMessage: '',
+  aiPauseError: null,
+  initError: null,
   micConsentResolver: null,
   voiceError: ''
 };
@@ -75,6 +84,8 @@ const interfaceContext = {
 let selectionTimer = null;
 let hoverTimer = null;
 let scrollTimer = null;
+let chatNoticeTimer = null;
+let availabilityTimer = null;
 
 function bumpInterfaceRevision() {
   interfaceContext.revision += 1;
@@ -287,7 +298,7 @@ function mountCss() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=29', import.meta.url).href;
+  link.href = new URL('./companion.css?v=30', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
@@ -334,6 +345,7 @@ function panelMarkup() {
     <div class="ainour-context" id="ainourContext">
       <span class="ainour-context-label" id="ainourContextLabel">Viewing <b>portfolio</b></span>
       <div class="ainour-context-actions">
+        <button type="button" class="ainour-availability" id="ainourAvailability" hidden></button>
         <button type="button" data-ainour="locale" id="ainourLocale">EN</button>
         <button type="button" data-ainour="reset" id="ainourReset">New</button>
       </div>
@@ -512,6 +524,7 @@ function mount() {
     micAllow: micGate.querySelector('#ainourMicAllow'),
     micCancel: micGate.querySelector('#ainourMicCancel'),
     voiceError: panel.querySelector('#ainourVoiceError'),
+    availability: panel.querySelector('#ainourAvailability'),
     disclaimer: panel.querySelector('#ainourDisclaimer'),
     body: panel.querySelector('#ainourBody'),
     thread: panel.querySelector('#ainourThread'),
@@ -606,6 +619,7 @@ function mount() {
     if (!els.panel.hidden) closePanel();
   });
   els.form.addEventListener('submit', sendMessage);
+  els.availability.addEventListener('click', () => showChatNotice(friendlyAiMessage(chatAvailabilityError())));
   els.input.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
@@ -1025,10 +1039,15 @@ function nextUtcMidnight(now = Date.now()) {
   return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1);
 }
 
-function formatVoiceReset(ms) {
+function conversationLocale() {
+  if (state.conversationLocale === 'fr' || state.conversationLocale === 'en') return state.conversationLocale;
+  return state.locale === 'fr' ? 'fr' : 'en';
+}
+
+function formatVoiceReset(ms, locale = state.locale) {
   const when = new Date(Number(ms) || nextUtcMidnight());
   try {
-    return new Intl.DateTimeFormat(state.locale === 'fr' ? 'fr-CA' : undefined, {
+    return new Intl.DateTimeFormat(locale === 'fr' ? 'fr-CA' : undefined, {
       weekday: 'short',
       month: 'short',
       day: 'numeric',
@@ -1041,17 +1060,17 @@ function formatVoiceReset(ms) {
   }
 }
 
-function friendlyAiMessage(error) {
-  const fr = state.locale === 'fr';
+function friendlyAiMessage(error, locale = conversationLocale()) {
+  const fr = locale === 'fr';
   const code = error?.code || '';
   const details = error?.details || {};
-  if (code === 'CUMULATIVE_BUDGET_EXHAUSTED') {
+  if (code === 'CUMULATIVE_BUDGET_EXHAUSTED' || (code === 'BUDGET_EXCEEDED' && details.scope === 'cumulative')) {
     return fr
       ? 'Nupa a atteint sa limite d’évaluation. Vous pouvez continuer à explorer librement le portfolio; le clavardage IA reste indisponible.'
       : 'Nupa has reached its evaluation limit. You can keep exploring the portfolio freely; AI chat is unavailable.';
   }
   if (code === 'DAILY_BUDGET_EXHAUSTED' || (code === 'BUDGET_EXCEEDED' && details.scope !== 'cumulative')) {
-    const reset = details.resetsAt ? formatVoiceReset(details.resetsAt) : '';
+    const reset = details.resetsAt ? formatVoiceReset(details.resetsAt, locale) : '';
     return fr
       ? `Nupa se repose pour aujourd’hui. Le portfolio reste entièrement accessible${reset ? `; le clavardage revient après ${reset} (heure locale)` : ''}.`
       : `Nupa is resting for today. The portfolio remains fully available${reset ? `; chat returns after ${reset} your time` : ''}.`;
@@ -1105,16 +1124,67 @@ function friendlyAiMessage(error) {
 function pauseAi(error) {
   const code = error?.code || '';
   const details = error?.details || {};
-  if (code === 'CUMULATIVE_BUDGET_EXHAUSTED') {
+  if (code === 'CUMULATIVE_BUDGET_EXHAUSTED' || (code === 'BUDGET_EXCEEDED' && details.scope === 'cumulative')) {
     state.aiPausedUntil = Number.MAX_SAFE_INTEGER;
-  } else if (code === 'DAILY_BUDGET_EXHAUSTED' || (code === 'BUDGET_EXCEEDED' && details.scope !== 'cumulative')) {
+  } else if (code === 'DAILY_BUDGET_EXHAUSTED' || code === 'BUDGET_EXCEEDED') {
     state.aiPausedUntil = Number(details.resetsAt) || nextUtcMidnight();
   } else if (code === 'RATE_LIMITED' || (code === 'GEMINI_TEXT_HTTP_ERROR' && [402, 429].includes(Number(error?.status)))) {
     state.aiPausedUntil = Date.now() + 5 * 60_000;
   } else {
     state.aiPausedUntil = Date.now() + 60_000;
   }
-  state.aiPauseMessage = friendlyAiMessage(error);
+  state.aiPauseError = error;
+  updateAvailability();
+}
+
+function clearChatNotice() {
+  if (chatNoticeTimer) clearTimeout(chatNoticeTimer);
+  chatNoticeTimer = null;
+  state.notice = null;
+}
+
+function showChatNotice(message) {
+  clearChatNotice();
+  state.notice = { message, locale: conversationLocale() };
+  renderThread({ forceScroll: true });
+  chatNoticeTimer = setTimeout(() => {
+    clearChatNotice();
+    renderThread();
+  }, CHAT_NOTICE_MS);
+}
+
+function clearChatStatus() {
+  state.aiPausedUntil = 0;
+  state.aiPauseError = null;
+  updateAvailability();
+}
+
+function chatAvailabilityError() {
+  if (state.initError) return state.initError;
+  if (Date.now() < state.aiPausedUntil) return state.aiPauseError;
+  if (state.meta?.flags?.text_enabled === false) return { code: 'UNAVAILABLE' };
+  return null;
+}
+
+function updateAvailability() {
+  if (availabilityTimer) clearTimeout(availabilityTimer);
+  availabilityTimer = null;
+  if (!els.availability) return;
+  const error = chatAvailabilityError();
+  els.availability.hidden = !error;
+  if (els.availability.hidden) {
+    els.availability.textContent = '';
+    return;
+  }
+  const kind = chatErrorStatus(error);
+  const label = availabilityLabel(kind, conversationLocale());
+  els.availability.textContent = label;
+  els.availability.lang = conversationLocale();
+  els.availability.title = friendlyAiMessage(error);
+  els.availability.dataset.kind = kind;
+  if (Date.now() < state.aiPausedUntil && state.aiPausedUntil !== Number.MAX_SAFE_INTEGER) {
+    availabilityTimer = setTimeout(updateAvailability, Math.min(state.aiPausedUntil - Date.now(), 2_147_483_647));
+  }
 }
 
 function voiceErrorMessage(error) {
@@ -1729,11 +1799,6 @@ function flushLiveContextIfDirty() {
   if (interfaceContext.revision !== voice.lastContextRevision || voice.contextPending) sendLiveContextUpdate(true, { kind: latestInteractionKind() });
 }
 
-function addMessage(role, content, actions = []) {
-  state.messages.push({ role, content, actions });
-  renderThread();
-}
-
 function renderThread({ forceScroll = false } = {}) {
   if (!els.thread) return;
   const previousTop = els.thread.scrollTop;
@@ -1749,39 +1814,67 @@ function renderThread({ forceScroll = false } = {}) {
       ? (fr ? 'Demandez n’importe quoi à Nupa.' : 'Ask Nupa anything.')
       : (fr ? 'Posez une question sur le travail de Nour, sa réflexion ou cette section. Nupa peut aussi ouvrir un projet sur demande.' : 'Ask about Nour’s work, thinking, or this section. Nupa can also open a project when you ask.');
     els.thread.appendChild(hint);
-    return;
-  }
-  for (const message of visibleMessages) {
-    if (message.role === 'system') {
-      const item = document.createElement('div');
-      item.className = 'ainour-msg system';
-      item.textContent = message.content;
-      els.thread.appendChild(item);
-      continue;
-    }
-    const item = document.createElement('div');
-    item.className = `ainour-msg ${message.role}${message.streaming ? ' streaming' : ''}`;
-    const text = document.createElement('span');
-    text.className = 'ainour-msg-text';
-    text.textContent = message.content || '…';
-    item.append(text);
-    if (message.actions?.length) {
-      const actions = document.createElement('div');
-      actions.className = 'ainour-actions';
-      for (const action of message.actions) {
-        const chip = document.createElement('span');
-        chip.className = 'ainour-action-chip';
-        chip.textContent = actionLabel(action);
-        actions.appendChild(chip);
+  } else {
+    for (const message of visibleMessages) {
+      if (message.pending) {
+        appendThinkingIndicator();
+        continue;
       }
-      item.appendChild(actions);
+      if (message.role === 'system') {
+        const item = document.createElement('div');
+        item.className = 'ainour-msg system';
+        item.textContent = message.content;
+        els.thread.appendChild(item);
+        continue;
+      }
+      const item = document.createElement('div');
+      item.className = `ainour-msg ${message.role}${message.streaming ? ' streaming' : ''}`;
+      const text = document.createElement('span');
+      text.className = 'ainour-msg-text';
+      text.textContent = message.content || '…';
+      item.append(text);
+      if (message.actions?.length) {
+        const actions = document.createElement('div');
+        actions.className = 'ainour-actions';
+        for (const action of message.actions) {
+          const chip = document.createElement('span');
+          chip.className = 'ainour-action-chip';
+          chip.textContent = actionLabel(action);
+          actions.appendChild(chip);
+        }
+        item.appendChild(actions);
+      }
+      els.thread.appendChild(item);
     }
-    els.thread.appendChild(item);
   }
+  if (state.notice) appendChatNotice(state.notice);
   requestAnimationFrame(() => {
     if (!els.thread) return;
     els.thread.scrollTop = forceScroll || nearBottom ? els.thread.scrollHeight : previousTop;
   });
+}
+
+function appendThinkingIndicator() {
+  const item = document.createElement('div');
+  item.className = 'ainour-msg assistant ainour-thinking';
+  const dots = document.createElement('span');
+  dots.className = 'ainour-thinking-dots';
+  dots.setAttribute('aria-hidden', 'true');
+  for (let index = 0; index < 3; index += 1) dots.appendChild(document.createElement('i'));
+  const label = document.createElement('span');
+  label.className = 'sr-only';
+  label.lang = conversationLocale();
+  label.textContent = conversationLocale() === 'fr' ? 'Nupa réfléchit…' : 'Nupa is thinking…';
+  item.append(dots, label);
+  els.thread.appendChild(item);
+}
+
+function appendChatNotice(notice) {
+  const item = document.createElement('div');
+  item.className = 'ainour-msg ainour-notice';
+  item.lang = notice.locale;
+  item.textContent = notice.message;
+  els.thread.appendChild(item);
 }
 
 function actionLabel(action) {
@@ -1813,6 +1906,8 @@ async function createSession() {
   state.sessionConsentRequired = false;
   localStorage.setItem(STORE.session, state.sessionId);
   state.messages = [];
+  state.conversationLocale = null;
+  clearChatNotice();
   renderThread();
 }
 
@@ -1825,6 +1920,13 @@ async function loadSession({ consentIntent = 'panel' } = {}) {
       content: message.content,
       actions: message.meta?.actions || []
     }));
+    const latestUser = data.session.messages?.findLast((message) => message.role === 'user');
+    state.conversationLocale = latestUser ? resolveConversationLocale({
+      message: latestUser?.content || '',
+      server: latestUser.locale || data.session.locale,
+      previous: state.locale
+    }) : null;
+    clearChatNotice();
     renderThread();
     state.sessionConsentRequired = false;
     return true;
@@ -1860,6 +1962,8 @@ async function init({ silent = false } = {}) {
     if (loaded === false) return false;
     showBody();
     state.ready = true;
+    state.initError = null;
+    updateAvailability();
     setState('idle');
     updateContext();
     startExploreIntroIfNeeded();
@@ -1876,12 +1980,13 @@ async function init({ silent = false } = {}) {
 }
 
 function showServiceError(error) {
-  const message = friendlyAiMessage(error);
+  state.initError = error;
+  updateAvailability();
   els.gate.hidden = true;
   els.consent.hidden = true;
   els.body.hidden = false;
   els.panel.hidden = false;
-  addMessage('system', message);
+  showChatNotice(friendlyAiMessage(error));
   setState('idle');
   updatePill();
   clampPanel();
@@ -1966,13 +2071,17 @@ async function startExploreIntro() {
 async function sendMessage(event, options = {}) {
   event?.preventDefault?.();
   if (state.busy || !state.ready) return;
-  if (state.aiPausedUntil && Date.now() < state.aiPausedUntil) {
-    addMessage('system', state.aiPauseMessage || friendlyAiMessage({ code: 'UNAVAILABLE' }));
-    return;
-  }
   const message = String(options.message ?? els.input.value).trim();
   if (!message) return;
   const showUser = options.showUser !== false;
+  const locale = showUser ? resolveConversationLocale({ message, previous: conversationLocale() }) : state.locale;
+  state.conversationLocale = locale;
+  if (Date.now() < state.aiPausedUntil) {
+    updateAvailability();
+    showChatNotice(friendlyAiMessage(state.aiPauseError));
+    return;
+  }
+  clearChatNotice();
   if (options.pausePresentation !== false && state.presentation.active && !state.presentation.paused) {
     state.presentation = { ...state.presentation, paused: true };
     liveDiagnostic('presentation_pause', { reason: 'text_message', voiceState: state.voice });
@@ -1984,8 +2093,10 @@ async function sendMessage(event, options = {}) {
     els.input.value = '';
     els.input.style.height = '';
   }
-  if (showUser) addMessage('user', message);
-  setState('processing');
+  if (showUser) state.messages.push({ role: 'user', content: message });
+  const pendingReply = { role: 'assistant', pending: true };
+  state.messages.push(pendingReply);
+  renderThread({ forceScroll: true });
   try {
     const context = portfolioContext();
     const data = await api('/api/chat', {
@@ -1993,42 +2104,52 @@ async function sendMessage(event, options = {}) {
       body: JSON.stringify({
         sessionId: state.sessionId,
         message,
-        locale: state.locale,
+        locale,
         clientMessageId: randomId(12),
         portfolioContext: context
       })
     });
     state.sessionId = data.sessionId;
     localStorage.setItem(STORE.session, state.sessionId);
+    if (data.locale === 'en' || data.locale === 'fr') state.conversationLocale = data.locale;
     await runActions(data.actions || []);
-    addMessage('assistant', data.reply, data.actions || []);
-    setState('idle');
+    Object.assign(pendingReply, { pending: false, content: data.reply, actions: data.actions || [] });
+    if (state.meta?.flags) state.meta.flags.text_enabled = true;
+    clearChatStatus();
+    renderThread();
     if (els.panel.hidden) {
       state.unread = true;
       updatePill();
     }
   } catch (error) {
+    state.messages = state.messages.filter((item) => item !== pendingReply);
     if (error?.code === 'CONSENT_REQUIRED') {
       state.sessionConsentRequired = true;
+      renderThread();
       showConsent();
-      setState('idle');
       return;
     }
     if (error?.code === 'NOT_FOUND') {
       state.sessionId = null;
       localStorage.removeItem(STORE.session);
-      try { await createSession(); } catch {}
-      addMessage('system', state.locale === 'fr'
-        ? 'Votre session Nupa a expiré. Une nouvelle session est prête; envoyez votre message de nouveau.'
-        : 'Your Nupa session expired. A new session is ready; send your message again.');
-      setState('idle');
+      try {
+        await createSession();
+        state.conversationLocale = locale;
+        showChatNotice(locale === 'fr'
+          ? 'Votre session Nupa a expiré. Une nouvelle session est prête; envoyez votre message de nouveau.'
+          : 'Your Nupa session expired. A new session is ready; send your message again.');
+      } catch (sessionError) {
+        state.conversationLocale = locale;
+        pauseAi(sessionError);
+        showChatNotice(friendlyAiMessage(sessionError, locale));
+      }
+      updateAvailability();
       return;
     }
     pauseAi(error);
-    addMessage('system', state.aiPauseMessage);
-    setState('error');
-    setTimeout(() => setState('idle'), 1800);
+    showChatNotice(friendlyAiMessage(error));
   } finally {
+    if (!voice.active && !voice.starting && state.voice === 'processing') setState('idle');
     state.busy = false;
     els.send.disabled = false;
   }
@@ -2234,6 +2355,7 @@ function applyLocale() {
       : 'Ask about Nour\'s work, or say “open Safiy”…';
   }
   document.documentElement.dataset.ainourLocale = state.locale;
+  updateAvailability();
   document.dispatchEvent(new CustomEvent('ainour:locale', { detail: { locale: state.locale } }));
 }
 
@@ -2281,14 +2403,19 @@ function setLocaleButton() {
 }
 
 async function resetSession() {
+  if (state.busy) return;
   if (voice.active) await stopVoice();
   localStorage.removeItem(STORE.session);
   state.sessionId = null;
   state.sessionConsentRequired = false;
   state.messages = [];
+  state.conversationLocale = null;
   state.unread = false;
+  clearChatNotice();
   renderThread();
-  if (state.ready) await createSession();
+  if (state.ready) {
+    try { await createSession(); } catch (error) { showChatNotice(friendlyAiMessage(error)); }
+  }
 }
 
 /* ---------- voice ---------- */
@@ -3524,7 +3651,9 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
   }
   if (state.aiPausedUntil && Date.now() < state.aiPausedUntil) {
     if (shouldOpenPanel) openPanel();
-    addMessage('system', state.aiPauseMessage || friendlyAiMessage({ code: 'UNAVAILABLE' }));
+    const message = friendlyAiMessage(state.aiPauseError);
+    if (shouldOpenPanel || !els.panel.hidden) showChatNotice(message);
+    else notify(message);
     return false;
   }
   if (!state.ready) {
