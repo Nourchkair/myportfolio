@@ -1,0 +1,402 @@
+import { loadConfig } from '../config.js';
+import { createDb } from '../db/index.js';
+import { AppError } from '../http/errors.js';
+import { json } from '../http/json.js';
+import { requireLive } from '../controls/flags.js';
+import { detectLocale, getOwnedSession, requireCurrentConsent } from '../sessions/manager.js';
+import { buildLiveSetup } from '../services/conversation.js';
+import { createGatewayLedger, voicePeriodEnd, VOICE_SLICE_MS } from './gateway-ledger.js';
+import { browserFrame, gatewaySetup, gatewayUsage, GATEWAY_PROTOCOL } from './gateway-protocol.js';
+
+const SETUP_MS = 12_000;
+const HEARTBEAT_MS = 12_000;
+const IDLE_MS = 120_000;
+const RESUME_MS = 2 * 60 * 60_000;
+const SETUP_HOLD = 20_000;
+const OUTPUT_HEADROOM = 50_000;
+const CLOSE_MS = 2_000;
+
+function close(socket, code, reason) {
+  try { socket?.close(code, reason); } catch {}
+}
+
+export class VoiceGateway {
+  constructor(state, env) {
+    this.state = state;
+    this.env = env;
+    this.config = loadConfig(env);
+    this.db = createDb(env.DB);
+    this.ledger = createGatewayLedger(env.DB, this.config);
+    this.decoder = new TextDecoder();
+  }
+
+  async fetch(request) {
+    if (!this.config.voiceGateway.enabled) return json({ error: { code: 'UNAVAILABLE' } }, 503);
+    try {
+      const path = new URL(request.url).pathname;
+      if (path === '/ticket') return await this.issue(await request.json());
+      if (path === '/connect') return await this.connect(request);
+      return json({ error: { code: 'NOT_FOUND' } }, 404);
+    } catch (error) {
+      if (error instanceof AppError) return json({ error: { code: error.code, message: error.message, details: error.details } }, error.status);
+      return json({ error: { code: 'UNAVAILABLE', message: 'Voice gateway unavailable' } }, 503);
+    }
+  }
+
+  async issue({ owner, sessionId, locale, portfolioContext, origin }) {
+    if (this.active) throw new AppError(409, 'LIVE_SESSION_LIMIT', 'Voice is already active');
+    const periodEnd = voicePeriodEnd(Date.now(), this.config.voiceGateway.resetMinuteUtc);
+    const remainingMs = await this.ledger.remaining(owner, periodEnd);
+    if (!remainingMs) throw new AppError(409, 'VOICE_ALLOWANCE_EXHAUSTED', 'Voice allowance exhausted', { resetsAt: periodEnd });
+    const ticket = crypto.randomUUID();
+    await this.state.storage.put('ticket', { ticket, owner, sessionId, locale, portfolioContext, origin, expiresAt: Date.now() + 15_000 });
+    if (!this.active) await this.state.storage.setAlarm(Date.now() + 16_000);
+    return json({ ticket, sessionId, remainingMs, resetsAt: periodEnd });
+  }
+
+  async connect(request) {
+    if (this.active) throw new AppError(409, 'LIVE_SESSION_LIMIT', 'Voice is already active');
+    this.active = { pending: true };
+    try {
+      const ticket = await this.state.storage.transaction(async (tx) => {
+        const record = await tx.get('ticket');
+        if (!record || record.ticket !== request.headers.get('x-voice-ticket')
+          || record.origin !== request.headers.get('origin') || record.expiresAt <= Date.now()) return null;
+        await tx.delete('ticket');
+        return record;
+      });
+      if (!ticket) throw new AppError(401, 'INVALID_TICKET', 'Voice ticket is invalid or expired');
+      const flags = await requireLive(this.db);
+      const session = await getOwnedSession({ db: this.db, sessionId: ticket.sessionId, ownerHash: ticket.owner });
+      requireCurrentConsent(session, this.config);
+      const setup = await buildLiveSetup({ db: this.db, config: this.config, flags, session, locale: ticket.locale, body: ticket, now: Date.now() });
+      const now = Date.now();
+      const periodEnd = voicePeriodEnd(now, this.config.voiceGateway.resetMinuteUtc);
+      const [browser, relay] = Object.values(new WebSocketPair());
+      const upgrade = () => new Response(null, { status: 101, webSocket: browser, headers: { 'Sec-WebSocket-Protocol': GATEWAY_PROTOCOL } });
+      let admission;
+      try {
+        admission = await this.ledger.admit({ owner: ticket.owner, sessionId: session.id, now, periodEnd, amount: SETUP_HOLD });
+      } catch (error) {
+        if (!(error instanceof AppError)) throw error;
+        relay.accept();
+        relay.send(JSON.stringify({ gateway: { ended: true, code: error.code, ...error.details } }));
+        close(relay, 1000, 'Voice unavailable');
+        return upgrade();
+      }
+      relay.accept();
+      const active = {
+        ...admission, owner: ticket.owner, relay, session, setup, admittedAt: now,
+        lastTraffic: now, lastActivity: now, tools: new Map(), user: '', assistant: '',
+        frames: 0, audioBytes: 0, windowStartedAt: now, bytesIn: 0, bytesOut: 0,
+        usage: { usdMicros: 0, inputTokens: 0, outputTokens: 0 }, missingUsage: false
+      };
+      this.active = active;
+      const browserEnded = () => { void this.end(active, 'DISCONNECTED'); };
+      relay.addEventListener('message', (event) => this.receiveBrowser(active, event.data));
+      relay.addEventListener('close', browserEnded);
+      relay.addEventListener('error', browserEnded);
+      // A non-hibernating socket can still be evicted. Recover the hold via
+      // D1 after its fenced lease expires; never reconstruct an open socket.
+      await this.state.storage.setAlarm(active.leaseUntil);
+      active.timer = setTimeout(() => { void this.end(active, 'SETUP_TIMEOUT'); }, SETUP_MS);
+      void this.openUpstream(active);
+      return upgrade();
+    } finally {
+      if (this.active?.pending) this.active = null;
+    }
+  }
+
+  async openUpstream(active) {
+    try {
+      const resume = await this.state.storage.get('resume');
+      const handle = resume?.sessionId === active.session.id && resume.updatedAt === active.session.updatedAt
+        && resume.expiresAt > Date.now() ? resume.handle : null;
+      active.resuming = Boolean(handle);
+      await this.dial(active, handle);
+    } catch (error) {
+      if (this.config.appEnv === 'development' && this.env.VOICE_GATEWAY_MOCK_ORIGIN) console.warn('Local voice mock could not connect', error);
+      await this.end(active, 'PROVIDER_ERROR');
+    }
+  }
+
+  async dial(active, handle) {
+    const mock = this.config.appEnv === 'development' && this.env.VOICE_GATEWAY_MOCK_ORIGIN;
+    const upstream = mock ? new URL('/live', mock) : new URL('https://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent');
+    if (!mock) upstream.searchParams.set('key', this.config.gemini.apiKey);
+    active.dialing = true;
+    const abort = new AbortController();
+    active.abort = abort;
+    let response;
+    try {
+      response = await fetch(upstream, { headers: { Upgrade: 'websocket' }, signal: abort.signal, redirect: 'manual' });
+    } finally {
+      active.dialing = false;
+    }
+    const socket = response.webSocket;
+    if (!socket) throw new Error('Upstream upgrade failed');
+    active.upstream = socket;
+    socket.accept();
+    socket.addEventListener('close', () => {
+      void this.upstreamClosed(active, socket).catch((error) => {
+        if (mock) console.warn('Local voice mock close failed', error);
+        void this.end(active, 'PROVIDER_ERROR');
+      });
+    });
+    // Workers also delivers a close event on a WebSocket error. Let that
+    // event decide whether to retry a rejected resumption handle.
+    socket.addEventListener('message', (event) => {
+      active.queued = (active.queued || 0) + 1;
+      if (active.queued > 120) {
+        active.queued--;
+        void this.end(active, 'PROVIDER_ERROR');
+        return;
+      }
+      active.queue = (active.queue || Promise.resolve()).then(() => this.receiveProvider(active, socket, event.data))
+        .catch(() => { void this.end(active, 'PROVIDER_ERROR'); })
+        .finally(() => { active.queued--; });
+    });
+    if (active.ended) return close(socket, 1000, 'Session ended');
+    socket.send(JSON.stringify(gatewaySetup(this.config, active.setup, handle)));
+  }
+
+  async upstreamClosed(active, socket) {
+    if (active.upstream !== socket) return;
+    await active.queue;
+    active.upstreamClosed = true;
+    if (!active.ended && !active.startedAt && active.resuming && Date.now() < active.admittedAt + SETUP_MS - 2000) {
+      active.resuming = false;
+      active.upstreamClosed = false;
+      active.upstream = null;
+      await this.state.storage.delete('resume');
+      await this.dial(active, null);
+      return;
+    }
+    if (!active.ended) await this.end(active, 'PROVIDER_CLOSE');
+    else await this.finish(active);
+  }
+
+  async extend(active, now) {
+    if (active.ended) return;
+    if (now >= active.deadline) return this.end(active, active.deadlineCode);
+    if (now - active.lastTraffic >= HEARTBEAT_MS || now - active.lastActivity >= IDLE_MS) return this.end(active, 'DISCONNECTED');
+    const coveredUntil = Math.min(active.deadline, now + VOICE_SLICE_MS);
+    const financialSeconds = (coveredUntil - active.startedAt) / 1000;
+    const amount = Math.max(
+      SETUP_HOLD + Math.ceil(financialSeconds * 500),
+      active.usage.usdMicros + OUTPUT_HEADROOM
+    );
+    const previous = active.coveredUntil;
+    const flags = await requireLive(this.db);
+    if (!flags.live_enabled || active.ended) return;
+    if (!await this.ledger.cover({ id: active.id, startedAt: active.startedAt, coveredUntil, now, amount })) {
+      return this.end(active, 'BUDGET_EXCEEDED');
+    }
+    if (active.ended) return;
+    if (previous && Date.now() >= previous) return this.end(active, 'GATEWAY_TIMEOUT');
+    active.coveredUntil = coveredUntil;
+    active.leaseUntil = Math.max(active.leaseUntil, coveredUntil + 10_000);
+    active.amount = amount;
+    await this.state.storage.setAlarm(active.leaseUntil);
+    if (active.ended || Date.now() >= coveredUntil) return this.end(active, 'GATEWAY_TIMEOUT');
+    this.send(active, { gateway: { remainingMs: active.deadline - now, resetsAt: active.periodEnd } });
+    clearTimeout(active.timer);
+    active.timer = setTimeout(() => {
+      const time = Date.now();
+      if (time >= active.deadline) void this.end(active, active.deadlineCode);
+      else if (time >= active.coveredUntil) void this.end(active, 'GATEWAY_TIMEOUT');
+      else void this.extend(active, time).catch(() => this.end(active, 'UNAVAILABLE'));
+    }, Math.max(0, coveredUntil - Date.now() - (coveredUntil < active.deadline ? 2500 : 0)));
+  }
+
+  send(active, value) {
+    const wire = JSON.stringify(value);
+    active.bytesOut += wire.length;
+    try { active.relay.send(wire); } catch { void this.end(active, 'DISCONNECTED'); }
+  }
+
+  receiveBrowser(active, raw) {
+    if (active.ended) return;
+    const now = Date.now();
+    const frame = browserFrame(raw, active.tools);
+    if (!frame) return void this.end(active, 'INVALID_FRAME');
+    active.lastTraffic = now;
+    if (frame.end) return void this.end(active, 'ENDED');
+    if (now - active.windowStartedAt >= 1000) {
+      active.windowStartedAt = now;
+      active.frames = 0;
+      active.audioBytes = 0;
+    }
+    active.frames++;
+    active.audioBytes += (frame.realtimeInput?.audio?.data.length || 0) * 0.75;
+    if (active.frames > 100 || active.audioBytes > 55_000) return void this.end(active, 'RATE_LIMITED');
+    if (frame.ping) return;
+    if (!active.coveredUntil || now >= active.coveredUntil) {
+      return void this.end(active, now >= active.deadline ? active.deadlineCode : 'GATEWAY_TIMEOUT');
+    }
+    if (frame.clientContent || frame.toolResponse) {
+      if (frame.clientContent?.turnComplete && active.turnRequested) return;
+      const textWindow = Math.floor(now / 60_000);
+      if (active.textWindow !== textWindow) { active.textWindow = textWindow; active.textChars = 0; }
+      active.textChars += raw.length;
+      if (active.textChars > 48_000) return void this.end(active, 'RATE_LIMITED');
+      active.lastActivity = now;
+    }
+    if (frame.clientContent?.turnComplete) active.turnRequested = true;
+    for (const item of frame.toolResponse?.functionResponses || []) active.tools.delete(item.id);
+    active.bytesIn += raw.length;
+    active.pendingUsage = true;
+    try { active.upstream.send(JSON.stringify(frame)); } catch { void this.end(active, 'PROVIDER_ERROR'); }
+  }
+
+  async receiveProvider(active, socket, raw) {
+    if (active.upstream !== socket || active.finished) return;
+    const text = typeof raw === 'string' ? raw : this.decoder.decode(raw);
+    if (text.length > 1_000_000) return this.end(active, 'PROVIDER_ERROR');
+    const message = JSON.parse(text);
+    const now = Date.now();
+    if (message.setupComplete && !active.startedAt && !active.ended) {
+      active.startedAt = now;
+      active.deadline = Math.min(now + active.remainingMs, active.periodEnd);
+      active.deadlineCode = active.deadline === active.periodEnd ? 'VOICE_PERIOD_RESET' : 'VOICE_ALLOWANCE_EXHAUSTED';
+      await this.extend(active, now);
+      if (!active.ended) {
+        active.watchdog = setInterval(() => {
+          const time = Date.now();
+          if (time - active.lastTraffic >= HEARTBEAT_MS || time - active.lastActivity >= IDLE_MS) void this.end(active, 'DISCONNECTED');
+          else if (time >= active.coveredUntil) void this.end(active, time >= active.deadline ? active.deadlineCode : 'GATEWAY_TIMEOUT');
+        }, 1000);
+      }
+    }
+    const observed = gatewayUsage(message.usageMetadata, this.config.rates);
+    if (observed) {
+      active.turnUsage = observed;
+      const minute = Math.floor(now / 60_000);
+      if (active.usageMinute !== minute) { active.usageMinute = minute; active.minuteInput = 0; }
+      if (active.minuteInput + observed.inputTokens > Math.floor(this.config.limits.liveInputTpmHardLimit / this.config.limits.maxConcurrentLiveSessions)) {
+        return this.end(active, 'RATE_LIMITED');
+      }
+    }
+    const resume = message.sessionResumptionUpdate;
+    if (resume?.resumable && typeof resume.newHandle === 'string' && resume.newHandle.length <= 8192) active.handle = resume.newHandle;
+    delete message.sessionResumptionUpdate;
+    const content = message.serverContent;
+    if (content) {
+      if (content.inputTranscription?.text || content.outputTranscription?.text || content.modelTurn) active.lastActivity = now;
+      active.user = (active.user + (content.inputTranscription?.text || '')).slice(0, this.config.limits.maxMessageChars);
+      active.assistant = (active.assistant + (content.outputTranscription?.text || '')).slice(0, 4000);
+    }
+    if (content?.turnComplete) {
+      active.turnRequested = false;
+      active.tools.clear();
+      if (active.turnUsage) {
+        active.minuteInput += active.turnUsage.inputTokens;
+        this.addUsage(active);
+      }
+      else {
+        active.missingUsage = true;
+        active.unmeteredTurns = (active.unmeteredTurns || 0) + 1;
+      }
+      active.pendingUsage = false;
+      await this.persist(active);
+    }
+    for (const call of message.toolCall?.functionCalls || []) {
+      if (active.tools.size >= 16) return this.end(active, 'PROVIDER_ERROR');
+      if (typeof call.id === 'string') active.tools.set(call.id, call.name);
+    }
+    if (active.usage.usdMicros + (active.turnUsage?.usdMicros || 0) > (active.amount || SETUP_HOLD) - 5000) {
+      return this.end(active, 'BUDGET_EXCEEDED');
+    }
+    if (!active.ended && active.coveredUntil && Date.now() < active.coveredUntil && Object.keys(message).length) this.send(active, message);
+    if (active.unmeteredTurns >= 2) return this.end(active, 'USAGE_UNAVAILABLE');
+  }
+
+  addUsage(active) {
+    for (const key of Object.keys(active.usage)) active.usage[key] += active.turnUsage[key];
+    active.turnUsage = null;
+  }
+
+  async persist(active) {
+    const userText = active.user.trim();
+    const assistantText = active.assistant.trim();
+    active.user = '';
+    active.assistant = '';
+    if (!userText && !assistantText) return;
+    const now = Date.now();
+    await this.db.appendGatewayTurn({
+      sessionId: active.session.id, ownerHash: active.owner, userText, assistantText, now,
+      locale: userText ? detectLocale(userText) : active.setup.detected, expiresAt: now + this.config.limits.sessionTtlMs
+    });
+    active.session.updatedAt = now;
+  }
+
+  async end(active, reason) {
+    if (active.ended) return;
+    active.ended = Date.now();
+    active.reason = reason;
+    clearTimeout(active.timer);
+    clearInterval(active.watchdog);
+    active.abort?.abort();
+    close(active.upstream, 1000, 'Session ended');
+    active.stopped = this.ledger.stop(active.id, active.ended);
+    active.stopped.catch(() => {});
+    if (active.upstreamClosed || (!active.upstream && !active.dialing)) return this.finish(active);
+    active.closeTimer = setTimeout(() => {
+      close(active.relay, 1011, 'Close unconfirmed');
+      // D1 retains the lease and all spend until the recovery deadline.
+      if (this.active === active) this.active = null;
+    }, CLOSE_MS);
+  }
+
+  async finish(active) {
+    if (active.finished) return;
+    active.finished = true;
+    clearTimeout(active.closeTimer);
+    try {
+      await active.stopped;
+      if (active.turnUsage) {
+        this.addUsage(active);
+        active.missingUsage = true;
+      }
+      const incomplete = active.missingUsage || active.pendingUsage || Boolean(active.upstream && !active.usage.outputTokens && !active.usage.inputTokens);
+      const usage = { ...active.usage };
+      if (incomplete) {
+        const unreported = active.missingUsage || active.pendingUsage ? active.amount : SETUP_HOLD;
+        usage.usdMicros = Math.max(usage.usdMicros, unreported || SETUP_HOLD);
+      }
+      await this.ledger.settle(active.id, active.ended, { ...usage, incomplete });
+      if (active.handle && active.reason === 'ENDED' && !active.pendingUsage) {
+        await this.state.storage.put('resume', {
+          handle: active.handle, sessionId: active.session.id, updatedAt: active.session.updatedAt, expiresAt: Date.now() + RESUME_MS
+        });
+      }
+      await this.db.logEvent({ level: 'info', event: 'live.gateway.closed', now: active.ended, detail: {
+        reason: active.reason, setupMs: active.startedAt ? active.startedAt - active.admittedAt : null,
+        activeMs: active.startedAt ? active.ended - active.startedAt : 0, bytesIn: active.bytesIn, bytesOut: active.bytesOut,
+        resumed: active.resuming, incomplete, ...usage
+      } }).catch(() => {});
+      const resetsAt = voicePeriodEnd(active.ended, this.config.voiceGateway.resetMinuteUtc);
+      this.send(active, { gateway: {
+        ended: true, code: active.reason, resetsAt,
+        remainingMs: await this.ledger.remaining(active.owner, resetsAt)
+      } });
+    } catch {
+      this.send(active, { gateway: { ended: true, code: 'UNAVAILABLE' } });
+    } finally {
+      if (this.active === active) this.active = null;
+      close(active.relay, 1000, 'Session ended');
+    }
+  }
+
+  async alarm() {
+    const now = Date.now();
+    if (this.active?.id && !this.active.ended && now >= this.active.coveredUntil) await this.end(this.active, 'GATEWAY_TIMEOUT');
+    await this.ledger.cleanup(now);
+    const ticket = await this.state.storage.get('ticket');
+    if (ticket?.expiresAt <= now) await this.state.storage.delete('ticket');
+    const resume = await this.state.storage.get('resume');
+    if (resume?.expiresAt <= now) await this.state.storage.delete('resume');
+    const next = [this.active?.leaseUntil, ticket?.expiresAt, resume?.expiresAt].filter((value) => value > now);
+    if (next.length) await this.state.storage.setAlarm(Math.min(...next));
+  }
+}

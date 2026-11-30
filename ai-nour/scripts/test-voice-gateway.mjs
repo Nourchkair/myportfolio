@@ -1,0 +1,201 @@
+// Run against an isolated Wrangler dev D1 with VOICE_GATEWAY_ENABLED=true
+// and VOICE_GATEWAY_MOCK_ORIGIN=http://127.0.0.1:8794. Never point at production.
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { performance } from 'node:perf_hooks';
+import { execFileSync } from 'node:child_process';
+import { createHash, randomUUID } from 'node:crypto';
+import { WebSocket, WebSocketServer } from 'ws';
+
+const origin = 'http://127.0.0.1:8768';
+const base = 'http://127.0.0.1:8793';
+const testIp = `192.0.2.${1 + Math.floor(Math.random() * 254)}`;
+const mock = new WebSocketServer({ host: '127.0.0.1', port: 8794 });
+await once(mock, 'listening');
+const setups = [];
+const transcript = {
+  usageMetadata: {
+    promptTokenCount: 105, responseTokenCount: 25, thoughtsTokenCount: 5,
+    promptTokensDetails: [{ modality: 'TEXT', tokenCount: 100 }, { modality: 'AUDIO', tokenCount: 5 }],
+    responseTokensDetails: [{ modality: 'AUDIO', tokenCount: 25 }]
+  },
+  serverContent: {
+    inputTranscription: { text: 'Tell me about Safiy.' },
+    outputTranscription: { text: 'Here is how Safiy works.' },
+    turnComplete: true
+  }
+};
+mock.on('connection', (socket) => {
+  socket.on('message', (data) => {
+    const request = JSON.parse(data);
+    if (request.setup) {
+      setups.push(request.setup);
+      if (request.setup.sessionResumption?.handle && process.env.MOCK_REFUSE_RESUME === 'true') return socket.close(1008, 'Stale handle');
+      socket.send(JSON.stringify({ setupComplete: {} }));
+    } else if (request.clientContent?.turnComplete) {
+      const message = structuredClone(transcript);
+      if (request.clientContent.turns[0].parts[0].text === 'missing metadata') delete message.usageMetadata;
+      socket.send(JSON.stringify(message));
+      socket.send(JSON.stringify({ sessionResumptionUpdate: { resumable: true, newHandle: 'mock-provider-handle' } }));
+    }
+  });
+});
+
+async function call(path, owner, body, requestOrigin = origin) {
+  const response = await fetch(base + path, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { origin: requestOrigin, 'x-prototype-key': 'local-gateway-test', 'x-owner-token': owner || '', 'content-type': 'application/json', 'cf-connecting-ip': testIp },
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  return { status: response.status, data: await response.json() };
+}
+
+async function visitor() {
+  const { data } = await call('/api/owner', null, {});
+  const owner = data.ownerToken;
+  assert.ok(owner, JSON.stringify(data));
+  const { data: session } = await call('/api/session', owner, { locale: 'en', consent: {
+    age18: true, termsVersion: '2026-11-27-v1.4', privacyVersion: '2026-11-27-v1.4', acceptedAt: new Date().toISOString()
+  } });
+  assert.ok(session.session?.id, JSON.stringify(session));
+  return { owner, sessionId: session.session.id };
+}
+
+async function ticket(visitor, status = 200) {
+  const response = await call('/api/live/gateway-ticket', visitor.owner, { sessionId: visitor.sessionId });
+  assert.equal(response.status, status, JSON.stringify(response.data));
+  return response.data;
+}
+
+function connect(ticket, requestOrigin = origin) {
+  const messages = [];
+  const start = performance.now();
+  const socket = new WebSocket(base.replace('http', 'ws') + '/api/live/gateway', ['nupa-live', ticket.gatewayId, ticket.ticket], {
+    origin: requestOrigin, headers: { 'cf-connecting-ip': testIp }
+  });
+  socket.on('error', () => {});
+  socket.on('message', (data) => messages.push(JSON.parse(data)));
+  const closed = new Promise((resolve) => socket.once('close', resolve));
+  return {
+    socket, messages, closed, start,
+    send: (value) => socket.send(JSON.stringify(value)),
+    async until(predicate) {
+      for (let elapsed = 0; elapsed < 5000; elapsed += 20) {
+        const found = messages.find(predicate);
+        if (found) return found;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      throw new Error(`expected gateway frame; readyState=${socket.readyState}, received ${JSON.stringify(messages)}`);
+    }
+  };
+}
+
+const turn = (text) => ({ clientContent: { turns: [{ role: 'user', parts: [{ text }] }], turnComplete: true } });
+async function end(connection) {
+  connection.send({ end: true });
+  const { gateway } = await connection.until((message) => message.gateway?.ended);
+  await connection.closed;
+  return gateway;
+}
+
+async function check() {
+  const directStarted = performance.now();
+  const direct = new WebSocket('ws://127.0.0.1:8794/live');
+  await once(direct, 'open');
+  const directReply = once(direct, 'message');
+  direct.send(JSON.stringify({ setup: { model: 'mock-direct-baseline' } }));
+  await directReply;
+  const directSetupMs = performance.now() - directStarted;
+  const directClosed = once(direct, 'close');
+  direct.close();
+  await directClosed;
+  const [first, second, third] = [await visitor(), await visitor(), await visitor()];
+  assert.equal((await call('/api/live/token', first.owner, { sessionId: first.sessionId })).status, 503);
+  assert.equal((await call('/api/live/gateway-ticket', second.owner, { sessionId: first.sessionId })).status, 404);
+  const initial = await ticket(first);
+  assert.equal(initial.remainingMs, 600_000);
+  await connect(initial, 'http://localhost:8768').closed;
+  const a = connect(initial);
+  await a.until((message) => message.setupComplete);
+  const firstSetupMs = performance.now() - a.start;
+  await ticket(first, 409);
+  const b = connect(await ticket(second));
+  await b.until((message) => message.setupComplete);
+  const blocked = connect(await ticket(third));
+  await blocked.closed;
+  assert.equal(blocked.messages[0]?.gateway?.code, 'LIVE_SESSION_LIMIT');
+  a.send(turn('Tell me about Safiy'));
+  await a.until((message) => message.serverContent?.turnComplete);
+  assert.ok(!a.messages.some((message) => message.sessionResumptionUpdate));
+  const firstEnd = await end(a);
+  assert.equal(firstEnd.code, 'ENDED');
+  assert.ok(firstEnd.remainingMs < initial.remainingMs && firstEnd.remainingMs > initial.remainingMs - 5000);
+  assert.equal((await call('/api/meta', first.owner)).data.voiceAllowance.remainingMs, firstEnd.remainingMs);
+  const history = await call(`/api/session/${first.sessionId}`, first.owner);
+  assert.ok(history.data.session.messages.some((message) => message.content === 'Tell me about Safiy.'));
+  await connect(initial).closed;
+  const repeat = connect(await ticket(first));
+  await repeat.until((message) => message.setupComplete);
+  const resumedSetupMs = performance.now() - repeat.start;
+  assert.ok(setups.some((setup) => setup.sessionResumption?.handle === 'mock-provider-handle'));
+  repeat.send({ setup: { model: 'forged' }, elapsedMs: 0, usageMetadata: { promptTokenCount: 0 } });
+  assert.equal((await repeat.until((message) => message.gateway?.ended)).gateway.code, 'INVALID_FRAME');
+  await repeat.closed;
+  b.socket.terminate();
+  await b.closed;
+  let nextTicket;
+  for (let attempts = 0; attempts < 8; attempts++) {
+    const result = await call('/api/live/gateway-ticket', second.owner, { sessionId: second.sessionId });
+    if (result.status === 200) { nextTicket = result.data; break; }
+    assert.equal(result.status, 409);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  assert.ok(nextTicket, 'Disconnected connection did not release its slot');
+  const repeatSecond = connect(nextTicket);
+  await repeatSecond.until((message) => message.setupComplete);
+  repeatSecond.send(turn('missing metadata'));
+  await repeatSecond.until((message) => message.serverContent?.turnComplete);
+  assert.equal((await end(repeatSecond)).code, 'ENDED');
+  const chat = await call('/api/chat', first.owner, { sessionId: first.sessionId, message: 'What is Safiy?', locale: 'en' });
+  assert.equal(chat.status, 200, JSON.stringify(chat.data));
+  const persistTo = process.env.VOICE_GATEWAY_TEST_DB;
+  if (persistTo) {
+    const query = (sql) => JSON.parse(execFileSync('wrangler', [
+      'd1', 'execute', 'ai-nour-phase1-dev', '--local', '--persist-to', persistTo, '--json', '--command', sql
+    ], { encoding: 'utf8' }))[0].results;
+    const cutoff = await visitor();
+    const now = Date.now();
+    const periodEnd = (await ticket(cutoff)).resetsAt;
+    const ownerHash = createHash('sha256').update(cutoff.owner).digest('hex');
+    query(`INSERT INTO voice_gateway_activations(id,owner_hash,session_id,model,period_end,admitted_at,lease_until,used_ms,settled_at)
+      VALUES('${randomUUID()}','${ownerHash}','${cutoff.sessionId}','mock',${periodEnd},${now},${now},599400,${now})`);
+    const finalSlice = connect(await ticket(cutoff));
+    await finalSlice.until((message) => message.setupComplete);
+    const result = await finalSlice.until((message) => message.gateway?.ended);
+    assert.equal(result.gateway.code, 'VOICE_ALLOWANCE_EXHAUSTED');
+    assert.equal(result.gateway.remainingMs, 0);
+    await finalSlice.closed;
+    await ticket(cutoff, 409);
+    assert.equal((await call('/api/chat', cutoff.owner, { sessionId: cutoff.sessionId, message: 'What is Safiy?', locale: 'en' })).status, 200);
+    const measured = query(`SELECT usd_micros,input_tokens,output_tokens FROM cost_events
+      WHERE capability='live_gateway' AND created_at>=${now - 5000} ORDER BY created_at DESC LIMIT 1`);
+    assert.deepEqual(measured[0], { usd_micros: 413, input_tokens: 105, output_tokens: 30 });
+  }
+  console.log(JSON.stringify({
+    directMockSetupMs: directSetupMs, gatewayMockSetupMs: firstSetupMs, resumedMockSetupMs: resumedSetupMs,
+    firstActiveMs: 600_000 - firstEnd.remainingMs, gatewayProviderConnections: setups.length - 1,
+    resumeFallback: process.env.MOCK_REFUSE_RESUME === 'true'
+  }));
+}
+
+try {
+  if (process.env.VOICE_GATEWAY_BROWSER_FIXTURE === 'true') {
+    console.log('Mock provider ready at ws://127.0.0.1:8794/live');
+    await once(process, 'SIGTERM');
+  } else {
+    await check();
+  }
+} finally {
+  for (const socket of mock.clients) socket.terminate();
+  await new Promise((resolve) => mock.close(resolve));
+}

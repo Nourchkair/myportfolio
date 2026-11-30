@@ -74,6 +74,23 @@ export function createDb(d1) {
     ).bind(id, sessionId, role, content, locale, createdAt, tokenCount, JSON.stringify(meta)).run();
   }
 
+  async function appendGatewayTurn({ sessionId, ownerHash, locale, userText, assistantText, now, expiresAt }) {
+    const messages = [['user', userText], ['assistant', assistantText]].flatMap(([role, content], index) => content ? [
+      d1.prepare(`
+        INSERT INTO session_messages(id,session_id,role,content,locale,created_at,meta_json)
+        SELECT ?,id,?,?,?,?,? FROM sessions WHERE id=? AND owner_hash=? AND expires_at>?
+      `).bind(crypto.randomUUID(), role, content, locale, now + index, '{"source":"live_gateway"}', sessionId, ownerHash, now)
+    ] : []);
+    await d1.batch([
+      ...messages,
+      d1.prepare(`
+        UPDATE sessions SET state_json=json_set(state_json,'$.locale',?,'$.lastTurnAt',?),
+          turn_count=turn_count+?, updated_at=MAX(updated_at,?), expires_at=MAX(expires_at,?)
+        WHERE id=? AND owner_hash=? AND expires_at>?
+      `).bind(locale, now, Number(Boolean(assistantText)), now, expiresAt, sessionId, ownerHash, now)
+    ]);
+  }
+
   async function listMessages(sessionId, limit = 50) {
     const result = await d1.prepare(
       'SELECT * FROM session_messages WHERE session_id=? ORDER BY created_at DESC, id DESC LIMIT ?'
@@ -486,6 +503,7 @@ export function createDb(d1) {
     cumulativeCapUsdMicros,
     maxConcurrent,
     maxPerOwner,
+    accountForGateway = false,
     tokenLifetimeMs = 600_000
   }) {
     const result = await d1.prepare(`
@@ -506,6 +524,11 @@ export function createDb(d1) {
       AND (SELECT COUNT(*) FROM live_tokens WHERE status='held' AND expires_at>?5) < ?10
       AND (SELECT COUNT(*) FROM live_tokens WHERE owner_hash=?2 AND status='held' AND expires_at>?5) < ?11
       AND (SELECT COUNT(*) FROM live_tokens WHERE created_at > (?5 - ?12) AND status IN ('held','reconciled')) < ?10
+      ${accountForGateway ? `
+        AND (SELECT COUNT(*) FROM voice_gateway_activations WHERE settled_at IS NULL AND lease_until>?5)
+          + (SELECT COUNT(*) FROM live_tokens WHERE status='held' AND expires_at>?5) < ?10
+        AND NOT EXISTS (SELECT 1 FROM voice_gateway_activations WHERE owner_hash=?2 AND settled_at IS NULL AND lease_until>?5)
+      ` : ''}
     `).bind(
       id, ownerHash, sessionId, reservedUsdMicros, now, expiresAt,
       dayStart, dailyCapUsdMicros, cumulativeCapUsdMicros, maxConcurrent, maxPerOwner, tokenLifetimeMs
@@ -631,7 +654,7 @@ export function createDb(d1) {
 
   async function listExpiredSpendReservations({ now, limit = 100 }) {
     const result = await d1.prepare(
-      "SELECT * FROM spend_reservations WHERE status='held' AND expires_at<=? ORDER BY expires_at LIMIT ?"
+      "SELECT * FROM spend_reservations WHERE status='held' AND kind<>'live_gateway' AND expires_at<=? ORDER BY expires_at LIMIT ?"
     ).bind(now, limit).all();
     return result.results || [];
   }
@@ -739,6 +762,7 @@ export function createDb(d1) {
     updateSession,
     updateSessionSummary,
     appendMessage,
+    appendGatewayTurn,
     listMessages,
     listSessions,
     deleteExpiredSessions,

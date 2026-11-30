@@ -3,7 +3,7 @@ import { AppError, budgetExhausted, liveSessionLimit } from '../http/errors.js';
 function micros(tokens, ratePerMillion) {
   const value = Number(tokens) || 0;
   if (value <= 0) return 0;
-  return Math.ceil((value / 1_000_000) * ratePerMillion * 1_000_000);
+  return Math.ceil(value * ratePerMillion);
 }
 
 export function textCostMicros(usage = {}, rates) {
@@ -217,6 +217,7 @@ export function createCostService({ db, config }) {
       cumulativeCapUsdMicros: state.cumulativeCapUsdMicros,
       maxConcurrent: config.limits.maxConcurrentLiveSessions,
       maxPerOwner: config.limits.maxLiveSessionsPerOwner,
+      accountForGateway: config.voiceGateway?.bound,
       tokenLifetimeMs
     });
     if (!created) {

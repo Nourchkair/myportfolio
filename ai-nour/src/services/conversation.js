@@ -339,6 +339,9 @@ export async function handleLiveToken({
   const activeSessions = typeof db.countLiveSessionLeases === 'function'
     ? await db.countLiveSessionLeases({ now }).catch(() => 1)
     : 1;
+  const setup = await buildLiveSetup({ db, config, flags, session, locale, body, now });
+  const { contextWindowCompression, tools, systemInstruction, voice, detected } = setup;
+  const { triggerTokens, slidingWindow: { targetTokens } } = contextWindowCompression;
   const tokenBudget = concurrentTokenBudget({
     tierTpm: config.limits.liveInputTpmTierLimit,
     softLimit: config.limits.liveInputTpmSoftLimit,
@@ -346,37 +349,6 @@ export async function handleLiveToken({
     activeSessions,
     maxConcurrent: config.limits.maxConcurrentLiveSessions
   });
-  const messages = await db.listMessages(session.id, 14);
-  const portfolioContext = normalizePortfolioContext(body.portfolioContext);
-  const brief = buildConversationBrief({ session, messages, maxMessages: 6 });
-  const detected = locale === 'auto' ? detectLocale(messages.filter((m) => m.role === 'user').at(-1)?.content || '', 'auto') : locale;
-  let visitor = session.state?.visitor || null;
-  for (const item of messages.filter((message) => message.role === 'user').slice(-6)) {
-    visitor = updateVisitorProfile(visitor, { userText: item.content, context: portfolioContext, locale: detected, now });
-  }
-  const overrides = normalizeOverrides(await db.listKnowledgeOverrides());
-  const grounding = buildGroundingContext({ query: messages.filter((message) => message.role === 'user').at(-1)?.content || '', portfolioContext, overrides, mode: 'live' });
-  const systemInstruction = buildSystemPrompt({
-    persona: flags.persona,
-    context: grounding.text,
-    brief,
-    locale: detected,
-    mode: 'live',
-    portfolioContext: contextInstruction(portfolioContext),
-    visitor
-  });
-  const tools = getToolDeclarations({ exclude: ['presentProjectStep'], compact: true });
-  const liveTools = [{ functionDeclarations: tools }];
-  const triggerTokens = Math.max(8_000, Number(config.limits.liveContextTriggerTokens) || 32_000);
-  const targetTokens = Math.min(
-    triggerTokens - 1_000,
-    Math.max(4_000, Number(config.limits.liveContextTargetTokens) || 16_000)
-  );
-  const contextWindowCompression = {
-    triggerTokens: String(triggerTokens),
-    slidingWindow: { targetTokens: String(targetTokens) }
-  };
-  const voice = config.liveVoice;
   const reservationId = reservation.reservationId;
   let token;
   try {
@@ -414,8 +386,8 @@ export async function handleLiveToken({
       sessionId: session.id,
       model: config.liveModel,
       reservationUsdMicros,
-      contextTriggerTokens: triggerTokens,
-      contextTargetTokens: targetTokens,
+      contextTriggerTokens: Number(triggerTokens),
+      contextTargetTokens: Number(targetTokens),
       activeLiveSessions: tokenBudget.activeSessions
     },
     now
@@ -433,7 +405,7 @@ export async function handleLiveToken({
     config: {
       responseModalities: ['AUDIO'],
       systemInstruction,
-      tools: liveTools,
+      tools: [{ functionDeclarations: tools }],
       inputAudioTranscription: {},
       outputAudioTranscription: {},
       speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
@@ -445,13 +417,48 @@ export async function handleLiveToken({
       hardLimit: tokenBudget.hardLimit,
       activeSessions: tokenBudget.activeSessions,
       maxConcurrent: tokenBudget.maxConcurrent,
-      contextTriggerTokens: triggerTokens,
-      contextTargetTokens: targetTokens
+      contextTriggerTokens: Number(triggerTokens),
+      contextTargetTokens: Number(targetTokens)
     },
     locale: detected,
     rateLimit: rate
       ? { remaining: rate.remaining, resetAt: rate.resetAt }
       : { remaining: null, resetAt: null, unlimited: true }
+  };
+}
+
+export async function buildLiveSetup({ db, config, flags, session, locale, body, now }) {
+  const messages = await db.listMessages(session.id, 14);
+  const portfolioContext = normalizePortfolioContext(body.portfolioContext);
+  const brief = buildConversationBrief({ session, messages, maxMessages: 6 });
+  const latestUserText = messages.findLast((message) => message.role === 'user')?.content || '';
+  const detected = detectLocale(latestUserText, locale);
+  let visitor = session.state?.visitor || null;
+  for (const item of messages.filter((message) => message.role === 'user').slice(-6)) {
+    visitor = updateVisitorProfile(visitor, { userText: item.content, context: portfolioContext, locale: detected, now });
+  }
+  const overrides = normalizeOverrides(await db.listKnowledgeOverrides());
+  const grounding = buildGroundingContext({ query: latestUserText, portfolioContext, overrides, mode: 'live' });
+  const systemInstruction = buildSystemPrompt({
+    persona: flags.persona,
+    context: grounding.text,
+    brief,
+    locale: detected,
+    mode: 'live',
+    portfolioContext: contextInstruction(portfolioContext),
+    visitor
+  });
+  const triggerTokens = Math.max(8_000, Number(config.limits.liveContextTriggerTokens) || 32_000);
+  const targetTokens = Math.min(triggerTokens - 1_000, Math.max(4_000, Number(config.limits.liveContextTargetTokens) || 16_000));
+  return {
+    systemInstruction,
+    tools: getToolDeclarations({ exclude: ['presentProjectStep'], compact: true }),
+    voice: config.liveVoice,
+    detected,
+    contextWindowCompression: {
+      triggerTokens: String(triggerTokens),
+      slidingWindow: { targetTokens: String(targetTokens) }
+    }
   };
 }
 

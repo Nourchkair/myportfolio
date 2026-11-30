@@ -73,6 +73,11 @@ export function loadConfig(env = {}) {
     textModel: env.TEXT_MODEL || env.GEMINI_TEXT_MODEL || DEFAULTS.textModel,
     liveModel: env.LIVE_MODEL || env.GEMINI_LIVE_MODEL || DEFAULTS.liveModel,
     liveVoice: env.LIVE_VOICE || DEFAULTS.liveVoice,
+    voiceGateway: {
+      enabled: bool(env, 'VOICE_GATEWAY_ENABLED', false),
+      bound: Boolean(env.VOICE_GATEWAY),
+      resetMinuteUtc: Math.min(1439, Math.floor(number(env, 'VOICE_RESET_MINUTE_UTC', 0)))
+    },
     gemini: {
       apiKey: env.GEMINI_API_KEY || '',
       baseUrl: env.GEMINI_API_BASE_URL || 'https://generativelanguage.googleapis.com'

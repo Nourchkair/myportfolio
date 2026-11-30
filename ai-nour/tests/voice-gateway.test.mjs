@@ -1,0 +1,137 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import test from 'node:test';
+import { loadConfig } from '../src/config.js';
+import { createGatewayLedger, voicePeriodEnd } from '../src/live/gateway-ledger.js';
+import { browserFrame, gatewayUsage } from '../src/live/gateway-protocol.js';
+
+const epoch = Date.UTC(2026, 10, 30, 12);
+const hold = 50_000;
+
+function fixture(t, overrides) {
+  const sqlite = new DatabaseSync(':memory:');
+  t.after(() => sqlite.close());
+  for (const name of ['0001_init', '0002_phase2', '0007_public_beta_controls', '0008_live_session_leases', '0010_voice_gateway']) {
+    sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
+  }
+  const d1 = {
+    prepare(sql) {
+      function bind(...values) {
+        // Node SQLite binds ?1-style parameters by name.
+        const numbered = /\?\d+/.test(sql);
+        const parameters = numbered ? [Object.fromEntries(values.map((value, i) => [String(i + 1), value]))] : values;
+        const query = sqlite.prepare(sql);
+        return {
+          run: () => ({ meta: { changes: Number(query.run(...parameters).changes) } }),
+          first: () => query.get(...parameters),
+          all: () => ({ results: query.all(...parameters) })
+        };
+      }
+      return { ...bind(), bind };
+    },
+    async batch(statements) {
+      sqlite.exec('BEGIN');
+      try {
+        const result = statements.map((statement) => statement.run());
+        sqlite.exec('COMMIT');
+        return result;
+      } catch (error) {
+        sqlite.exec('ROLLBACK');
+        throw error;
+      }
+    }
+  };
+  const config = loadConfig({
+    PUBLIC_ACCESS: 'true', ADMIN_ENABLED: 'false', TEXT_PROVIDER: 'mock', LIVE_PROVIDER: 'mock',
+    DAILY_SPEND_CAP_USD_MICROS: '5000000', CUMULATIVE_SPEND_CAP_USD_MICROS: '12000000', ...overrides
+  });
+  const ledger = createGatewayLedger(d1, config);
+  const admit = (owner, now = epoch, amount = hold) => ledger.admit({
+    owner, sessionId: `session-${owner}`, now, amount, periodEnd: voicePeriodEnd(now)
+  });
+  return { ledger, admit, sqlite, config };
+}
+
+test('exactly 600 active seconds across 2+3+5 minutes and inactive gaps; a fresh period restores balance', async (t) => {
+  const { ledger, admit } = fixture(t);
+  const owner = 'repeat-owner';
+  const reset = voicePeriodEnd(epoch);
+  let now = epoch;
+  let remaining = 600_000;
+  for (const seconds of [120, 180, 300]) {
+    const start = await admit(owner, now);
+    assert.equal(start.remainingMs, remaining);
+    const startedAt = now + 1000;
+    for (let covered = 15; covered <= seconds; covered += 15) {
+      const coveredUntil = startedAt + covered * 1000;
+      assert.equal(await ledger.cover({ id: start.id, now: coveredUntil - 15_000, startedAt, coveredUntil, amount: hold + covered * 500 }), true);
+    }
+    const stopped = startedAt + seconds * 1000;
+    await ledger.stop(start.id, stopped);
+    await ledger.settle(start.id, stopped, { usdMicros: 500 });
+    remaining -= seconds * 1000;
+    assert.equal(await ledger.remaining(owner, reset), remaining);
+    now = stopped + 10 * 60_000;
+  }
+  await assert.rejects(admit(owner, now), { code: 'VOICE_ALLOWANCE_EXHAUSTED' });
+  assert.equal((await admit(owner, reset)).remainingMs, 600_000);
+  assert.equal(voicePeriodEnd(Date.UTC(2026, 10, 30, 2, 59), 180), Date.UTC(2026, 10, 30, 3));
+  assert.equal(voicePeriodEnd(Date.UTC(2026, 10, 30, 3), 180), Date.UTC(2026, 11, 1, 3));
+});
+
+test('D1 admission serializes tabs and visitors and honors retained direct-token leases', async (t) => {
+  const { admit, ledger, sqlite } = fixture(t);
+  sqlite.prepare('INSERT INTO live_session_leases VALUES(?,?,?,?,?)').run('legacy-session', 'legacy-owner', 'legacy-token', epoch, epoch + 5000);
+  await assert.rejects(admit('legacy-owner'), { code: 'LIVE_SESSION_LIMIT' });
+  const first = await admit('a');
+  await assert.rejects(admit('a'), { code: 'LIVE_SESSION_LIMIT' });
+  await assert.rejects(admit('b'), { code: 'LIVE_SESSION_LIMIT' });
+  await ledger.stop(first.id, epoch + 1);
+  await ledger.settle(first.id, epoch + 1, { usdMicros: 0 });
+  await admit('b', epoch + 1);
+  await admit('c', epoch + 5001);
+  await assert.rejects(admit('d', epoch + 5001), { code: 'LIVE_SESSION_LIMIT' });
+});
+
+test('incremental holds include historic spend, settle measured usage once, and retain unverified coverage after a crash', async (t) => {
+  const { admit, ledger, sqlite } = fixture(t);
+  const cost = (name) => sqlite.prepare('SELECT usd_micros, capability FROM cost_events WHERE request_id=?').get(name);
+  const carryover = sqlite.prepare('SELECT SUM(usd_micros) AS total FROM cost_events').get().total;
+  sqlite.prepare('INSERT INTO cost_events(request_id,provider,capability,usd_micros,created_at) VALUES(?,?,?,?,?)')
+    .run('historical', 'gemini', 'text_chat', 11_940_000 - carryover, epoch - 86_400_000);
+  const first = await admit('a');
+  assert.equal(await ledger.cover({ id: first.id, now: epoch, startedAt: epoch, coveredUntil: epoch + 15_000, amount: 61_000 }), false);
+  assert.equal(await ledger.cover({ id: first.id, now: epoch, startedAt: epoch, coveredUntil: epoch + 15_000, amount: 59_000 }), true);
+  await ledger.stop(first.id, epoch + 1000);
+  await ledger.settle(first.id, epoch + 1000, { usdMicros: 1500, inputTokens: 700 });
+  await ledger.settle(first.id, epoch + 1000, { usdMicros: 0 });
+  assert.equal(cost(`gateway:${first.id}`).usd_micros, 1500);
+  assert.equal(cost('historical').usd_micros, 11_940_000 - carryover);
+  const second = await admit('a', epoch + 2000);
+  const coveredUntil = epoch + 17_000;
+  assert.ok(await ledger.cover({ id: second.id, now: epoch + 2000, startedAt: epoch + 2000, coveredUntil, amount: 57_000 }));
+  const reapedAt = Math.max(second.leaseUntil, coveredUntil + 10_000);
+  await ledger.cleanup(reapedAt);
+  assert.equal(cost(`gateway:${second.id}`).usd_micros, 57_000);
+  assert.equal(cost(`gateway:${second.id}`).capability, 'live_gateway_unreported');
+  assert.equal(await ledger.remaining('a', first.periodEnd), 584_000);
+  await assert.rejects(admit('b', reapedAt, 1501), { code: 'BUDGET_EXCEEDED' });
+});
+
+test('relay accepts only bounded conversation/audio and one matching tool reply; usage comes from Gemini', () => {
+  const tools = new Map([['abc', 'getCurrentView']]);
+  const parse = (value) => browserFrame(JSON.stringify(value), tools);
+  assert.ok(parse({ realtimeInput: { audio: { data: 'AAAA', mimeType: 'audio/pcm;rate=16000' } } }));
+  assert.equal(parse({ realtimeInput: { audio: { data: 'AAAA', mimeType: 'image/jpeg' } } }), null);
+  assert.equal(parse({ setup: { model: 'chosen-by-client' } }), null);
+  assert.equal(parse({ ping: true, elapsedMs: 0 }), null);
+  assert.equal(parse({ usageMetadata: { promptTokenCount: 0 } }), null);
+  assert.ok(parse({ toolResponse: { functionResponses: [{ id: 'abc', name: 'getCurrentView', response: { ok: true } }] } }));
+  assert.equal(parse({ toolResponse: { functionResponses: [{ id: 'fake', name: 'getCurrentView', response: {} }] } }), null);
+  const rates = { liveAudioInputPerMillion: 3, liveAudioOutputPerMillion: 12, liveTextInputPerMillion: 0.75, liveTextOutputPerMillion: 4.5 };
+  assert.equal(gatewayUsage({}, rates), null);
+  assert.deepEqual(gatewayUsage({ promptTokenCount: 100, responseTokenCount: 25 }, rates), {
+    inputTokens: 100, outputTokens: 25, usdMicros: 600
+  });
+});

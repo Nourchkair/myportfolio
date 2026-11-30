@@ -369,6 +369,7 @@ function panelMarkup() {
           </button>
         </div>
       </form>
+      <p class="ainour-disclaimer" id="ainourVoiceAllowance" hidden></p>
       <p class="ainour-disclaimer" id="ainourDisclaimer">Nupa can make mistakes. Do not share sensitive information. <a href="/privacy/" target="_blank" rel="noopener">Privacy</a> · <a href="/terms/" target="_blank" rel="noopener">Terms</a></p>
     </div>
   `;
@@ -525,6 +526,7 @@ function mount() {
     micCancel: micGate.querySelector('#ainourMicCancel'),
     voiceError: panel.querySelector('#ainourVoiceError'),
     availability: panel.querySelector('#ainourAvailability'),
+    voiceAllowance: panel.querySelector('#ainourVoiceAllowance'),
     disclaimer: panel.querySelector('#ainourDisclaimer'),
     body: panel.querySelector('#ainourBody'),
     thread: panel.querySelector('#ainourThread'),
@@ -893,6 +895,16 @@ function updatePill() {
   requestAnimationFrame(positionPill);
 }
 
+function updateVoiceAllowance() {
+  const allowance = voice.allowance;
+  els.voiceAllowance.hidden = !state.meta?.voiceGateway || !allowance;
+  if (els.voiceAllowance.hidden) return;
+  const seconds = Math.ceil(allowance.remainingMs / 1000);
+  const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  els.voiceAllowance.textContent = state.locale === 'fr' ? `Voix : ${time} restantes` : `Voice: ${time} remaining`;
+  els.voiceAllowance.title = formatVoiceReset(allowance.resetsAt);
+}
+
 function updateLegalCopy() {
   const fr = state.locale === 'fr';
   if (els.consentKicker) els.consentKicker.textContent = fr ? 'Nupa · compagnon de portfolio IA' : 'Nupa · AI portfolio companion';
@@ -1193,6 +1205,14 @@ function voiceErrorMessage(error) {
   const details = error?.details || {};
   const fr = state.locale === 'fr';
   const reset = formatVoiceReset(details.resetsAt);
+  if (code === 'VOICE_ALLOWANCE_EXHAUSTED') {
+    return fr ? `Vos dix minutes de voix sont épuisées. La voix revient le ${reset}; le clavardage reste disponible.`
+      : `Your ten minutes of voice are used up. Voice resets ${reset}; text chat remains available.`;
+  }
+  if (code === 'VOICE_PERIOD_RESET') {
+    return fr ? 'Votre temps de voix a été renouvelé. Relancez la voix pour continuer.'
+      : 'Your voice allowance has reset. Start voice again to continue.';
+  }
   if (code === 'DAILY_BUDGET_EXHAUSTED' || (code === 'BUDGET_EXCEEDED' && details.scope === 'daily')) {
     return fr
       ? `La voix est temporairement indisponible : l’allocation vocale du jour est épuisée. Elle se réinitialise le ${reset} (heure locale).`
@@ -1204,6 +1224,10 @@ function voiceErrorMessage(error) {
       : 'Voice is temporarily unavailable because the remaining overall voice allowance is below the minimum needed for another session. Text chat is still available.';
   }
   if (code === 'LIVE_SESSION_LIMIT') {
+    if (state.meta?.voiceGateway) {
+      return fr ? 'La voix est déjà active ou à pleine capacité. Réessayez dès qu’une connexion se libère.'
+        : 'Voice is already active or at capacity. Try again when a connection closes.';
+    }
     if (details.resetsAt) {
       return fr
         ? `La limite quotidienne de sessions vocales est atteinte. Réessayez après le ${reset} (heure locale).`
@@ -1962,6 +1986,8 @@ async function init({ silent = false } = {}) {
     if (loaded === false) return false;
     showBody();
     state.ready = true;
+    voice.allowance = state.meta.voiceAllowance;
+    updateVoiceAllowance();
     state.initError = null;
     updateAvailability();
     setState('idle');
@@ -2356,6 +2382,7 @@ function applyLocale() {
   }
   document.documentElement.dataset.ainourLocale = state.locale;
   updateAvailability();
+  updateVoiceAllowance();
   document.dispatchEvent(new CustomEvent('ainour:locale', { detail: { locale: state.locale } }));
 }
 
@@ -3027,8 +3054,7 @@ async function endLiveSession() {
   cancelPresentationContinuation();
   window.NourOS?.cancelPresentationActions?.();
   state.presentation = { active: false, projectId: null, nodeId: null, paused: false, stepIndex: 0, totalSteps: 0, label: '' };
-  await window.NourOS?.applyPresentationAction?.({ type: 'presentationEnd' });
-  await stopVoice();
+  await Promise.all([stopVoice(), window.NourOS?.applyPresentationAction?.({ type: 'presentationEnd' })]);
 }
 
 function startInactivityWatch() {
@@ -3521,7 +3547,7 @@ async function persistVoiceTurn() {
   voice.turnId = turnId;
   if (!userText && !assistantText && !usage && !observedOutput) return true;
   try {
-    await api('/api/live/turn', {
+    if (!voice.gateway) await api('/api/live/turn', {
       method: 'POST',
       body: JSON.stringify({
         sessionId: state.sessionId,
@@ -3641,6 +3667,7 @@ async function handleLiveToolNow(toolCall) {
 }
 
 async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent = false, tour = false, recovery = false } = {}) {
+  if (voice.stopping) return false;
   if (voiceIsActive()) {
     if (shouldOpenPanel) openPanel();
     return true;
@@ -3649,7 +3676,7 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
     showConsent(tour ? 'explore' : 'voice');
     return false;
   }
-  if (state.aiPausedUntil && Date.now() < state.aiPausedUntil) {
+  if (!state.meta?.voiceGateway && state.aiPausedUntil && Date.now() < state.aiPausedUntil) {
     if (shouldOpenPanel) openPanel();
     const message = friendlyAiMessage(state.aiPauseError);
     if (shouldOpenPanel || !els.panel.hidden) showChatNotice(message);
@@ -3678,6 +3705,8 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
   cancelVoiceRecovery();
   if (!recovery) voice.recoveryBlockedUntil = 0;
   const generation = ++voice.generation;
+  const gateway = state.meta?.voiceGateway === true;
+  voice.gateway = gateway;
   voice.startedAt = Date.now();
   voice.startPhase = 'token';
   voice.endReason = null;
@@ -3725,12 +3754,12 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
     : '';
   try {
     voice.startPhase = 'microphone';
-    voice.mic = await navigator.mediaDevices.getUserMedia(micConstraints());
+    const mic = await navigator.mediaDevices.getUserMedia(micConstraints());
     if (generation !== voice.generation) {
-      for (const track of voice.mic?.getTracks?.() || []) track.stop();
-      voice.mic = null;
+      for (const track of mic.getTracks()) track.stop();
       return false;
     }
+    voice.mic = mic;
     voice.micSettings = readMicSettings(voice.mic);
     voice.speechGate = new SpeechGate();
     voice.speechGate.beginSession(Date.now(), { calibrationMs: 350 });
@@ -3747,11 +3776,12 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
       return false;
     }
     voice.startPhase = 'token';
-    const token = await api('/api/live/token', {
+    const token = await api(gateway ? '/api/live/gateway-ticket' : '/api/live/token', {
       method: 'POST',
       body: JSON.stringify({ sessionId: state.sessionId, locale: state.locale, portfolioContext: portfolioContext() })
     });
     if (generation !== voice.generation) {
+      if (gateway) return false;
       try {
         await fetch(resolveApi('/api/live/end'), {
           method: 'POST',
@@ -3762,6 +3792,7 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
       return false;
     }
     state.sessionId = token.sessionId;
+    if (gateway) setVoiceAllowance(token);
     voice.reservationId = token.reservationId;
     voice.tokenLimits = tokenLimitsFromResponse(token);
     localStorage.setItem(STORE.session, state.sessionId);
@@ -3774,17 +3805,12 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
       channelCount: micSettings.channelCount ?? null,
       worklet: Boolean(voice.micNode)
     });
-    const { GoogleGenAI } = await import('./vendor/genai.js');
-    const ai = new GoogleGenAI({ apiKey: token.token, httpOptions: { apiVersion: 'v1alpha' } });
+    const transport = gateway ? await import('./voice-gateway.js?v=1') : await import('./vendor/genai.js');
+    if (generation !== voice.generation) return false;
     voice.active = true;
     voice.startPhase = 'connect';
-    const restoreSocket = installSocketDiagnostics();
     let liveSession;
-    try {
-      liveSession = await ai.live.connect({
-      model: token.model,
-      config: token.config,
-      callbacks: {
+    const callbacks = {
         onopen: () => {
           if (generation !== voice.generation || !voice.active) return;
           setState('listening');
@@ -3873,7 +3899,10 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
           pausePresentationForVoiceEnd();
           await stopVoice();
           setState('error');
-          if (quotaClose) {
+          if (event.gateway?.code && event.gateway.code !== 'PROVIDER_CLOSE') {
+            showVoiceError(voiceErrorMessage({ code: event.gateway.code, details: event.gateway }));
+            if (els.panel.hidden) notify(state.voiceError);
+          } else if (quotaClose) {
             showVoiceError(voiceErrorMessage({ code: 'PROVIDER_QUOTA', message: closeReason }));
           } else {
             showVoiceError(state.locale === 'fr'
@@ -3882,14 +3911,24 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
             if (closeCode === 1006 || closeCode === 1011) scheduleVoiceRecovery();
           }
           setTimeout(() => { if (state.voice === 'error') setState('idle'); }, 7000);
-        }
+        },
+        onstatus: setVoiceAllowance
+    };
+    if (gateway) {
+      voice.session = transport.openVoiceGateway(API_BASE, token, callbacks);
+      liveSession = await voice.session.ready;
+    } else {
+      const ai = new transport.GoogleGenAI({ apiKey: token.token, httpOptions: { apiVersion: 'v1alpha' } });
+      const restoreSocket = installSocketDiagnostics();
+      try {
+        liveSession = await ai.live.connect({ model: token.model, config: token.config, callbacks });
+      } finally {
+        restoreSocket();
       }
-      });
-    } finally {
-      restoreSocket();
     }
     if (generation !== voice.generation) {
       try { liveSession.close(); } catch {}
+      if (gateway) return false;
       liveDiagnostic('start_aborted', { phase: 'replaced', staleGeneration: generation });
       try {
         await fetch(resolveApi('/api/live/end'), {
@@ -3902,6 +3941,7 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
     }
     voice.session = liveSession;
     voice.startPhase = 'connected';
+    if (gateway) sendLiveContextUpdate(true, { kind: 'initial' });
     void sendTourPromptIfNeeded();
     const expiresAt = Date.parse(token.expiresAt);
     if (Number.isFinite(expiresAt)) {
@@ -3930,6 +3970,7 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
     setState('listening');
     return true;
   } catch (error) {
+    if (generation !== voice.generation) return false;
     liveDiagnostic('init_failed', {
       phase: voice.startPhase || 'unknown',
       errorName: String(error?.name || '').slice(0, 64),
@@ -3953,6 +3994,12 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
   }
 }
 
+function setVoiceAllowance(status) {
+  if (!Number.isFinite(status.remainingMs) || !Number.isFinite(status.resetsAt)) return;
+  voice.allowance = { remainingMs: status.remainingMs, resetsAt: status.resetsAt };
+  updateVoiceAllowance();
+}
+
 async function sendTourPromptIfNeeded() {
   if (!canSendLive() || !voice.tourPrompt || voice.tourPromptSent) return;
   voice.tourPromptSent = true;
@@ -3960,7 +4007,7 @@ async function sendTourPromptIfNeeded() {
 }
 
 function endVoiceOnPageHide() {
-  if (!voice.active) return;
+  if (!voice.active && !voice.starting) return;
   voice.endReason = 'page_hidden';
   cancelVoiceRecovery();
   liveDiagnostic('session_end_requested', { reason: 'page_hidden' });
@@ -3972,7 +4019,7 @@ function endVoiceOnPageHide() {
   const userText = voice.userText.trim();
   const assistantText = voice.assistantText.trim();
   const observedOutput = Boolean(voice.outputObserved);
-  if (sessionId && reservationId && (usage || userText || assistantText || observedOutput)) {
+  if (!voice.gateway && sessionId && reservationId && (usage || userText || assistantText || observedOutput)) {
     try {
       const turnId = voice.turnId || randomId(12);
       fetch(resolveApi('/api/live/turn'), {
@@ -4013,7 +4060,7 @@ function endVoiceOnPageHide() {
   for (const track of voice.mic?.getTracks?.() || []) track.stop();
   voice.mic = null;
   setState('idle');
-  if (sessionId) {
+  if (!voice.gateway && sessionId) {
     try {
       fetch(resolveApi('/api/live/end'), {
         method: 'POST',
@@ -4031,7 +4078,9 @@ function endVoiceOnPageHide() {
 window.addEventListener('pagehide', endVoiceOnPageHide);
 
 async function stopVoice() {
+  if (voice.stopping) return;
   const wasActive = voice.active;
+  const gateway = voice.gateway;
   const endReason = voice.endReason || 'client_end';
   const sessionId = state.sessionId;
   const reservationId = voice.reservationId;
@@ -4041,6 +4090,9 @@ async function stopVoice() {
   voice.socketOpen = false;
   cancelVoiceRecovery();
   voice.starting = false;
+  for (const track of voice.mic?.getTracks?.() || []) track.stop();
+  const gatewayClose = gateway ? voice.session?.close() : null;
+  if (gateway) voice.session = null;
   if (wasActive) await persistVoiceTurn();
   clearVisualTimers();
   voice.visitorActivityAt = 0;
@@ -4087,7 +4139,8 @@ async function stopVoice() {
   voice.tourPromptSent = false;
   voice.tourActive = false;
   voice.tourVisitorSpoke = false;
-  if (sessionId) {
+  if (gateway) await gatewayClose;
+  if (sessionId && !gateway) {
     liveDiagnostic('session_end_requested', { reason: endReason });
     try {
       await api('/api/live/end', {
@@ -4099,6 +4152,7 @@ async function stopVoice() {
   if (voice.generation === stopGeneration) {
     voice.reservationId = null;
     voice.endReason = null;
+    voice.stopping = false;
     setState('idle');
   }
 }

@@ -17,6 +17,8 @@ LIVE_PROVIDER = "gemini"
 TEXT_MODEL = "gemini-flash-lite-latest"
 LIVE_MODEL = "gemini-3.8-live"
 LIVE_VOICE = "Sadachbia"
+VOICE_GATEWAY_ENABLED = "false"
+VOICE_RESET_MINUTE_UTC = "0"
 LIVE_TOKEN_RESERVATION_USD_MICROS = "80000"
 LIVE_TOKEN_RESERVATION_PER_MINUTE_USD_MICROS = "30000"
 LIVE_SESSION_SECONDS = "600"
@@ -61,3 +63,11 @@ binding = "DB"
 database_name = "ai-nour-phase1-dev"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
+
+[[durable_objects.bindings]]
+name = "VOICE_GATEWAY"
+class_name = "VoiceGateway"
+
+[[migrations]]
+tag = "voice-gateway-v1"
+new_sqlite_classes = ["VoiceGateway"]

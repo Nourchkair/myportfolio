@@ -18,6 +18,7 @@ import { registerSessionRoutes } from './routes/session.js';
 import { registerAdminRoutes } from './routes/admin.js';
 import { registerCrmRoutes } from './routes/crm.js';
 import { registerEmailRoutes } from './routes/email.js';
+import { createGatewayLedger } from './live/gateway-ledger.js';
 
 function isAllowedOrigin(origin, config) {
   if (!origin) return false;
@@ -71,7 +72,7 @@ export function createApp(env) {
   };
   const router = createRouter();
   registerHealthRoutes(router, services);
-  registerSessionRoutes(router, services);
+  registerSessionRoutes(router, services, { isAllowedOrigin: (origin) => isAllowedOrigin(origin, config) });
   registerAdminRoutes(router, services);
   registerCrmRoutes(router, services);
   registerEmailRoutes(router, services);
@@ -120,7 +121,7 @@ export function createApp(env) {
           now: started,
           ctx
         });
-        return withRequestId(response, requestId, cors);
+        return response.status === 101 ? response : withRequestId(response, requestId, cors);
       } catch (error) {
         if (error instanceof AppError) {
           return withRequestId(json({ error: { code: error.code, message: error.message, details: error.details } }, error.status), requestId, cors);
@@ -161,6 +162,7 @@ export function createApp(env) {
   async function scheduled(event, ctx) {
     const now = Date.now();
     try {
+      if (env.VOICE_GATEWAY) await createGatewayLedger(env.DB, config).cleanup(now);
       const result = await db.cleanup({ now, rateWindowMs: config.limits.rateLimitWindowMs });
       const reminders = await emailService.scheduleReminders({ db, now });
       const emails = await emailService.processQueued({ db, limit: 20, now });

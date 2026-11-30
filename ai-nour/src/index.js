@@ -1,4 +1,5 @@
 import { createApp } from './app.js';
+export { VoiceGateway } from './live/gateway.js';
 
 export default {
   async fetch(request, env, ctx) {
