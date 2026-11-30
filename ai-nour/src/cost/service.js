@@ -187,7 +187,7 @@ export function createCostService({ db, config }) {
     return db.failSpendReservation({ id, now });
   }
 
-  async function reserveLive({ ownerHash, sessionId, reservedUsdMicros, now = Date.now(), expiresAt }) {
+  async function reserveLive({ ownerHash, sessionId, reservedUsdMicros, now = Date.now(), expiresAt, tokenLifetimeMs = 600_000 }) {
     if (typeof db.getHeldLiveTokenForSession === 'function') {
       const existing = await db.getHeldLiveTokenForSession({ ownerHash, sessionId, now });
       if (existing) {
@@ -216,16 +216,20 @@ export function createCostService({ db, config }) {
       dailyCapUsdMicros: state.dailyCapUsdMicros,
       cumulativeCapUsdMicros: state.cumulativeCapUsdMicros,
       maxConcurrent: config.limits.maxConcurrentLiveSessions,
-      maxPerOwner: config.limits.maxLiveSessionsPerOwner
+      maxPerOwner: config.limits.maxLiveSessionsPerOwner,
+      tokenLifetimeMs
     });
     if (!created) {
-      const [after, concurrent, ownerConcurrent] = await Promise.all([
+      const [after, concurrent, ownerConcurrent, usable] = await Promise.all([
         budget(now),
         db.countHeldLiveTokens({ now }),
-        db.countHeldLiveTokensForOwner({ ownerHash, now })
+        db.countHeldLiveTokensForOwner({ ownerHash, now }),
+        typeof db.countUsableLiveTokens === 'function'
+          ? db.countUsableLiveTokens({ since: now - tokenLifetimeMs, now })
+          : 0
       ]);
-      if (concurrent >= config.limits.maxConcurrentLiveSessions || ownerConcurrent >= config.limits.maxLiveSessionsPerOwner) {
-        throw liveSessionLimit('Another Nupa voice session is still active or cooling down. Text chat remains available; try voice again in a few minutes.');
+      if (usable >= config.limits.maxConcurrentLiveSessions || concurrent >= config.limits.maxConcurrentLiveSessions || ownerConcurrent >= config.limits.maxLiveSessionsPerOwner) {
+        throw liveSessionLimit('Voice capacity is currently full. A previous provider token or another visitor is still counted toward the Live limit; try again after a retained token expires.');
       }
       throw budgetExhausted({
         scope: after.cumulativeRemainingUsdMicros < reservedUsdMicros ? 'cumulative' : 'daily',

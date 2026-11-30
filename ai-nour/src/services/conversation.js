@@ -314,7 +314,8 @@ export async function handleLiveToken({
     sessionId: session.id,
     reservedUsdMicros: reservationUsdMicros,
     now,
-    expiresAt: now + config.limits.liveTokenHoldMs
+    expiresAt: now + config.limits.liveTokenHoldMs,
+    tokenLifetimeMs: sessionSeconds * 1000
   });
   let lease;
   try {
@@ -333,7 +334,7 @@ export async function handleLiveToken({
   }
   if (!lease) {
     await db.failLiveToken({ id: reservation.reservationId, now }).catch(() => {});
-    throw liveSessionLimit('One voice session is allowed per visitor. A previous provider token is still usable or cooling down; try again after it expires.');
+    throw liveSessionLimit('Voice capacity is currently full. A previous provider token or another visitor is still counted toward the Live limit; try again after a retained token expires.');
   }
   const activeSessions = typeof db.countLiveSessionLeases === 'function'
     ? await db.countLiveSessionLeases({ now }).catch(() => 1)

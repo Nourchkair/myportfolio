@@ -1,0 +1,108 @@
+{
+  "generatedAt": "2026-11-30T05:30:12.853329+00:00",
+  "status": "Local implementation and validation complete; not deployed",
+  "preservedCommit": "7f1807f",
+  "providerAvailability": {
+    "creditsReplenished": true,
+    "initialSession": true,
+    "immediateRestart": true,
+    "secondTurn": true,
+    "thirdRestartCapacityLimited": true,
+    "noQuotaClose": true
+  },
+  "architecture": {
+    "type": "bounded replacement token",
+    "sameSessionReplacement": true,
+    "oldTokenRevoked": false,
+    "oldReservationReleased": false,
+    "oldReservationSettledUsd": 0.3,
+    "newReservationUsd": 0.3,
+    "usableTokenCount": "held + reconciled within provider token lifetime",
+    "globalCapacity": 2,
+    "perOwnerActive": 1,
+    "maxImmediateReplacements": 1,
+    "conversationContinuity": "D1 session brief in replacement system instruction",
+    "resumptionEvaluated": true,
+    "resumptionDoesNotRevokeToken": true
+  },
+  "config": {
+    "globalConcurrent": 2,
+    "perOwner": 1,
+    "softTpm": 64800,
+    "hardTpm": 72000,
+    "twoSessionHardTotal": 144000,
+    "dailyLiveMints": 20,
+    "liveRatePerClient": 8,
+    "globalLiveRate": 16,
+    "dailyCapUsd": 5,
+    "cumulativeCapUsd": 12,
+    "reservationUsd": 0.3
+  },
+  "validation": {
+    "providerRestartFunctional": {
+      "passed": 7,
+      "total": 7
+    },
+    "providerRestartPayloads": {
+      "passed": 2,
+      "total": 2
+    },
+    "recovery": {
+      "passed": 4,
+      "total": 4
+    },
+    "terminationReports": {
+      "passed": 6,
+      "total": 6
+    },
+    "unit": {
+      "passed": 110,
+      "total": 110
+    },
+    "portfolio": {
+      "passed": 295,
+      "total": 295
+    },
+    "legal": {
+      "passed": 79,
+      "total": 79
+    },
+    "ui": {
+      "passed": 11,
+      "total": 11
+    },
+    "presentation": {
+      "passed": 24,
+      "total": 24
+    },
+    "nodeSelection": {
+      "passed": 5,
+      "total": 5
+    },
+    "publicControls": {
+      "passed": 24,
+      "total": 24
+    },
+    "portfolioNoCredits": {
+      "passed": 9,
+      "total": 9
+    },
+    "textVoice": {
+      "passed": 6,
+      "total": 6
+    }
+  },
+  "financialEvidence": {
+    "tokensSettled": 2,
+    "reservationEachUsd": 0.3,
+    "duplicateActiveRejected": true,
+    "thirdTokenCreated": false
+  },
+  "remaining": [
+    "Not deployed; production remains source 37445d2.",
+    "Only one immediate replacement at global capacity 2; further rapid restarts wait for oldest token expiry.",
+    "Ephemeral tokens cannot be revoked; retained tokens remain counted.",
+    "Recovery during full capacity fails closed with the capacity message.",
+    "Real-device microphone and mobile remain out of scope."
+  ]
+}

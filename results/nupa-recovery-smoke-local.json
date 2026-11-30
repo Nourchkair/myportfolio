@@ -1,0 +1,92 @@
+{
+  "checks": [
+    {
+      "name": "initial session starts",
+      "pass": true,
+      "detail": {
+        "voice": "listening",
+        "live": "true",
+        "error": "",
+        "tokens": 1,
+        "socket": true
+      }
+    },
+    {
+      "name": "simulated unexpected close dispatched",
+      "pass": true,
+      "detail": {}
+    },
+    {
+      "name": "bounded recovery starts a replacement session",
+      "pass": true,
+      "detail": {
+        "voice": "listening",
+        "live": "true",
+        "error": "",
+        "tokens": 2,
+        "socket": true
+      }
+    },
+    {
+      "name": "recovered session ends cleanly",
+      "pass": true,
+      "detail": {
+        "voice": "idle",
+        "live": "false",
+        "error": "",
+        "tokens": 2,
+        "socket": true
+      }
+    }
+  ],
+  "passed": 4,
+  "failed": 0,
+  "total": 4,
+  "before": {
+    "voice": "listening",
+    "live": "true",
+    "error": "",
+    "tokens": 1,
+    "socket": true
+  },
+  "after": {
+    "voice": "listening",
+    "live": "true",
+    "error": "",
+    "tokens": 2,
+    "socket": true
+  },
+  "ended": {
+    "voice": "idle",
+    "live": "false",
+    "error": "",
+    "tokens": 2,
+    "socket": true
+  },
+  "tokenPayloads": [
+    {
+      "budget": {
+        "tierTpm": 150000,
+        "softLimit": 64800,
+        "hardLimit": 72000,
+        "activeSessions": 1,
+        "maxConcurrent": 2,
+        "contextTriggerTokens": 32000,
+        "contextTargetTokens": 16000
+      },
+      "hasBrief": false
+    },
+    {
+      "budget": {
+        "tierTpm": 150000,
+        "softLimit": 64800,
+        "hardLimit": 72000,
+        "activeSessions": 1,
+        "maxConcurrent": 2,
+        "contextTriggerTokens": 32000,
+        "contextTargetTokens": 16000
+      },
+      "hasBrief": false
+    }
+  ]
+}

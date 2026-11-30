@@ -1,6 +1,6 @@
 # Nupa (formerly AI Nour) production deployment
 
-Status: **Nupa v1.4 is deployed publicly. Legal v1.4 and consent `2026-11-27-v1.4` are live, no beta key is required, web research is removed, the simplified “Meet Nupa.” onboarding is live, and the approved $5.00 daily / $12.00 cumulative caps are enforced. Source `37445d2` is live on Worker `c3960ca4-4b33-4ddd-9b07-e3158adab882` and Pages `c65f2041-b1d8-4759-86dc-bc32247f1019`. Google Gemini prepayment credits are depleted, so production text and Live voice are currently unavailable until the project is funded. External writes, Resend and the private admin remain restricted.**
+Status: **Nupa v1.4 is deployed publicly. Legal v1.4 and consent `2026-11-27-v1.4` are live, no beta key is required, web research is removed, the simplified “Meet Nupa.” onboarding is live, and the approved $5.00 daily / $12.00 cumulative caps are enforced. Source `37445d2` is live on Worker `c3960ca4-4b33-4ddd-9b07-e3158adab882` and Pages `c65f2041-b1d8-4759-86dc-bc32247f1019`. Google Gemini prepayment credits were replenished on 30 November 2026 and the local provider smoke succeeded; the deployed source still has the pre-restart behavior until approval. External writes, Resend and the private admin remain restricted.**
 
 ## 1. Live endpoints
 
@@ -127,7 +127,7 @@ Production ledger before the paid-tier verification calls:
 - Current internal estimate after the limits/voice smoke: **$3.300000 USD today / $7.714763 cumulative**. Breakdown: **$1.510270** measured Live token usage, **$5.221263** conservative unreported Live settlement, **$0.983230** text/other. Daily remaining: **$1.700000**; cumulative remaining: **$4.285237**. The newest voice smoke settled the full **$0.30** early-end reservation while confirming Sadachbia availability. Direct voice-audit API spend is outside this ledger (~$0.41 estimated total).
 - Current ledger after the token-optimization production smoke (29 November 2026): **$3.900000 today / $8.314763 cumulative**. Daily remaining: **$1.100000**; cumulative remaining: **$3.685237**. Breakdown: **$5.766668** conservative unreported Live settlement, **$1.564865** measured Live usage, **$0.931422** carryover, **$0.051719** text/other, **$0.000089** summaries. The smoke settled the full **$0.30** reservation; reported token usage was **$0.009757**. No held Live/text reservations. One retained lease remains until the provider token expires by policy.
 - Current ledger after the later personal acceptance sessions (29 November 2026): **$4.800000 today / $9.214763 cumulative**. Daily remaining: **$0.200000**; cumulative remaining: **$2.785237**. No active leases, held Live reservations or held text reservations.
-- **Google prepayment status (29 November 2026):** Gemini reports **prepayment credits depleted**. Text `/api/chat` returns provider HTTP **402**; Live closes with **1011** “Your prepayment credits are depleted.” No credits were purchased and no billing settings changed. Restore the Google project funding before production text or voice acceptance.
+- **Google prepayment status (30 November 2026):** the owner replenished the Google project. The local provider smoke connected, answered and restarted successfully. No credits were purchased by the implementation and no billing settings were changed. The exact AI Studio balance remains user-provided.
 - Held reservations: **$0**
 - Daily cap: **$5.00 USD** (live); cumulative cap **$12.00 USD**
 - Cumulative cap: **$12.00 USD**
@@ -209,10 +209,10 @@ These are internal token-based estimates, not confirmed Google invoices. The Gem
 
 - `ainour-api` is now allowlisted: local development may use local HTTP origins; production may only use `https://api.nourchkair.com`. Credentialed, non-HTTP(S), suffix-spoofed and arbitrary external overrides fall back to the built-in API origin, so session credentials cannot be sent to an attacker-controlled host.
 - Production Live limits are proposed as **2 global / 1 per owner**. The global cap is based on the fixed per-session TPM ceiling: every session gets **64,800 soft / 72,000 hard**, so two sessions total at most **144,000 TPM** (6,000 below Tier 1). This removes the join-order advantage where an earlier session kept a larger threshold.
-- The owner lease count now includes the current session, so a retained lease or still-usable provider token blocks a second token for that owner until the provider token expires. This is deliberate because ephemeral Gemini tokens cannot be revoked.
-- Production Live rate limits are proposed as **3 per client / 6 global per 10 minutes**, with the existing Cloudflare edge limit of 30 requests/10s/IP. Daily Live-token cap: **12**. Caps remain **$5 daily / $12 cumulative**; reservation remains **$0.30**.
-- Local validation: **8/8** API destination, **5/5** lease predicate, **110/110** unit, **295/295** portfolio, **79/79** legal, **23/23** public controls, **9/9** portfolio-with-no-credits.
-- **Not deployed.** Evidence: `results/nupa-api-destination-security.json`, `results/nupa-live-concurrency-security.json`, `results/nupa-portfolio-no-credits.json`.
+- Immediate restart uses a bounded replacement token: the same conversation session may replace its active lease, while every unexpired `held` or `reconciled` token counts toward global capacity. The old token is not revoked or financially released; its `$0.30` reservation remains settled. With global concurrency 2, one immediate replacement is allowed; further replacements are capacity-limited until the oldest token expires. A different session for the same owner is still blocked while the retained lease exists.
+- Production Live rate limits are proposed as **8 per client / 16 global per 10 minutes**, with the existing Cloudflare edge limit of 30 requests/10s/IP. Daily Live-token cap: **20**. Caps remain **$5 daily / $12 cumulative**; reservation remains **$0.30**.
+- Local validation: **8/8** API destination, **6/6** termination reports, **4/4** recovery, **7/7** restart functional checks, **2/2** replacement-token payload checks, **110/110** unit, **295/295** portfolio, **79/79** legal, **24/24** public controls, **9/9** portfolio-with-no-credits.
+- **Not deployed.** Evidence: `results/nupa-api-destination-security.json`, `results/nupa-live-concurrency-security.json`, `results/nupa-restart-smoke-local.json`, `results/nupa-recovery-smoke-local.json`, `results/nupa-termination-reports-local.json`, `results/nupa-portfolio-no-credits.json`.
 
 ### Final desktop UI refinements pending approval (not deployed)
 
@@ -220,7 +220,7 @@ These are internal token-based estimates, not confirmed Google invoices. The Gem
 - Replaced rectangular spotlight outlines with direct surface glow on the existing panel/node geometry. Text emphasis is now a borderless translucent background.
 - Split microphone and chat activation: microphone shows a standalone consent modal and starts voice without opening chat; text button opens chat.
 - Text failure root cause: Google Gemini prepayment credits depleted (provider HTTP 402 for text; Live 1011). The client now shows a specific message and treats prepayment depletion as non-retryable.
-- Local validation: **11/11** UI refinement, **24/24** presentation, **5/5** node selection, **110/110** unit, **295/295** portfolio, **79/79** legal, **23/23** public controls. Text/voice independence: **5 passed, 1 skipped** because depleted credits prevented an active Live call.
+- Local validation: **11/11** UI refinement, **24/24** presentation, **5/5** node selection, **110/110** unit, **295/295** portfolio, **79/79** legal, **24/24** public controls. Text/voice independence: **6/6**, including text during an active Live call.
 - **Not deployed.** Report: `results/nupa-ui-refinement-local.md`; diagnosis: `results/nupa-text-chat-diagnosis.md`; screenshots: `results/nupa-panel-glow-1440.png`, `results/nupa-node-pointer-1440.png`.
 
 ### Voice reliability fix (deployed 29 November 2026)
@@ -362,6 +362,10 @@ npm run deploy
 | API destination allowlist (local) | 8/8 | `results/nupa-api-destination-security.json` |
 | Live concurrency/lease validation (local) | 5/5 | `results/nupa-live-concurrency-security.json` |
 | Portfolio with Gemini credits depleted (local) | 9/9 | `results/nupa-portfolio-no-credits.json` |
+| Immediate restart provider smoke (local) | 7/7 + 2/2 payload | `results/nupa-restart-smoke-local.json` |
+| Unexpected-close recovery (local) | 4/4 | `results/nupa-recovery-smoke-local.json` |
+| Client termination/reservation/capacity (local) | 6/6 | `results/nupa-termination-reports-local.json` |
+| Bounded restart architecture | documented | `results/nupa-restart-architecture.md` |
 | Voice/text independence (local) | 5 passed, 1 skipped | `results/nupa-text-voice-local.json` |
 | Text failure root cause | Gemini prepayment depleted | `results/nupa-text-chat-diagnosis.md` |
 | Production compact context updates | 197 / 189 chars | `results/nupa-production-token-smoke.json` |

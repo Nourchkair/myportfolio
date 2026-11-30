@@ -82,8 +82,9 @@ Each Live `usageMetadata` report contains the prompt tokens processed for that t
 Defaults:
 
 - Tier 1 limit: **150,000 TPM**
-- Soft threshold: **100,000 TPM**
-- Hard threshold: **125,000 TPM**
+- Global concurrency: **2 sessions**
+- Per-session soft threshold: **64,800 TPM**
+- Per-session hard threshold: **72,000 TPM**
 
 At soft pressure, non-essential hover updates are throttled and continuation delays increase. At hard pressure, passive hover updates are skipped and autonomous turns slow down. Selection, route and explicit interaction updates remain available. The client never forcibly disconnects the visitor because of the monitor. Existing concurrency limits and spending reservations remain the authoritative controls.
 

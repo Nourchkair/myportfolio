@@ -165,9 +165,12 @@ async function main() {
     check('ending a session settles the reservation but keeps the lease until token expiry', ended.status === 200 && ended.body.ok === true && ended.body.released === true && ended.body.unreportedUsdMicros === 0 && stillBlocked.status === 429, { ended: ended.status, released: ended.body.released, unreported: ended.body.unreportedUsdMicros, next: stillBlocked.status, error: stillBlocked.body.error?.code });
 
     d1(`UPDATE live_session_leases SET expires_at=0 WHERE session_id='${liveOwnerRecord.sessionId}'`);
-    const afterExpiry = await call('/api/live/token', { method: 'POST', owner: fourth.body.ownerToken, body: { sessionId: fourthSession.body.session?.id, locale: 'en' }, ip: '203.0.113.70' });
-    check('expired leases release voice concurrency', afterExpiry.status === 200, { status: afterExpiry.status, error: afterExpiry.body.error?.code });
-    if (afterExpiry.status === 200) await call('/api/live/end', { method: 'POST', owner: fourth.body.ownerToken, body: { sessionId: fourthSession.body.session?.id, reservationId: afterExpiry.body.reservationId }, ip: '203.0.113.70' });
+    const afterLeaseExpiry = await call('/api/live/token', { method: 'POST', owner: fourth.body.ownerToken, body: { sessionId: fourthSession.body.session?.id, locale: 'en' }, ip: '203.0.113.70' });
+    check('expired leases do not release usable-token capacity', afterLeaseExpiry.status === 429 && afterLeaseExpiry.body.error?.code === 'LIVE_SESSION_LIMIT', { status: afterLeaseExpiry.status, error: afterLeaseExpiry.body.error?.code });
+    d1("UPDATE live_tokens SET created_at=0 WHERE status IN ('held','reconciled')");
+    const afterTokenExpiry = await call('/api/live/token', { method: 'POST', owner: fourth.body.ownerToken, body: { sessionId: fourthSession.body.session?.id, locale: 'en' }, ip: '203.0.113.70' });
+    check('provider token lifetime expiry releases voice capacity', afterTokenExpiry.status === 200, { status: afterTokenExpiry.status, error: afterTokenExpiry.body.error?.code });
+    if (afterTokenExpiry.status === 200) await call('/api/live/end', { method: 'POST', owner: fourth.body.ownerToken, body: { sessionId: fourthSession.body.session?.id, reservationId: afterTokenExpiry.body.reservationId }, ip: '203.0.113.70' });
 
     const adminNoAuth = await call('/api/admin/status');
     const admin = await call('/api/admin/status', { admin: true });

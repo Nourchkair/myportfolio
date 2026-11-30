@@ -43,14 +43,14 @@
       }
     },
     {
-      "name": "prepayment depletion closes voice without a recovery loop",
+      "name": "voice remains available with replenished credits",
       "pass": true,
       "detail": {
-        "voice": "error",
-        "live": "false",
+        "voice": "listening",
+        "live": "true",
         "panelHidden": true,
         "route": "/projects/safiy",
-        "error": "Voice is temporarily unavailable because the Google Gemini prepayment credits are depleted. Text chat may also be unavailable until the Google project is funded; the portfolio remains accessible.",
+        "error": "",
         "messages": [
           {
             "role": "ainour-msg user",
@@ -64,43 +64,14 @@
       }
     },
     {
-      "name": "text chat during an active voice call",
-      "pass": false,
-      "skipped": true,
-      "detail": {
-        "reason": "Google Gemini prepayment credits are depleted; no active voice session was available."
-      }
-    },
-    {
-      "name": "voice is not active after the provider close",
-      "pass": true,
-      "detail": {
-        "voice": "error",
-        "live": "false",
-        "panelHidden": true,
-        "route": "/projects/safiy",
-        "error": "Voice is temporarily unavailable because the Google Gemini prepayment credits are depleted. Text chat may also be unavailable until the Google project is funded; the portfolio remains accessible.",
-        "messages": [
-          {
-            "role": "ainour-msg user",
-            "text": "Open the Safiy project"
-          },
-          {
-            "role": "ainour-msg assistant",
-            "text": "The visual demonstration is ready. I\u2019ll explain the current step.Opened Safiy"
-          }
-        ]
-      }
-    },
-    {
-      "name": "text chat works after voice closes",
+      "name": "text chat works during voice",
       "pass": true,
       "detail": {
         "voice": "idle",
-        "live": "false",
+        "live": "true",
         "panelHidden": false,
         "route": "/projects/safiy",
-        "error": "Voice is temporarily unavailable because the Google Gemini prepayment credits are depleted. Text chat may also be unavailable until the Google project is funded; the portfolio remains accessible.",
+        "error": "",
         "messages": [
           {
             "role": "ainour-msg user",
@@ -120,18 +91,77 @@
           }
         ]
       }
+    },
+    {
+      "name": "voice ends cleanly after the test",
+      "pass": true,
+      "detail": {
+        "voice": "idle",
+        "live": "false",
+        "panelHidden": false,
+        "route": "/projects/safiy",
+        "error": "",
+        "messages": [
+          {
+            "role": "ainour-msg user",
+            "text": "Open the Safiy project"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "The visual demonstration is ready. I\u2019ll explain the current step.\nOpened Safiy"
+          },
+          {
+            "role": "ainour-msg user",
+            "text": "What does Nupa mean?"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "NUPA stands for Nour's Unique Portfolio Assistant. I'm here to make exploring his work a little more interactive, personal and enjoyable."
+          }
+        ]
+      }
+    },
+    {
+      "name": "text chat works after voice closes",
+      "pass": true,
+      "detail": {
+        "voice": "idle",
+        "live": "false",
+        "panelHidden": false,
+        "route": "/projects/safiy",
+        "error": "",
+        "messages": [
+          {
+            "role": "ainour-msg user",
+            "text": "Open the Safiy project"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "The visual demonstration is ready. I\u2019ll explain the current step.\nOpened Safiy"
+          },
+          {
+            "role": "ainour-msg user",
+            "text": "What does Nupa mean?"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "NUPA stands for Nour's Unique Portfolio Assistant. I'm here to make exploring his work a little more interactive, personal and enjoyable."
+          },
+          {
+            "role": "ainour-msg user",
+            "text": "What does Nupa mean?"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "NUPA stands for Nour's Unique Portfolio Assistant. I'm here to make exploring his work a little more interactive, personal and enjoyable."
+          }
+        ]
+      }
     }
   ],
-  "passed": 5,
+  "passed": 6,
   "failed": 0,
-  "skipped": 1,
+  "skipped": 0,
   "total": 6,
-  "voiceReachedLive": true,
-  "providerClose": {
-    "code": 1011,
-    "reason": "Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing.",
-    "recoveryScheduled": false,
-    "recoveryStarted": false
-  },
-  "skippedReason": "Text during an active Live call could not be tested because Google Gemini prepayment credits are depleted."
+  "voiceReachedLive": true
 }

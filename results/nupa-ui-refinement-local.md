@@ -64,11 +64,11 @@ Full diagnosis: `results/nupa-text-chat-diagnosis.md`.
 | UI refinement browser checks | **11/11** |
 | Presentation/focus regression | **24/24** |
 | Real node selection | **5/5** |
-| Text/voice independence | **5 passed, 1 skipped** |
+| Text/voice independence | **6/6** |
 | Unit tests | **110/110** |
 | Portfolio validator | **295/295** |
 | Legal validator | **79/79** |
-| Public controls | **23/23** |
+| Public controls | **24/24** |
 
 Skipped: text chat during an **active** voice call. Google prepayment credits are depleted, so no active Live call could be maintained. The code path is independent of voice; text before and after the voice provider close passed.
 

@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-11-30T00:13:39.712Z",
+  "generatedAt": "2026-11-30T05:31:49.489Z",
   "mode": "public/mock-providers/local-d1",
-  "passed": 23,
+  "passed": 24,
   "failed": 0,
-  "total": 23,
+  "total": 24,
   "results": [
     {
       "name": "public meta is reachable without an access key",
@@ -224,7 +224,15 @@
       }
     },
     {
-      "name": "expired leases release voice concurrency",
+      "name": "expired leases do not release usable-token capacity",
+      "pass": true,
+      "detail": {
+        "status": 429,
+        "error": "LIVE_SESSION_LIMIT"
+      }
+    },
+    {
+      "name": "provider token lifetime expiry releases voice capacity",
       "pass": true,
       "detail": {
         "status": 200
@@ -270,20 +278,20 @@
           "chatRateLimit": 30,
           "globalChatRateLimit": 3,
           "liveRateLimit": 12,
-          "globalLiveRateLimit": 0,
-          "maxLiveTokensPerDay": 0
+          "globalLiveRateLimit": 16,
+          "maxLiveTokensPerDay": 20
         },
         "budget": {
-          "dailyUsdMicros": 534585,
+          "dailyUsdMicros": 524585,
           "cumulativeUsdMicros": 534585,
           "dailySpentUsdMicros": 524585,
           "cumulativeSpentUsdMicros": 524585,
-          "heldLiveReservationsUsdMicros": 10000,
+          "heldLiveReservationsUsdMicros": 0,
           "heldSpendReservationsUsdMicros": 0,
           "heldReservationsUsdMicros": 10000,
           "dailyCapUsdMicros": 3000000,
           "cumulativeCapUsdMicros": 7000000,
-          "dailyRemainingUsdMicros": 2465415,
+          "dailyRemainingUsdMicros": 2475415,
           "cumulativeRemainingUsdMicros": 6465415,
           "allowed": true
         }

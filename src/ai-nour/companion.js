@@ -1131,8 +1131,8 @@ function voiceErrorMessage(error) {
         : `The daily voice session limit has been reached. Try again after ${reset} your time.`;
     }
     return fr
-      ? 'Une autre session vocale Nupa est encore active ou en période de refroidissement. Le clavardage texte reste disponible; réessayez la voix dans quelques minutes.'
-      : 'Another Nupa voice session is still active or cooling down. Text chat remains available; try voice again in a few minutes.';
+      ? 'La capacité vocale est temporairement pleine. Une seule session active est permise par visiteur; un jeton de fournisseur retenu ou un autre visiteur peut encore compter dans la capacité. Le clavardage texte reste disponible; réessayez après l’expiration du jeton retenu.'
+      : 'Voice capacity is temporarily full. One active session per visitor is allowed; a retained provider token or another visitor may still count toward capacity. Text chat remains available; try again after the retained token expires.';
   }
   if (code === 'RATE_LIMITED') {
     return fr

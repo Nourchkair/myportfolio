@@ -1,0 +1,206 @@
+{
+  "generatedAt": "2026-11-30T05:25:00Z",
+  "status": "Local provider smoke passed; not deployed",
+  "functionalChecks": [
+    {
+      "name": "initial voice session starts",
+      "pass": true,
+      "detail": {
+        "voice": "listening",
+        "live": "true",
+        "error": "",
+        "messages": [
+          {
+            "role": "ainour-msg system",
+            "text": "Ask about Nour\u2019s work, thinking, or this section. Nupa can also open a project when you ask."
+          }
+        ]
+      }
+    },
+    {
+      "name": "first voice turn answers",
+      "pass": true,
+      "detail": {
+        "firstText": "Could you clarify what you're referring to?"
+      }
+    },
+    {
+      "name": "first session ends cleanly",
+      "pass": true,
+      "detail": {
+        "voice": "idle",
+        "live": "false",
+        "error": "",
+        "messages": [
+          {
+            "role": "ainour-msg user",
+            "text": "Does that mean"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "Could you clarify what you're referring to?"
+          }
+        ]
+      }
+    },
+    {
+      "name": "immediate restart starts a second session",
+      "pass": true,
+      "detail": {
+        "voice": "listening",
+        "live": "true",
+        "error": "",
+        "messages": [
+          {
+            "role": "ainour-msg user",
+            "text": "Does that mean"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "Could you clarify what you're referring to?"
+          }
+        ]
+      }
+    },
+    {
+      "name": "second voice turn answers after restart",
+      "pass": true,
+      "detail": {
+        "secondText": "Could you clarify what you're referring to?"
+      }
+    },
+    {
+      "name": "second session ends cleanly",
+      "pass": true,
+      "detail": {
+        "voice": "idle",
+        "live": "false",
+        "error": "",
+        "messages": [
+          {
+            "role": "ainour-msg user",
+            "text": "Does that mean"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "Could you clarify what you're referring to?"
+          }
+        ]
+      }
+    },
+    {
+      "name": "third immediate restart is capacity-limited with clear feedback",
+      "pass": true,
+      "detail": {
+        "voice": "idle",
+        "live": "false",
+        "error": "Voice capacity is temporarily full. One active session per visitor is allowed; a retained provider token or another visitor may still count toward capacity. Text chat remains available; try again after the retained token expires.",
+        "messages": [
+          {
+            "role": "ainour-msg user",
+            "text": "Does that mean"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "Could you clarify what you're referring to?"
+          }
+        ]
+      }
+    }
+  ],
+  "payloadChecks": [
+    {
+      "name": "replacement token carries the prior conversation brief",
+      "pass": true,
+      "detail": {
+        "successfulPayloads": [
+          {
+            "budget": {
+              "tierTpm": 150000,
+              "softLimit": 64800,
+              "hardLimit": 72000,
+              "activeSessions": 1,
+              "maxConcurrent": 2,
+              "contextTriggerTokens": 32000,
+              "contextTargetTokens": 16000
+            },
+            "instructionHasBrief": false
+          },
+          {
+            "budget": {
+              "tierTpm": 150000,
+              "softLimit": 64800,
+              "hardLimit": 72000,
+              "activeSessions": 1,
+              "maxConcurrent": 2,
+              "contextTriggerTokens": 32000,
+              "contextTargetTokens": 16000
+            },
+            "instructionHasBrief": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "replacement token uses the bounded TPM ceiling",
+      "pass": true,
+      "detail": {
+        "budgets": [
+          {
+            "tierTpm": 150000,
+            "softLimit": 64800,
+            "hardLimit": 72000,
+            "activeSessions": 1,
+            "maxConcurrent": 2,
+            "contextTriggerTokens": 32000,
+            "contextTargetTokens": 16000
+          },
+          {
+            "tierTpm": 150000,
+            "softLimit": 64800,
+            "hardLimit": 72000,
+            "activeSessions": 1,
+            "maxConcurrent": 2,
+            "contextTriggerTokens": 32000,
+            "contextTargetTokens": 16000
+          }
+        ]
+      }
+    }
+  ],
+  "functionalPassed": 7,
+  "functionalTotal": 7,
+  "payloadPassed": 2,
+  "payloadTotal": 2,
+  "expectedCapacityRejection": {
+    "pass": true,
+    "state": {
+      "voice": "idle",
+      "live": "false",
+      "error": "Voice capacity is temporarily full. One active session per visitor is allowed; a retained provider token or another visitor may still count toward capacity. Text chat remains available; try again after the retained token expires.",
+      "messages": [
+        {
+          "role": "ainour-msg user",
+          "text": "Does that mean"
+        },
+        {
+          "role": "ainour-msg assistant",
+          "text": "Could you clarify what you're referring to?"
+        }
+      ]
+    }
+  },
+  "firstText": "Could you clarify what you're referring to?",
+  "secondText": "Could you clarify what you're referring to?",
+  "note": "The original raw assertions included the expected third-attempt 429 payload with no tokenBudget. The two successful token payloads both carry the bounded 64,800/72,000 budget; the second contains CONVERSATION SO FAR. The first voice answers were clarification prompts because the smoke did not preselect a workflow node.",
+  "d1TokenCount": 2,
+  "d1LeaseRows": [
+    {
+      "session_id": "fe50f115-2352-4d14-a885-7f4fd3a82470",
+      "owner_hash": "a6f441674769b5eaf161f877f9ad20968cbc94cc24fbef9e90c91fb8748a44ae",
+      "token_id": "ca72f0bb-aa3a-4269-8415-21205bb4b31d",
+      "created_at": 1796016271281,
+      "expires_at": 1796016871281
+    }
+  ]
+}

@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-11-30T00:10:00Z",
+  "generatedAt": "2026-11-30T05:29:31.389576+00:00",
   "status": "Local configuration and validation; not deployed",
   "productionConfig": {
     "maxConcurrentLiveSessions": 2,
     "maxLiveSessionsPerOwner": 1,
-    "liveRateLimitPer10Minutes": 3,
-    "globalLiveRateLimitPer10Minutes": 6,
-    "maxLiveTokensPerDay": 12,
+    "liveRateLimitPer10Minutes": 8,
+    "globalLiveRateLimitPer10Minutes": 16,
+    "maxLiveTokensPerDay": 20,
     "dailyCapUsd": 5,
     "cumulativeCapUsd": 12,
     "reservationUsd": 0.3
@@ -23,21 +23,31 @@
   },
   "leaseValidation": {
     "firstOwnerInsert": 1,
-    "sameOwnerSecondSession": 0,
+    "sameSessionReplacementAllowed": 1,
+    "sameOwnerOtherSessionBlocked": 0,
     "secondOwnerInsert": 1,
     "thirdOwnerAtGlobalLimit": 0,
-    "sameSessionRefreshWhileLeaseActive": 0,
-    "remainingRows": [
-      "test-lease-a/owner-a",
-      "test-lease-c/owner-b"
-    ],
-    "note": "Owner count includes the current session, so retained leases and active provider tokens block a second token until expiry."
+    "usableTokenA": 1,
+    "usableTokenB": 1,
+    "usableTokenCBlocked": 0,
+    "usableTokenCAfterOldestExpiry": 1,
+    "note": "Same-session replacement is allowed. Different sessions for the same owner are blocked while the retained lease exists. Every unexpired held/reconciled token counts toward global capacity."
   },
-  "retainedLeasePolicy": "The lease expires at the provider token expiry (600s). Explicit end and provider close retain the lease because the ephemeral token cannot be revoked. A new token is blocked until that expiry.",
+  "retainedLeasePolicy": "The lease and old provider token remain until the provider token expiry (600s). Explicit end retains the full reservation and does not revoke the token. A replacement token is allowed for the same session only if global usable-token capacity has room; the old token is counted and the old reservation is settled full.",
   "abusePrevention": {
     "cloudflareEdge": "Nupa API edge rate limit, 30 requests/10s/IP, block 10s",
-    "applicationLiveRateLimit": "3 per client per 10 minutes",
-    "applicationGlobalLiveRateLimit": "6 per 10 minutes",
+    "applicationLiveRateLimit": "8 per client per 10 minutes",
+    "applicationGlobalLiveRateLimit": "16 per 10 minutes",
+    "dailyLiveTokenMints": 20,
     "spendingCapsPreserved": true
+  },
+  "restartArchitecture": {
+    "sameSessionReplacement": true,
+    "oldTokenCountedGlobally": true,
+    "oldReservationRetained": true,
+    "newReservationRequired": true,
+    "maxImmediateReplacementsAtGlobalTwo": 1,
+    "conversationContinuity": "D1 session history and CONVERSATION SO FAR brief are included in the replacement token prompt.",
+    "sessionResumption": "Provider supports session-resumption handles, but it does not revoke old ephemeral tokens; replacement remains bounded."
   }
 }

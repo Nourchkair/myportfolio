@@ -75,8 +75,9 @@ Each Live `usageMetadata` report carries the prompt tokens processed for that tu
 | Threshold | Value |
 |---|---:|
 | Tier 1 limit | 150,000 TPM |
-| Soft | 100,000 TPM |
-| Hard | 125,000 TPM |
+| Global Live concurrency | 2 sessions |
+| Per-session soft | 64,800 TPM |
+| Per-session hard | 72,000 TPM |
 
 - **Soft:** passive hover updates are throttled and continuation delays increase.
 - **Hard:** passive hover updates are skipped and autonomous turns slow down.

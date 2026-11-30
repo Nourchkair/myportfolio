@@ -1,5 +1,7 @@
 # Phase 1 — final desktop security and deployment preparation
 
+> **Superseded on 30 November 2026** by the bounded restart architecture: daily mints **20**, Live rate limits **8 client / 16 global per 10 minutes**, same-session replacement allowed, and all unexpired held/reconciled tokens counted globally. The provider credits were replenished and the local restart smoke passed. This document remains the security baseline for API destination, TPM and lease controls.
+
 **Status:** local implementation and validation complete. **Not deployed.** All `dbd8a1f` UI refinements are preserved. No credits were purchased, no billing settings changed and no spending caps were increased.
 
 ## 1. API destination security

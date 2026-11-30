@@ -485,7 +485,8 @@ export function createDb(d1) {
     dailyCapUsdMicros,
     cumulativeCapUsdMicros,
     maxConcurrent,
-    maxPerOwner
+    maxPerOwner,
+    tokenLifetimeMs = 600_000
   }) {
     const result = await d1.prepare(`
       INSERT INTO live_tokens(id,owner_hash,session_id,reserved_usd_micros,status,created_at,expires_at)
@@ -504,9 +505,10 @@ export function createDb(d1) {
       )
       AND (SELECT COUNT(*) FROM live_tokens WHERE status='held' AND expires_at>?5) < ?10
       AND (SELECT COUNT(*) FROM live_tokens WHERE owner_hash=?2 AND status='held' AND expires_at>?5) < ?11
+      AND (SELECT COUNT(*) FROM live_tokens WHERE created_at > (?5 - ?12) AND status IN ('held','reconciled')) < ?10
     `).bind(
       id, ownerHash, sessionId, reservedUsdMicros, now, expiresAt,
-      dayStart, dailyCapUsdMicros, cumulativeCapUsdMicros, maxConcurrent, maxPerOwner
+      dayStart, dailyCapUsdMicros, cumulativeCapUsdMicros, maxConcurrent, maxPerOwner, tokenLifetimeMs
     ).run();
     return (result.meta?.changes || 0) === 1;
   }
@@ -655,6 +657,14 @@ export function createDb(d1) {
     return Number(row?.total || 0);
   }
 
+  async function countUsableLiveTokens({ since, now = Date.now() } = {}) {
+    const cutoff = Number(since) || (now - 600_000);
+    const row = await d1.prepare(
+      "SELECT COUNT(*) AS total FROM live_tokens WHERE created_at>? AND status IN ('held','reconciled')"
+    ).bind(cutoff).first();
+    return Number(row?.total || 0);
+  }
+
   async function hasLiveActivityForReservation({ reservationId, now = Date.now() }) {
     if (!reservationId) return false;
     const row = await d1.prepare(
@@ -673,7 +683,7 @@ export function createDb(d1) {
       INSERT INTO live_session_leases(session_id,owner_hash,token_id,created_at,expires_at)
       SELECT ?1,?2,?3,?4,?5
       WHERE (SELECT COUNT(*) FROM live_session_leases WHERE session_id<>?1 AND expires_at>?4) < ?6
-        AND (SELECT COUNT(*) FROM live_session_leases WHERE owner_hash=?2 AND expires_at>?4) < ?7
+        AND (SELECT COUNT(*) FROM live_session_leases WHERE owner_hash=?2 AND session_id<>?1 AND expires_at>?4) < ?7
       ON CONFLICT(session_id) DO UPDATE SET
         owner_hash=excluded.owner_hash,
         token_id=excluded.token_id,
@@ -788,6 +798,7 @@ export function createDb(d1) {
     markSpendReservationExpired,
     countHeldLiveTokens,
     countHeldLiveTokensForOwner,
+    countUsableLiveTokens,
     acquireLiveSessionLease,
     deleteLiveSessionLease,
     countLiveSessionLeases,

@@ -46,11 +46,20 @@
     "microphoneDoesNotOpenChat": "passed",
     "prepaymentCloseNoRecovery": "passed",
     "textAfterVoiceClose": "passed",
-    "textDuringActiveVoice": "skipped due depleted credits",
+    "textDuringActiveVoice": "passed after credit replenishment",
     "browser402Message": "passed",
-    "unit": {"passed": 110, "total": 110},
-    "portfolio": {"passed": 295, "total": 295},
-    "legal": {"passed": 79, "total": 79}
+    "unit": {
+      "passed": 110,
+      "total": 110
+    },
+    "portfolio": {
+      "passed": 295,
+      "total": 295
+    },
+    "legal": {
+      "passed": 79,
+      "total": 79
+    }
   },
   "currentBalances": {
     "todayUsd": 4.8,
@@ -62,5 +71,11 @@
     "heldText": 0,
     "googlePrepayment": "depleted per provider close reason; exact AI Studio balance not API-readable"
   },
-  "remainingLimitation": "Production text and voice cannot be restored until the Google Gemini project is funded. No credits were purchased and no billing settings changed."
+  "remainingLimitation": "Production text and voice cannot be restored until the Google Gemini project is funded. No credits were purchased and no billing settings changed.",
+  "resolvedAfterReplenishment": {
+    "textBeforeDuringAfter": {
+      "passed": 6,
+      "total": 6
+    }
+  }
 }
