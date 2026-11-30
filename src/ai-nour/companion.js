@@ -868,7 +868,7 @@ function updatePill() {
   els.pillText.setAttribute('aria-label', `${label} — ${fr ? 'ouvrir le clavardage' : 'open text chat'}`);
   els.pillText.classList.toggle('is-active', !els.panel.hidden);
   els.pillVoice.classList.toggle('is-active', active);
-  els.pillVoice.hidden = false;
+  els.pillVoice.hidden = !active && state.meta?.flags?.live_enabled !== true;
   els.pillVoice.setAttribute('aria-label', fr
     ? (active ? (muted ? 'Activer le microphone' : 'Couper le microphone') : 'Démarrer la voix avec Nupa')
     : (active ? (muted ? 'Unmute microphone' : 'Mute microphone') : 'Start voice with Nupa'));

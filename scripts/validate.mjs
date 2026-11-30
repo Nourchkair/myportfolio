@@ -120,6 +120,7 @@ check('reading page has description',readHTML.includes('name="description"'));
 check('reading page has social preview',readHTML.includes('property="og:image"'));
 check('reading view includes French Me and Selected Work equivalents',readHTML.includes('Lire en français')&&readHTML.includes('Je transforme les besoins des clients')&&readHTML.includes('Cinq projets en acquisition de clients'));
 check('immersive Me and Selected Work expose French equivalents',read('src/app/immersive.js').includes('ABOUT_ME_INTRO_FR')&&read('src/app/immersive.js').includes('SELECTED_WORK_DESCRIPTION_FR'));
+check('voice control is hidden unless production live is enabled or already active',read('src/ai-nour/companion.js').includes('els.pillVoice.hidden = !active && state.meta?.flags?.live_enabled !== true;'));
 
 /* ---------- CSS cleanup ---------- */
 const appCSS=read('src/styles/app.css');
