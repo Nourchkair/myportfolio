@@ -60,7 +60,10 @@ export function pronunciationGuidance(locale = 'en') {
   const writtenRule = language === 'fr'
     ? 'À l’écrit et dans les transcriptions, écrivez toujours les formes originales.'
     : 'In written text and transcripts, always write the original forms exactly.';
-  return `${heading}\n${lines.join('\n')}\n${writtenRule}`;
+  const demonstrationRule = language === 'fr'
+    ? 'Lorsque vous démontrez une prononciation, dites la forme orale mais gardez la forme écrite originale.'
+    : 'When demonstrating pronunciation, say the spoken form but keep the original spelling in text/transcripts.';
+  return `${heading}\n${lines.join('\n')}\n${writtenRule}\n${demonstrationRule}`;
 }
 
 export function writtenNameGuidance() {

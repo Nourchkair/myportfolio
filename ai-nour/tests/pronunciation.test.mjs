@@ -20,8 +20,9 @@ test('English and French voice guidance is compact and explicit', () => {
     assert.match(guidance, /French è/);
     assert.match(guidance, /Chk-eye-er/);
     assert.match(guidance, /brain/);
+    assert.match(guidance, /original spelling|forme écrite originale/);
     assert.doesNotMatch(guidance, /Noor Shkair/);
-    assert.ok(guidance.length < 1400, `guidance length ${guidance.length}`);
+    assert.ok(guidance.length < 1500, `guidance length ${guidance.length}`);
   }
 });
 
