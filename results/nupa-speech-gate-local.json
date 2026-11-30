@@ -1,0 +1,395 @@
+{
+  "generatedAt": "2026-11-30T07:19:39.940058+00:00",
+  "status": "PASS; local implementation and synthetic validation; not deployed",
+  "mechanism": "Confirmed-speech gate with adaptive noise floor, modulation check, playback-aware thresholds, provider VAD confirmation and one idempotent interruption path.",
+  "config": {
+    "calibrationMs": 350,
+    "minThresholdRms": 500,
+    "noiseMultiplier": 1.6,
+    "noiseMargin": 120,
+    "startMsIdle": 80,
+    "startMsPlayback": 200,
+    "playbackThresholdMultiplier": 1.25,
+    "noEchoThresholdMultiplier": 2.0,
+    "playbackStrongRatio": 1.6,
+    "endSilenceMs": 420,
+    "endRatio": 0.62,
+    "minCv": 0.08,
+    "noiseRejectMs": 240,
+    "providerGraceMs": 1500,
+    "providerEnergyRatio": 1.1,
+    "duplicateWindowMs": 900
+  },
+  "before": {
+    "detector": "single 20 ms block above 500 RMS (commit 00285fd)",
+    "isolatedSpikeTriggers": true,
+    "clickTriggers": true,
+    "steadyBackgroundTriggers": true,
+    "playbackLeakageTriggers": true,
+    "genuineSpeechTriggers": true,
+    "syntheticFalseScenarios": 4,
+    "syntheticFalseTriggered": 4,
+    "falseRate": "4/4 (100%)",
+    "localLatencyMs": "0-20"
+  },
+  "after": {
+    "isolatedSpike": {
+      "confirmed": 0,
+      "barge": 0,
+      "cancelled": 0,
+      "paused": 0,
+      "candidates": 1,
+      "rejected": 0,
+      "audioEnds": 0
+    },
+    "click40ms": {
+      "confirmed": 0,
+      "barge": 0,
+      "cancelled": 0,
+      "paused": 0,
+      "candidates": 1,
+      "rejected": 0,
+      "audioEnds": 0
+    },
+    "steadyBackground": {
+      "confirmed": 0,
+      "barge": 0,
+      "cancelled": 0,
+      "paused": 0,
+      "candidates": 1,
+      "rejected": 1,
+      "audioEnds": 0,
+      "floor": 468
+    },
+    "playbackLeakage": {
+      "confirmed": 0,
+      "barge": 0,
+      "cancelled": 0,
+      "paused": 0,
+      "candidates": 1,
+      "rejected": 1,
+      "audioEnds": 0
+    },
+    "genuineLocal": {
+      "confirmed": 1,
+      "barge": 1,
+      "cancelled": 0,
+      "paused": 1,
+      "candidates": 1,
+      "rejected": 0,
+      "audioEnds": 0,
+      "autoPresentation": false,
+      "confirmation": {
+        "event": "interruption_confirmed",
+        "source": "local",
+        "level": 850,
+        "threshold": 500,
+        "noiseFloor": 180,
+        "latencyMs": 68,
+        "blocks": 4,
+        "cv": 0.17,
+        "duringPlayback": false
+      }
+    },
+    "genuineDuringPlayback": {
+      "confirmed": 1,
+      "barge": 1,
+      "cancelled": 1,
+      "paused": 1,
+      "candidates": 1,
+      "rejected": 0,
+      "audioEnds": 0,
+      "confirmation": {
+        "event": "interruption_confirmed",
+        "source": "local_playback",
+        "level": 1100,
+        "threshold": 625,
+        "noiseFloor": 180,
+        "latencyMs": 195,
+        "blocks": 10,
+        "cv": 0.196,
+        "duringPlayback": true
+      }
+    },
+    "providerQuiet": {
+      "confirmed": 1,
+      "barge": 1,
+      "cancelled": 0,
+      "paused": 1,
+      "candidates": 1,
+      "rejected": 0,
+      "audioEnds": 0,
+      "confirmation": {
+        "event": "interruption_confirmed",
+        "source": "provider",
+        "level": 410,
+        "threshold": 500,
+        "noiseFloor": 184,
+        "latencyMs": 22,
+        "blocks": 2,
+        "cv": 0.012,
+        "duringPlayback": false
+      }
+    },
+    "providerInterruptedUnconfirmed": {
+      "confirmed": 0,
+      "barge": 0,
+      "cancelled": 0,
+      "paused": 0,
+      "candidates": 0,
+      "rejected": 0,
+      "audioEnds": 0,
+      "event": {
+        "event": "provider_interrupted",
+        "source": "",
+        "level": 0,
+        "latencyMs": null,
+        "duringPlayback": false,
+        "confirmed": false,
+        "duplicate": false
+      }
+    },
+    "providerInterruptedConfirmed": {
+      "confirmed": 1,
+      "barge": 0,
+      "cancelled": 0,
+      "paused": 1,
+      "candidates": 1,
+      "rejected": 0,
+      "audioEnds": 0,
+      "duplicates": 1
+    },
+    "rapidContextualFalseSpike": {
+      "confirmed": 0,
+      "barge": 0,
+      "cancelled": 0,
+      "paused": 0,
+      "candidates": 1,
+      "rejected": 0,
+      "audioEnds": 0,
+      "autoPresentation": true
+    },
+    "audioStreamEndAfterConfirmedSpeech": {
+      "beforeEnd": 0,
+      "afterEnd": 1,
+      "streamSent": true,
+      "event": {
+        "event": "local_speech_end",
+        "source": "local",
+        "threshold": 500,
+        "noiseFloor": 180,
+        "latencyMs": 67,
+        "audioStreamEndSent": true
+      }
+    },
+    "providerActivityNormalization": {
+      "activityStart": "start",
+      "activityEnd": "end",
+      "sos": "start",
+      "eos": "end",
+      "legacyStart": "start",
+      "legacyEnd": "end"
+    },
+    "syntheticFalseScenarios": 4,
+    "syntheticFalseTriggered": 0,
+    "falseRate": "0/4 (0%)",
+    "localLatencyMs": 68,
+    "playbackLatencyMs": 195,
+    "providerLatencyMs": 22,
+    "continuousFalseSpikes": {
+      "cycles": 10,
+      "confirmed": 0,
+      "paused": 0,
+      "autoPresentation": true,
+      "candidates": 10,
+      "rejected": 0
+    }
+  },
+  "diagnosticsPreserved": [
+    "microphone_settings",
+    "local_speech_candidate",
+    "local_speech_rejected",
+    "local_barge_in",
+    "local_speech_end",
+    "interruption_confirmed",
+    "interruption_duplicate",
+    "provider_voice_activity",
+    "provider_interrupted",
+    "playback_started",
+    "playback_cancelled",
+    "playback_completed",
+    "presentation_pause",
+    "presentation_resume"
+  ],
+  "raw": {
+    "isolated": {
+      "confirmed": 0,
+      "barge": 0,
+      "cancelled": 0,
+      "paused": 0,
+      "candidates": 1,
+      "rejected": 0,
+      "audioEnds": 0
+    },
+    "click": {
+      "confirmed": 0,
+      "barge": 0,
+      "cancelled": 0,
+      "paused": 0,
+      "candidates": 1,
+      "rejected": 0,
+      "audioEnds": 0
+    },
+    "background": {
+      "confirmed": 0,
+      "barge": 0,
+      "cancelled": 0,
+      "paused": 0,
+      "candidates": 1,
+      "rejected": 1,
+      "audioEnds": 0,
+      "floor": 468
+    },
+    "leakage": {
+      "confirmed": 0,
+      "barge": 0,
+      "cancelled": 0,
+      "paused": 0,
+      "candidates": 1,
+      "rejected": 1,
+      "audioEnds": 0
+    },
+    "genuineLocal": {
+      "confirmed": 1,
+      "barge": 1,
+      "cancelled": 0,
+      "paused": 1,
+      "candidates": 1,
+      "rejected": 0,
+      "audioEnds": 0,
+      "autoPresentation": false,
+      "confirmation": {
+        "event": "interruption_confirmed",
+        "source": "local",
+        "level": 850,
+        "threshold": 500,
+        "noiseFloor": 180,
+        "latencyMs": 68,
+        "blocks": 4,
+        "cv": 0.17,
+        "duringPlayback": false
+      }
+    },
+    "genuinePlayback": {
+      "confirmed": 1,
+      "barge": 1,
+      "cancelled": 1,
+      "paused": 1,
+      "candidates": 1,
+      "rejected": 0,
+      "audioEnds": 0,
+      "confirmation": {
+        "event": "interruption_confirmed",
+        "source": "local_playback",
+        "level": 1100,
+        "threshold": 625,
+        "noiseFloor": 180,
+        "latencyMs": 195,
+        "blocks": 10,
+        "cv": 0.196,
+        "duringPlayback": true
+      }
+    },
+    "providerQuiet": {
+      "confirmed": 1,
+      "barge": 1,
+      "cancelled": 0,
+      "paused": 1,
+      "candidates": 1,
+      "rejected": 0,
+      "audioEnds": 0,
+      "confirmation": {
+        "event": "interruption_confirmed",
+        "source": "provider",
+        "level": 410,
+        "threshold": 500,
+        "noiseFloor": 184,
+        "latencyMs": 22,
+        "blocks": 2,
+        "cv": 0.012,
+        "duringPlayback": false
+      }
+    },
+    "providerUnconfirmed": {
+      "confirmed": 0,
+      "barge": 0,
+      "cancelled": 0,
+      "paused": 0,
+      "candidates": 0,
+      "rejected": 0,
+      "audioEnds": 0,
+      "event": {
+        "event": "provider_interrupted",
+        "source": "",
+        "level": 0,
+        "latencyMs": null,
+        "duringPlayback": false,
+        "confirmed": false,
+        "duplicate": false
+      }
+    },
+    "providerConfirmed": {
+      "confirmed": 1,
+      "barge": 0,
+      "cancelled": 0,
+      "paused": 1,
+      "candidates": 1,
+      "rejected": 0,
+      "audioEnds": 0,
+      "duplicates": 1
+    },
+    "rapidContext": {
+      "confirmed": 0,
+      "barge": 0,
+      "cancelled": 0,
+      "paused": 0,
+      "candidates": 1,
+      "rejected": 0,
+      "audioEnds": 0,
+      "autoPresentation": true
+    },
+    "audioEnd": {
+      "beforeEnd": 0,
+      "afterEnd": 1,
+      "streamSent": true,
+      "event": {
+        "event": "local_speech_end",
+        "source": "local",
+        "threshold": 500,
+        "noiseFloor": 180,
+        "latencyMs": 67,
+        "audioStreamEndSent": true
+      }
+    },
+    "normalized": {
+      "activityStart": "start",
+      "activityEnd": "end",
+      "sos": "start",
+      "eos": "end",
+      "legacyStart": "start",
+      "legacyEnd": "end"
+    }
+  },
+  "physicalValidationRequired": [
+    "MacBook built-in speakers and microphone, quiet room",
+    "Normal background noise",
+    "Headphones",
+    "Genuine interruption 0.5-2 seconds into narration",
+    "Continuous autonomous presentation",
+    "Passive hover and text selection"
+  ],
+  "deployment": {
+    "performed": false,
+    "reason": "Implementation and synthetic validation only; deployment requires approval."
+  }
+}

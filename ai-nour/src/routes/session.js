@@ -23,9 +23,10 @@ const LIVE_DIAGNOSTIC_EVENTS = new Set([
   'start_aborted', 'session_end_requested', 'usage_report_failed', 'usage_reported',
   'context_update_failed', 'selection_captured', 'context_update_sent', 'socket_send_failed',
   'recovery_scheduled', 'recovery_started', 'recovery_failed', 'token_window', 'token_pressure',
-  'context_update_deferred', 'local_barge_in', 'local_speech_end', 'provider_interrupted',
-  'provider_voice_activity', 'playback_started', 'playback_cancelled', 'playback_completed',
-  'presentation_pause', 'presentation_resume', 'microphone_settings'
+  'context_update_deferred', 'local_barge_in', 'local_speech_end', 'local_speech_candidate',
+  'local_speech_rejected', 'interruption_confirmed', 'interruption_duplicate',
+  'provider_interrupted', 'provider_voice_activity', 'playback_started', 'playback_cancelled',
+  'playback_completed', 'presentation_pause', 'presentation_resume', 'microphone_settings'
 ]);
 
 function cleanDiagnosticText(value, max = 120) {
@@ -293,7 +294,20 @@ export function registerSessionRoutes(router, services) {
       chunks: diagnosticNumber(body.chunks, 0, 100_000),
       mimeType: cleanDiagnosticText(body.mimeType, 60),
       chunkBytes: diagnosticNumber(body.chunkBytes, 0, 10_000_000),
-      activity: cleanDiagnosticText(body.activity, 24)
+      activity: cleanDiagnosticText(body.activity, 24),
+      source: cleanDiagnosticText(body.source, 40),
+      latencyMs: diagnosticNumber(body.latencyMs, 0, 86_400_000),
+      blocks: diagnosticNumber(body.blocks, 0, 10_000),
+      cv: diagnosticNumber(body.cv, 0, 10),
+      noiseFloor: diagnosticNumber(body.noiseFloor, 0, 32768),
+      confirmed: diagnosticBoolean(body.confirmed),
+      duplicate: diagnosticBoolean(body.duplicate),
+      pending: diagnosticBoolean(body.pending),
+      ended: diagnosticBoolean(body.ended),
+      providerSeeded: diagnosticBoolean(body.providerSeeded),
+      audioStreamEndSent: diagnosticBoolean(body.audioStreamEndSent),
+      duplicateAfterMs: diagnosticNumber(body.duplicateAfterMs, 0, 86_400_000),
+      lastSource: cleanDiagnosticText(body.lastSource, 40)
     };
     await db.logEvent({
       level: event.includes('error') || event.includes('close') ? 'warning' : 'info',

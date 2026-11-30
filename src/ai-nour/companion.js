@@ -4,6 +4,7 @@ import { buildContextDelta } from './context-delta.js?v=1';
 import { isPrepaymentDepleted, isQuotaCloseReason } from './live-errors.js?v=1';
 import { resolveApiBase } from './api-destination.js?v=1';
 import { classifyTokenPressure, pruneUsageSamples, rollingInputTokens, tokenLimitsFromResponse } from './token-monitor.js?v=2';
+import { SpeechGate } from './speech-gate.js?v=1';
 
 const params = new URLSearchParams(location.search);
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -25,8 +26,6 @@ const MIC_TARGET_RATE = 16000;
 const PLAYBACK_MIN_LEAD = 0.06;
 const PLAYBACK_MAX_LEAD = 0.25;
 const PLAYBACK_LEAD_STEP = 0.04;
-const BARGE_IN_LEVEL = 500;
-const BARGE_IN_DIAGNOSTIC_COOLDOWN_MS = 500;
 const AUTO_QUERY_TOOLS = new Set(['getProjectStep','getProjectDossier','searchPortfolio','getCurrentView','getVisibleElements','getElementDetails']);
 
 function readConsent() {
@@ -121,10 +120,11 @@ const voice = {
   playbackChunks: 0,
   playbackCancelled: false,
   lastLevel: 0,
-  lastBargeInAt: 0,
-  localSpeechStartedAt: 0,
-  localSpeechPeakLevel: 0,
-  localSpeechDuringPlayback: false,
+  lastInterruptionAt: 0,
+  interruptionSource: '',
+  speechGate: null,
+  micSettings: null,
+  audioStreamEndSent: false,
   wasHidden: false,
   muted: false,
   lastActivityAt: 0,
@@ -150,7 +150,6 @@ const voice = {
   openingPhase: 0,
   userSpeechStartedAt: 0,
   userSpeaking: false,
-  lastVoiceAt: 0,
   autonomousTurn: false,
   resumeGraceUntil: 0,
   visitorActivityAt: 0,
@@ -2896,7 +2895,6 @@ async function endLiveSession() {
   voice.autoStartedAt = 0;
   voice.openingPhase = 0;
   voice.userSpeaking = false;
-  voice.lastVoiceAt = 0;
   voice.narrationNudges = 0;
   clearVisualTimers();
   cancelPresentationContinuation();
@@ -2933,70 +2931,217 @@ async function endForInactivity() {
   setTimeout(() => { if (state.voice === 'error') setState('idle'); }, 7000);
 }
 
-function handleVisitorAudioLevel(level) {
+function readMicSettings(stream) {
+  const track = stream?.getAudioTracks?.()[0];
+  const settings = track?.getSettings?.() || {};
+  return {
+    echoCancellation: typeof settings.echoCancellation === 'boolean' ? settings.echoCancellation : null,
+    noiseSuppression: typeof settings.noiseSuppression === 'boolean' ? settings.noiseSuppression : null,
+    autoGainControl: typeof settings.autoGainControl === 'boolean' ? settings.autoGainControl : null,
+    sampleRate: Number(settings.sampleRate) || null,
+    channelCount: Number(settings.channelCount) || null
+  };
+}
+
+function normalizeVoiceActivity(message) {
+  const raw = message.voiceActivity?.voiceActivityType
+    || message.voiceActivity?.type
+    || message.voiceActivityDetectionSignal?.vadSignalType;
+  if (raw === 'ACTIVITY_START' || raw === 'START_OF_SPEECH' || raw === 'VAD_SIGNAL_TYPE_SOS') return 'start';
+  if (raw === 'ACTIVITY_END' || raw === 'END_OF_SPEECH' || raw === 'VAD_SIGNAL_TYPE_EOS') return 'end';
+  return null;
+}
+
+function confirmInterruption(source, decision = {}) {
   const now = Date.now();
-  voice.lastLevel = level;
-  if (level > BARGE_IN_LEVEL) {
-    voice.visitorActivityAt = now;
-    voice.userSpeechStartedAt = now;
-    voice.lastVoiceAt = now;
-    if (!voice.userSpeaking) {
-      const autoPresentation = voice.autoPresentation;
-      const duringPlayback = state.voice === 'speaking' || voice.sources.length > 0;
+  if (voice.lastInterruptionAt && now - voice.lastInterruptionAt < 900) {
+    liveDiagnostic('interruption_duplicate', {
+      source,
+      lastSource: voice.interruptionSource || '',
+      duplicateAfterMs: now - voice.lastInterruptionAt,
+      voiceState: state.voice
+    });
+    return false;
+  }
+  const duringPlayback = state.voice === 'speaking' || voice.sources.length > 0;
+  const presentationActive = state.presentation.active;
+  const presentationPaused = state.presentation.paused;
+  voice.lastInterruptionAt = now;
+  voice.interruptionSource = source;
+  voice.autonomousTurn = false;
+  voice.tourVisitorSpoke = true;
+  voice.autoPresentation = false;
+  voice.autoStartedAt = 0;
+  aiActionEpoch += 1;
+  clearVisualTimers();
+  cancelPresentationContinuation();
+  voice.presentationActionPending = false;
+  window.NourOS?.cancelPresentationActions?.();
+  if (presentationActive && !presentationPaused) {
+    state.presentation = { ...state.presentation, paused: true };
+    liveDiagnostic('presentation_pause', { reason: source, voiceState: state.voice });
+    window.NourOS?.applyPresentationAction?.({ type: 'presentationPause' });
+  }
+  if (duringPlayback) stopPlayback(source.startsWith('provider') ? 30 : 60, source);
+  setState('listening');
+  flushLiveContextIfDirty();
+  liveDiagnostic('interruption_confirmed', {
+    source,
+    duringPlayback,
+    presentationActive,
+    presentationPaused,
+    latencyMs: decision.latencyMs ?? null,
+    level: Math.round(voice.lastLevel || 0),
+    threshold: decision.threshold ?? null,
+    noiseFloor: decision.noiseFloor ?? null,
+    blocks: decision.blocks ?? null,
+    cv: decision.cv ?? null,
+    providerSeeded: decision.providerSeeded ?? false,
+    voiceState: state.voice
+  });
+  return true;
+}
+
+function finishConfirmedSpeech(source, decision = {}) {
+  voice.userSpeaking = false;
+  const shouldSendEnd = source === 'local' && !voice.audioStreamEndSent;
+  if (shouldSendEnd && sendLive('sendRealtimeInput', { audioStreamEnd: true })) {
+    voice.audioStreamEndSent = true;
+  }
+  liveDiagnostic('local_speech_end', {
+    source,
+    durationMs: decision.durationMs ?? null,
+    peakLevel: decision.peakLevel ?? decision.peak ?? Math.round(voice.lastLevel || 0),
+    threshold: decision.threshold ?? null,
+    noiseFloor: decision.noiseFloor ?? null,
+    latencyMs: decision.latencyMs ?? null,
+    presentationActive: state.presentation.active,
+    presentationPaused: state.presentation.paused,
+    audioStreamEndSent: voice.audioStreamEndSent,
+    voiceState: state.voice
+  });
+}
+
+function handleProviderVoiceActivity(activity) {
+  const now = Date.now();
+  if (activity === 'start') {
+    const decision = voice.speechGate?.providerStart(now);
+    liveDiagnostic('provider_voice_activity', {
+      activity: 'start',
+      confirmed: decision?.event === 'confirmed',
+      pending: Boolean(decision?.pending),
+      duplicate: Boolean(decision?.duplicate),
+      sourceCount: voice.sources.length,
+      presentationActive: state.presentation.active,
+      localSpeechActive: voice.userSpeaking,
+      level: Math.round(voice.lastLevel || 0)
+    });
+    if (decision?.event === 'confirmed') {
       voice.userSpeaking = true;
-      voice.localSpeechStartedAt = now;
-      voice.localSpeechPeakLevel = level;
-      voice.localSpeechDuringPlayback = duringPlayback;
-      voice.autoPresentation = false;
-      voice.autoStartedAt = 0;
-      if (now - voice.lastBargeInAt >= BARGE_IN_DIAGNOSTIC_COOLDOWN_MS) {
-        voice.lastBargeInAt = now;
-        liveDiagnostic('local_barge_in', {
-          level: Math.round(level),
-          threshold: BARGE_IN_LEVEL,
-          duringPlayback,
-          sourceCount: voice.sources.length,
-          presentationActive: state.presentation.active,
-          presentationPaused: state.presentation.paused,
-          voiceState: state.voice,
-          msSincePlaybackStart: voice.playbackStartedAt ? now - voice.playbackStartedAt : null,
-          autoPresentation,
-          worklet: Boolean(voice.micNode)
-        });
-      }
-      if (state.presentation.active && !state.presentation.paused) {
-        state.presentation = { ...state.presentation, paused: true };
-        liveDiagnostic('presentation_pause', { reason: 'local_barge_in', voiceState: state.voice });
-        window.NourOS?.applyPresentationAction?.({ type: 'presentationPause' });
-        clearVisualTimers();
-        updatePill();
-      }
-      if (state.voice === 'speaking' || voice.sources.length) {
-        stopPlayback(60, 'local_barge_in');
-        setState('listening');
-      }
-      flushLiveContextIfDirty();
-    } else {
-      voice.localSpeechPeakLevel = Math.max(voice.localSpeechPeakLevel, level);
+      voice.audioStreamEndSent = false;
+      voice.visitorActivityAt = now;
+      voice.userSpeechStartedAt = decision.startedAt || now;
+      confirmInterruption(decision.source, decision);
     }
     return;
   }
-  if (voice.userSpeaking) {
-    voice.localSpeechPeakLevel = Math.max(voice.localSpeechPeakLevel, level);
-  }
-  if (voice.userSpeaking && now - voice.lastVoiceAt > 350) {
-    const durationMs = voice.localSpeechStartedAt ? now - voice.localSpeechStartedAt : null;
-    liveDiagnostic('local_speech_end', {
-      durationMs,
-      peakLevel: Math.round(voice.localSpeechPeakLevel),
-      threshold: BARGE_IN_LEVEL,
-      duringPlayback: voice.localSpeechDuringPlayback,
+  if (activity === 'end') {
+    const decision = voice.speechGate?.providerEnd(now);
+    liveDiagnostic('provider_voice_activity', {
+      activity: 'end',
+      ended: decision?.event === 'end',
+      reason: decision?.reason || '',
+      sourceCount: voice.sources.length,
       presentationActive: state.presentation.active,
-      presentationPaused: state.presentation.paused,
+      localSpeechActive: voice.userSpeaking,
+      level: Math.round(voice.lastLevel || 0)
+    });
+    if (decision?.event === 'end') finishConfirmedSpeech('provider', decision);
+  }
+}
+
+function handleProviderInterrupted() {
+  const now = Date.now();
+  const decision = voice.speechGate?.providerInterrupted(now);
+  const duringPlayback = state.voice === 'speaking' || voice.sources.length > 0;
+  liveDiagnostic('provider_interrupted', {
+    confirmed: decision?.event === 'confirmed',
+    duplicate: Boolean(decision?.duplicate),
+    source: decision?.source || '',
+    latencyMs: decision?.latencyMs ?? null,
+    duringPlayback,
+    sourceCount: voice.sources.length,
+    voiceState: state.voice,
+    presentationActive: state.presentation.active,
+    presentationPaused: state.presentation.paused,
+    autoPresentation: voice.autoPresentation,
+    localSpeechActive: voice.userSpeaking,
+    level: Math.round(voice.lastLevel || 0)
+  });
+  if (decision?.event === 'confirmed') {
+    voice.userSpeaking = true;
+    voice.audioStreamEndSent = false;
+    voice.visitorActivityAt = now;
+    voice.userSpeechStartedAt = decision.startedAt || now;
+    confirmInterruption(decision.source, decision);
+  }
+}
+
+function handleVisitorAudioLevel(level, blockMs = 20) {
+  const now = Date.now();
+  voice.lastLevel = level;
+  const gate = voice.speechGate;
+  if (!gate) return;
+  const decision = gate.observe({
+    level,
+    at: now,
+    playbackActive: state.voice === 'speaking' || voice.sources.length > 0,
+    echoCancellation: voice.micSettings?.echoCancellation ?? null,
+    blockMs
+  });
+  if (decision.event === 'candidate') {
+    liveDiagnostic('local_speech_candidate', {
+      level: Math.round(level),
+      threshold: decision.threshold,
+      noiseFloor: decision.noiseFloor,
+      duringPlayback: decision.duringPlayback,
+      providerSeeded: decision.providerSeeded,
       voiceState: state.voice
     });
-    voice.userSpeaking = false;
-    sendLive('sendRealtimeInput', { audioStreamEnd: true });
+  } else if (decision.event === 'confirmed') {
+    voice.userSpeaking = true;
+    voice.audioStreamEndSent = false;
+    voice.visitorActivityAt = now;
+    voice.userSpeechStartedAt = decision.startedAt || now;
+    liveDiagnostic('local_barge_in', {
+      source: decision.source,
+      level: Math.round(level),
+      threshold: decision.threshold,
+      noiseFloor: decision.noiseFloor,
+      duringPlayback: decision.duringPlayback,
+      sourceCount: voice.sources.length,
+      presentationActive: state.presentation.active,
+      presentationPaused: state.presentation.paused,
+      voiceState: state.voice,
+      msSincePlaybackStart: voice.playbackStartedAt ? now - voice.playbackStartedAt : null,
+      latencyMs: decision.latencyMs,
+      blocks: decision.blocks,
+      cv: decision.cv,
+      providerSeeded: decision.providerSeeded ?? false,
+      worklet: Boolean(voice.micNode)
+    });
+    confirmInterruption(decision.source, decision);
+  } else if (decision.event === 'end') {
+    finishConfirmedSpeech('local', decision);
+  } else if (decision.event === 'rejected') {
+    liveDiagnostic('local_speech_rejected', {
+      reason: decision.reason,
+      level: Math.round(level),
+      threshold: decision.threshold,
+      noiseFloor: decision.noiseFloor,
+      cv: decision.cv,
+      voiceState: state.voice
+    });
   }
 }
 
@@ -3050,7 +3195,7 @@ async function setupInputGraph() {
       if (!pcm.length) return;
       let energy = 0;
       for (let index = 0; index < pcm.length; index += 1) energy += pcm[index] * pcm[index];
-      handleVisitorAudioLevel(Math.sqrt(energy / pcm.length));
+      handleVisitorAudioLevel(Math.sqrt(energy / pcm.length), 20);
       try {
         sendLive('sendRealtimeInput', { audio: { data: base64FromInt16(pcm), mimeType: 'audio/pcm;rate=16000' } });
       } catch {}
@@ -3075,7 +3220,10 @@ async function setupInputGraph() {
     const samples = event.inputBuffer.getChannelData(0);
     let energy = 0;
     for (let index = 0; index < samples.length; index += 1) energy += samples[index] * samples[index];
-    handleVisitorAudioLevel(Math.sqrt(energy / samples.length) * 32768);
+    handleVisitorAudioLevel(
+      Math.sqrt(energy / samples.length) * 32768,
+      (samples.length / context.sampleRate) * 1000
+    );
     const pcm16 = resampleTo16k(samples, context.sampleRate);
     try {
       sendLive('sendRealtimeInput', { audio: { data: base64FromInt16(pcm16), mimeType: 'audio/pcm;rate=16000' } });
@@ -3454,6 +3602,12 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
       voice.mic = null;
       return false;
     }
+    voice.micSettings = readMicSettings(voice.mic);
+    voice.speechGate = new SpeechGate();
+    voice.speechGate.beginSession(Date.now(), { calibrationMs: 350 });
+    voice.audioStreamEndSent = false;
+    voice.lastInterruptionAt = 0;
+    voice.interruptionSource = '';
     attachMicTrackEnd(voice.mic);
     voice.inputContext = new AudioContext({ latencyHint: 'interactive' });
     voice.outputContext = new AudioContext({ latencyHint: 'interactive' });
@@ -3482,14 +3636,13 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
     voice.reservationId = token.reservationId;
     voice.tokenLimits = tokenLimitsFromResponse(token);
     localStorage.setItem(STORE.session, state.sessionId);
-    const micTrack = voice.mic?.getAudioTracks?.()[0];
-    const micSettings = micTrack?.getSettings?.() || {};
+    const micSettings = voice.micSettings || {};
     liveDiagnostic('microphone_settings', {
-      echoCancellation: typeof micSettings.echoCancellation === 'boolean' ? micSettings.echoCancellation : null,
-      noiseSuppression: typeof micSettings.noiseSuppression === 'boolean' ? micSettings.noiseSuppression : null,
-      autoGainControl: typeof micSettings.autoGainControl === 'boolean' ? micSettings.autoGainControl : null,
-      sampleRate: Number(micSettings.sampleRate) || null,
-      channelCount: Number(micSettings.channelCount) || null,
+      echoCancellation: micSettings.echoCancellation ?? null,
+      noiseSuppression: micSettings.noiseSuppression ?? null,
+      autoGainControl: micSettings.autoGainControl ?? null,
+      sampleRate: micSettings.sampleRate ?? null,
+      channelCount: micSettings.channelCount ?? null,
       worklet: Boolean(voice.micNode)
     });
     const { GoogleGenAI } = await import('./vendor/genai.js');
@@ -3512,59 +3665,21 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
         },
         onmessage: async (message) => {
           if (generation !== voice.generation || !voice.active) return;
-          if (message.serverContent || message.toolCall || message.voiceActivity) touchVoiceActivity();
+          if (message.serverContent || message.toolCall || message.voiceActivity || message.voiceActivityDetectionSignal) touchVoiceActivity();
           if (message.setupComplete) { setState('listening'); lastLiveContext = ''; sendLiveContextUpdate(true, { kind: 'initial' }); void sendTourPromptIfNeeded(); }
-          const activity = message.voiceActivity?.voiceActivityType || message.voiceActivity?.type;
-          if (activity === 'START_OF_SPEECH' || activity === 'END_OF_SPEECH') {
-            liveDiagnostic('provider_voice_activity', {
-              activity,
-              voiceState: state.voice,
-              sourceCount: voice.sources.length,
-              presentationActive: state.presentation.active,
-              localSpeechActive: voice.userSpeaking,
-              level: Math.round(voice.lastLevel || 0)
-            });
-          }
-          if (activity === 'START_OF_SPEECH') { voice.autonomousTurn = false; voice.autoPresentation = false; voice.userSpeechStartedAt = Date.now(); voice.visitorActivityAt = Date.now(); setState('listening'); flushLiveContextIfDirty(); }
-          else if (activity === 'END_OF_SPEECH') setState('processing');
-          if (message.serverContent?.interrupted) {
-            const now = Date.now();
-            const visitorInterruption = voice.userSpeechStartedAt > voice.autoStartedAt && now - voice.userSpeechStartedAt < 2000;
-            const selfManaged = voice.autoPresentation;
-            const duringPlayback = state.voice === 'speaking' || voice.sources.length > 0;
-            liveDiagnostic('provider_interrupted', {
-              duringPlayback,
-              sourceCount: voice.sources.length,
-              voiceState: state.voice,
-              presentationActive: state.presentation.active,
-              presentationPaused: state.presentation.paused,
-              autoPresentation: selfManaged,
-              localSpeechActive: voice.userSpeaking,
-              visitorInterruption,
-              msSinceLocalSpeech: voice.userSpeechStartedAt ? now - voice.userSpeechStartedAt : null,
-              level: Math.round(voice.lastLevel || 0)
-            });
-            aiActionEpoch += 1;
-            clearVisualTimers();
-            cancelPresentationContinuation();
-            voice.presentationActionPending = false;
-            window.NourOS?.cancelPresentationActions?.();
-            if (state.presentation.active && (!selfManaged || visitorInterruption)) {
-              voice.autoPresentation = false;
-              state.presentation = { ...state.presentation, paused: true };
-              liveDiagnostic('presentation_pause', { reason: 'provider_interrupted', visitorInterruption, voiceState: state.voice });
-              window.NourOS?.applyPresentationAction?.({ type: 'presentationPause' });
-            }
-            stopPlayback(30, 'provider_interrupted');
-            setState('listening');
-            flushLiveContextIfDirty();
-          }
+          const activity = normalizeVoiceActivity(message);
+          if (activity) handleProviderVoiceActivity(activity);
+          if (message.serverContent?.interrupted) handleProviderInterrupted();
           if (message.serverContent?.inputTranscription?.text) {
-            voice.autonomousTurn = false;
-            if (!voice.autoStartedAt || voice.userSpeechStartedAt > voice.autoStartedAt) voice.autoPresentation = false;
-            voice.visitorActivityAt = Date.now();
-            flushLiveContextIfDirty();
-            voice.tourVisitorSpoke = true;
+            const now = Date.now();
+            const confirmedSpeech = voice.userSpeaking
+              || (voice.lastInterruptionAt && now - voice.lastInterruptionAt < 3000)
+              || (voice.userSpeechStartedAt && now - voice.userSpeechStartedAt < 3000);
+            if (confirmedSpeech) {
+              voice.visitorActivityAt = now;
+              flushLiveContextIfDirty();
+              voice.tourVisitorSpoke = true;
+            }
             voice.userText += message.serverContent.inputTranscription.text;
             appendVoiceTranscript('user', message.serverContent.inputTranscription.text);
           }
@@ -3828,6 +3943,14 @@ async function stopVoice() {
   if (voice.outputContext) { try { await voice.outputContext.close(); } catch {} voice.outputContext = null; }
   voice.playbackUnderruns = 0;
   voice.wasHidden = false;
+  voice.speechGate?.reset();
+  voice.speechGate = null;
+  voice.micSettings = null;
+  voice.audioStreamEndSent = false;
+  voice.lastInterruptionAt = 0;
+  voice.interruptionSource = '';
+  voice.userSpeaking = false;
+  voice.lastLevel = 0;
   finalizeVoiceDrafts();
   voice.userText = '';
   voice.assistantText = '';

@@ -1,6 +1,6 @@
 {
   "generatedAt": "2026-11-30T06:56:49.541847+00:00",
-  "status": "Diagnosed; local diagnostics added; not deployed",
+  "status": "Diagnosed; confirmed-speech correction implemented locally; not deployed",
   "productionSource": "1ac55c0",
   "workerVersion": "0df1509a-451a-44a0-b85a-5dbc8b431e8b",
   "pagesDeployment": "c42bef2f-4883-4760-ab83-7740b74e5278",
@@ -180,5 +180,12 @@
   "deployment": {
     "performed": false,
     "reason": "Diagnostic-only change; deployment requires approval."
+  },
+  "correction": {
+    "implemented": true,
+    "file": "src/ai-nour/speech-gate.js",
+    "report": "results/nupa-speech-gate-local.md",
+    "syntheticEvidence": "results/nupa-speech-gate-local.json",
+    "deployed": false
   }
 }

@@ -216,6 +216,14 @@ These are internal token-based estimates, not confirmed Google invoices. The Gem
 - Production validation: **15/16** full smoke checks; the one failure was a harness state-isolation issue that passed when rerun in a fresh session. A separate continuity run revalidated text-before-voice, immediate restart, an explicit follow-up, Gemini 3.8 Live/Sadachbia and the fixed token budget. Four `$0.30` reservations settled across both runs; the third immediate restart in the full smoke was capacity-limited, and all explicit sockets closed **1000**. Details: `results/nupa-bounded-restart-production-validation.md`, `results/nupa-production-final-smoke.json`, `results/nupa-production-continuity.json`.
 - **Deployed** on Worker `0df1509a-451a-44a0-b85a-5dbc8b431e8b` and Pages `c42bef2f-4883-4760-ab83-7740b74e5278` (source `1ac55c0`). Evidence: `results/nupa-api-destination-security.json`, `results/nupa-live-concurrency-security.json`, `results/nupa-restart-smoke-local.json`, `results/nupa-recovery-smoke-local.json`, `results/nupa-termination-reports-local.json`, `results/nupa-portfolio-no-credits.json`.
 
+### Voice interruption correction pending approval (not deployed)
+
+- The single 20 ms `>500` RMS trigger has been replaced locally by `src/ai-nour/speech-gate.js`: adaptive noise floor, 80 ms idle / 200 ms playback confirmation, modulation check, playback-aware thresholds, provider VAD confirmation and one idempotent interruption path.
+- Provider activity now normalizes `ACTIVITY_START`/`ACTIVITY_END` and `VAD_SIGNAL_TYPE_SOS`/`EOS` in addition to legacy `START_OF_SPEECH`/`END_OF_SPEECH`.
+- `audioStreamEnd` is sent only after a confirmed local speech segment ends, once per segment.
+- Synthetic validation: **13/13** gate unit tests, full unit suite **123/123**; **0/4** false interruptions for isolated spike, 40 ms click, steady background and playback leakage (previous single-block detector: **4/4**); genuine local **68 ms**, playback **195 ms**, provider-confirmed **22 ms**. Full report and physical acceptance plan: `results/nupa-speech-gate-local.md`.
+- **Not deployed.** Production remains source `1ac55c0`; physical MacBook speakers/microphone/headphones acceptance is still required.
+
 ### Final desktop UI refinements (deployed 30 November 2026)
 
 - Removed automatic panel centering, panel dimming/blur and `ai-focus-*` transforms. Panels remain stationary, visible and interactive; workflow zoom/trace remain.
@@ -374,6 +382,7 @@ npm run deploy
 | Production fresh-session text check | 1/1 | `results/nupa-production-text-check.json` |
 | Production explicit continuity follow-up | 10/10 | `results/nupa-production-continuity.json` |
 | Production capacity/financial settlement | 4 tokens, 4 × $0.30 | `results/nupa-bounded-restart-production-validation.json` |
+| Voice interruption gate (local synthetic) | 13/13 unit; 0/4 false | `results/nupa-speech-gate-local.json` |
 | Voice/text independence (local) | 6/6 | `results/nupa-text-voice-local.json` |
 | Text failure root cause | Gemini prepayment depleted | `results/nupa-text-chat-diagnosis.md` |
 | Production compact context updates | 197 / 189 chars | `results/nupa-production-token-smoke.json` |
