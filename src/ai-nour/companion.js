@@ -25,6 +25,8 @@ const MIC_TARGET_RATE = 16000;
 const PLAYBACK_MIN_LEAD = 0.06;
 const PLAYBACK_MAX_LEAD = 0.25;
 const PLAYBACK_LEAD_STEP = 0.04;
+const BARGE_IN_LEVEL = 500;
+const BARGE_IN_DIAGNOSTIC_COOLDOWN_MS = 500;
 const AUTO_QUERY_TOOLS = new Set(['getProjectStep','getProjectDossier','searchPortfolio','getCurrentView','getVisibleElements','getElementDetails']);
 
 function readConsent() {
@@ -115,6 +117,14 @@ const voice = {
   playbackLead: PLAYBACK_MIN_LEAD,
   playbackUnderruns: 0,
   chunksSinceUnderrun: 0,
+  playbackStartedAt: 0,
+  playbackChunks: 0,
+  playbackCancelled: false,
+  lastLevel: 0,
+  lastBargeInAt: 0,
+  localSpeechStartedAt: 0,
+  localSpeechPeakLevel: 0,
+  localSpeechDuringPlayback: false,
   wasHidden: false,
   muted: false,
   lastActivityAt: 0,
@@ -1466,6 +1476,7 @@ function captureSelection() {
     voice.autoPresentation = false;
     voice.autoStartedAt = 0;
     state.presentation = { ...state.presentation, paused: true };
+    liveDiagnostic('presentation_pause', { reason: 'selection', targetId: target?.id || null, voiceState: state.voice });
     window.NourOS?.applyPresentationAction?.({ type: 'presentationPause' });
     clearVisualTimers();
     updatePill();
@@ -1965,6 +1976,7 @@ async function sendMessage(event, options = {}) {
   const showUser = options.showUser !== false;
   if (options.pausePresentation !== false && state.presentation.active && !state.presentation.paused) {
     state.presentation = { ...state.presentation, paused: true };
+    liveDiagnostic('presentation_pause', { reason: 'text_message', voiceState: state.voice });
     window.NourOS?.applyPresentationAction?.({ type: 'presentationPause' });
   }
   state.busy = true;
@@ -2072,8 +2084,8 @@ async function runActions(actions) {
       applied.push(action);
       continue;
     }
-    if (action.type === 'presentationPause') { state.presentation = { ...state.presentation, paused: true }; await status.applyPresentationAction?.(action); applied.push(action); continue; }
-    if (action.type === 'presentationResume') { state.presentation = { ...state.presentation, paused: false }; await status.applyPresentationAction?.(action); applied.push(action); continue; }
+    if (action.type === 'presentationPause') { state.presentation = { ...state.presentation, paused: true }; liveDiagnostic('presentation_pause', { reason: 'presentation_tool', voiceState: state.voice }); await status.applyPresentationAction?.(action); applied.push(action); continue; }
+    if (action.type === 'presentationResume') { state.presentation = { ...state.presentation, paused: false }; liveDiagnostic('presentation_resume', { reason: 'presentation_tool', voiceState: state.voice }); await status.applyPresentationAction?.(action); applied.push(action); continue; }
     if (action.type === 'presentationEnd') {
       clearVisualTimers();
       voice.autoPresentation = false;
@@ -2170,13 +2182,15 @@ async function handlePresentationControl(action) {
     voice.resumeGraceUntil = 0;
     cancelPresentationContinuation();
     voice.presentationActionPending = false;
-    if (voice.active) stopPlayback();
+    liveDiagnostic('presentation_pause', { reason: 'user_control', voiceState: state.voice });
+    if (voice.active) stopPlayback(30, 'presentation_pause_user');
     await status.applyPresentationAction?.({ type: 'presentationPause' });
     updatePill();
     return;
   }
   if (action === 'resume') {
     state.presentation = { ...state.presentation, paused: false };
+    liveDiagnostic('presentation_resume', { reason: 'user_control', voiceState: state.voice });
     voice.autoPresentation = true;
     voice.autoFinalPending = false;
     voice.resumeGraceUntil = Date.now() + 8000;
@@ -2324,11 +2338,24 @@ function parseAudioFormat(mimeType) {
   };
 }
 
-function stopPlayback(fadeMs = 30) {
+function stopPlayback(fadeMs = 30, reason = 'unspecified') {
   const context = voice.outputContext;
   const now = context?.currentTime || 0;
   const fade = Math.max(0, fadeMs) / 1000;
   const entries = voice.sources.slice();
+  if (entries.length) {
+    voice.playbackCancelled = true;
+    liveDiagnostic('playback_cancelled', {
+      reason,
+      sources: entries.length,
+      fadeMs,
+      voiceState: state.voice,
+      presentationActive: state.presentation.active,
+      presentationPaused: state.presentation.paused,
+      elapsedMs: voice.playbackStartedAt ? Date.now() - voice.playbackStartedAt : null,
+      level: Math.round(voice.lastLevel || 0)
+    });
+  }
   voice.sources = [];
   for (const entry of entries) {
     const { source, gain } = entry;
@@ -2399,10 +2426,30 @@ function playAudio(base64, mimeType) {
   source.start(start);
   voice.nextPlayTime = start + buffer.duration;
   voice.lastAudioAt = Date.now();
+  if (first) {
+    voice.playbackStartedAt = Date.now();
+    voice.playbackChunks = 0;
+    voice.playbackCancelled = false;
+    liveDiagnostic('playback_started', {
+      mimeType: String(mimeType || '').slice(0, 60),
+      chunkBytes: pcm.length * 2,
+      scheduledInMs: Math.max(0, Math.round((start - now) * 1000)),
+      voiceState: state.voice
+    });
+  }
+  voice.playbackChunks += 1;
   const entry = { source, gain };
   voice.sources.push(entry);
   source.onended = () => {
     voice.sources = voice.sources.filter((item) => item !== entry);
+    if (!voice.sources.length && !voice.playbackCancelled) {
+      liveDiagnostic('playback_completed', {
+        durationMs: voice.playbackStartedAt ? Date.now() - voice.playbackStartedAt : null,
+        chunks: voice.playbackChunks,
+        voiceState: state.voice
+      });
+      voice.playbackStartedAt = 0;
+    }
     try { gain.disconnect(); } catch {}
   };
 }
@@ -2888,29 +2935,66 @@ async function endForInactivity() {
 
 function handleVisitorAudioLevel(level) {
   const now = Date.now();
-  if (level > 500) {
+  voice.lastLevel = level;
+  if (level > BARGE_IN_LEVEL) {
     voice.visitorActivityAt = now;
     voice.userSpeechStartedAt = now;
     voice.lastVoiceAt = now;
     if (!voice.userSpeaking) {
+      const autoPresentation = voice.autoPresentation;
+      const duringPlayback = state.voice === 'speaking' || voice.sources.length > 0;
       voice.userSpeaking = true;
+      voice.localSpeechStartedAt = now;
+      voice.localSpeechPeakLevel = level;
+      voice.localSpeechDuringPlayback = duringPlayback;
       voice.autoPresentation = false;
       voice.autoStartedAt = 0;
+      if (now - voice.lastBargeInAt >= BARGE_IN_DIAGNOSTIC_COOLDOWN_MS) {
+        voice.lastBargeInAt = now;
+        liveDiagnostic('local_barge_in', {
+          level: Math.round(level),
+          threshold: BARGE_IN_LEVEL,
+          duringPlayback,
+          sourceCount: voice.sources.length,
+          presentationActive: state.presentation.active,
+          presentationPaused: state.presentation.paused,
+          voiceState: state.voice,
+          msSincePlaybackStart: voice.playbackStartedAt ? now - voice.playbackStartedAt : null,
+          autoPresentation,
+          worklet: Boolean(voice.micNode)
+        });
+      }
       if (state.presentation.active && !state.presentation.paused) {
         state.presentation = { ...state.presentation, paused: true };
+        liveDiagnostic('presentation_pause', { reason: 'local_barge_in', voiceState: state.voice });
         window.NourOS?.applyPresentationAction?.({ type: 'presentationPause' });
         clearVisualTimers();
         updatePill();
       }
       if (state.voice === 'speaking' || voice.sources.length) {
-        stopPlayback(60);
+        stopPlayback(60, 'local_barge_in');
         setState('listening');
       }
       flushLiveContextIfDirty();
+    } else {
+      voice.localSpeechPeakLevel = Math.max(voice.localSpeechPeakLevel, level);
     }
     return;
   }
+  if (voice.userSpeaking) {
+    voice.localSpeechPeakLevel = Math.max(voice.localSpeechPeakLevel, level);
+  }
   if (voice.userSpeaking && now - voice.lastVoiceAt > 350) {
+    const durationMs = voice.localSpeechStartedAt ? now - voice.localSpeechStartedAt : null;
+    liveDiagnostic('local_speech_end', {
+      durationMs,
+      peakLevel: Math.round(voice.localSpeechPeakLevel),
+      threshold: BARGE_IN_LEVEL,
+      duringPlayback: voice.localSpeechDuringPlayback,
+      presentationActive: state.presentation.active,
+      presentationPaused: state.presentation.paused,
+      voiceState: state.voice
+    });
     voice.userSpeaking = false;
     sendLive('sendRealtimeInput', { audioStreamEnd: true });
   }
@@ -3052,7 +3136,7 @@ function handleAudioVisibility() {
   const wasSuspended = voice.outputContext?.state === 'suspended' || voice.inputContext?.state === 'suspended';
   resumeAudioContexts();
   if (wasSuspended) {
-    stopPlayback(10);
+    stopPlayback(10, 'audio_visibility');
     voice.nextPlayTime = 0;
   }
 }
@@ -3199,6 +3283,7 @@ async function persistVoiceTurn() {
 function pausePresentationForVoiceEnd() {
   if (!state.presentation.active || state.presentation.paused) return;
   state.presentation = { ...state.presentation, paused: true };
+  liveDiagnostic('presentation_pause', { reason: 'voice_end', voiceState: state.voice });
   window.NourOS?.applyPresentationAction?.({ type: 'presentationPause' });
 }
 
@@ -3397,6 +3482,16 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
     voice.reservationId = token.reservationId;
     voice.tokenLimits = tokenLimitsFromResponse(token);
     localStorage.setItem(STORE.session, state.sessionId);
+    const micTrack = voice.mic?.getAudioTracks?.()[0];
+    const micSettings = micTrack?.getSettings?.() || {};
+    liveDiagnostic('microphone_settings', {
+      echoCancellation: typeof micSettings.echoCancellation === 'boolean' ? micSettings.echoCancellation : null,
+      noiseSuppression: typeof micSettings.noiseSuppression === 'boolean' ? micSettings.noiseSuppression : null,
+      autoGainControl: typeof micSettings.autoGainControl === 'boolean' ? micSettings.autoGainControl : null,
+      sampleRate: Number(micSettings.sampleRate) || null,
+      channelCount: Number(micSettings.channelCount) || null,
+      worklet: Boolean(voice.micNode)
+    });
     const { GoogleGenAI } = await import('./vendor/genai.js');
     const ai = new GoogleGenAI({ apiKey: token.token, httpOptions: { apiVersion: 'v1alpha' } });
     voice.active = true;
@@ -3420,11 +3515,35 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
           if (message.serverContent || message.toolCall || message.voiceActivity) touchVoiceActivity();
           if (message.setupComplete) { setState('listening'); lastLiveContext = ''; sendLiveContextUpdate(true, { kind: 'initial' }); void sendTourPromptIfNeeded(); }
           const activity = message.voiceActivity?.voiceActivityType || message.voiceActivity?.type;
+          if (activity === 'START_OF_SPEECH' || activity === 'END_OF_SPEECH') {
+            liveDiagnostic('provider_voice_activity', {
+              activity,
+              voiceState: state.voice,
+              sourceCount: voice.sources.length,
+              presentationActive: state.presentation.active,
+              localSpeechActive: voice.userSpeaking,
+              level: Math.round(voice.lastLevel || 0)
+            });
+          }
           if (activity === 'START_OF_SPEECH') { voice.autonomousTurn = false; voice.autoPresentation = false; voice.userSpeechStartedAt = Date.now(); voice.visitorActivityAt = Date.now(); setState('listening'); flushLiveContextIfDirty(); }
           else if (activity === 'END_OF_SPEECH') setState('processing');
           if (message.serverContent?.interrupted) {
-            const visitorInterruption = voice.userSpeechStartedAt > voice.autoStartedAt && Date.now() - voice.userSpeechStartedAt < 2000;
+            const now = Date.now();
+            const visitorInterruption = voice.userSpeechStartedAt > voice.autoStartedAt && now - voice.userSpeechStartedAt < 2000;
             const selfManaged = voice.autoPresentation;
+            const duringPlayback = state.voice === 'speaking' || voice.sources.length > 0;
+            liveDiagnostic('provider_interrupted', {
+              duringPlayback,
+              sourceCount: voice.sources.length,
+              voiceState: state.voice,
+              presentationActive: state.presentation.active,
+              presentationPaused: state.presentation.paused,
+              autoPresentation: selfManaged,
+              localSpeechActive: voice.userSpeaking,
+              visitorInterruption,
+              msSinceLocalSpeech: voice.userSpeechStartedAt ? now - voice.userSpeechStartedAt : null,
+              level: Math.round(voice.lastLevel || 0)
+            });
             aiActionEpoch += 1;
             clearVisualTimers();
             cancelPresentationContinuation();
@@ -3433,9 +3552,10 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
             if (state.presentation.active && (!selfManaged || visitorInterruption)) {
               voice.autoPresentation = false;
               state.presentation = { ...state.presentation, paused: true };
+              liveDiagnostic('presentation_pause', { reason: 'provider_interrupted', visitorInterruption, voiceState: state.voice });
               window.NourOS?.applyPresentationAction?.({ type: 'presentationPause' });
             }
-            stopPlayback();
+            stopPlayback(30, 'provider_interrupted');
             setState('listening');
             flushLiveContextIfDirty();
           }
@@ -3689,7 +3809,7 @@ async function stopVoice() {
   if (voice.expiryTimer) { clearTimeout(voice.expiryTimer); voice.expiryTimer = null; }
   stopOrbAnimation();
   const hadPlayback = voice.sources.length > 0;
-  stopPlayback(20);
+  stopPlayback(20, 'voice_end');
   if (voice.micSource) { try { voice.micSource.disconnect(); } catch {} voice.micSource = null; }
   if (voice.micNode) {
     try { voice.micNode.port.close(); } catch {}

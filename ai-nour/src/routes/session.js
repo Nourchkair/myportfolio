@@ -23,7 +23,9 @@ const LIVE_DIAGNOSTIC_EVENTS = new Set([
   'start_aborted', 'session_end_requested', 'usage_report_failed', 'usage_reported',
   'context_update_failed', 'selection_captured', 'context_update_sent', 'socket_send_failed',
   'recovery_scheduled', 'recovery_started', 'recovery_failed', 'token_window', 'token_pressure',
-  'context_update_deferred'
+  'context_update_deferred', 'local_barge_in', 'local_speech_end', 'provider_interrupted',
+  'provider_voice_activity', 'playback_started', 'playback_cancelled', 'playback_completed',
+  'presentation_pause', 'presentation_resume', 'microphone_settings'
 ]);
 
 function cleanDiagnosticText(value, max = 120) {
@@ -37,6 +39,10 @@ function diagnosticNumber(value, min, max, fallback = null) {
   const number = Number(value);
   if (!Number.isFinite(number)) return fallback;
   return Math.min(max, Math.max(min, number));
+}
+
+function diagnosticBoolean(value) {
+  return typeof value === 'boolean' ? value : null;
 }
 
 export function registerSessionRoutes(router, services) {
@@ -262,7 +268,32 @@ export function registerSessionRoutes(router, services) {
       totalReport: diagnosticNumber(body.totalReport, 0, 10_000_000),
       promptText: diagnosticNumber(body.promptText, 0, 10_000_000),
       promptAudio: diagnosticNumber(body.promptAudio, 0, 10_000_000),
-      responseAudio: diagnosticNumber(body.responseAudio, 0, 10_000_000)
+      responseAudio: diagnosticNumber(body.responseAudio, 0, 10_000_000),
+      level: diagnosticNumber(body.level, 0, 32768),
+      threshold: diagnosticNumber(body.threshold, 0, 32768),
+      peakLevel: diagnosticNumber(body.peakLevel, 0, 32768),
+      duringPlayback: diagnosticBoolean(body.duringPlayback),
+      sourceCount: diagnosticNumber(body.sourceCount, 0, 1_000),
+      presentationActive: diagnosticBoolean(body.presentationActive),
+      presentationPaused: diagnosticBoolean(body.presentationPaused),
+      autoPresentation: diagnosticBoolean(body.autoPresentation),
+      localSpeechActive: diagnosticBoolean(body.localSpeechActive),
+      visitorInterruption: diagnosticBoolean(body.visitorInterruption),
+      msSincePlaybackStart: diagnosticNumber(body.msSincePlaybackStart, 0, 86_400_000),
+      msSinceLocalSpeech: diagnosticNumber(body.msSinceLocalSpeech, 0, 86_400_000),
+      durationMs: diagnosticNumber(body.durationMs, 0, 86_400_000),
+      reason: cleanDiagnosticText(body.reason, 40),
+      echoCancellation: diagnosticBoolean(body.echoCancellation),
+      noiseSuppression: diagnosticBoolean(body.noiseSuppression),
+      autoGainControl: diagnosticBoolean(body.autoGainControl),
+      sampleRate: diagnosticNumber(body.sampleRate, 0, 192_000),
+      channelCount: diagnosticNumber(body.channelCount, 0, 8),
+      worklet: diagnosticBoolean(body.worklet),
+      fadeMs: diagnosticNumber(body.fadeMs, 0, 10_000),
+      chunks: diagnosticNumber(body.chunks, 0, 100_000),
+      mimeType: cleanDiagnosticText(body.mimeType, 60),
+      chunkBytes: diagnosticNumber(body.chunkBytes, 0, 10_000_000),
+      activity: cleanDiagnosticText(body.activity, 24)
     };
     await db.logEvent({
       level: event.includes('error') || event.includes('close') ? 'warning' : 'info',

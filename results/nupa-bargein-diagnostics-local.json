@@ -1,0 +1,105 @@
+{
+  "generatedAt": "2026-11-30T06:54:30.127703+00:00",
+  "mode": "synthetic browser harness; no provider token, no microphone, no paid call",
+  "status": "PASS",
+  "checks": {
+    "level_500_does_not_trigger": true,
+    "level_501_triggers_single_block_barge_in": true,
+    "single_block_pauses_presentation": true,
+    "playback_spike_cancels_audio": true,
+    "short_spike_is_treated_as_speech": true,
+    "playback_started_diagnostic": true,
+    "playback_completed_diagnostic": true,
+    "provider_cancel_reason_diagnostic": true,
+    "level_400_does_not_trigger": true,
+    "single_block_release_after_400ms_logs_speech_end": true
+  },
+  "result": {
+    "at500": 0,
+    "at501": [
+      {
+        "sessionId": "diag-session",
+        "reservationId": null,
+        "event": "local_barge_in",
+        "generation": 0,
+        "elapsedMs": 0,
+        "level": 501,
+        "threshold": 500,
+        "duringPlayback": false,
+        "sourceCount": 0,
+        "presentationActive": true,
+        "presentationPaused": false,
+        "voiceState": "listening",
+        "msSincePlaybackStart": null,
+        "autoPresentation": false,
+        "worklet": false
+      }
+    ],
+    "pauseAfter501": 1,
+    "spike": [
+      {
+        "event": "playback_started"
+      },
+      {
+        "event": "local_barge_in",
+        "level": 600,
+        "duringPlayback": true
+      },
+      {
+        "event": "presentation_pause",
+        "reason": "local_barge_in"
+      },
+      {
+        "event": "playback_cancelled",
+        "level": 600,
+        "reason": "local_barge_in"
+      }
+    ],
+    "end": [
+      {
+        "sessionId": "diag-session",
+        "reservationId": null,
+        "event": "local_speech_end",
+        "generation": 0,
+        "elapsedMs": 0,
+        "durationMs": 455,
+        "peakLevel": 600,
+        "threshold": 500,
+        "duringPlayback": true,
+        "presentationActive": true,
+        "presentationPaused": true,
+        "voiceState": "listening"
+      }
+    ],
+    "completion": [
+      {
+        "sessionId": "diag-session",
+        "reservationId": null,
+        "event": "playback_completed",
+        "generation": 0,
+        "elapsedMs": 0,
+        "durationMs": 32,
+        "chunks": 1,
+        "voiceState": "speaking"
+      }
+    ],
+    "providerCancel": [
+      {
+        "sessionId": "diag-session",
+        "reservationId": null,
+        "event": "playback_cancelled",
+        "generation": 0,
+        "elapsedMs": 32,
+        "reason": "provider_interrupted",
+        "sources": 1,
+        "fadeMs": 20,
+        "voiceState": "speaking",
+        "presentationActive": true,
+        "presentationPaused": false,
+        "level": 0
+      }
+    ]
+  },
+  "interpretation": "A single 20 ms block above the fixed 500 RMS threshold is sufficient to pause an active presentation and cancel playback. A 400 level and exactly 500 do not trigger; 501 does. The threshold is -36.3 dBFS.",
+  "note": "Level 400 was exercised in the first synthetic run; the focused run then verified 500 vs 501 and playback diagnostics."
+}

@@ -206,7 +206,7 @@ check('voice worklet exists',exists('src/ai-nour/audio-worklet.js'));
 check('voice pipeline uses AudioWorklet',/audioWorklet\.addModule/.test(companionSource)&&/nupa-mic-resampler/.test(companionSource));
 check('voice fallback has anti-alias filters',/createBiquadFilter/.test(companionSource)&&/resampleTo16k/.test(companionSource));
 check('voice playback respects provider mime rate',/parseAudioFormat/.test(companionSource)&&/part\.inlineData\.mimeType/.test(companionSource));
-check('voice interruptions use gain ramps',/linearRampToValueAtTime/.test(companionSource)&&/stopPlayback\(20\)/.test(companionSource));
+check('voice interruptions use gain ramps',/linearRampToValueAtTime/.test(companionSource)&&/stopPlayback\(20(?:,\s*[^)]*)?\)/.test(companionSource));
 check('voice recovers audio contexts on visibility/device changes',/visibilitychange/.test(companionSource)&&/devicechange/.test(companionSource));
 check('configured live voice is Sadachbia',read('ai-nour/src/config.js').includes("liveVoice: 'Sadachbia'")&&read('ai-nour/wrangler.production.toml').includes('LIVE_VOICE = "Sadachbia"'));
 check('live prompt is structured',['CORE IDENTITY AND POLICIES','CONVERSATIONAL PERSONALITY','VOICE DELIVERY','PORTFOLIO KNOWLEDGE','PRESENTATION AND TOOL USE'].every((section)=>livePromptSource.includes(section)));
