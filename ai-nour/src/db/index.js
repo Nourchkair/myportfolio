@@ -654,7 +654,7 @@ export function createDb(d1) {
 
   async function listExpiredSpendReservations({ now, limit = 100 }) {
     const result = await d1.prepare(
-      "SELECT * FROM spend_reservations WHERE status='held' AND kind<>'live_gateway' AND expires_at<=? ORDER BY expires_at LIMIT ?"
+      "SELECT * FROM spend_reservations WHERE status='held' AND kind NOT IN ('live_gateway', 'live_gateway_pilot') AND expires_at<=? ORDER BY expires_at LIMIT ?"
     ).bind(now, limit).all();
     return result.results || [];
   }

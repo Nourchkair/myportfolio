@@ -2531,13 +2531,23 @@ function stopPlayback(fadeMs = 30, reason = 'unspecified') {
 
 function playAudio(base64, mimeType) {
   const context = voice.outputContext;
-  if (!context) return;
-  if (context.state === 'suspended') context.resume().catch(() => {});
+  const gateway = voice.gateway ? voice.session : null;
+  if (!context) {
+    gateway?.notePlaybackError();
+    return;
+  }
+  if (context.state === 'suspended') {
+    context.resume().then(() => {
+      if (context.state === 'running') gateway?.notePlaybackRunning();
+    }).catch(() => gateway?.notePlaybackError());
+  }
   const format = parseAudioFormat(mimeType);
   const pcm = base64ToInt16(base64);
-  if (!pcm.length) return;
   const frames = Math.floor(pcm.length / format.channels);
-  if (!frames) return;
+  if (!frames) {
+    gateway?.notePlaybackError();
+    return;
+  }
   const buffer = context.createBuffer(format.channels, frames, format.sampleRate);
   for (let channelIndex = 0; channelIndex < format.channels; channelIndex++) {
     const channel = buffer.getChannelData(channelIndex);
@@ -2577,6 +2587,8 @@ function playAudio(base64, mimeType) {
     gain.gain.setValueAtTime(1, start);
   }
   source.start(start);
+  gateway?.notePlaybackScheduled();
+  if (context.state === 'running') gateway?.notePlaybackRunning();
   voice.nextPlayTime = start + buffer.duration;
   voice.lastAudioAt = Date.now();
   if (first) {
@@ -3348,10 +3360,7 @@ async function setupInputGraph() {
       if (!pcm.length) return;
       let energy = 0;
       for (let index = 0; index < pcm.length; index += 1) energy += pcm[index] * pcm[index];
-      handleVisitorAudioLevel(Math.sqrt(energy / pcm.length), 20);
-      try {
-        sendLive('sendRealtimeInput', { audio: { data: base64FromInt16(pcm), mimeType: 'audio/pcm;rate=16000' } });
-      } catch {}
+      forwardMicBlock(pcm, Math.sqrt(energy / pcm.length), 20);
     };
     worklet.connect(voice.silentGain);
     return;
@@ -3373,17 +3382,32 @@ async function setupInputGraph() {
     const samples = event.inputBuffer.getChannelData(0);
     let energy = 0;
     for (let index = 0; index < samples.length; index += 1) energy += samples[index] * samples[index];
-    handleVisitorAudioLevel(
+    forwardMicBlock(
+      resampleTo16k(samples, context.sampleRate),
       Math.sqrt(energy / samples.length) * 32768,
       (samples.length / context.sampleRate) * 1000
     );
-    const pcm16 = resampleTo16k(samples, context.sampleRate);
-    try {
-      sendLive('sendRealtimeInput', { audio: { data: base64FromInt16(pcm16), mimeType: 'audio/pcm;rate=16000' } });
-    } catch {}
   };
   second.connect(voice.processor);
   voice.processor.connect(voice.silentGain);
+}
+
+function forwardMicBlock(pcm, level, durationMs) {
+  const send = () => {
+    try {
+      sendLive('sendRealtimeInput', { audio: { data: base64FromInt16(pcm), mimeType: 'audio/pcm;rate=16000' } });
+    } catch {}
+  };
+  if (voice.gateway) {
+    // A local speech-end decision can send audioStreamEnd synchronously.
+    // Put the block that triggered it on the wire first.
+    voice.session?.noteMicFrame();
+    send();
+    handleVisitorAudioLevel(level, durationMs);
+  } else {
+    handleVisitorAudioLevel(level, durationMs);
+    send();
+  }
 }
 
 function attachMicTrackEnd(stream) {
@@ -3805,7 +3829,7 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
       channelCount: micSettings.channelCount ?? null,
       worklet: Boolean(voice.micNode)
     });
-    const transport = gateway ? await import('./voice-gateway.js?v=1') : await import('./vendor/genai.js');
+    const transport = gateway ? await import('./voice-gateway.js?v=2') : await import('./vendor/genai.js');
     if (generation !== voice.generation) return false;
     voice.active = true;
     voice.startPhase = 'connect';
@@ -3847,7 +3871,12 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
           for (const part of message.serverContent?.modelTurn?.parts || []) {
             if (part.inlineData?.data) {
               voice.outputObserved = true;
-              playAudio(part.inlineData.data, part.inlineData.mimeType);
+              if (gateway) {
+                try { playAudio(part.inlineData.data, part.inlineData.mimeType); }
+                catch { voice.session?.notePlaybackError(); }
+              } else {
+                playAudio(part.inlineData.data, part.inlineData.mimeType);
+              }
               setState('speaking');
             }
           }
@@ -3908,11 +3937,12 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
             showVoiceError(state.locale === 'fr'
               ? 'La connexion vocale a été interrompue. Nouvelle tentative…'
               : 'The voice connection was interrupted. Reconnecting…');
-            if (closeCode === 1006 || closeCode === 1011) scheduleVoiceRecovery();
+            if (!state.meta?.voiceGatewayPilot && (closeCode === 1006 || closeCode === 1011)) scheduleVoiceRecovery();
           }
           setTimeout(() => { if (state.voice === 'error') setState('idle'); }, 7000);
         },
-        onstatus: setVoiceAllowance
+        onstatus: setVoiceAllowance,
+        ondiagnostic: (trace) => liveDiagnostic('gateway_path', { ...trace, sessionId: token.sessionId })
     };
     if (gateway) {
       voice.session = transport.openVoiceGateway(API_BASE, token, callbacks);
@@ -3964,6 +3994,7 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
     }
     voice.micSource = voice.inputContext.createMediaStreamSource(voice.mic);
     connectMicSource(voice.micSource);
+    if (gateway) liveSession.noteMicGraph();
     resumeAudioContexts();
     startInactivityWatch();
     startOrbAnimation();

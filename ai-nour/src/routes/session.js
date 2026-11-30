@@ -13,6 +13,7 @@ import { sha256Hex } from '../auth/secure.js';
 import { GATEWAY_PROTOCOL } from '../live/gateway-protocol.js';
 import { createGatewayLedger, voicePeriodEnd } from '../live/gateway-ledger.js';
 import { gatewayOwnerAllowed, gatewayUpgradeAllowed } from '../live/gateway-access.js';
+import { cleanGatewayBrowserTrace } from '../live/gateway-diagnostic.js';
 
 const LIVE_END_REASONS = new Set([
   'client_end', 'user_end', 'user_reset', 'page_hidden', 'provider_close',
@@ -68,6 +69,7 @@ export function registerSessionRoutes(router, services, { isAllowedOrigin }) {
       version: config.version,
       models: { text: config.textModel, live: config.liveModel, voice: config.liveVoice },
       voiceGateway,
+      ...(voiceGateway && !config.voiceGateway.enabled ? { voiceGatewayPilot: true } : {}),
       voiceAllowance,
       locales: ['auto', 'en', 'fr'],
       corpus: getCorpusMeta(),
@@ -300,13 +302,26 @@ export function registerSessionRoutes(router, services, { isAllowedOrigin }) {
     return json({ ok: true, ...settled });
   });
 
-  router.post('/api/live/diagnostic', async ({ request }) => {
+  router.post('/api/live/diagnostic', async ({ request, env }) => {
     await requirePrototypeKey(request, config, db);
     const ownerHash = await requireOwnerHash(request);
     const body = await readJson(request);
     if (!body.sessionId) throw badRequest('sessionId is required');
     const now = Date.now();
     await getOwnedSession({ db, sessionId: body.sessionId, ownerHash, now });
+    if (body.event === 'gateway_path') {
+      const trace = cleanGatewayBrowserTrace(body);
+      if (!trace) throw badRequest('Invalid gateway diagnostic');
+      if (!env.VOICE_GATEWAY) throw unavailable();
+      const activation = await env.DB.prepare(`
+        SELECT id FROM voice_gateway_activations WHERE id=? AND owner_hash=? AND session_id=?
+      `).bind(trace.traceId, ownerHash, body.sessionId).first();
+      if (!activation) throw forbidden();
+      if (await db.claimAction({ key: `gateway-trace:${trace.traceId}`, type: 'live_gateway_trace', now })) {
+        await db.logEvent({ level: 'info', event: 'live.gateway.browser_path', detail: trace, now });
+      }
+      return json({ ok: true });
+    }
     const event = LIVE_DIAGNOSTIC_EVENTS.has(body.event) ? body.event : 'unknown';
     const detail = {
       sessionId: body.sessionId,

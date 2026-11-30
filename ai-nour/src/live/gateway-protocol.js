@@ -2,6 +2,14 @@ import { liveCostMicros } from '../cost/service.js';
 
 export const GATEWAY_PROTOCOL = 'nupa-live';
 export const MAX_BROWSER_FRAME = 24_576;
+export const GEMINI_LIVE_RPC = 'google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent';
+
+export function pcm16ByteLength(data) {
+  if (typeof data !== 'string' || !data.length || data.length % 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return 0;
+  const padding = data.endsWith('==') ? 2 : Number(data.endsWith('='));
+  const bytes = data.length * 3 / 4 - padding;
+  return bytes % 2 === 0 ? bytes : 0;
+}
 
 export function gatewaySetup(config, setup, handle) {
   return {
@@ -12,7 +20,7 @@ export function gatewaySetup(config, setup, handle) {
         maxOutputTokens: 4096,
         speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: setup.voice } } }
       },
-      systemInstruction: { parts: [{ text: setup.systemInstruction }] },
+      systemInstruction: { role: 'user', parts: [{ text: setup.systemInstruction }] },
       tools: [{ functionDeclarations: setup.tools }],
       contextWindowCompression: setup.contextWindowCompression,
       sessionResumption: handle ? { handle } : {},
@@ -41,8 +49,7 @@ export function browserFrame(raw, tools) {
     if (input.activityEnd && JSON.stringify(input.activityEnd) === '{}') return frame;
     const audio = input.audio;
     if (onlyKeys(audio, ['data', 'mimeType']) && audio.mimeType === 'audio/pcm;rate=16000'
-      && typeof audio.data === 'string' && audio.data.length > 0 && audio.data.length <= 8_192
-      && /^[A-Za-z0-9+/]+={0,2}$/.test(audio.data)) return frame;
+      && typeof audio.data === 'string' && audio.data.length <= 8_192 && pcm16ByteLength(audio.data)) return frame;
   }
   if (onlyKeys(frame.clientContent, ['turns', 'turnComplete'])) {
     const { turns, turnComplete } = frame.clientContent;

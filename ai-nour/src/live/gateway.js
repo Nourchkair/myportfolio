@@ -6,7 +6,7 @@ import { requireLive } from '../controls/flags.js';
 import { detectLocale, getOwnedSession, requireCurrentConsent } from '../sessions/manager.js';
 import { buildLiveSetup } from '../services/conversation.js';
 import { createGatewayLedger, voicePeriodEnd, VOICE_SLICE_MS } from './gateway-ledger.js';
-import { browserFrame, gatewaySetup, gatewayUsage, GATEWAY_PROTOCOL } from './gateway-protocol.js';
+import { browserFrame, gatewaySetup, gatewayUsage, GATEWAY_PROTOCOL, GEMINI_LIVE_RPC, pcm16ByteLength } from './gateway-protocol.js';
 import { gatewayOwnerAllowed, gatewayUpgradeAllowed } from './gateway-access.js';
 
 const SETUP_MS = 12_000;
@@ -19,6 +19,14 @@ const CLOSE_MS = 2_000;
 
 function close(socket, code, reason) {
   try { socket?.close(code, reason); } catch {}
+}
+
+function mark(active, field, now = Date.now()) {
+  active.path[field] ??= now - active.admittedAt;
+}
+
+function count(active, field, amount = 1) {
+  active.path[field] = (active.path[field] || 0) + amount;
 }
 
 export class VoiceGateway {
@@ -92,10 +100,11 @@ export class VoiceGateway {
       const active = {
         ...admission, owner: ticket.owner, relay, session, setup, admittedAt: now,
         lastTraffic: now, lastActivity: now, tools: new Map(), user: '', assistant: '',
-        frames: 0, audioBytes: 0, windowStartedAt: now, bytesIn: 0, bytesOut: 0,
+        frames: 0, audioBytes: 0, windowStartedAt: now, bytesIn: 0, bytesOut: 0, path: {},
         usage: { usdMicros: 0, inputTokens: 0, outputTokens: 0 }, missingUsage: false
       };
       this.active = active;
+      this.send(active, { gateway: { traceId: active.id } });
       const browserEnded = () => { void this.end(active, 'DISCONNECTED'); };
       relay.addEventListener('message', (event) => this.receiveBrowser(active, event.data));
       relay.addEventListener('close', browserEnded);
@@ -127,7 +136,7 @@ export class VoiceGateway {
 
   async dial(active, handle) {
     const mock = this.config.appEnv === 'development' && this.env.VOICE_GATEWAY_MOCK_ORIGIN;
-    const upstream = mock ? new URL('/live', mock) : new URL('https://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent');
+    const upstream = mock ? new URL('/live', mock) : new URL(`/ws/${GEMINI_LIVE_RPC}`, 'https://generativelanguage.googleapis.com');
     if (!mock) upstream.searchParams.set('key', this.config.gemini.apiKey);
     active.dialing = true;
     const abort = new AbortController();
@@ -137,6 +146,7 @@ export class VoiceGateway {
       response = await fetch(upstream, { headers: { Upgrade: 'websocket' }, signal: abort.signal, redirect: 'manual' });
     } finally {
       active.dialing = false;
+      active.abort = null;
     }
     const socket = response.webSocket;
     if (!socket) {
@@ -144,10 +154,13 @@ export class VoiceGateway {
       throw new Error('Upstream upgrade failed');
     }
     active.upstream = socket;
+    mark(active, 'providerUpgradeMs');
     socket.binaryType = 'arraybuffer';
     socket.accept();
     socket.addEventListener('close', (event) => {
       active.providerCloseCode = event.code;
+      active.providerCloseClean = event.wasClean === true;
+      mark(active, 'providerClosedMs');
       void this.upstreamClosed(active, socket).catch((error) => {
         if (mock) console.warn('Local voice mock close failed', error);
         void this.end(active, 'PROVIDER_ERROR');
@@ -168,6 +181,8 @@ export class VoiceGateway {
     });
     if (active.ended) return close(socket, 1000, 'Session ended');
     socket.send(JSON.stringify(gatewaySetup(this.config, active.setup, handle)));
+    mark(active, 'setupSentMs');
+    count(active, 'setupAttempts');
   }
 
   async upstreamClosed(active, socket) {
@@ -200,7 +215,7 @@ export class VoiceGateway {
     const previous = active.coveredUntil;
     const flags = await requireLive(this.db);
     if (!flags.live_enabled || active.ended) return;
-    if (!await this.ledger.cover({ id: active.id, startedAt: active.startedAt, coveredUntil, now, amount })) {
+    if (!await this.ledger.cover({ id: active.id, startedAt: active.startedAt, coveredUntil, now, amount, pilot: active.pilot })) {
       return this.end(active, 'BUDGET_EXCEEDED');
     }
     if (active.ended) return;
@@ -223,14 +238,24 @@ export class VoiceGateway {
   send(active, value) {
     const wire = JSON.stringify(value);
     active.bytesOut += wire.length;
-    try { active.relay.send(wire); } catch { void this.end(active, 'DISCONNECTED'); }
+    try {
+      active.relay.send(wire);
+      return true;
+    } catch {
+      void this.end(active, 'DISCONNECTED');
+      return false;
+    }
   }
 
   receiveBrowser(active, raw) {
     if (active.ended) return;
     const now = Date.now();
+    count(active, 'browserFrames');
     const frame = browserFrame(raw, active.tools);
-    if (!frame) return void this.end(active, 'INVALID_FRAME');
+    if (!frame) {
+      count(active, 'invalidBrowserFrames');
+      return void this.end(active, 'INVALID_FRAME');
+    }
     active.lastTraffic = now;
     if (frame.end) return void this.end(active, 'ENDED');
     if (now - active.windowStartedAt >= 1000) {
@@ -239,7 +264,9 @@ export class VoiceGateway {
       active.audioBytes = 0;
     }
     active.frames++;
-    active.audioBytes += (frame.realtimeInput?.audio?.data.length || 0) * 0.75;
+    const audioBytes = pcm16ByteLength(frame.realtimeInput?.audio?.data);
+    active.audioBytes += audioBytes;
+    if (audioBytes) count(active, 'browserAudioFrames');
     if (active.frames > 100 || active.audioBytes > 55_000) return void this.end(active, 'RATE_LIMITED');
     if (frame.ping) return;
     if (!active.coveredUntil || now >= active.coveredUntil) {
@@ -257,23 +284,48 @@ export class VoiceGateway {
     for (const item of frame.toolResponse?.functionResponses || []) active.tools.delete(item.id);
     if (frame.clientContent?.turnComplete || frame.realtimeInput?.audioStreamEnd) active.turnSentAt = now;
     active.bytesIn += raw.length;
-    if (frame.realtimeInput?.audio) {
-      active.audioTailBytes = (active.audioTailBytes || 0) + Math.floor(frame.realtimeInput.audio.data.length * 0.75);
+    if (audioBytes) {
+      active.audioTailBytes = (active.audioTailBytes || 0) + audioBytes;
     } else if (frame.clientContent || frame.toolResponse) {
       active.pendingUsage = true;
     }
-    try { active.upstream.send(JSON.stringify(frame)); } catch { void this.end(active, 'PROVIDER_ERROR'); }
+    try {
+      active.upstream.send(JSON.stringify(frame));
+      count(active, 'forwardedInputFrames');
+      if (audioBytes) {
+        mark(active, 'firstAudioForwardedMs', now);
+        count(active, 'forwardedAudioFrames');
+        count(active, 'forwardedPcmBytes', audioBytes);
+      }
+      if (frame.realtimeInput?.audioStreamEnd) {
+        mark(active, 'firstStreamEndForwardedMs', now);
+        count(active, 'forwardedStreamEnds');
+      }
+      if (frame.realtimeInput?.activityStart) count(active, 'forwardedActivityStarts');
+      if (frame.realtimeInput?.activityEnd) count(active, 'forwardedActivityEnds');
+      if (frame.clientContent) count(active, frame.clientContent.turnComplete ? 'forwardedTextTurns' : 'forwardedContextFrames');
+      if (frame.toolResponse) count(active, 'forwardedToolReplies');
+    } catch {
+      active.providerFailure = 'input_send';
+      void this.end(active, 'PROVIDER_ERROR');
+    }
   }
 
   async receiveProvider(active, socket, raw) {
     if (active.upstream !== socket || active.finished) return;
+    count(active, 'providerFrames');
     const text = typeof raw === 'string' ? raw
       : raw instanceof Blob ? await raw.text() : this.decoder.decode(raw);
     if (text.length > 1_000_000) return this.end(active, 'PROVIDER_ERROR');
     const message = JSON.parse(text);
     const now = Date.now();
+    if (message.voiceActivity || message.voiceActivityDetectionSignal) {
+      mark(active, 'firstProviderVadMs', now);
+      count(active, 'providerVadFrames');
+    }
     if (message.setupComplete && !active.startedAt && !active.ended) {
       active.startedAt = now;
+      mark(active, 'setupCompleteMs', now);
       active.deadline = Math.min(now + active.remainingMs, active.periodEnd);
       active.deadlineCode = active.deadline === active.periodEnd ? 'VOICE_PERIOD_RESET' : 'VOICE_ALLOWANCE_EXHAUSTED';
       if (!this.config.voiceGateway.enabled && this.config.voiceGateway.pilotUntil < active.deadline) {
@@ -291,6 +343,8 @@ export class VoiceGateway {
     }
     const observed = gatewayUsage(message.usageMetadata, this.config.rates);
     if (observed) {
+      mark(active, 'firstUsageMs', now);
+      count(active, 'usageFrames');
       active.turnUsage = observed;
       const minute = Math.floor(now / 60_000);
       if (active.usageMinute !== minute) { active.usageMinute = minute; active.minuteInput = 0; }
@@ -302,9 +356,17 @@ export class VoiceGateway {
     if (resume?.resumable && typeof resume.newHandle === 'string' && resume.newHandle.length <= 8192) active.handle = resume.newHandle;
     delete message.sessionResumptionUpdate;
     const content = message.serverContent;
+    if (content?.inputTranscription?.text) {
+      mark(active, 'firstInputTranscriptMs', now);
+      count(active, 'inputTranscriptFrames');
+    }
+    if (content?.outputTranscription?.text) count(active, 'outputTranscriptFrames');
+    if (message.toolCall) count(active, 'providerToolFrames');
     if (content?.inputTranscription?.text || content?.modelTurn || message.toolCall) active.pendingUsage = true;
-    if (content?.modelTurn?.parts?.some((part) => part.inlineData?.mimeType?.startsWith('audio/'))) {
+    const hasAudio = content?.modelTurn?.parts?.some((part) => part.inlineData?.data && part.inlineData.mimeType?.startsWith('audio/'));
+    if (hasAudio) {
       active.firstAudioAt ??= now;
+      count(active, 'providerAudioFrames');
       if (active.turnSentAt) {
         active.responseMs ??= now - active.turnSentAt;
         active.turnSentAt = null;
@@ -316,6 +378,7 @@ export class VoiceGateway {
       active.assistant = (active.assistant + (content.outputTranscription?.text || '')).slice(0, 4000);
     }
     if (content?.turnComplete) {
+      count(active, 'providerTurnCompletes');
       active.turnRequested = false;
       active.tools.clear();
       if (active.turnUsage) {
@@ -337,7 +400,14 @@ export class VoiceGateway {
     if (active.usage.usdMicros + (active.turnUsage?.usdMicros || 0) > (active.amount || SETUP_HOLD) - 5000) {
       return this.end(active, 'BUDGET_EXCEEDED');
     }
-    if (!active.ended && active.coveredUntil && Date.now() < active.coveredUntil && Object.keys(message).length) this.send(active, message);
+    if (!active.ended && active.coveredUntil && Date.now() < active.coveredUntil && Object.keys(message).length && this.send(active, message)) {
+      count(active, 'forwardedProviderFrames');
+      if (message.setupComplete) mark(active, 'setupForwardedMs');
+      if (hasAudio) {
+        mark(active, 'firstAudioRelayedMs');
+        count(active, 'relayedAudioFrames');
+      }
+    }
     if (active.unmeteredTurns >= 2) return this.end(active, 'USAGE_UNAVAILABLE');
   }
 
@@ -363,6 +433,7 @@ export class VoiceGateway {
   async end(active, reason) {
     if (active.ended) return;
     active.ended = Date.now();
+    mark(active, 'stopMs', active.ended);
     active.reason = reason;
     clearTimeout(active.timer);
     clearInterval(active.watchdog);
@@ -372,6 +443,10 @@ export class VoiceGateway {
     active.stopped.catch(() => {});
     if (active.upstreamClosed || (!active.upstream && !active.dialing)) return this.finish(active);
     active.closeTimer = setTimeout(() => {
+      void this.db.logEvent({
+        level: 'warning', event: 'live.gateway.close_unconfirmed', now: Date.now(),
+        detail: { traceId: active.id, path: active.path, reason }
+      }).catch(() => {});
       close(active.relay, 1011, 'Close unconfirmed');
       // D1 retains the lease and all spend until the recovery deadline.
       if (this.active === active) this.active = null;
@@ -410,9 +485,9 @@ export class VoiceGateway {
         });
       }
       await this.db.logEvent({ level: 'info', event: 'live.gateway.closed', now: active.ended, detail: {
-        reason: active.reason, setupMs: active.startedAt ? active.startedAt - active.admittedAt : null,
+        traceId: active.id, path: active.path, reason: active.reason, setupMs: active.startedAt ? active.startedAt - active.admittedAt : null,
         providerStatus: active.providerStatus ?? null, providerCloseCode: active.providerCloseCode ?? null,
-        providerFailure: active.providerFailure ?? null,
+        providerCloseClean: active.providerCloseClean ?? null, providerFailure: active.providerFailure ?? null,
         firstAudioMs: active.firstAudioAt ? active.firstAudioAt - active.startedAt : null,
         responseMs: active.responseMs ?? null,
         activeMs: active.startedAt ? active.ended - active.startedAt : 0, bytesIn: active.bytesIn, bytesOut: active.bytesOut,

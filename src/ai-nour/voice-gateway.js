@@ -8,6 +8,10 @@ export function openVoiceGateway(apiBase, ticket, callbacks) {
   let resolveClosed;
   let heartbeat;
   let closeTimer;
+  const startedAt = performance.now();
+  const trace = {};
+  const mark = (key) => { trace[key] ??= Math.round(performance.now() - startedAt); };
+  const count = (key, amount = 1) => { trace[key] = (trace[key] ?? 0) + amount; };
   const closed = new Promise((resolve) => { resolveClosed = resolve; });
   const send = (message) => {
     if (socket.bufferedAmount > 262_144) {
@@ -15,8 +19,25 @@ export function openVoiceGateway(apiBase, ticket, callbacks) {
       throw new Error('Voice transport overloaded');
     }
     socket.send(JSON.stringify(message));
+    const input = message.realtimeInput;
+    if (input?.audio) {
+      const data = input.audio.data;
+      mark('audioSentMs');
+      count('audioFrames');
+      count('audioBytes', data.length * 3 / 4 - (data.endsWith('==') ? 2 : Number(data.endsWith('='))));
+    }
+    if (input?.audioStreamEnd) { mark('streamEndMs'); count('streamEnds'); }
+    if (input?.activityStart) count('activityStarts');
+    if (input?.activityEnd) count('activityEnds');
+    if (message.clientContent) count(message.clientContent.turnComplete ? 'textTurns' : 'contextFrames');
+    if (message.toolResponse) count('toolReplies');
   };
   const session = {
+    noteMicGraph: () => mark('micGraphMs'),
+    noteMicFrame: () => mark('micFirstFrameMs'),
+    notePlaybackScheduled: () => mark('audioScheduledMs'),
+    notePlaybackRunning: () => mark('audioRunningMs'),
+    notePlaybackError: () => count('audioFailures'),
     sendRealtimeInput: (realtimeInput) => send({ realtimeInput }),
     sendToolResponse: (toolResponse) => send({ toolResponse }),
     sendClientContent({ turns, turnComplete }) {
@@ -37,6 +58,7 @@ export function openVoiceGateway(apiBase, ticket, callbacks) {
   };
   session.ready = new Promise((resolve, reject) => {
     socket.onopen = () => {
+      mark('socketOpenMs');
       heartbeat = setInterval(() => {
         if (!closing && socket.readyState === WebSocket.OPEN) {
           try { send({ ping: true }); } catch {}
@@ -47,14 +69,27 @@ export function openVoiceGateway(apiBase, ticket, callbacks) {
       let message;
       try { message = JSON.parse(data); } catch { socket.close(4000, 'Invalid response'); return; }
       if (message.gateway) {
+        if (message.gateway.traceId) trace.traceId = message.gateway.traceId;
         if (message.gateway.ended) terminal = message.gateway;
         callbacks.onstatus(message.gateway);
         return;
       }
+      count('providerFrames');
+      const content = message.serverContent;
+      if (message.voiceActivity || message.voiceActivityDetectionSignal) count('providerVadFrames');
+      if (content?.inputTranscription?.text) count('inputTranscriptFrames');
+      if (content?.outputTranscription?.text) count('outputTranscriptFrames');
+      if (content?.turnComplete) count('turnCompletes');
+      if (message.usageMetadata) count('usageFrames');
+      if (content?.modelTurn?.parts?.some((part) => part.inlineData?.data && part.inlineData.mimeType?.startsWith('audio/'))) {
+        mark('firstOutputMs');
+        count('outputFrames');
+      }
       if (!ready && message.setupComplete && !closing) {
+        mark('setupMs');
         ready = true;
-        callbacks.onopen();
         resolve(session);
+        callbacks.onopen();
         return;
       }
       if (ready && !closing) void callbacks.onmessage(message);
@@ -62,6 +97,9 @@ export function openVoiceGateway(apiBase, ticket, callbacks) {
     socket.onclose = (event) => {
       clearInterval(heartbeat);
       clearTimeout(closeTimer);
+      mark('closeMs');
+      trace.closeCode = event.code;
+      if (trace.traceId) callbacks.ondiagnostic?.(trace);
       if (!ready) {
         const error = new Error('Voice gateway could not connect');
         error.code = terminal?.code || (closing ? 'ENDED' : 'PROVIDER_ERROR');

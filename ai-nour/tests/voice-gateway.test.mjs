@@ -10,6 +10,26 @@ import { gatewayOwnerAllowed, gatewayUpgradeAllowed } from '../src/live/gateway-
 const epoch = Date.UTC(2026, 10, 30, 12);
 const hold = 50_000;
 
+test('pilot headroom is exclusive, bounded and accounted independently of historical costs', async (t) => {
+  const owner = 'a'.repeat(64);
+  const { admit, ledger, sqlite } = fixture(t, {
+    VOICE_GATEWAY_PILOT_OWNER_HASH: owner, VOICE_GATEWAY_PILOT_UNTIL_MS: String(epoch + 60_000),
+    VOICE_GATEWAY_PILOT_BUDGET_USD_MICROS: '600000'
+  });
+  sqlite.prepare('INSERT INTO cost_events(request_id,provider,capability,usd_micros,created_at) VALUES(?,?,?,?,?)')
+    .run('old-public-spend', 'gemini', 'text_chat', 12_000_000, epoch - 86_400_000);
+  await assert.rejects(admit('public'), { code: 'BUDGET_EXCEEDED' });
+  await assert.rejects(admit(owner, epoch, 500_001), { code: 'BUDGET_EXCEEDED' });
+  const activation = await admit(owner, epoch, 500_000);
+  assert.equal(activation.pilot, true);
+  assert.equal(await ledger.cover({ id: activation.id, now: epoch, startedAt: epoch, coveredUntil: epoch + 1000, amount: 500_001, pilot: true }), false);
+  assert.equal(await ledger.cover({ id: activation.id, now: epoch, startedAt: epoch, coveredUntil: epoch + 1000, amount: 500_000, pilot: true }), true);
+  await ledger.stop(activation.id, epoch + 1000);
+  await ledger.settle(activation.id, epoch + 1000);
+  assert.equal(sqlite.prepare("SELECT usd_micros FROM cost_events WHERE request_id LIKE 'gateway-pilot:%'").get().usd_micros, 500_000);
+  await assert.rejects(admit(owner, epoch + 1001), { code: 'BUDGET_EXCEEDED' });
+});
+
 test('pilot admits only the nominated anonymous owner and expires with public gateway disabled', () => {
   const owner = 'a'.repeat(64);
   const config = loadConfig({
@@ -138,8 +158,9 @@ test('incremental holds include historic spend, settle measured usage once, and 
 test('relay accepts only bounded conversation/audio and one matching tool reply; usage comes from Gemini', () => {
   const tools = new Map([['abc', 'getCurrentView']]);
   const parse = (value) => browserFrame(JSON.stringify(value), tools);
-  assert.ok(parse({ realtimeInput: { audio: { data: 'AAAA', mimeType: 'audio/pcm;rate=16000' } } }));
-  assert.equal(parse({ realtimeInput: { audio: { data: 'AAAA', mimeType: 'image/jpeg' } } }), null);
+  assert.ok(parse({ realtimeInput: { audio: { data: 'AQD//wAA', mimeType: 'audio/pcm;rate=16000' } } }));
+  assert.equal(parse({ realtimeInput: { audio: { data: 'AQD//wAA', mimeType: 'image/jpeg' } } }), null);
+  assert.equal(parse({ realtimeInput: { audio: { data: 'AAAA', mimeType: 'audio/pcm;rate=16000' } } }), null);
   assert.equal(parse({ setup: { model: 'chosen-by-client' } }), null);
   assert.equal(parse({ ping: true, elapsedMs: 0 }), null);
   assert.equal(parse({ usageMetadata: { promptTokenCount: 0 } }), null);

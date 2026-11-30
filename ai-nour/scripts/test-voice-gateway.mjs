@@ -13,6 +13,10 @@ const testIp = `192.0.2.${1 + Math.floor(Math.random() * 254)}`;
 const mock = new WebSocketServer({ host: '127.0.0.1', port: 8794 });
 await once(mock, 'listening');
 const setups = [];
+const pcmOutput = Buffer.alloc(4800);
+for (let sample = 0; sample < pcmOutput.length / 2; sample++) {
+  pcmOutput.writeInt16LE(Math.round(4096 * Math.sin(sample * 2 * Math.PI * 440 / 24_000)), sample * 2);
+}
 const transcript = {
   usageMetadata: {
     promptTokenCount: 105, responseTokenCount: 25, thoughtsTokenCount: 5,
@@ -26,17 +30,33 @@ const transcript = {
   }
 };
 mock.on('connection', (socket) => {
+  let heardAudio = false;
+  const reply = (message = transcript) => {
+    socket.send(JSON.stringify(message));
+    socket.send(JSON.stringify({ sessionResumptionUpdate: { resumable: true, newHandle: 'mock-provider-handle' } }));
+  };
   socket.on('message', (data) => {
     const request = JSON.parse(data);
     if (request.setup) {
       setups.push(request.setup);
       if (request.setup.sessionResumption?.handle && process.env.MOCK_REFUSE_RESUME === 'true') return socket.close(1008, 'Stale handle');
       socket.send(Buffer.from(JSON.stringify({ setupComplete: {} })));
+    } else if (request.realtimeInput?.audio) {
+      const pcm = Buffer.from(request.realtimeInput.audio.data, 'base64');
+      if (!heardAudio && pcm.some(Boolean)) {
+        heardAudio = true;
+        socket.send(JSON.stringify({ voiceActivityDetectionSignal: { vadSignalType: 'VAD_SIGNAL_TYPE_SOS' } }));
+      }
+    } else if (request.realtimeInput?.audioStreamEnd && heardAudio) {
+      heardAudio = false;
+      socket.send(Buffer.from(JSON.stringify({ serverContent: { modelTurn: { parts: [{
+        inlineData: { mimeType: 'audio/pcm;rate=24000', data: pcmOutput.toString('base64') }
+      }] } } })));
+      reply();
     } else if (request.clientContent?.turnComplete) {
       const message = structuredClone(transcript);
       if (request.clientContent.turns[0].parts[0].text === 'missing metadata') delete message.usageMetadata;
-      socket.send(JSON.stringify(message));
-      socket.send(JSON.stringify({ sessionResumptionUpdate: { resumable: true, newHandle: 'mock-provider-handle' } }));
+      reply(message);
     }
   });
 });
@@ -124,11 +144,22 @@ async function check() {
   const blocked = connect(await ticket(third));
   await blocked.closed;
   assert.equal(blocked.messages[0]?.gateway?.code, 'LIVE_SESSION_LIMIT');
-  a.send(turn('Tell me about Safiy'));
+  a.send({ clientContent: { turns: [{ role: 'user', parts: [{ text: 'offline context' }] }], turnComplete: false } });
+  a.send({ realtimeInput: { audio: { data: 'AQD//wAA', mimeType: 'audio/pcm;rate=16000' } } });
+  await a.until((message) => message.voiceActivityDetectionSignal);
+  assert.ok(!a.messages.some((message) => message.serverContent?.modelTurn));
+  a.send({ realtimeInput: { audioStreamEnd: true } });
+  const audio = await a.until((message) => message.serverContent?.modelTurn);
+  assert.equal(audio.serverContent.modelTurn.parts[0].inlineData.mimeType, 'audio/pcm;rate=24000');
   await a.until((message) => message.serverContent?.turnComplete);
+  assert.ok(a.messages.some((message) => message.usageMetadata?.promptTokenCount === 105));
   assert.ok(!a.messages.some((message) => message.sessionResumptionUpdate));
   const firstEnd = await end(a);
   assert.equal(firstEnd.code, 'ENDED');
+  const { traceId } = a.messages.find((message) => message.gateway?.traceId).gateway;
+  const trace = { event: 'gateway_path', traceId, sessionId: first.sessionId, audioFrames: 1, streamEnds: 1, outputFrames: 1 };
+  assert.equal((await call('/api/live/diagnostic', first.owner, trace)).status, 200);
+  assert.equal((await call('/api/live/diagnostic', second.owner, { ...trace, sessionId: second.sessionId })).status, 403);
   assert.ok(firstEnd.remainingMs < initial.remainingMs && firstEnd.remainingMs > initial.remainingMs - 5000);
   assert.equal((await call('/api/meta', first.owner)).data.voiceAllowance.remainingMs, firstEnd.remainingMs);
   const history = await call(`/api/session/${first.sessionId}`, first.owner);
@@ -180,6 +211,14 @@ async function check() {
     const measured = query(`SELECT usd_micros,input_tokens,output_tokens FROM cost_events
       WHERE capability='live_gateway' AND created_at>=${now - 5000} ORDER BY created_at DESC LIMIT 1`);
     assert.deepEqual(measured[0], { usd_micros: 413, input_tokens: 105, output_tokens: 30 });
+    const gatewayTrace = query(`SELECT detail FROM ops_events WHERE event='live.gateway.closed' AND json_extract(detail,'$.traceId')='${traceId}'`);
+    const { path, providerCloseCode } = JSON.parse(gatewayTrace[0].detail);
+    assert.equal(providerCloseCode, 1000);
+    assert.equal(path.forwardedPcmBytes, 6);
+    assert.equal(path.forwardedStreamEnds, 1);
+    assert.equal(path.providerVadFrames, 1);
+    assert.equal(path.relayedAudioFrames, 1);
+    assert.equal(path.usageFrames, 1);
   }
   console.log(JSON.stringify({
     directMockSetupMs: directSetupMs, gatewayMockSetupMs: firstSetupMs, resumedMockSetupMs: resumedSetupMs,

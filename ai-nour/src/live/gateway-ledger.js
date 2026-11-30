@@ -18,20 +18,29 @@ const budgetCondition = `
   + (SELECT COALESCE(SUM(reserved_usd_micros),0) FROM live_tokens WHERE status='held')
   + (SELECT COALESCE(SUM(reserved_usd_micros),0) FROM spend_reservations WHERE status='held' AND id<>?2)
   + ?3 <= ?4
-  AND
+`;
+const publicCumulativeCondition = `
   (SELECT COALESCE(SUM(usd_micros),0) FROM cost_events)
   + (SELECT COALESCE(SUM(reserved_usd_micros),0) FROM live_tokens WHERE status='held')
   + (SELECT COALESCE(SUM(reserved_usd_micros),0) FROM spend_reservations WHERE status='held' AND id<>?2)
+  + ?3 <= ?5
+`;
+const pilotCumulativeCondition = `
+  (SELECT COALESCE(SUM(usd_micros),0) FROM cost_events WHERE request_id LIKE 'gateway-pilot:%')
+  + (SELECT COALESCE(SUM(reserved_usd_micros),0) FROM spend_reservations WHERE kind='live_gateway_pilot' AND status='held' AND id<>?2)
   + ?3 <= ?5
 `;
 
 export function createGatewayLedger(d1, config) {
   const cost = createCostService({ db: createDb(d1), config });
   const statement = (sql, ...args) => d1.prepare(sql).bind(...args);
-  async function budgetArgs(now, id, amount) {
+  async function budgetArgs(now, id, amount, pilot) {
     const budget = await cost.budget(now);
-    return [Math.floor(now / DAY_MS) * DAY_MS, id, amount, budget.dailyCapUsdMicros, budget.cumulativeCapUsdMicros];
+    return [Math.floor(now / DAY_MS) * DAY_MS, id, amount, budget.dailyCapUsdMicros,
+      pilot ? config.voiceGateway.pilotBudgetMicros : budget.cumulativeCapUsdMicros];
   }
+  const pilotAuthorized = (owner, now) => !config.voiceGateway.enabled && config.voiceGateway.pilotBudgetMicros > 0
+    && config.voiceGateway.pilotOwnerHash === owner && config.voiceGateway.pilotUntil > now;
 
   async function remaining(owner, periodEnd) {
     const row = await statement(`
@@ -47,7 +56,8 @@ export function createGatewayLedger(d1, config) {
     if (!remainingMs || periodEnd <= now) throw new AppError(409, 'VOICE_ALLOWANCE_EXHAUSTED', 'Voice allowance exhausted', { resetsAt: periodEnd });
     const id = crypto.randomUUID();
     const leaseUntil = now + 22_000;
-    const budget = await budgetArgs(now, id, amount);
+    const pilot = pilotAuthorized(owner, now);
+    const budget = await budgetArgs(now, id, amount, pilot);
     const [activation] = await d1.batch([
       statement(`
         WITH direct AS (
@@ -57,7 +67,7 @@ export function createGatewayLedger(d1, config) {
           WHERE created_at>?10-?13 AND status IN ('held','reconciled')
         )
         INSERT INTO voice_gateway_activations(id,owner_hash,session_id,model,period_end,admitted_at,lease_until)
-        SELECT ?2,?6,?7,?8,?9,?10,?11 WHERE (${budgetCondition})
+        SELECT ?2,?6,?7,?8,?9,?10,?11 WHERE (${budgetCondition}) AND (${pilot ? pilotCumulativeCondition : publicCumulativeCondition})
         AND (SELECT COUNT(*) FROM voice_gateway_activations WHERE settled_at IS NULL AND lease_until>?10)
           + (SELECT COUNT(*) FROM direct) < ?12
         AND NOT EXISTS (SELECT 1 FROM voice_gateway_activations WHERE owner_hash=?6 AND settled_at IS NULL AND lease_until>?10)
@@ -66,24 +76,32 @@ export function createGatewayLedger(d1, config) {
         config.limits.maxConcurrentLiveSessions, config.limits.maxLiveSessionSeconds * 1000 + 20_000),
       statement(`
         INSERT INTO spend_reservations(id,kind,owner_hash,session_id,reserved_usd_micros,status,created_at,expires_at)
-        SELECT id,'live_gateway',owner_hash,session_id,?2,'held',admitted_at,lease_until
+        SELECT id,?3,owner_hash,session_id,?2,'held',admitted_at,lease_until
         FROM voice_gateway_activations WHERE id=?1
-      `, id, amount)
+      `, id, amount, pilot ? 'live_gateway_pilot' : 'live_gateway')
     ]);
     if (!changed(activation)) {
-      await cost.assertBudget(now, amount);
+      if (pilot) {
+        const row = await statement(`
+          SELECT (${budgetCondition}) AND (${pilotCumulativeCondition}) AS allowed
+        `, ...budget).first();
+        if (!row?.allowed) throw new AppError(402, 'BUDGET_EXCEEDED', 'Pilot budget exhausted', { scope: 'cumulative' });
+      }
+      else await cost.assertBudget(now, amount);
       throw new AppError(409, 'LIVE_SESSION_LIMIT', 'Voice capacity is temporarily full');
     }
-    return { id, remainingMs, leaseUntil, periodEnd };
+    return { id, remainingMs, leaseUntil, periodEnd, pilot };
   }
 
-  async function cover({ id, startedAt, coveredUntil, now, amount }) {
+  async function cover({ id, startedAt, coveredUntil, now, amount, pilot = false }) {
     const [hold, activation] = await d1.batch([
       statement(`
         UPDATE spend_reservations SET reserved_usd_micros=MAX(reserved_usd_micros,?3), expires_at=MAX(expires_at,?7)
-        WHERE id=?2 AND kind='live_gateway' AND status='held' AND expires_at>?6
-        AND (${budgetCondition})
-      `, ...await budgetArgs(now, id, amount), now, coveredUntil + 10_000),
+        WHERE id=?2 AND kind=?8 AND status='held' AND expires_at>?6
+        AND (${budgetCondition}) AND (${pilot ? pilotCumulativeCondition : publicCumulativeCondition})
+        ${pilot ? 'AND owner_hash=?9 AND ?6<?10' : ''}
+      `, ...await budgetArgs(now, id, amount, pilot), now, coveredUntil + 10_000, pilot ? 'live_gateway_pilot' : 'live_gateway',
+        ...(pilot ? [config.voiceGateway.pilotOwnerHash, config.voiceGateway.pilotUntil] : [])),
       statement(`
         UPDATE voice_gateway_activations SET started_at=COALESCE(started_at,?2), covered_until=?3, lease_until=MAX(lease_until,?3+10000)
         WHERE id=?1 AND settled_at IS NULL AND stopped_at IS NULL AND lease_until>?4 AND period_end>=?3
@@ -107,16 +125,17 @@ export function createGatewayLedger(d1, config) {
     await d1.batch([
       statement(`
         INSERT INTO cost_events(request_id,provider,model,capability,input_tokens,output_tokens,usd_micros,created_at)
-        SELECT 'gateway:'||a.id,'gemini',a.model,
-          CASE WHEN ?3 IS NULL OR ?6 THEN 'live_gateway_unreported' ELSE 'live_gateway' END,
+        SELECT (CASE r.kind WHEN 'live_gateway_pilot' THEN 'gateway-pilot:' ELSE 'gateway:' END)||a.id,'gemini',a.model,
+          r.kind || CASE WHEN ?3 IS NULL OR ?6 THEN '_unreported' ELSE '' END,
           ?4,?5,COALESCE(?3,r.reserved_usd_micros),?2
         FROM voice_gateway_activations a JOIN spend_reservations r ON a.id=r.id
         WHERE a.id=?1 AND a.settled_at IS NULL AND r.status='held'
       `, id, now, usage?.usdMicros ?? null, usage?.inputTokens ?? 0, usage?.outputTokens ?? 0, Number(Boolean(usage?.incomplete))),
       statement(`
         UPDATE spend_reservations SET status='reconciled', reconciled_at=?2,
-          reported_usd_micros=(SELECT usd_micros FROM cost_events WHERE request_id='gateway:'||?1)
-        WHERE id=?1 AND kind='live_gateway' AND status='held'
+          reported_usd_micros=(SELECT usd_micros FROM cost_events WHERE request_id=(CASE spend_reservations.kind
+            WHEN 'live_gateway_pilot' THEN 'gateway-pilot:' ELSE 'gateway:' END)||?1)
+        WHERE id=?1 AND kind IN ('live_gateway', 'live_gateway_pilot') AND status='held'
       `, id, now),
       statement(`
         UPDATE voice_gateway_activations SET settled_at=?2,

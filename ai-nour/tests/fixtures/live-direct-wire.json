@@ -1,0 +1,19 @@
+{
+  "rpc": "google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained",
+  "setup": {
+    "model": "models/gemini-3.8-live",
+    "generationConfig": {
+      "responseModalities": ["AUDIO"],
+      "speechConfig": { "voiceConfig": { "prebuiltVoiceConfig": { "voiceName": "Sadachbia" } } }
+    },
+    "systemInstruction": { "role": "user", "parts": [{ "text": "Fixture" }] },
+    "tools": [{ "functionDeclarations": [{ "name": "fixture", "description": "fixture" }] }],
+    "inputAudioTranscription": {},
+    "outputAudioTranscription": {},
+    "contextWindowCompression": { "triggerTokens": "32000", "slidingWindow": { "targetTokens": "16000" } }
+  },
+  "context": { "clientContent": { "turns": [{ "role": "user", "parts": [{ "text": "offline context" }] }], "turnComplete": false } },
+  "audio": { "realtimeInput": { "audio": { "data": "AQD//wAA", "mimeType": "audio/pcm;rate=16000" } } },
+  "streamEnd": { "realtimeInput": { "audioStreamEnd": true } },
+  "toolReply": { "toolResponse": { "functionResponses": [{ "id": "f1", "name": "fixture", "response": { "ok": true } }] } }
+}
