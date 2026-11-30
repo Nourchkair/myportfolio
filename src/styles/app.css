@@ -2537,7 +2537,6 @@
 
   /* project deck actions need to stay tappable without crowding the card */
   .os-card[data-type="project"] .card-body p{font-size:11.8px;line-height:1.42}
-  .os-card[data-type="project"] .card-bottom-row .card-tags span{font-size:7.8px}
   .os-card[data-type="project"] .card-cta{height:26px;font-size:9px}
 
   /* mobile reading comfort */
@@ -2593,3 +2592,29 @@
   body.intro-reveal .carousel-panel{transition-duration:.85s!important}
   body.intro-reveal .scene-parallax{transition:filter .85s ease,transform .35s ease-out!important}
   body.intro-reveal .enter-screen{transition:opacity .8s ease,visibility .8s ease}
+
+  /* My Journey keeps its spatial layout while making the timeline secondary. */
+  @media(min-width:901px){
+    .about-overlay.journey-open .about-right{gap:9px}
+    .about-overlay.journey-open .about-journey-float{gap:6px}
+    .about-overlay.journey-open .about-detail{flex:0 1 540px;max-height:540px}
+    .about-overlay.journey-open .pro-float-head{padding-bottom:4px}
+    .about-overlay.journey-open .pro-timeline-panel{padding:5px 9px 4px;border-radius:16px}
+    .about-overlay.journey-open .pro-timeline-top{gap:8px;padding-bottom:3px}
+    .about-overlay.journey-open .pro-timeline-nav{gap:5px}
+    .about-overlay.journey-open .pro-timeline-btn{height:23px;padding:0 8px;font-size:8.4px}
+    .about-overlay.journey-open .pro-timeline{padding:5px 0 2px}
+    .about-overlay.journey-open .pro-timeline-rail{top:5px}
+    .about-overlay.journey-open .pro-step{gap:1px;padding:15px 3px 3px}
+    .about-overlay.journey-open .pro-step-dot{width:8px;height:8px}
+    .about-overlay.journey-open .pro-step.is-active .pro-step-dot{box-shadow:0 0 0 3px rgba(255,210,161,.13)}
+    .about-overlay.journey-open .pro-step-num{font-size:7.6px}
+    .about-overlay.journey-open .pro-step-label{max-width:12ch;font-size:10px;line-height:1.18}
+    .about-overlay.journey-open .pro-step-period{margin-top:2px;font-size:6.8px}
+    .about-overlay.journey-open .journey-panel-grid{gap:10px}
+  }
+  @media(min-width:901px) and (max-width:1180px){
+    .about-overlay.journey-open .about-detail{flex-basis:520px;max-height:520px}
+    .about-overlay.journey-open .pro-step-label{max-width:10ch;font-size:9.2px}
+    .about-overlay.journey-open .pro-step-period{font-size:6px}
+  }

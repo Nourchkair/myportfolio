@@ -187,12 +187,10 @@ function bodyHTML(item){
       <div class="card-actions"><button class="cta" data-open-deck>Open project deck <span aria-hidden="true">→</span></button></div>`;
   }
   const p=PROJECT_BY_ID[item.id];
-  return `<div class="card-kicker">${escHTML(p.category)} / ${escHTML(p.project)}</div>
-    <h2>${escHTML(p.title)}</h2>
+  return `<h2>${escHTML(p.title)}</h2>
     ${p.subtitle?`<p class="card-subtitle">${escHTML(p.subtitle)}</p>`:''}
     <p class="card-desc">${escHTML(p.description)}</p>
     <div class="card-bottom-row">
-      <div class="card-tags">${p.capabilities.map(s=>`<span>${escHTML(s)}</span>`).join('')}</div>
       <div class="card-actions"><button class="cta card-cta" data-open="${p.id}">Open project <span aria-hidden="true">↗</span></button></div>
     </div>`;
 }
@@ -1180,7 +1178,6 @@ function projectOverviewBriefHTML(p){
   const o=p.overview;
   const what=Array.isArray(o.whatItIs)?o.whatItIs:[o.whatItIs];
   return `<section class="pw-window pw-overview-window pw-overview-what" aria-labelledby="pwOverviewWhatTitle">
-    <div class="pw-winbar"><span class="pw-winlabel">Project overview</span><span class="pw-winmeta">Context</span></div>
     <div class="pw-overview-body">
       <h2 id="pwOverviewWhatTitle">What it is</h2>
       ${what.map(t=>`<p class="pw-overview-lead">${escHTML(t)}</p>`).join('')}
@@ -1188,7 +1185,6 @@ function projectOverviewBriefHTML(p){
     </div>
   </section>
   <section class="pw-window pw-overview-window pw-overview-challenges" aria-labelledby="pwOverviewChallengesTitle">
-    <div class="pw-winbar"><span class="pw-winlabel">Project overview</span><span class="pw-winmeta">Why it matters</span></div>
     <div class="pw-overview-body">
       <h2 id="pwOverviewChallengesTitle">Business challenges</h2>
       <ul class="pw-overview-list">${o.challenges.map(item=>`<li>${escHTML(item)}</li>`).join('')}</ul>
@@ -1214,7 +1210,6 @@ function projectContributionHTML(o){
 function projectOverviewValueHTML(p){
   const o=p.overview;
   return `<section class="pw-window pw-overview-window pw-overview-value" aria-labelledby="pwOverviewValueTitle">
-    <div class="pw-winbar"><span class="pw-winlabel">Project overview</span><span class="pw-winmeta">Intended benefits</span></div>
     <div class="pw-overview-body">
       <h2 id="pwOverviewValueTitle">Business value</h2>
       <ul class="pw-overview-list pw-overview-list--value">${o.value.map(item=>`<li>${escHTML(item)}</li>`).join('')}</ul>
@@ -2344,5 +2339,4 @@ const commandApi=installCommandApi({
   waitForPresentationTarget(targetId){ return presentationController?.waitForTarget(targetId)||Promise.resolve(false); },
   getPresentationState(){ return presentationController?.getState()||null; }
 },appStore);
-
 
