@@ -1,6 +1,6 @@
 # Nupa — final desktop UI refinements
 
-**Status:** local implementation and validation complete. **Not deployed.** Production remains source `37445d2` on Worker `c3960ca4-4b33-4ddd-9b07-e3158adab882` and Pages `c65f2041-b1d8-4759-86dc-bc32247f1019`.
+**Status:** deployed on 30 November 2026 as source `1ac55c0` on Worker `0df1509a-451a-44a0-b85a-5dbc8b431e8b` and Pages `c42bef2f-4883-4760-ab83-7740b74e5278`. Production rendering checks passed for stationary panels, native glow, borderless text emphasis and independent microphone/chat activation.
 
 ## 1. Panel centering removed
 
@@ -70,12 +70,12 @@ Full diagnosis: `results/nupa-text-chat-diagnosis.md`.
 | Legal validator | **79/79** |
 | Public controls | **24/24** |
 
-Skipped: text chat during an **active** voice call. Google prepayment credits are depleted, so no active Live call could be maintained. The code path is independent of voice; text before and after the voice provider close passed.
+Text chat during an **active** voice call passed after the Google prepayment credits were replenished; the local text/voice suite is **6/6** and the production run confirmed text before and after voice.
 
 ## 6. Remaining limitations and balances
 
-- **No deployment.** Production is unchanged.
-- Production text and Live voice are unavailable until the Google Gemini project is funded; no credits were purchased and no billing settings were changed.
-- Internal ledger: **$4.800000 today / $9.214763 cumulative**; remaining **$0.200000 daily / $2.785237 cumulative**. No active leases or held reservations.
+- **Deployed** on 30 November 2026 as source `1ac55c0` on Worker `0df1509a-451a-44a0-b85a-5dbc8b431e8b` and Pages `c42bef2f-4883-4760-ab83-7740b74e5278`.
+- Production text and Live voice are available again after the owner replenished the Google project; no credits were purchased by this implementation and no billing settings were changed.
+- Internal ledger after deployment validation: see `results/nupa-bounded-restart-production-validation.md` for the current figure. No held reservations.
 - Real-device microphone acceptance remains manual; mobile remains out of scope.
-- Contextual-accuracy Live regression was not rerun because Live credits are depleted; the context extraction and prioritization code is unchanged, and the previous context suite remains 8/8.
+- Contextual-accuracy Live regression is covered by the production continuity run; the context extraction and prioritization code is unchanged, and the previous context suite remains 8/8.

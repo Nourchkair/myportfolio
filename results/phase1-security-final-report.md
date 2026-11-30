@@ -1,8 +1,8 @@
 # Phase 1 — final desktop security and deployment preparation
 
-> **Superseded on 30 November 2026** by the bounded restart architecture: daily mints **20**, Live rate limits **8 client / 16 global per 10 minutes**, same-session replacement allowed, and all unexpired held/reconciled tokens counted globally. The provider credits were replenished and the local restart smoke passed. This document remains the security baseline for API destination, TPM and lease controls.
+> **Superseded on 30 November 2026** by the bounded restart architecture: daily mints **20**, Live rate limits **8 client / 16 global per 10 minutes**, same-session replacement allowed, and all unexpired held/reconciled tokens counted globally. The provider credits were replenished; the local restart smoke passed and the bounded restart was deployed as source `1ac55c0` on Worker `0df1509a-451a-44a0-b85a-5dbc8b431e8b` and Pages `c42bef2f-4883-4760-ab83-7740b74e5278`. This document remains the security baseline for API destination, TPM and lease controls.
 
-**Status:** local implementation and validation complete. **Not deployed.** All `dbd8a1f` UI refinements are preserved. No credits were purchased, no billing settings changed and no spending caps were increased.
+**Status:** deployed on 30 November 2026 as source `1ac55c0` on Worker `0df1509a-451a-44a0-b85a-5dbc8b431e8b` and Pages `c42bef2f-4883-4760-ab83-7740b74e5278`. All `dbd8a1f` UI refinements are preserved. No credits were purchased, no billing settings changed and no spending caps were increased.
 
 ## 1. API destination security
 
@@ -65,6 +65,8 @@ Cloudflare’s existing edge rule remains: 30 requests / 10 seconds per IP, bloc
 | Public controls | **23/23** |
 | Portfolio with Gemini credits depleted | **9/9** |
 | Text/voice independence | **5 passed, 1 skipped** |
+
+**Current (post-deployment) suite:** Public controls **24/24**; text/voice independence **6/6** after the credits were replenished. The table above records the pre-deployment run.
 
 The depleted-credit portfolio suite verifies projects, project overview, workflow, journey, journey chapter, contact, home, Nupa shell and reading while `/api/chat` is forced to the provider 402 response. No AI dependency blocks portfolio navigation.
 

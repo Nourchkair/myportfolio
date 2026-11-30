@@ -1,6 +1,6 @@
 # Nupa — Gemini Live token optimization
 
-**Status:** deployed 29 November 2026 as source `37445d2` on Worker `c3960ca4-4b33-4ddd-9b07-e3158adab882` and Pages `c65f2041-b1d8-4759-86dc-bc32247f1019`, with the existing `$5.00` daily / `$12.00` cumulative caps. Model (`gemini-3.8-live`), voice (Sadachbia), session duration and billing settings are unchanged.
+**Status:** deployed 29 November 2026 as source `37445d2` on Worker `c3960ca4-4b33-4ddd-9b07-e3158adab882` and Pages `c65f2041-b1d8-4759-86dc-bc32247f1019`, with the existing `$5.00` daily / `$12.00` cumulative caps. Redeployed 30 November 2026 with bounded immediate restarts as source `1ac55c0` on Worker `0df1509a-451a-44a0-b85a-5dbc8b431e8b` and Pages `c42bef2f-4883-4760-ab83-7740b74e5278`. Model (`gemini-3.8-live`), voice (Sadachbia), session duration and billing settings are unchanged.
 
 ## 1. Root cause
 

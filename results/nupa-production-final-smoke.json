@@ -1,0 +1,427 @@
+{
+  "checks": [
+    {
+      "name": "production text chat works before voice",
+      "pass": false,
+      "detail": {
+        "textBeforeAnswer": ""
+      }
+    },
+    {
+      "name": "production voice starts",
+      "pass": true,
+      "detail": {
+        "voice": "listening",
+        "live": "true",
+        "panelHidden": true,
+        "error": "",
+        "messages": [
+          {
+            "role": "ainour-msg system",
+            "text": "Ask about Nour\u2019s work, thinking, or this section. Nupa can also open a project when you ask."
+          }
+        ]
+      }
+    },
+    {
+      "name": "first voice answer is contextual",
+      "pass": true,
+      "detail": {
+        "firstText": "It means using conversational AI to handle customer messages through text. The system interprets their questions and sends relevant responses automatically, so customers can chat asynchronously while the business keeps its response process consistent."
+      }
+    },
+    {
+      "name": "first voice session ends cleanly",
+      "pass": true,
+      "detail": {
+        "voice": "idle",
+        "live": "false",
+        "panelHidden": true,
+        "error": "",
+        "messages": [
+          {
+            "role": "ainour-msg user",
+            "text": "does that mean?"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "It means using conversational AI to handle customer messages through text. The system interprets their questions and sends relevant responses automatically, so customers can chat asynchronously while the business keeps its response process consistent."
+          }
+        ]
+      }
+    },
+    {
+      "name": "immediate restart succeeds",
+      "pass": true,
+      "detail": {
+        "voice": "listening",
+        "live": "true",
+        "panelHidden": true,
+        "error": "",
+        "messages": [
+          {
+            "role": "ainour-msg user",
+            "text": "does that mean?"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "It means using conversational AI to handle customer messages through text. The system interprets their questions and sends relevant responses automatically, so customers can chat asynchronously while the business keeps its response process consistent."
+          }
+        ]
+      }
+    },
+    {
+      "name": "conversation continuity answers the explicit follow-up",
+      "pass": true,
+      "detail": {
+        "secondText": "It means using conversational AI to handle customer messages through text. The system interprets their questions and sends relevant responses automatically, so customers can chat asynchronously while the business keeps its response process consistent."
+      }
+    },
+    {
+      "name": "second voice session ends cleanly",
+      "pass": true,
+      "detail": {
+        "voice": "idle",
+        "live": "false",
+        "panelHidden": true,
+        "error": "",
+        "messages": [
+          {
+            "role": "ainour-msg user",
+            "text": "does that mean?"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "It means using conversational AI to handle customer messages through text. The system interprets their questions and sends relevant responses automatically, so customers can chat asynchronously while the business keeps its response process consistent."
+          }
+        ]
+      }
+    },
+    {
+      "name": "third immediate restart is capacity-limited with clear feedback",
+      "pass": true,
+      "detail": {
+        "voice": "idle",
+        "live": "false",
+        "panelHidden": true,
+        "error": "Voice capacity is temporarily full. One active session per visitor is allowed; a retained provider token or another visitor may still count toward capacity. Text chat remains available; try again after the retained token expires.",
+        "messages": [
+          {
+            "role": "ainour-msg user",
+            "text": "does that mean?"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "It means using conversational AI to handle customer messages through text. The system interprets their questions and sends relevant responses automatically, so customers can chat asynchronously while the business keeps its response process consistent."
+          }
+        ]
+      }
+    },
+    {
+      "name": "replacement token carries the conversation brief",
+      "pass": true,
+      "detail": {
+        "count": 2
+      }
+    },
+    {
+      "name": "replacement token uses the fixed TPM budget",
+      "pass": true,
+      "detail": {
+        "budgets": [
+          {
+            "tierTpm": 150000,
+            "softLimit": 64800,
+            "hardLimit": 72000,
+            "activeSessions": 1,
+            "maxConcurrent": 2,
+            "contextTriggerTokens": 32000,
+            "contextTargetTokens": 16000
+          },
+          {
+            "tierTpm": 150000,
+            "softLimit": 64800,
+            "hardLimit": 72000,
+            "activeSessions": 1,
+            "maxConcurrent": 2,
+            "contextTriggerTokens": 32000,
+            "contextTargetTokens": 16000
+          }
+        ]
+      }
+    },
+    {
+      "name": "production text chat works after voice",
+      "pass": true,
+      "detail": {
+        "textAfterAnswer": "I am Nupa: Nour's Unique Portfolio Assistant. I am an independent AI-powered portfolio guide operated by Nour Chkair to help you explore his work."
+      }
+    },
+    {
+      "name": "production panels remain stationary",
+      "pass": true,
+      "detail": {
+        "panelsBefore": [
+          {
+            "left": 429.37530517578125,
+            "top": 93.08927154541016,
+            "width": 482.28424072265625,
+            "height": 304.39520263671875,
+            "opacity": "1"
+          },
+          {
+            "left": 429.37530517578125,
+            "top": 408.81170654296875,
+            "width": 482.28424072265625,
+            "height": 455.55902099609375,
+            "opacity": "1"
+          },
+          {
+            "left": 930.9352416992188,
+            "top": 84.80480194091797,
+            "width": 487.67047119140625,
+            "height": 790.3670043945312,
+            "opacity": "1"
+          }
+        ],
+        "panelsAfter": [
+          {
+            "left": 429.37530517578125,
+            "top": 93.08927154541016,
+            "width": 482.28424072265625,
+            "height": 304.39520263671875,
+            "opacity": "1",
+            "shadow": "rgba(255, 210, 161, 0.34) 0px 0px 0px 1px, rgba(255, 177, 103, 0.3) 0px 0px 34px 0px",
+            "outline": "none"
+          },
+          {
+            "left": 429.37530517578125,
+            "top": 408.81170654296875,
+            "width": 482.28424072265625,
+            "height": 455.55902099609375,
+            "opacity": "1",
+            "shadow": "rgba(0, 0, 0, 0.52) 0px 46px 100px 0px, rgba(0, 0, 0, 0.24) 0px 9px 24px 0px, rgba(255, 255, 255, 0.48) 0px 1px 0px 0px inset",
+            "outline": "none"
+          },
+          {
+            "left": 930.9352416992188,
+            "top": 84.80480194091797,
+            "width": 487.67047119140625,
+            "height": 790.3670043945312,
+            "opacity": "1",
+            "shadow": "rgba(0, 0, 0, 0.24) 0px 22px 52px 0px, rgba(0, 0, 0, 0.1) 0px 5px 14px 0px, rgba(255, 255, 255, 0.4) 0px 1px 0px 0px inset",
+            "outline": "none"
+          }
+        ],
+        "mark": {
+          "borderTop": "0px",
+          "shadow": "none",
+          "background": "rgba(255, 210, 161, 0.17)"
+        },
+        "focus": 0,
+        "spotlight": 0
+      }
+    },
+    {
+      "name": "production panel glow is native and outline-free",
+      "pass": true,
+      "detail": {
+        "panelsBefore": [
+          {
+            "left": 429.37530517578125,
+            "top": 93.08927154541016,
+            "width": 482.28424072265625,
+            "height": 304.39520263671875,
+            "opacity": "1"
+          },
+          {
+            "left": 429.37530517578125,
+            "top": 408.81170654296875,
+            "width": 482.28424072265625,
+            "height": 455.55902099609375,
+            "opacity": "1"
+          },
+          {
+            "left": 930.9352416992188,
+            "top": 84.80480194091797,
+            "width": 487.67047119140625,
+            "height": 790.3670043945312,
+            "opacity": "1"
+          }
+        ],
+        "panelsAfter": [
+          {
+            "left": 429.37530517578125,
+            "top": 93.08927154541016,
+            "width": 482.28424072265625,
+            "height": 304.39520263671875,
+            "opacity": "1",
+            "shadow": "rgba(255, 210, 161, 0.34) 0px 0px 0px 1px, rgba(255, 177, 103, 0.3) 0px 0px 34px 0px",
+            "outline": "none"
+          },
+          {
+            "left": 429.37530517578125,
+            "top": 408.81170654296875,
+            "width": 482.28424072265625,
+            "height": 455.55902099609375,
+            "opacity": "1",
+            "shadow": "rgba(0, 0, 0, 0.52) 0px 46px 100px 0px, rgba(0, 0, 0, 0.24) 0px 9px 24px 0px, rgba(255, 255, 255, 0.48) 0px 1px 0px 0px inset",
+            "outline": "none"
+          },
+          {
+            "left": 930.9352416992188,
+            "top": 84.80480194091797,
+            "width": 487.67047119140625,
+            "height": 790.3670043945312,
+            "opacity": "1",
+            "shadow": "rgba(0, 0, 0, 0.24) 0px 22px 52px 0px, rgba(0, 0, 0, 0.1) 0px 5px 14px 0px, rgba(255, 255, 255, 0.4) 0px 1px 0px 0px inset",
+            "outline": "none"
+          }
+        ],
+        "mark": {
+          "borderTop": "0px",
+          "shadow": "none",
+          "background": "rgba(255, 210, 161, 0.17)"
+        },
+        "focus": 0,
+        "spotlight": 0
+      }
+    },
+    {
+      "name": "production text emphasis is borderless",
+      "pass": true,
+      "detail": {
+        "borderTop": "0px",
+        "shadow": "none",
+        "background": "rgba(255, 210, 161, 0.17)"
+      }
+    },
+    {
+      "name": "microphone activation does not open chat",
+      "pass": true,
+      "detail": {
+        "panelHidden": true,
+        "gate": true
+      }
+    },
+    {
+      "name": "chat activation remains independent",
+      "pass": true,
+      "detail": {}
+    }
+  ],
+  "passed": 15,
+  "failed": 1,
+  "total": 16,
+  "textBeforeAnswer": "",
+  "firstText": "It means using conversational AI to handle customer messages through text. The system interprets their questions and sends relevant responses automatically, so customers can chat asynchronously while the business keeps its response process consistent.",
+  "secondText": "It means using conversational AI to handle customer messages through text. The system interprets their questions and sends relevant responses automatically, so customers can chat asynchronously while the business keeps its response process consistent.",
+  "textAfterAnswer": "I am Nupa: Nour's Unique Portfolio Assistant. I am an independent AI-powered portfolio guide operated by Nour Chkair to help you explore his work.",
+  "thirdState": {
+    "voice": "idle",
+    "live": "false",
+    "panelHidden": true,
+    "error": "Voice capacity is temporarily full. One active session per visitor is allowed; a retained provider token or another visitor may still count toward capacity. Text chat remains available; try again after the retained token expires.",
+    "messages": [
+      {
+        "role": "ainour-msg user",
+        "text": "does that mean?"
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "It means using conversational AI to handle customer messages through text. The system interprets their questions and sends relevant responses automatically, so customers can chat asynchronously while the business keeps its response process consistent."
+      }
+    ]
+  },
+  "successfulPayloads": [
+    {
+      "budget": {
+        "tierTpm": 150000,
+        "softLimit": 64800,
+        "hardLimit": 72000,
+        "activeSessions": 1,
+        "maxConcurrent": 2,
+        "contextTriggerTokens": 32000,
+        "contextTargetTokens": 16000
+      },
+      "hasBrief": false
+    },
+    {
+      "budget": {
+        "tierTpm": 150000,
+        "softLimit": 64800,
+        "hardLimit": 72000,
+        "activeSessions": 1,
+        "maxConcurrent": 2,
+        "contextTriggerTokens": 32000,
+        "contextTargetTokens": 16000
+      },
+      "hasBrief": true
+    }
+  ],
+  "visual": {
+    "panelsBefore": [
+      {
+        "left": 429.37530517578125,
+        "top": 93.08927154541016,
+        "width": 482.28424072265625,
+        "height": 304.39520263671875,
+        "opacity": "1"
+      },
+      {
+        "left": 429.37530517578125,
+        "top": 408.81170654296875,
+        "width": 482.28424072265625,
+        "height": 455.55902099609375,
+        "opacity": "1"
+      },
+      {
+        "left": 930.9352416992188,
+        "top": 84.80480194091797,
+        "width": 487.67047119140625,
+        "height": 790.3670043945312,
+        "opacity": "1"
+      }
+    ],
+    "panelsAfter": [
+      {
+        "left": 429.37530517578125,
+        "top": 93.08927154541016,
+        "width": 482.28424072265625,
+        "height": 304.39520263671875,
+        "opacity": "1",
+        "shadow": "rgba(255, 210, 161, 0.34) 0px 0px 0px 1px, rgba(255, 177, 103, 0.3) 0px 0px 34px 0px",
+        "outline": "none"
+      },
+      {
+        "left": 429.37530517578125,
+        "top": 408.81170654296875,
+        "width": 482.28424072265625,
+        "height": 455.55902099609375,
+        "opacity": "1",
+        "shadow": "rgba(0, 0, 0, 0.52) 0px 46px 100px 0px, rgba(0, 0, 0, 0.24) 0px 9px 24px 0px, rgba(255, 255, 255, 0.48) 0px 1px 0px 0px inset",
+        "outline": "none"
+      },
+      {
+        "left": 930.9352416992188,
+        "top": 84.80480194091797,
+        "width": 487.67047119140625,
+        "height": 790.3670043945312,
+        "opacity": "1",
+        "shadow": "rgba(0, 0, 0, 0.24) 0px 22px 52px 0px, rgba(0, 0, 0, 0.1) 0px 5px 14px 0px, rgba(255, 255, 255, 0.4) 0px 1px 0px 0px inset",
+        "outline": "none"
+      }
+    ],
+    "mark": {
+      "borderTop": "0px",
+      "shadow": "none",
+      "background": "rgba(255, 210, 161, 0.17)"
+    },
+    "focus": 0,
+    "spotlight": 0
+  },
+  "mic": {
+    "panelHidden": true,
+    "gate": true
+  }
+}

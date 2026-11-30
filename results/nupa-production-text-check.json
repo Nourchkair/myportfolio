@@ -1,0 +1,20 @@
+{
+  "before": 0,
+  "state": {
+    "voice": "idle",
+    "live": "false",
+    "error": "",
+    "panelHidden": false,
+    "answer": "I am Nupa, an independent AI-powered portfolio assistant operated by Nour Chkair. I am not Nour, not a digital replica or twin of him, and I never impersonate him. My job is to help visitors explore Nour's work, experience, and projects. \n\nIf you are curious about what Nour does, you can look at how he bridges business strategy and applied AI across projects like customer acquisition and operations, or we can dive into his career journey. Where would you like to start?",
+    "messages": [
+      {
+        "role": "ainour-msg user",
+        "text": "Who are you?"
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "I am Nupa, an independent AI-powered portfolio assistant operated by Nour Chkair. I am not Nour, not a digital replica or twin of him, and I never impersonate him. My job is to help visitors explore Nour's work, experience, and projects. \n\nIf you are curious about what Nour does, you can look at how he bridges business strategy and applied AI across projects like customer acquisition and operations, or we can dive into his career journey. Where would you like to start?"
+      }
+    ]
+  }
+}

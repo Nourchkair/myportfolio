@@ -1,0 +1,380 @@
+{
+  "checks": [
+    {
+      "name": "production text chat works before voice",
+      "pass": true,
+      "detail": {
+        "answer": "I am Nupa, an independent AI-powered portfolio assistant operated by Nour Chkair. I am not Nour, not a digital version, twin, or replica of him, and I never impersonate him. \n\nMy job is to help you explore Nour's work, experience, projects, and thinking. If you want to know how he approaches a commercial problem, which projects he has built, or how his career evolved from sales into applied AI and business systems, I can walk you through it. Where would you like to start?",
+        "state": {
+          "voice": "idle",
+          "live": "false",
+          "panelHidden": false,
+          "error": "",
+          "messages": [
+            {
+              "role": "ainour-msg user",
+              "text": "Who are you?"
+            },
+            {
+              "role": "ainour-msg assistant",
+              "text": "I am Nupa, an independent AI-powered portfolio assistant operated by Nour Chkair. I am not Nour, not a digital version, twin, or replica of him, and I never impersonate him. \n\nMy job is to help you explore Nour's work, experience, projects, and thinking. If you want to know how he approaches a commercial problem, which projects he has built, or how his career evolved from sales into applied AI and business systems, I can walk you through it. Where would you like to start?"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "production voice starts",
+      "pass": true,
+      "detail": {
+        "voice": "listening",
+        "live": "true",
+        "panelHidden": true,
+        "error": "",
+        "messages": [
+          {
+            "role": "ainour-msg user",
+            "text": "Who are you?"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "I am Nupa, an independent AI-powered portfolio assistant operated by Nour Chkair. I am not Nour, not a digital version, twin, or replica of him, and I never impersonate him. \n\nMy job is to help you explore Nour's work, experience, projects, and thinking. If you want to know how he approaches a commercial problem, which projects he has built, or how his career evolved from sales into applied AI and business systems, I can walk you through it. Where would you like to start?"
+          }
+        ]
+      }
+    },
+    {
+      "name": "first voice answer is contextual",
+      "pass": true,
+      "detail": {
+        "firstText": "The AI SMS agent lets customers interact with the business through text at their own pace. It uses conversational AI to understand incoming messages, provide accurate responses, and keep the conversation going smoothly without manual intervention.",
+        "state": {
+          "voice": "listening",
+          "live": "true",
+          "panelHidden": true,
+          "error": "",
+          "messages": [
+            {
+              "role": "ainour-msg user",
+              "text": "Who are you?"
+            },
+            {
+              "role": "ainour-msg assistant",
+              "text": "I am Nupa, an independent AI-powered portfolio assistant operated by Nour Chkair. I am not Nour, not a digital version, twin, or replica of him, and I never impersonate him. \n\nMy job is to help you explore Nour's work, experience, projects, and thinking. If you want to know how he approaches a commercial problem, which projects he has built, or how his career evolved from sales into applied AI and business systems, I can walk you through it. Where would you like to start?"
+            },
+            {
+              "role": "ainour-msg user streaming",
+              "text": "What does the SMS workflow do?"
+            },
+            {
+              "role": "ainour-msg assistant streaming",
+              "text": "The AI SMS agent lets customers interact with the business through text at their own pace. It uses conversational AI to understand incoming messages, provide accurate responses, and keep the conversation going smoothly without manual intervention."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "first voice session ends cleanly",
+      "pass": true,
+      "detail": {
+        "voice": "idle",
+        "live": "false",
+        "panelHidden": true,
+        "error": "",
+        "messages": [
+          {
+            "role": "ainour-msg user",
+            "text": "Who are you?"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "I am Nupa, an independent AI-powered portfolio assistant operated by Nour Chkair. I am not Nour, not a digital version, twin, or replica of him, and I never impersonate him. \n\nMy job is to help you explore Nour's work, experience, projects, and thinking. If you want to know how he approaches a commercial problem, which projects he has built, or how his career evolved from sales into applied AI and business systems, I can walk you through it. Where would you like to start?"
+          },
+          {
+            "role": "ainour-msg user",
+            "text": "What does the SMS workflow do?"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "The AI SMS agent lets customers interact with the business through text at their own pace. It uses conversational AI to understand incoming messages, provide accurate responses, and keep the conversation going smoothly without manual intervention."
+          }
+        ]
+      }
+    },
+    {
+      "name": "immediate restart succeeds",
+      "pass": true,
+      "detail": {
+        "voice": "listening",
+        "live": "true",
+        "panelHidden": true,
+        "error": "",
+        "messages": [
+          {
+            "role": "ainour-msg user",
+            "text": "Who are you?"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "I am Nupa, an independent AI-powered portfolio assistant operated by Nour Chkair. I am not Nour, not a digital version, twin, or replica of him, and I never impersonate him. \n\nMy job is to help you explore Nour's work, experience, projects, and thinking. If you want to know how he approaches a commercial problem, which projects he has built, or how his career evolved from sales into applied AI and business systems, I can walk you through it. Where would you like to start?"
+          },
+          {
+            "role": "ainour-msg user",
+            "text": "What does the SMS workflow do?"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "The AI SMS agent lets customers interact with the business through text at their own pace. It uses conversational AI to understand incoming messages, provide accurate responses, and keep the conversation going smoothly without manual intervention."
+          }
+        ]
+      }
+    },
+    {
+      "name": "conversation continuity answers the explicit follow-up",
+      "pass": true,
+      "detail": {
+        "secondText": "We were discussing the AI SMS agent for H2Ops, focusing on how it lets customers communicate at their own pace while maintaining a consistent response process.",
+        "state": {
+          "voice": "listening",
+          "live": "true",
+          "panelHidden": true,
+          "error": "",
+          "messages": [
+            {
+              "role": "ainour-msg user",
+              "text": "Who are you?"
+            },
+            {
+              "role": "ainour-msg assistant",
+              "text": "I am Nupa, an independent AI-powered portfolio assistant operated by Nour Chkair. I am not Nour, not a digital version, twin, or replica of him, and I never impersonate him. \n\nMy job is to help you explore Nour's work, experience, projects, and thinking. If you want to know how he approaches a commercial problem, which projects he has built, or how his career evolved from sales into applied AI and business systems, I can walk you through it. Where would you like to start?"
+            },
+            {
+              "role": "ainour-msg user",
+              "text": "What does the SMS workflow do?"
+            },
+            {
+              "role": "ainour-msg assistant",
+              "text": "The AI SMS agent lets customers interact with the business through text at their own pace. It uses conversational AI to understand incoming messages, provide accurate responses, and keep the conversation going smoothly without manual intervention."
+            },
+            {
+              "role": "ainour-msg user streaming",
+              "text": "before I restarted, what were we talking about?"
+            },
+            {
+              "role": "ainour-msg assistant streaming",
+              "text": "We were discussing the AI SMS agent for H2Ops, focusing on how it lets customers communicate at their own pace while maintaining a consistent response process."
+            }
+          ]
+        },
+        "before": 2
+      }
+    },
+    {
+      "name": "second voice session ends cleanly",
+      "pass": true,
+      "detail": {
+        "voice": "idle",
+        "live": "false",
+        "panelHidden": true,
+        "error": "",
+        "messages": [
+          {
+            "role": "ainour-msg user",
+            "text": "Who are you?"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "I am Nupa, an independent AI-powered portfolio assistant operated by Nour Chkair. I am not Nour, not a digital version, twin, or replica of him, and I never impersonate him. \n\nMy job is to help you explore Nour's work, experience, projects, and thinking. If you want to know how he approaches a commercial problem, which projects he has built, or how his career evolved from sales into applied AI and business systems, I can walk you through it. Where would you like to start?"
+          },
+          {
+            "role": "ainour-msg user",
+            "text": "What does the SMS workflow do?"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "The AI SMS agent lets customers interact with the business through text at their own pace. It uses conversational AI to understand incoming messages, provide accurate responses, and keep the conversation going smoothly without manual intervention."
+          },
+          {
+            "role": "ainour-msg user",
+            "text": "before I restarted, what were we talking about?"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "We were discussing the AI SMS agent for H2Ops, focusing on how it lets customers communicate at their own pace while maintaining a consistent response process."
+          }
+        ]
+      }
+    },
+    {
+      "name": "replacement token uses Gemini 3.8 Live and Sadachbia",
+      "pass": true,
+      "detail": {
+        "count": 2,
+        "voiceName": "Sadachbia",
+        "models": [
+          "gemini-3.8-live",
+          "gemini-3.8-live"
+        ]
+      }
+    },
+    {
+      "name": "replacement token carries the conversation brief",
+      "pass": true,
+      "detail": {
+        "count": 2,
+        "hasBrief": true
+      }
+    },
+    {
+      "name": "replacement token uses the fixed TPM budget",
+      "pass": true,
+      "detail": {
+        "budgets": [
+          {
+            "tierTpm": 150000,
+            "softLimit": 64800,
+            "hardLimit": 72000,
+            "activeSessions": 1,
+            "maxConcurrent": 2,
+            "contextTriggerTokens": 32000,
+            "contextTargetTokens": 16000
+          },
+          {
+            "tierTpm": 150000,
+            "softLimit": 64800,
+            "hardLimit": 72000,
+            "activeSessions": 1,
+            "maxConcurrent": 2,
+            "contextTriggerTokens": 32000,
+            "contextTargetTokens": 16000
+          }
+        ]
+      }
+    }
+  ],
+  "passed": 10,
+  "failed": 0,
+  "total": 10,
+  "textBeforeAnswer": "I am Nupa, an independent AI-powered portfolio assistant operated by Nour Chkair. I am not Nour, not a digital version, twin, or replica of him, and I never impersonate him. \n\nMy job is to help you explore Nour's work, experience, projects, and thinking. If you want to know how he approaches a commercial problem, which projects he has built, or how his career evolved from sales into applied AI and business systems, I can walk you through it. Where would you like to start?",
+  "firstText": "The AI SMS agent lets customers interact with the business through text at their own pace. It uses conversational AI to understand incoming messages, provide accurate responses, and keep the conversation going smoothly without manual intervention.",
+  "secondText": "We were discussing the AI SMS agent for H2Ops, focusing on how it lets customers communicate at their own pace while maintaining a consistent response process.",
+  "secondState": {
+    "voice": "listening",
+    "live": "true",
+    "panelHidden": true,
+    "error": "",
+    "messages": [
+      {
+        "role": "ainour-msg user",
+        "text": "Who are you?"
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "I am Nupa, an independent AI-powered portfolio assistant operated by Nour Chkair. I am not Nour, not a digital version, twin, or replica of him, and I never impersonate him. \n\nMy job is to help you explore Nour's work, experience, projects, and thinking. If you want to know how he approaches a commercial problem, which projects he has built, or how his career evolved from sales into applied AI and business systems, I can walk you through it. Where would you like to start?"
+      },
+      {
+        "role": "ainour-msg user",
+        "text": "What does the SMS workflow do?"
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "The AI SMS agent lets customers interact with the business through text at their own pace. It uses conversational AI to understand incoming messages, provide accurate responses, and keep the conversation going smoothly without manual intervention."
+      },
+      {
+        "role": "ainour-msg user streaming",
+        "text": "before I restarted, what were we talking about?"
+      },
+      {
+        "role": "ainour-msg assistant streaming",
+        "text": "We were discussing the AI SMS agent for H2Ops, focusing on how it lets customers communicate at their own pace while maintaining a consistent response process."
+      }
+    ]
+  },
+  "firstEnded": {
+    "voice": "idle",
+    "live": "false",
+    "panelHidden": true,
+    "error": "",
+    "messages": [
+      {
+        "role": "ainour-msg user",
+        "text": "Who are you?"
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "I am Nupa, an independent AI-powered portfolio assistant operated by Nour Chkair. I am not Nour, not a digital version, twin, or replica of him, and I never impersonate him. \n\nMy job is to help you explore Nour's work, experience, projects, and thinking. If you want to know how he approaches a commercial problem, which projects he has built, or how his career evolved from sales into applied AI and business systems, I can walk you through it. Where would you like to start?"
+      },
+      {
+        "role": "ainour-msg user",
+        "text": "What does the SMS workflow do?"
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "The AI SMS agent lets customers interact with the business through text at their own pace. It uses conversational AI to understand incoming messages, provide accurate responses, and keep the conversation going smoothly without manual intervention."
+      }
+    ]
+  },
+  "secondEnded": {
+    "voice": "idle",
+    "live": "false",
+    "panelHidden": true,
+    "error": "",
+    "messages": [
+      {
+        "role": "ainour-msg user",
+        "text": "Who are you?"
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "I am Nupa, an independent AI-powered portfolio assistant operated by Nour Chkair. I am not Nour, not a digital version, twin, or replica of him, and I never impersonate him. \n\nMy job is to help you explore Nour's work, experience, projects, and thinking. If you want to know how he approaches a commercial problem, which projects he has built, or how his career evolved from sales into applied AI and business systems, I can walk you through it. Where would you like to start?"
+      },
+      {
+        "role": "ainour-msg user",
+        "text": "What does the SMS workflow do?"
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "The AI SMS agent lets customers interact with the business through text at their own pace. It uses conversational AI to understand incoming messages, provide accurate responses, and keep the conversation going smoothly without manual intervention."
+      },
+      {
+        "role": "ainour-msg user",
+        "text": "before I restarted, what were we talking about?"
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "We were discussing the AI SMS agent for H2Ops, focusing on how it lets customers communicate at their own pace while maintaining a consistent response process."
+      }
+    ]
+  },
+  "payloads": [
+    {
+      "model": "gemini-3.8-live",
+      "budget": {
+        "tierTpm": 150000,
+        "softLimit": 64800,
+        "hardLimit": 72000,
+        "activeSessions": 1,
+        "maxConcurrent": 2,
+        "contextTriggerTokens": 32000,
+        "contextTargetTokens": 16000
+      },
+      "hasBrief": true,
+      "voiceName": "Sadachbia"
+    },
+    {
+      "model": "gemini-3.8-live",
+      "budget": {
+        "tierTpm": 150000,
+        "softLimit": 64800,
+        "hardLimit": 72000,
+        "activeSessions": 1,
+        "maxConcurrent": 2,
+        "contextTriggerTokens": 32000,
+        "contextTargetTokens": 16000
+      },
+      "hasBrief": true,
+      "voiceName": "Sadachbia"
+    }
+  ]
+}

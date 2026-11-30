@@ -1,0 +1,113 @@
+{
+  "generatedAt": "2026-11-30T05:54:00Z",
+  "status": "Deployed and validated in production",
+  "deployment": {
+    "source": "1ac55c0",
+    "worker": "ai-nour-production",
+    "workerVersion": "0df1509a-451a-44a0-b85a-5dbc8b431e8b",
+    "workerDomain": "https://api.nourchkair.com",
+    "pagesDeployment": "c42bef2f-4883-4760-ab83-7740b74e5278",
+    "publicSite": "https://nourchkair.com",
+    "assetVersion": "main.js?v=164",
+    "migration": "none"
+  },
+  "preDeployment": {
+    "googleTextHttp": 200,
+    "googleTextReply": "OK",
+    "ledgerTodayUsd": 0,
+    "ledgerCumulativeUsd": 9.214763,
+    "dailyRemainingUsd": 5,
+    "cumulativeRemainingUsd": 2.785237,
+    "activeLeases": 0,
+    "heldLive": 0,
+    "heldText": 0,
+    "mintsToday": 0
+  },
+  "config": {
+    "maxConcurrentUsableTokens": 2,
+    "maxActivePerOwner": 1,
+    "softTpm": 64800,
+    "hardTpm": 72000,
+    "twoSessionHardTotal": 144000,
+    "dailyLiveMints": 20,
+    "liveRatePerClient": 8,
+    "globalLiveRate": 16,
+    "dailyCapUsd": 5,
+    "cumulativeCapUsd": 12,
+    "reservationUsd": 0.3,
+    "sessionSeconds": 600,
+    "model": "gemini-3.8-live",
+    "voice": "Sadachbia"
+  },
+  "validation": {
+    "fullSmoke": {
+      "passed": 15,
+      "total": 16,
+      "harnessIssue": "text-before failed on a restored prior session; isolated fresh-session check passed; continuity assertion invalid because the synthetic mic stream was stopped between sessions"
+    },
+    "freshTextCheck": {
+      "passed": 1,
+      "total": 1,
+      "answer": "I am Nupa, an independent AI-powered portfolio assistant operated by Nour Chkair. I am not Nour, not a digital replica or twin of him, and I never impersonate him. My job is to help visitors explore Nour's work, experience, and projects. \n\nIf you are curious about what Nour does, you can look at how he bridges business strategy and applied AI across projects like customer acquisition and operation"
+    },
+    "continuity": {
+      "passed": 10,
+      "total": 10,
+      "textBefore": "I am Nupa, an independent AI-powered portfolio assistant operated by Nour Chkair. I am not Nour, not a digital version, twin, or replica of him, and I never impersonate him. \n\nMy job is to help you explore Nour's work, experience, projects, and thinking. If you want to know how he approaches a commercial problem, which projects he has built, or how his career evolved from sales into applied AI and",
+      "firstText": "The AI SMS agent lets customers interact with the business through text at their own pace. It uses conversational AI to understand incoming messages, provide accurate responses, and keep the conversation going smoothly without manual intervention.",
+      "secondText": "We were discussing the AI SMS agent for H2Ops, focusing on how it lets customers communicate at their own pace while maintaining a consistent response process."
+    },
+    "immediateRestart": true,
+    "explicitFollowUp": true,
+    "capacityBlockedThirdRestart": true,
+    "modelVoice": true,
+    "briefInReplacement": true,
+    "fixedBudget": true,
+    "panelsStationary": true,
+    "nativeGlow": true,
+    "borderlessEmphasis": true,
+    "micChatIndependent": true,
+    "diagnosticsDelivered": true,
+    "cleanSocketClose": 1000,
+    "recoveryEvents": 0
+  },
+  "financial": {
+    "tokensMinted": 4,
+    "tokensReconciled": 4,
+    "reservationEachUsd": 0.3,
+    "liveReservedTotalUsd": 1.2,
+    "liveReportedUsageUsd": 0.028245,
+    "liveConservativeUnreportedUsd": 1.171755,
+    "textUsd": 0.007472,
+    "todayUsd": 1.207472,
+    "cumulativeUsd": 10.422235,
+    "dailyRemainingUsd": 3.792528,
+    "cumulativeRemainingUsd": 1.577765,
+    "heldLive": 0,
+    "heldText": 0,
+    "mintsToday": 4,
+    "dailyMintLimit": 20,
+    "activeLeases": 1,
+    "leaseExpiresAt": "2026-11-30T06:03:05Z",
+    "usableTokensUntil": [
+      "2026-11-30T06:02:44Z",
+      "2026-11-30T06:03:05Z"
+    ]
+  },
+  "rollback": {
+    "previousWorker": "c3960ca4-4b33-4ddd-9b07-e3158adab882",
+    "previousPages": "c65f2041-b1d8-4759-86dc-bc32247f1019",
+    "migrationRequired": false,
+    "workerCommand": "cd ai-nour && npx wrangler rollback c3960ca4-4b33-4ddd-9b07-e3158adab882 --config wrangler.production.toml --name ai-nour-production -m \"Rollback bounded restart deployment\" -y",
+    "pagesAction": "Rollback to c65f2041-b1d8-4759-86dc-bc32247f1019 in the Cloudflare Pages dashboard, or redeploy 37445d2"
+  },
+  "limitations": [
+    "One immediate replacement at global capacity 2; further rapid restarts wait for the oldest provider token to expire.",
+    "Ephemeral tokens cannot be revoked; retained tokens remain counted globally and their reservations remain settled.",
+    "Recovery during full capacity fails closed with the capacity message.",
+    "Conversation continuity uses the persisted D1 brief, not provider in-memory state.",
+    "Synthetic microphone input only; real-device microphone and mobile remain out of scope.",
+    "Google credit balance is not API-readable; no credits or billing changes were made.",
+    "Only $1.577765 cumulative headroom remains; no further paid validation was run."
+  ]
+}

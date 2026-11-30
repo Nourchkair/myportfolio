@@ -1,6 +1,6 @@
 # Nupa — bounded immediate voice restart
 
-**Status:** implemented and validated locally. **Not deployed.** UI, personality, Sadachbia, Gemini 3.8 Live, token optimization and API destination security are preserved.
+**Status:** deployed on 30 November 2026 as source `1ac55c0` on Worker `0df1509a-451a-44a0-b85a-5dbc8b431e8b` and Pages `c42bef2f-4883-4760-ab83-7740b74e5278`. UI, personality, Sadachbia, Gemini 3.8 Live, token optimization and API destination security are preserved.
 
 ## 1. Provider availability
 
@@ -88,14 +88,34 @@ The rate limits were raised from 3/6 to 8/16 because legitimate accidental resta
 
 Financial evidence from the termination test: two `$0.30` reservations were settled, the lease retained the replacement token, no third token was created, and the duplicate active request was rejected.
 
+## 5b. Production deployment and validation (30 November 2026)
+
+Source `1ac55c0` is live on Worker `0df1509a-451a-44a0-b85a-5dbc8b431e8b` and Pages `c42bef2f-4883-4760-ab83-7740b74e5278`.
+
+- Full production smoke: **15/16**; the one failure was a harness state-isolation issue on text-before-voice, revalidated in a fresh session.
+- Targeted continuity run: **10/10**.
+- Text before voice: passed, answer returned Nupa identity.
+- First voice question: “What does the SMS workflow do?”; first answer described the AI SMS agent.
+- Immediate restart: passed.
+- Explicit follow-up: “before I restarted, what were we talking about?”; replacement answer: “We were discussing the AI SMS agent for H2Ops, focusing on how it lets customers communicate at their own pace while maintaining a consistent response process.”
+- Token payload: `gemini-3.8-live`, `Sadachbia`, `64,800 / 72,000` TPM, `maxConcurrent: 2`, `CONVERSATION SO FAR` present.
+- Third immediate restart in the full smoke: **429 `LIVE_SESSION_LIMIT`** with clear capacity feedback; no third token.
+- Four tokens minted across both runs; all four settled at the full **$0.30** reservation (reported usage **$0.028245**, conservative unreported **$1.171755**).
+- Production D1 diagnostics: token windows, **189-character** context updates, four settlements, four socket closes **1000**, **0** recovery events.
+- Ledger after validation: **$1.207472 today / $10.422235 cumulative**; remaining **$3.792528 daily / $1.577765 cumulative**. Mints **4/20**; held reservations **0**.
+- At validation time one replacement lease and two continuity tokens remained counted until **06:02:44–06:03:05 UTC**; new Live starts were capacity-limited until then, by design.
+
+Full record: `results/nupa-bounded-restart-production-validation.md`, `results/nupa-bounded-restart-production-validation.json`, `results/nupa-production-final-smoke.json`, `results/nupa-production-continuity.json`.
+
 ## 6. Remaining limitations
 
-- **Not deployed.** Production remains source `37445d2`; restart changes are local.
 - One immediate replacement at global capacity 2; further rapid replacements wait for the oldest token expiry. This is the bounded security trade-off.
 - Old ephemeral tokens cannot be revoked; they continue to count toward capacity and their reservations remain settled.
 - A transient recovery during full capacity fails closed with the specific capacity message.
-- The provider smoke used synthetic microphone input; real-device microphone and mobile remain out of scope.
-- Text chat before, during and after the replenished-credit voice session passed **6/6**; the text provider was mocked locally to avoid extra provider text spend.
+- The provider smoke used synthetic microphone input.
+- Text chat before, during and after the replenished-credit voice session passed **6/6**; production text before and after voice also passed.
 - Google Gemini has no API-readable remaining-credit balance; the owner confirmed replenishment. No credits were purchased by this implementation.
+- Cumulative headroom after validation is **$1.577765**; no further paid validation was run.
+- Real-device microphone acceptance and mobile remain out of scope.
 
-Evidence: `results/nupa-restart-smoke-local.json`, `results/nupa-recovery-smoke-local.json`, `results/nupa-termination-reports-local.json`, `results/nupa-live-concurrency-security.json`.
+Evidence: `results/nupa-bounded-restart-production-validation.md`, `results/nupa-bounded-restart-production-validation.json`, `results/nupa-production-final-smoke.json`, `results/nupa-production-continuity.json`, `results/nupa-restart-smoke-local.json`, `results/nupa-recovery-smoke-local.json`, `results/nupa-termination-reports-local.json`, `results/nupa-live-concurrency-security.json`.

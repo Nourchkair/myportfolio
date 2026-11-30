@@ -1,8 +1,8 @@
 # Nupa text-chat failure diagnosis
 
-> **Resolved on 30 November 2026:** the owner replenished the Google Gemini prepayment credits. The specific provider-error messages and non-retryable quota handling remain in place. This document records the original failure.
+> **Resolved on 30 November 2026:** the owner replenished the Google Gemini prepayment credits. The specific provider-error messages and non-retryable quota handling remain in place. This document records the original failure. Source `1ac55c0` was deployed on Worker `0df1509a-451a-44a0-b85a-5dbc8b431e8b` and Pages `c42bef2f-4883-4760-ab83-7740b74e5278`; production text before and after voice passed.
 
-**Status:** root cause identified; local message/handling fixes implemented. No production deployment.
+**Status:** resolved and deployed. The root cause, message handling and non-retryable quota behavior are retained.
 
 ## Exact production evidence
 

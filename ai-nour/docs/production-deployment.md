@@ -1,6 +1,6 @@
 # Nupa (formerly AI Nour) production deployment
 
-Status: **Nupa v1.4 is deployed publicly. Legal v1.4 and consent `2026-11-27-v1.4` are live, no beta key is required, web research is removed, the simplified “Meet Nupa.” onboarding is live, and the approved $5.00 daily / $12.00 cumulative caps are enforced. Source `37445d2` is live on Worker `c3960ca4-4b33-4ddd-9b07-e3158adab882` and Pages `c65f2041-b1d8-4759-86dc-bc32247f1019`. Google Gemini prepayment credits were replenished on 30 November 2026 and the local provider smoke succeeded; the deployed source still has the pre-restart behavior until approval. External writes, Resend and the private admin remain restricted.**
+Status: **Nupa v1.4 is deployed publicly. Legal v1.4 and consent `2026-11-27-v1.4` are live, no beta key is required, web research is removed, the simplified “Meet Nupa.” onboarding is live, and the approved $5.00 daily / $12.00 cumulative caps are enforced. Source `1ac55c0` is live on Worker `0df1509a-451a-44a0-b85a-5dbc8b431e8b` and Pages `c42bef2f-4883-4760-ab83-7740b74e5278`. Google Gemini prepayment credits were replenished on 30 November 2026; bounded immediate voice restarts, API destination allowlisting, desktop UI refinements and production concurrency protections are live. External writes, Resend and the private admin remain restricted.**
 
 ## 1. Live endpoints
 
@@ -64,7 +64,7 @@ No Resend key is installed. No permanent Google, Gemini or admin credential is s
 - Nupa requires one combined **18+ eligibility and Terms/Privacy acceptance** before processing. There is no separate age checkbox, date-of-birth collection, identity check or age pop-up. The portfolio remains available to everyone without accepting the AI terms.
 - Separate microphone consent is requested per tab. Contact and appointment workflows retain contextual consent checks.
 - Existing sessions created under any prior consent version must acknowledge `2026-11-27-v1.4` before reading, chat, Live voice or tools. Enforcement applies in public mode, not only when a beta key is required.
-- Live sessions default to **600 seconds** (10 minutes), with a **$0.30** reservation and a 15-minute hold. The approved daily cap is **$5.00**; the cumulative cap is **$12.00**. Sadachbia is the deployed voice. For testing, the daily Live-token count and Live rate limits are **0 = unlimited**, and concurrent/owner session limits are **20**. The $5/$12 spending caps remain enforced. Explicit end retains the full reservation and the concurrency lease until the provider token expires; measured reconciliation applies only after provider expiry.
+- Live sessions default to **600 seconds** (10 minutes), with a **$0.30** reservation and a 15-minute hold. The approved daily cap is **$5.00**; the cumulative cap is **$12.00**. Sadachbia is the deployed voice. Production limits are **20 daily token mints**, **8 Live attempts per client / 16 global per 10 minutes**, **2 concurrent usable tokens / 1 active session per owner**. The $5/$12 spending caps remain enforced. Explicit end retains the full reservation and the concurrency lease until the provider token expires; measured reconciliation applies only after provider expiry.
 - Voice errors distinguish daily budget (local reset time), cumulative exhaustion, microphone permission, missing device, rate limit, disabled voice, provider failure, network failure and session expiry. No raw provider or financial details are shown.
 - Data/retention audit: `docs/legal-data-audit.md`.
 
@@ -127,7 +127,8 @@ Production ledger before the paid-tier verification calls:
 - Current internal estimate after the limits/voice smoke: **$3.300000 USD today / $7.714763 cumulative**. Breakdown: **$1.510270** measured Live token usage, **$5.221263** conservative unreported Live settlement, **$0.983230** text/other. Daily remaining: **$1.700000**; cumulative remaining: **$4.285237**. The newest voice smoke settled the full **$0.30** early-end reservation while confirming Sadachbia availability. Direct voice-audit API spend is outside this ledger (~$0.41 estimated total).
 - Current ledger after the token-optimization production smoke (29 November 2026): **$3.900000 today / $8.314763 cumulative**. Daily remaining: **$1.100000**; cumulative remaining: **$3.685237**. Breakdown: **$5.766668** conservative unreported Live settlement, **$1.564865** measured Live usage, **$0.931422** carryover, **$0.051719** text/other, **$0.000089** summaries. The smoke settled the full **$0.30** reservation; reported token usage was **$0.009757**. No held Live/text reservations. One retained lease remains until the provider token expires by policy.
 - Current ledger after the later personal acceptance sessions (29 November 2026): **$4.800000 today / $9.214763 cumulative**. Daily remaining: **$0.200000**; cumulative remaining: **$2.785237**. No active leases, held Live reservations or held text reservations.
-- **Google prepayment status (30 November 2026):** the owner replenished the Google project. The local provider smoke connected, answered and restarted successfully. No credits were purchased by the implementation and no billing settings were changed. The exact AI Studio balance remains user-provided.
+- Current ledger after the bounded-restart production validation (30 November 2026): **$1.207472 today / $10.422235 cumulative**. Daily remaining: **$3.792528**; cumulative remaining: **$1.577765**. Four Live tokens were settled at the full **$0.30** reservation; reported Live usage was **$0.028245**, conservative unreported **$1.171755**, text/other **$0.007472**. Held Live **0**, held text **0**, daily mints **4/20**. One replacement lease remains until **06:03:05 UTC** and two continuity tokens count toward capacity until **06:02:44–06:03:05 UTC**, by design. Full record: `results/nupa-bounded-restart-production-validation.md`.
+- **Google prepayment status (30 November 2026):** the owner replenished the Google project. Production text returned **200**, and four Live sessions connected, answered, restarted and settled successfully. No credits were purchased by the implementation and no billing settings were changed. The exact AI Studio balance remains user-provided and is not API-readable.
 - Held reservations: **$0**
 - Daily cap: **$5.00 USD** (live); cumulative cap **$12.00 USD**
 - Cumulative cap: **$12.00 USD**
@@ -202,26 +203,28 @@ These are internal token-based estimates, not confirmed Google invoices. The Gem
 - A rolling 60-second input-TPM monitor uses per-turn prompt-token reports. At token minting every session receives a fixed ceiling derived from the global concurrency cap: with two sessions allowed, each gets `64,800` soft / `72,000` hard, so the total ceiling is `144,000` TPM. This prevents older sessions from retaining larger thresholds when another visitor joins.
 - Real provider validation: one 598-second session completed the **9/9** workflow presentation with a conservative peak of **62,775 input TPM** (58.2% below the Tier 1 limit), max context `14,976` tokens, no soft/hard pressure and no quota close.
 - A later rerun hit a transient provider `1011` “service currently unavailable” at 96.5 seconds. One bounded recovery worked; the presentation stayed paused because the test harness did not resume it. No quota close occurred.
-- Validation: **101/101** unit, **285/285** portfolio, **79/79** legal, **8/8** context, **24/24** presentation, **5/5** node selection, **23/23** public controls.
+- Validation: **101/101** unit, **285/285** portfolio, **79/79** legal, **8/8** context, **24/24** presentation, **5/5** node selection, **24/24** public controls.
 - **Deployed** on Worker `c3960ca4-4b33-4ddd-9b07-e3158adab882` and Pages `c65f2041-b1d8-4759-86dc-bc32247f1019` (source `37445d2`). Production smoke: **6/6** (voice connection, Voice/SMS recognition, compact context updates, dynamic spotlight transition, AI pointer movement, clean termination). Context updates measured **197** and **189** chars; token budget `activeLiveSessions=1`; socket close **1000**; no quota close. Report: `results/nupa-live-token-optimization.md`; production evidence: `results/nupa-production-token-smoke.json`, `results/nupa-production-token-smoke-1440.png`; architecture: `ai-nour/docs/live-token-optimization.md`.
 
-### Phase 1 API destination and concurrency security pending approval (not deployed)
+### Phase 1 API destination, concurrency security and bounded restarts (deployed 30 November 2026)
 
-- `ainour-api` is now allowlisted: local development may use local HTTP origins; production may only use `https://api.nourchkair.com`. Credentialed, non-HTTP(S), suffix-spoofed and arbitrary external overrides fall back to the built-in API origin, so session credentials cannot be sent to an attacker-controlled host.
-- Production Live limits are proposed as **2 global / 1 per owner**. The global cap is based on the fixed per-session TPM ceiling: every session gets **64,800 soft / 72,000 hard**, so two sessions total at most **144,000 TPM** (6,000 below Tier 1). This removes the join-order advantage where an earlier session kept a larger threshold.
+- `ainour-api` is allowlisted: local development may use local HTTP origins; production may only use `https://api.nourchkair.com`. Credentialed, non-HTTP(S), suffix-spoofed and arbitrary external overrides fall back to the built-in API origin, so session credentials cannot be sent to an attacker-controlled host.
+- Production Live limits are **2 concurrent usable tokens / 1 active session per owner**. The global cap is based on the fixed per-session TPM ceiling: every session gets **64,800 soft / 72,000 hard**, so two sessions total at most **144,000 TPM** (6,000 below Tier 1). This removes the join-order advantage where an earlier session kept a larger threshold.
 - Immediate restart uses a bounded replacement token: the same conversation session may replace its active lease, while every unexpired `held` or `reconciled` token counts toward global capacity. The old token is not revoked or financially released; its `$0.30` reservation remains settled. With global concurrency 2, one immediate replacement is allowed; further replacements are capacity-limited until the oldest token expires. A different session for the same owner is still blocked while the retained lease exists.
-- Production Live rate limits are proposed as **8 per client / 16 global per 10 minutes**, with the existing Cloudflare edge limit of 30 requests/10s/IP. Daily Live-token cap: **20**. Caps remain **$5 daily / $12 cumulative**; reservation remains **$0.30**.
+- Production Live rate limits are **8 per client / 16 global per 10 minutes**, with the existing Cloudflare edge limit of 30 requests/10s/IP. Daily Live-token cap: **20**. Caps remain **$5 daily / $12 cumulative**; reservation remains **$0.30**.
 - Local validation: **8/8** API destination, **6/6** termination reports, **4/4** recovery, **7/7** restart functional checks, **2/2** replacement-token payload checks, **110/110** unit, **295/295** portfolio, **79/79** legal, **24/24** public controls, **9/9** portfolio-with-no-credits.
-- **Not deployed.** Evidence: `results/nupa-api-destination-security.json`, `results/nupa-live-concurrency-security.json`, `results/nupa-restart-smoke-local.json`, `results/nupa-recovery-smoke-local.json`, `results/nupa-termination-reports-local.json`, `results/nupa-portfolio-no-credits.json`.
+- Production validation: **15/16** full smoke checks; the one failure was a harness state-isolation issue that passed when rerun in a fresh session. A separate continuity run revalidated text-before-voice, immediate restart, an explicit follow-up, Gemini 3.8 Live/Sadachbia and the fixed token budget. Four `$0.30` reservations settled across both runs; the third immediate restart in the full smoke was capacity-limited, and all explicit sockets closed **1000**. Details: `results/nupa-bounded-restart-production-validation.md`, `results/nupa-production-final-smoke.json`, `results/nupa-production-continuity.json`.
+- **Deployed** on Worker `0df1509a-451a-44a0-b85a-5dbc8b431e8b` and Pages `c42bef2f-4883-4760-ab83-7740b74e5278` (source `1ac55c0`). Evidence: `results/nupa-api-destination-security.json`, `results/nupa-live-concurrency-security.json`, `results/nupa-restart-smoke-local.json`, `results/nupa-recovery-smoke-local.json`, `results/nupa-termination-reports-local.json`, `results/nupa-portfolio-no-credits.json`.
 
-### Final desktop UI refinements pending approval (not deployed)
+### Final desktop UI refinements (deployed 30 November 2026)
 
 - Removed automatic panel centering, panel dimming/blur and `ai-focus-*` transforms. Panels remain stationary, visible and interactive; workflow zoom/trace remain.
 - Replaced rectangular spotlight outlines with direct surface glow on the existing panel/node geometry. Text emphasis is now a borderless translucent background.
 - Split microphone and chat activation: microphone shows a standalone consent modal and starts voice without opening chat; text button opens chat.
 - Text failure root cause: Google Gemini prepayment credits depleted (provider HTTP 402 for text; Live 1011). The client now shows a specific message and treats prepayment depletion as non-retryable.
 - Local validation: **11/11** UI refinement, **24/24** presentation, **5/5** node selection, **110/110** unit, **295/295** portfolio, **79/79** legal, **24/24** public controls. Text/voice independence: **6/6**, including text during an active Live call.
-- **Not deployed.** Report: `results/nupa-ui-refinement-local.md`; diagnosis: `results/nupa-text-chat-diagnosis.md`; screenshots: `results/nupa-panel-glow-1440.png`, `results/nupa-node-pointer-1440.png`.
+- Production validation: panels retained identical position/size with **0px** outline and native box-shadow glow; text emphasis had **0px** border and no shadow; microphone activation opened the consent gate without chat; chat activation remained independent. Screenshot: `results/nupa-production-final-smoke-1440.png`.
+- **Deployed** on Worker `0df1509a-451a-44a0-b85a-5dbc8b431e8b` and Pages `c42bef2f-4883-4760-ab83-7740b74e5278` (source `1ac55c0`). Report: `results/nupa-ui-refinement-local.md`; diagnosis: `results/nupa-text-chat-diagnosis.md`; screenshots: `results/nupa-panel-glow-1440.png`, `results/nupa-node-pointer-1440.png`.
 
 ### Voice reliability fix (deployed 29 November 2026)
 
@@ -259,7 +262,8 @@ This was tested in production, including recovery.
 
 ## 9. Rollback
 
-- Current Worker version: `c3960ca4-4b33-4ddd-9b07-e3158adab882` (token optimization, all reliability/dynamic fixes, source `37445d2`)
+- Current Worker version: `0df1509a-451a-44a0-b85a-5dbc8b431e8b` (bounded immediate restart, API destination allowlist, desktop UI, source `1ac55c0`)
+- Previous Worker: `c3960ca4-4b33-4ddd-9b07-e3158adab882` (token optimization, all reliability/dynamic fixes, source `37445d2`)
 - Previous Worker: `21140bf7-c2f0-48a6-84eb-cda1969a5c6f` ($5 daily / $12 cumulative, source `53382a3`)
 - Previous Worker: `59f9b91a-26fe-42bd-9107-a8ca49c162a6` (reliability/reconciliation, source `95500bd`)
 - Previous Worker: `75007f5d-28da-4061-927b-84b9c8222372` (contextual intelligence, adaptive visuals, source `3da19a6`)
@@ -278,13 +282,13 @@ This was tested in production, including recovery.
 - Previous legal/voice release: `6df5e7b6-e447-49f9-804c-5ba6ab114719`
 - Previous V2 Worker: `6dfcd430-e175-4f70-842a-076516c921bb`
 - Previous pre-V2 Worker: `5596ba7b-c4a9-4256-8eea-aa46dd9f4735`
-- Static/legal rollback: current Pages deployment `c65f2041-b1d8-4759-86dc-bc32247f1019` (source `37445d2`); previous Pages deployment `bb65d9dd-53a4-4c1c-b6bc-4935b8b87456` (source `95500bd`); the previous contextual/visual build is `a955e64d-9d94-4df4-8fd4-f9e080040f75` (source `3da19a6`); the previous 10-minute build is `10de271b-baee-40eb-98e6-e29c92285c4f` (source `60dd1a7`). Pages `848ef7e8-13bf-4682-9c72-45abb73f2367` (source `b1de5b2`) is the last v1.3 public build, and `d84f8883-dce2-4c6a-a55b-10815b6f6979` (source `39b29ac`) is an earlier v1.4 deployment.
+- Static/legal rollback: current Pages deployment `c42bef2f-4883-4760-ab83-7740b74e5278` (source `1ac55c0`); previous Pages deployment `c65f2041-b1d8-4759-86dc-bc32247f1019` (source `37445d2`); previous `bb65d9dd-53a4-4c1c-b6bc-4935b8b87456` (source `95500bd`); the previous contextual/visual build is `a955e64d-9d94-4df4-8fd4-f9e080040f75` (source `3da19a6`); the previous 10-minute build is `10de271b-baee-40eb-98e6-e29c92285c4f` (source `60dd1a7`). Pages `848ef7e8-13bf-4682-9c72-45abb73f2367` (source `b1de5b2`) is the last v1.3 public build, and `d84f8883-dce2-4c6a-a55b-10815b6f6979` (source `39b29ac`) is an earlier v1.4 deployment.
 - This release made no D1 migration or schema change. Rolling back the Worker and Pages together does not require touching D1; keep `live_session_seconds=600` and the $5 / $12 caps.
 - Persona rollback: the pre-release persona (3,606 chars, SHA-256 `40070f3c6118bee8b67e0a3e05c3300083da05ce150d7d0008c023066fcae160`) is saved in `ai-nour/.wrangler/nupa-release-rollback-20261127/persona-before.txt`; restore it with `PATCH /api/admin/persona`.
 - D1 `0006_nupa_persona.sql` is data-only and was a no-op against the custom persona; no reverse schema migration is required.
 - Daily cap: the release uses `DAILY_SPEND_CAP_USD_MICROS = "5000000"`. After deployment, PATCH `/api/admin/limits` with `dailyCapUsdMicros: 5000000` if a lower stored control exists. Cumulative cap remains $12.00.
-- Worker rollback command: `cd ai-nour && npx wrangler rollback 21140bf7-c2f0-48a6-84eb-cda1969a5c6f --config wrangler.production.toml --name ai-nour-production -m "Rollback token optimization" -y`.
-- Pages rollback: Cloudflare dashboard → Pages → `nourchkair` → Deployments → `bb65d9dd-53a4-4c1c-b6bc-4935b8b87456` → **Rollback to this deployment**; or redeploy the prior commit `95500bd` from a clean checkout.
+- Worker rollback command: `cd ai-nour && npx wrangler rollback c3960ca4-4b33-4ddd-9b07-e3158adab882 --config wrangler.production.toml --name ai-nour-production -m "Rollback bounded restart deployment" -y`.
+- Pages rollback: Cloudflare dashboard → Pages → `nourchkair` → Deployments → `c65f2041-b1d8-4759-86dc-bc32247f1019` → **Rollback to this deployment**; or redeploy the prior commit `37445d2` from a clean checkout. Roll back Worker and Pages together so the bounded-restart client does not call the older Worker.
 - Safe notes: rolling back the Worker does not revert the production `persona_instruction` control; restore it separately if a full conversational rollback is intended. Full details are in `ai-nour/.wrangler/nupa-release-rollback-20261127/ROLLBACK.md`.
 - Do **not** roll back to `f2841548-3f7f-46f9-8d5a-d784ef9b2f6b`; that temporary version enabled CRM writes.
 
@@ -366,7 +370,11 @@ npm run deploy
 | Unexpected-close recovery (local) | 4/4 | `results/nupa-recovery-smoke-local.json` |
 | Client termination/reservation/capacity (local) | 6/6 | `results/nupa-termination-reports-local.json` |
 | Bounded restart architecture | documented | `results/nupa-restart-architecture.md` |
-| Voice/text independence (local) | 5 passed, 1 skipped | `results/nupa-text-voice-local.json` |
+| Production bounded-restart smoke | 15/16* | `results/nupa-production-final-smoke.json` |
+| Production fresh-session text check | 1/1 | `results/nupa-production-text-check.json` |
+| Production explicit continuity follow-up | 10/10 | `results/nupa-production-continuity.json` |
+| Production capacity/financial settlement | 4 tokens, 4 × $0.30 | `results/nupa-bounded-restart-production-validation.json` |
+| Voice/text independence (local) | 6/6 | `results/nupa-text-voice-local.json` |
 | Text failure root cause | Gemini prepayment depleted | `results/nupa-text-chat-diagnosis.md` |
 | Production compact context updates | 197 / 189 chars | `results/nupa-production-token-smoke.json` |
 | Production Voice Agent vs SMS recognition | 2/2 | `results/nupa-production-token-smoke.json` |
@@ -378,7 +386,7 @@ npm run deploy
 | Local immersive presentation controls | 21/21 | `results/nupa-immersive-presentation.json` |
 | Local selection/autonomous/pill validation | passed | `results/nupa-immersive-local-validation.json` |
 | Local full autonomous presentation | passed to natural end | `results/nupa-immersive-walkthrough.json` |
-| Public-beta controls (local public Worker) | 23/23 | `results/public-controls-tests.json` |
+| Public-beta controls (local public Worker) | 24/24 | `results/public-controls-tests.json` |
 | Paid-tier production text | passed | `results/paid-tier-text.json` (if retained) |
 | Paid-tier production Live voice | passed | `results/paid-tier-live.json` |
 | Gemini-enforced Live token reuse/expiry | 4/4 | `results/live-token-restrictions.json` |
@@ -403,10 +411,12 @@ npm run deploy
 | Production admin startup | 1/1 | `results/nupa-production-admin.json` |
 | Production Live voice identity/authority | 6/6 | `results/nupa-production-live-verification.json` |
 | Production Live voice presentation tools | passed | `results/nupa-production-live.json` |
-| Consolidated production evidence | see record | `results/nupa-production-validation.json` |
+| Consolidated production evidence (previous release) | see record | `results/nupa-production-validation.json` |
 | Consent integration | 12/12 | `results/consent-tests.json` |
 | Live budget at 5 minutes | 9/9 | `results/live-budget-tests.json` |
 | Secret scan (current tree) | 7 credential patterns, 0 hits | `results/nupa-validation.json` |
+
+\* The full bounded-restart smoke reported 15/16. The failed text-before check ran on a restored prior session before the panel hydrated; the isolated fresh-session text check passed 1/1, and the targeted continuity run passed text-before, immediate restart and the explicit follow-up 10/10. The full smoke's continuity assertion was also invalid because its synthetic microphone stream was stopped between sessions; the targeted run rebuilt the stream. Full record: `results/nupa-bounded-restart-production-validation.md`.
 
 Production Nupa checks were run against `https://nourchkair.com/` and `https://api.nourchkair.com` in public mode. The browser run passed 16/17; the one failed assertion expected a highlight/cursor within a fixed observation window of a non-deterministic real-model presentation turn. The separate production visual test verified highlighting, cursor, spotlight, workflow tracing and cleanup at 6/6. Real production Live sessions with Iapetus verified English and French identity, opinion/authority disclosures, audio generation and presentation tool calls. Real-device microphone, Bluetooth and iOS testing remain manual.
 
@@ -420,4 +430,4 @@ The published legal URLs are set in the OAuth branding page: `https://nourchkair
 
 A production OAuth callback route is not implemented. Reauthorization uses the local helper and then updates the Worker secret; routine Nupa administration does not require Cloudflare access.
 
-**Public access is enabled with server-issued anonymous ownership, per-visitor and global rate limits, concurrent voice limits, atomic spending reservations and a $3 daily / $7 cumulative approved cap. Gemini is on the reported Paid Tier 1; real text and Live calls succeeded. Actual invoices and remaining credits are not available through the API key. Nupa remains an experimental AI service: do not submit personal, sensitive, confidential or third-party information.**
+**Public access is enabled with server-issued anonymous ownership, per-visitor and global rate limits, concurrent voice limits, atomic spending reservations and a $5 daily / $12 cumulative approved cap. Gemini is on the reported Paid Tier 1; real text and Live calls succeeded. Actual invoices and remaining credits are not available through the API key. Nupa remains an experimental AI service: do not submit personal, sensitive, confidential or third-party information.**

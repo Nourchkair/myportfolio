@@ -1,14 +1,17 @@
 {
-  "generatedAt": "2026-11-30T05:30:12.853329+00:00",
-  "status": "Local implementation and validation complete; not deployed",
+  "generatedAt": "2026-11-30T05:54:00Z",
+  "status": "Deployed and validated in production; not mobile-tested",
   "preservedCommit": "7f1807f",
   "providerAvailability": {
     "creditsReplenished": true,
+    "googleTextHttp": 200,
     "initialSession": true,
     "immediateRestart": true,
-    "secondTurn": true,
+    "explicitFollowUp": true,
     "thirdRestartCapacityLimited": true,
-    "noQuotaClose": true
+    "noQuotaClose": true,
+    "productionRuns": 2,
+    "productionLiveSessions": 4
   },
   "architecture": {
     "type": "bounded replacement token",
@@ -90,19 +93,83 @@
     "textVoice": {
       "passed": 6,
       "total": 6
+    },
+    "productionFullSmoke": {
+      "passed": 15,
+      "total": 16,
+      "note": "Harness text-before failure; continuity assertion invalid because the synthetic mic stream was stopped between sessions."
+    },
+    "productionFreshText": {
+      "passed": 1,
+      "total": 1
+    },
+    "productionContinuity": {
+      "passed": 10,
+      "total": 10,
+      "firstText": "AI SMS agent explanation",
+      "followUp": "We were discussing the AI SMS agent for H2Ops..."
+    },
+    "productionConfigConfirmed": true,
+    "productionDiagnostics": {
+      "socketClose": 1000,
+      "recoveryEvents": 0,
+      "settlements": 4,
+      "contextUpdateChars": 189
     }
   },
   "financialEvidence": {
-    "tokensSettled": 2,
+    "tokensMinted": 4,
+    "tokensSettled": 4,
     "reservationEachUsd": 0.3,
-    "duplicateActiveRejected": true,
-    "thirdTokenCreated": false
+    "liveReservedTotalUsd": 1.2,
+    "liveReportedUsageUsd": 0.028245,
+    "liveConservativeUnreportedUsd": 1.171755,
+    "textUsd": 0.007472,
+    "todayUsd": 1.207472,
+    "cumulativeUsd": 10.422235,
+    "dailyRemainingUsd": 3.792528,
+    "cumulativeRemainingUsd": 1.577765,
+    "heldLive": 0,
+    "heldText": 0,
+    "mintsToday": 4,
+    "dailyMintLimit": 20,
+    "activeLeases": 1,
+    "leaseExpiresAt": "2026-11-30T06:03:05Z",
+    "thirdTokenCreated": false,
+    "duplicateActiveRejectedLocal": true
   },
   "remaining": [
-    "Not deployed; production remains source 37445d2.",
-    "Only one immediate replacement at global capacity 2; further rapid restarts wait for oldest token expiry.",
-    "Ephemeral tokens cannot be revoked; retained tokens remain counted.",
+    "One immediate replacement at global capacity 2; further rapid restarts wait for oldest token expiry.",
+    "Ephemeral tokens cannot be revoked; retained tokens remain counted globally.",
     "Recovery during full capacity fails closed with the capacity message.",
-    "Real-device microphone and mobile remain out of scope."
-  ]
+    "Conversation continuity uses the persisted D1 brief, not provider in-memory state.",
+    "Synthetic microphone only; real-device microphone and mobile remain out of scope.",
+    "Google credit balance is not API-readable; no credits or billing changes were made.",
+    "Only $1.577765 cumulative headroom remains; no further paid validation was run."
+  ],
+  "deployment": {
+    "source": "1ac55c0",
+    "worker": "ai-nour-production",
+    "workerVersion": "0df1509a-451a-44a0-b85a-5dbc8b431e8b",
+    "workerDomain": "https://api.nourchkair.com",
+    "pagesDeployment": "c42bef2f-4883-4760-ab83-7740b74e5278",
+    "publicSite": "https://nourchkair.com",
+    "assetVersion": "main.js?v=164",
+    "migration": "none"
+  },
+  "balances": {
+    "dailyCapUsd": 5,
+    "cumulativeCapUsd": 12,
+    "todayUsd": 1.207472,
+    "cumulativeUsd": 10.422235,
+    "dailyRemainingUsd": 3.792528,
+    "cumulativeRemainingUsd": 1.577765,
+    "googleCreditBalance": "Owner-reported replenished; not API-readable; no credits purchased"
+  },
+  "rollback": {
+    "previousWorker": "c3960ca4-4b33-4ddd-9b07-e3158adab882",
+    "previousPages": "c65f2041-b1d8-4759-86dc-bc32247f1019",
+    "migrationRequired": false,
+    "workerCommand": "cd ai-nour && npx wrangler rollback c3960ca4-4b33-4ddd-9b07-e3158adab882 --config wrangler.production.toml --name ai-nour-production -m \"Rollback bounded restart deployment\" -y"
+  }
 }

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-30T05:29:31.389576+00:00",
-  "status": "Local configuration and validation; not deployed",
+  "generatedAt": "2026-11-30T05:54:00Z",
+  "status": "Deployed and validated in production",
   "productionConfig": {
     "maxConcurrentLiveSessions": 2,
     "maxLiveSessionsPerOwner": 1,
@@ -49,5 +49,36 @@
     "maxImmediateReplacementsAtGlobalTwo": 1,
     "conversationContinuity": "D1 session history and CONVERSATION SO FAR brief are included in the replacement token prompt.",
     "sessionResumption": "Provider supports session-resumption handles, but it does not revoke old ephemeral tokens; replacement remains bounded."
+  },
+  "deployment": {
+    "source": "1ac55c0",
+    "workerVersion": "0df1509a-451a-44a0-b85a-5dbc8b431e8b",
+    "pagesDeployment": "c42bef2f-4883-4760-ab83-7740b74e5278"
+  },
+  "productionValidation": {
+    "fullSmoke": {
+      "passed": 15,
+      "total": 16,
+      "harnessOnlyFailure": "text-before fresh-session isolation"
+    },
+    "continuity": {
+      "passed": 10,
+      "total": 10
+    },
+    "thirdRestartStatus": 429,
+    "thirdRestartError": "LIVE_SESSION_LIMIT",
+    "tokensMinted": 4,
+    "tokensSettled": 4,
+    "reservationEachUsd": 0.3,
+    "mintsToday": 4,
+    "dailyMintLimit": 20,
+    "heldLive": 0,
+    "heldText": 0,
+    "socketClose": 1000,
+    "recoveryEvents": 0,
+    "ledgerTodayUsd": 1.207472,
+    "ledgerCumulativeUsd": 10.422235,
+    "dailyRemainingUsd": 3.792528,
+    "cumulativeRemainingUsd": 1.577765
   }
 }
