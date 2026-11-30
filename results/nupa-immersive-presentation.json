@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T21:50:45.269Z",
+  "generatedAt": "2026-11-30T00:00:59.925Z",
   "passed": 24,
   "failed": 0,
   "total": 24,
@@ -97,7 +97,7 @@
       }
     },
     {
-      "name": "multiple simultaneous highlights and cursor",
+      "name": "multiple simultaneous targets share a surface glow and cursor",
       "pass": true,
       "detail": {
         "multi": {
@@ -154,13 +154,17 @@
           }
         },
         "multiState": {
-          "highlights": 2,
+          "highlights": 1,
+          "effectHighlights": [
+            "project-card:acquisition",
+            "project-card:acquisition:tag:sales-strategy"
+          ],
           "cursor": true
         }
       }
     },
     {
-      "name": "spotlight isolates a target",
+      "name": "spotlight isolates a target on its own surface",
       "pass": true,
       "detail": {
         "spotlight": {
@@ -298,7 +302,7 @@
       }
     },
     {
-      "name": "panel focus centers the owning panel without 3D interference",
+      "name": "panel emphasis keeps the panel stationary and visible",
       "pass": true,
       "detail": {
         "focusBefore": {
@@ -416,49 +420,46 @@
             }
           },
           "panel": {
-            "x": 483.665283203125,
-            "y": 68.75900268554688,
-            "width": 473.51318359375,
-            "height": 762.48193359375,
-            "top": 68.75900268554688,
-            "right": 957.178466796875,
-            "bottom": 831.2409362792969,
-            "left": 483.665283203125
+            "x": 930.6839599609375,
+            "y": 84.70824432373047,
+            "width": 487.651611328125,
+            "height": 790.3670043945312,
+            "top": 84.70824432373047,
+            "right": 1418.3355712890625,
+            "bottom": 875.0752487182617,
+            "left": 930.6839599609375
           },
           "target": {
-            "x": 507.07928466796875,
-            "y": 386.44659423828125,
-            "width": 426.68511962890625,
-            "height": 389.01116943359375,
-            "top": 386.44659423828125,
-            "right": 933.764404296875,
-            "bottom": 775.457763671875,
-            "left": 507.07928466796875
+            "x": 953.189208984375,
+            "y": 414.0654296875,
+            "width": 439.31689453125,
+            "height": 401.7447509765625,
+            "top": 414.0654296875,
+            "right": 1392.506103515625,
+            "bottom": 815.8101806640625,
+            "left": 953.189208984375
           },
           "targetConnected": true,
-          "center": {
-            "x": 720.421875,
-            "y": 449.9999694824219
-          },
-          "viewport": {
-            "x": 720,
-            "y": 450
-          },
           "targetInsidePanel": true,
-          "stageTransform": "none",
-          "perspective": "none",
-          "focusPanels": 1,
-          "dimmed": 4,
+          "stageTransform": "matrix(1, 0, 0, 1, -0.188, 0.1695)",
+          "perspective": "1800px",
+          "panelTransform": "none",
+          "panelOpacity": "1",
+          "panelOutline": "none",
+          "panelShadow": "rgba(255, 210, 161, 0.34) 0px 0px 0px 1px, rgba(255, 177, 103, 0.3) 0px 0px 34px 0px",
+          "panelSpotlight": true,
+          "focusPanels": 0,
+          "dimmed": 0,
           "marks": [
             {
-              "x": 504.078125,
-              "y": 436.2578125,
-              "width": 427.625,
-              "height": 20.28125,
-              "top": 436.2578125,
-              "right": 931.703125,
-              "bottom": 456.5390625,
-              "left": 504.078125
+              "x": 950.1875,
+              "y": 463.0625,
+              "width": 439.7578125,
+              "height": 23.28125,
+              "top": 463.0625,
+              "right": 1389.9453125,
+              "bottom": 486.34375,
+              "left": 950.1875
             }
           ],
           "marksInsidePanel": true
@@ -466,35 +467,35 @@
       }
     },
     {
-      "name": "panel focus keeps text highlights aligned inside the focused panel",
+      "name": "panel emphasis keeps text highlights aligned inside the panel",
       "pass": true,
       "detail": {
         "marks": [
           {
-            "x": 504.078125,
-            "y": 436.2578125,
-            "width": 427.625,
-            "height": 20.28125,
-            "top": 436.2578125,
-            "right": 931.703125,
-            "bottom": 456.5390625,
-            "left": 504.078125
+            "x": 950.1875,
+            "y": 463.0625,
+            "width": 439.7578125,
+            "height": 23.28125,
+            "top": 463.0625,
+            "right": 1389.9453125,
+            "bottom": 486.34375,
+            "left": 950.1875
           }
         ],
         "panel": {
-          "x": 483.665283203125,
-          "y": 68.75900268554688,
-          "width": 473.51318359375,
-          "height": 762.48193359375,
-          "top": 68.75900268554688,
-          "right": 957.178466796875,
-          "bottom": 831.2409362792969,
-          "left": 483.665283203125
+          "x": 930.6839599609375,
+          "y": 84.70824432373047,
+          "width": 487.651611328125,
+          "height": 790.3670043945312,
+          "top": 84.70824432373047,
+          "right": 1418.3355712890625,
+          "bottom": 875.0752487182617,
+          "left": 930.6839599609375
         }
       }
     },
     {
-      "name": "panel focus restores the original layout and clears focus styles",
+      "name": "clearing panel emphasis restores the original layout",
       "pass": true,
       "detail": {
         "focusAfter": {
@@ -523,7 +524,7 @@
           "dimmed": 0,
           "active": false,
           "marks": 0,
-          "spotlightHidden": true
+          "spotlightTargets": 0
         }
       }
     },
@@ -932,7 +933,7 @@
                 "open": true,
                 "id": "acquisition",
                 "view": "flow",
-                "nodeId": "improve",
+                "nodeId": "prioritize",
                 "closing": false
               },
               "contact": {
@@ -1023,7 +1024,7 @@
               "open": true,
               "id": "acquisition",
               "view": "flow",
-              "nodeId": "improve",
+              "nodeId": "prioritize",
               "closing": false
             },
             "contact": {
@@ -1046,7 +1047,7 @@
         "cleared": {
           "highlights": 0,
           "cursorHidden": true,
-          "spotlightHidden": true,
+          "spotlightTargets": 0,
           "active": true
         }
       }

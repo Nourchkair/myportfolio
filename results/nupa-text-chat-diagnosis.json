@@ -1,0 +1,66 @@
+{
+  "generatedAt": "2026-11-30T00:05:00Z",
+  "status": "Root cause identified; local fixes implemented; not deployed",
+  "productionFailure": {
+    "at": "2026-11-29T23:48:24.646Z",
+    "event": "provider.error",
+    "code": "GEMINI_TEXT_HTTP_ERROR",
+    "status": 402,
+    "requestId": "7d6152ca-3b90-416f-a9ba-9c05a18ad7c9",
+    "clientFallback": "Nupa is temporarily unavailable. You can keep exploring the portfolio."
+  },
+  "rootCause": {
+    "classification": "Google Gemini prepayment credits depleted",
+    "evidence": {
+      "textHttpStatus": 402,
+      "liveCloseCode": 1011,
+      "liveCloseReason": "Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing."
+    }
+  },
+  "ruledOut": {
+    "internalDailyCap": false,
+    "internalCumulativeCap": false,
+    "sessionExpiry": false,
+    "authentication": false,
+    "textToolExecution": false,
+    "navigation": false,
+    "voiceExpiry": false,
+    "cors": false
+  },
+  "spendingAtFailure": {
+    "todayUsd": 4.8,
+    "cumulativeUsd": 9.214763,
+    "dailyRemainingUsd": 0.2,
+    "cumulativeRemainingUsd": 2.785237,
+    "textReservationUsd": 0.02
+  },
+  "fixes": [
+    "Specific 402/429/5xx/timeout text-provider messages",
+    "Prepayment/credit wording treated as non-retryable quota",
+    "No recovery loop on prepayment depletion",
+    "Specific prepayment voice message",
+    "Text remains independent of voice state"
+  ],
+  "validation": {
+    "textBeforeVoice": "passed",
+    "microphoneDoesNotOpenChat": "passed",
+    "prepaymentCloseNoRecovery": "passed",
+    "textAfterVoiceClose": "passed",
+    "textDuringActiveVoice": "skipped due depleted credits",
+    "browser402Message": "passed",
+    "unit": {"passed": 103, "total": 103},
+    "portfolio": {"passed": 289, "total": 289},
+    "legal": {"passed": 79, "total": 79}
+  },
+  "currentBalances": {
+    "todayUsd": 4.8,
+    "cumulativeUsd": 9.214763,
+    "dailyRemainingUsd": 0.2,
+    "cumulativeRemainingUsd": 2.785237,
+    "activeLeases": 0,
+    "heldLive": 0,
+    "heldText": 0,
+    "googlePrepayment": "depleted per provider close reason; exact AI Studio balance not API-readable"
+  },
+  "remainingLimitation": "Production text and voice cannot be restored until the Google Gemini project is funded. No credits were purchased and no billing settings changed."
+}

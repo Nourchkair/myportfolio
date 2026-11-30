@@ -224,7 +224,11 @@ check('Live TPM budget is shared across concurrent leases',/concurrentTokenBudge
 check('explicit voice end retains the lease until token expiry',/Keep the active lease until the provider token expires/.test(read('ai-nour/src/routes/session.js')));
 check('context priority prefers latest selection and route',/Context priority is: explicit visitor instruction, then the latest text selection/.test(read('ai-nour/src/knowledge/context.js'))&&/do not continue the previous project/.test(read('ai-nour/src/knowledge/context.js')));
 check('manual navigation invalidates presentation state',/presentationEnd/.test(read('src/ai-nour/companion.js'))&&/manual navigation/i.test(read('ai-nour/src/sessions/manager.js')));
-check('managed presentation applies panel focus and workflow camera effects',/applyOpeningVisual/.test(read('src/ai-nour/companion.js'))&&/ai-focus-panel/.test(read('src/ai-nour/companion.css'))&&/traceConnection/.test(read('src/ai-nour/companion.js'))&&/zoomToElement/.test(read('src/ai-nour/companion.js')));
+check('managed presentation applies workflow camera effects without repositioning panels',/applyOpeningVisual/.test(read('src/ai-nour/companion.js'))&&/traceConnection/.test(read('src/ai-nour/companion.js'))&&/zoomToElement/.test(read('src/ai-nour/companion.js'))&&!/ai-focus-panel/.test(read('src/ai-nour/companion.css'))&&!/applyFocusPanel/.test(read('src/app/presentation.js')));
+check('presentation emphasis avoids rectangular outlines',!/outline:\s*1\.5px solid rgba\(255, 210, 161/.test(read('src/ai-nour/companion.css'))&&/\.ai-text-highlight/.test(read('src/ai-nour/companion.css')));
+check('microphone activation does not open the chat panel',/startVoice\(\{ openPanel: false \}\)/.test(companionSource)&&/ainourMicGate/.test(companionSource));
+check('prepayment depletion is treated as non-retryable quota',/isQuotaCloseReason/.test(companionSource)&&/prepayment/.test(read('src/ai-nour/live-errors.js'))&&/prepayment credits are depleted/.test(companionSource));
+check('text provider failures use specific messages',/GEMINI_TEXT_HTTP_ERROR/.test(companionSource)&&/prepayment credits are depleted/.test(companionSource));
 check('presentation supports text-range quotes with retained spotlight',/keepSpotlight/.test(read('src/app/presentation.js'))&&/quote/.test(read('src/app/presentation.js')));
 
 

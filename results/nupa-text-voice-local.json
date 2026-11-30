@@ -1,0 +1,137 @@
+{
+  "checks": [
+    {
+      "name": "text chat and navigation work before voice",
+      "pass": true,
+      "detail": {
+        "voice": "idle",
+        "live": "false",
+        "panelHidden": false,
+        "route": "/projects/safiy",
+        "error": "",
+        "messages": [
+          {
+            "role": "ainour-msg user",
+            "text": "Open the Safiy project"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "The visual demonstration is ready. I\u2019ll explain the current step.\nOpened Safiy"
+          }
+        ]
+      }
+    },
+    {
+      "name": "microphone activation does not open chat",
+      "pass": true,
+      "detail": {
+        "voice": "connecting",
+        "live": "false",
+        "panelHidden": true,
+        "route": "/projects/safiy",
+        "error": "",
+        "messages": [
+          {
+            "role": "ainour-msg user",
+            "text": "Open the Safiy project"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "The visual demonstration is ready. I\u2019ll explain the current step.Opened Safiy"
+          }
+        ]
+      }
+    },
+    {
+      "name": "prepayment depletion closes voice without a recovery loop",
+      "pass": true,
+      "detail": {
+        "voice": "error",
+        "live": "false",
+        "panelHidden": true,
+        "route": "/projects/safiy",
+        "error": "Voice is temporarily unavailable because the Google Gemini prepayment credits are depleted. Text chat may also be unavailable until the Google project is funded; the portfolio remains accessible.",
+        "messages": [
+          {
+            "role": "ainour-msg user",
+            "text": "Open the Safiy project"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "The visual demonstration is ready. I\u2019ll explain the current step.Opened Safiy"
+          }
+        ]
+      }
+    },
+    {
+      "name": "text chat during an active voice call",
+      "pass": false,
+      "skipped": true,
+      "detail": {
+        "reason": "Google Gemini prepayment credits are depleted; no active voice session was available."
+      }
+    },
+    {
+      "name": "voice is not active after the provider close",
+      "pass": true,
+      "detail": {
+        "voice": "error",
+        "live": "false",
+        "panelHidden": true,
+        "route": "/projects/safiy",
+        "error": "Voice is temporarily unavailable because the Google Gemini prepayment credits are depleted. Text chat may also be unavailable until the Google project is funded; the portfolio remains accessible.",
+        "messages": [
+          {
+            "role": "ainour-msg user",
+            "text": "Open the Safiy project"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "The visual demonstration is ready. I\u2019ll explain the current step.Opened Safiy"
+          }
+        ]
+      }
+    },
+    {
+      "name": "text chat works after voice closes",
+      "pass": true,
+      "detail": {
+        "voice": "idle",
+        "live": "false",
+        "panelHidden": false,
+        "route": "/projects/safiy",
+        "error": "Voice is temporarily unavailable because the Google Gemini prepayment credits are depleted. Text chat may also be unavailable until the Google project is funded; the portfolio remains accessible.",
+        "messages": [
+          {
+            "role": "ainour-msg user",
+            "text": "Open the Safiy project"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "The visual demonstration is ready. I\u2019ll explain the current step.\nOpened Safiy"
+          },
+          {
+            "role": "ainour-msg user",
+            "text": "What does Nupa mean?"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "NUPA stands for Nour's Unique Portfolio Assistant. I'm here to make exploring his work a little more interactive, personal and enjoyable."
+          }
+        ]
+      }
+    }
+  ],
+  "passed": 5,
+  "failed": 0,
+  "skipped": 1,
+  "total": 6,
+  "voiceReachedLive": true,
+  "providerClose": {
+    "code": 1011,
+    "reason": "Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing.",
+    "recoveryScheduled": false,
+    "recoveryStarted": false
+  },
+  "skippedReason": "Text during an active Live call could not be tested because Google Gemini prepayment credits are depleted."
+}

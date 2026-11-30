@@ -9,6 +9,7 @@ let presentation = { active: false, paused: false, projectId: null, nodeId: null
 let highlights = new Map();
 let textHighlights = [];
 let spotlightId = null;
+let spotlightElement = null;
 let cursorId = null;
 let cursorLabel = '';
 let cursorPoint = null;
@@ -25,9 +26,6 @@ let syncFrame = null;
 let tooltipId = null;
 let lastFocus = null;
 let observer = null;
-let focusState = null;
-let focusSyncFrame = null;
-let focusSyncUntil = 0;
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
@@ -530,7 +528,7 @@ async function ensureVisible(id) {
 }
 
 async function scrollElement(element) {
-  element.scrollIntoView({ behavior: isReducedMotion() ? 'auto' : 'smooth', block: 'center', inline: 'center' });
+  element.scrollIntoView({ behavior: isReducedMotion() ? 'auto' : 'smooth', block: 'nearest', inline: 'nearest' });
   await nextFrame();
 }
 
@@ -555,6 +553,15 @@ function setCursor(id, label = '', point = null) {
   sync();
 }
 
+const PANEL_SURFACE_SELECTOR = '.pw-window, .pw-project-card, .pw-project-frame, #projectHero, .contact-panel, .panel, .os-card, .project-card, #carouselPanel, #aboutView, .pro-narrative';
+
+function emphasisElement(id, element) {
+  if (!element) return null;
+  const target = buildTargets().find((item) => item.id === id);
+  if (!target || String(target.kind || '').startsWith('flow')) return element;
+  return element.closest(PANEL_SURFACE_SELECTOR) || element;
+}
+
 function clearFlowTraceClasses() {
   document.querySelectorAll('#projectFlow .ai-flow-trace').forEach((element) => element.classList.remove('ai-flow-trace'));
 }
@@ -576,96 +583,10 @@ function clearHighlights() {
   highlights.clear();
 }
 
-const FOCUS_PANEL_SELECTOR = '.pw-window, .pw-project-card, .pw-project-frame, #projectHero, .contact-panel, .panel';
-
-function focusRootFor(panel) {
-  return panel.closest('#project, #aboutView, #contactPanel, .pw-overlay') || document.body;
-}
-
-function findFocusPanel(element) {
-  const panel = element?.closest?.(FOCUS_PANEL_SELECTOR);
-  if (!panel) return null;
-  const rect = panel.getBoundingClientRect();
-  if (rect.width < 120 || rect.height < 90) return null;
-  if (rect.width > innerWidth * 1.08 || rect.height > innerHeight * 1.4) return null;
-  return panel;
-}
-
-function stopFocusSync() {
-  focusSyncUntil = 0;
-  if (focusSyncFrame) cancelAnimationFrame(focusSyncFrame);
-  focusSyncFrame = null;
-}
-
-function startFocusSync(duration = 700) {
-  focusSyncUntil = performance.now() + duration;
-  if (focusSyncFrame) return;
-  const tick = () => {
-    focusSyncFrame = null;
-    if (!focusState) return;
-    sync();
-    if (performance.now() < focusSyncUntil) focusSyncFrame = requestAnimationFrame(tick);
-  };
-  focusSyncFrame = requestAnimationFrame(tick);
-}
-
-function clearFocusPanel() {
-  stopFocusSync();
-  if (!focusState) return;
-  const { panel, root, dimmed } = focusState;
-  focusState = null;
-  panel.classList.remove('ai-focus-panel');
-  panel.style.removeProperty('--ai-focus-x');
-  panel.style.removeProperty('--ai-focus-y');
-  panel.style.removeProperty('--ai-focus-scale');
-  for (const element of dimmed) element.classList.remove('ai-focus-dim');
-  let node = panel;
-  while (node && node !== root) {
-    node.classList.remove('ai-focus-ancestor');
-    node = node.parentElement;
-  }
-  root.classList.remove('ai-focus-active');
-}
-
-async function applyFocusPanel(panel) {
-  clearFocusPanel();
-  if (!panel) return null;
-  const root = focusRootFor(panel);
-  root.classList.add('ai-focus-active');
-  const dimmed = [...root.querySelectorAll(FOCUS_PANEL_SELECTOR)]
-    .filter((element) => element !== panel && !element.contains(panel) && !panel.contains(element));
-  for (const element of dimmed) element.classList.add('ai-focus-dim');
-  let node = panel;
-  while (node && node !== root) {
-    node.classList.add('ai-focus-ancestor');
-    node = node.parentElement;
-  }
-  focusState = { panel, root, dimmed };
-  panel.classList.add('ai-focus-panel');
-  panel.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'nearest' });
-  await nextFrame();
-  const rect = panel.getBoundingClientRect();
-  const pad = Math.max(18, Math.min(32, innerWidth * 0.025));
-  const scale = clamp(Math.min(
-    1.018,
-    (innerWidth - pad * 2) / Math.max(1, rect.width),
-    (innerHeight - pad * 2) / Math.max(1, rect.height)
-  ), 0.72, 1.018);
-  const x = Math.round(innerWidth / 2 - (rect.left + rect.width / 2));
-  const y = Math.round(innerHeight / 2 - (rect.top + rect.height / 2));
-  panel.style.setProperty('--ai-focus-x', `${x}px`);
-  panel.style.setProperty('--ai-focus-y', `${y}px`);
-  panel.style.setProperty('--ai-focus-scale', String(scale));
-  startFocusSync();
-  scheduleSync();
-  return panel;
-}
-
 function clearSpotlight() {
-  if (spotlightId) resolveElement(spotlightId)?.classList.remove('ai-spotlight-target');
-  clearFocusPanel();
+  if (spotlightElement) spotlightElement.classList.remove('ai-spotlight-target');
+  spotlightElement = null;
   spotlightId = null;
-  if (dom?.spotlight) dom.spotlight.hidden = true;
 }
 
 function clearHover() {
@@ -726,7 +647,6 @@ function clearEffects() {
   cursorRange = null;
   removePulse();
   if (dom?.cursor) dom.cursor.hidden = true;
-  if (dom?.spotlight) dom.spotlight.hidden = true;
   if (dom?.connectors) dom.connectors.replaceChildren();
   sync();
 }
@@ -734,9 +654,10 @@ function clearEffects() {
 function highlightTargets(ids, style = 'glow', options = {}) {
   const valid = [];
   for (const id of ids) {
-    const element = resolveElement(effectiveId(id));
-    if (!element) continue;
-    if (!options.force && !targetIsVisible(element)) continue;
+    const targetElement = resolveElement(effectiveId(id));
+    if (!targetElement) continue;
+    if (!options.force && !targetIsVisible(targetElement)) continue;
+    const element = emphasisElement(id, targetElement) || targetElement;
     element.classList.add('ai-highlight', `ai-highlight--${style}`);
     highlights.set(id, element);
     valid.push(id);
@@ -833,20 +754,12 @@ async function applySpotlight(action) {
   if (!(await ensureVisible(action.targetId))) return { ok: false, error: 'TARGET_NOT_RENDERED' };
   clearHighlights();
   clearSpotlight();
-  const element = resolveElement(effectiveId(action.targetId));
-  if (!element) return { ok: false, error: 'TARGET_NOT_RENDERED' };
+  const targetElement = resolveElement(effectiveId(action.targetId));
+  if (!targetElement) return { ok: false, error: 'TARGET_NOT_RENDERED' };
+  const element = emphasisElement(action.targetId, targetElement) || targetElement;
   spotlightId = action.targetId;
-  const target = buildTargets().find((item) => item.id === action.targetId);
-  const isFlowTarget = target?.kind?.startsWith('flow');
+  spotlightElement = element;
   element.classList.add('ai-spotlight-target');
-  if (action.focus !== false && !isFlowTarget) {
-    const panel = findFocusPanel(element);
-    if (panel) await applyFocusPanel(panel);
-  }
-  if (dom?.spotlight) {
-    dom.spotlight.hidden = false;
-    dom.spotlight.dataset.dim = String(action.dim || 0.52);
-  }
   setCursor(action.targetId);
   sync();
   return { ok: true, targetId: action.targetId };
@@ -946,21 +859,6 @@ async function applyCollapse(action) {
     return { ok: true, targetId: action.targetId };
   }
   return { ok: false, error: 'NO_COLLAPSED_STATE' };
-}
-
-function setSpotlightRect(element) {
-  if (!dom?.spotlight || !spotlightId) return;
-  if (!element || !targetIsVisible(element)) {
-    dom.spotlight.hidden = true;
-    return;
-  }
-  const rect = element.getBoundingClientRect();
-  dom.spotlight.hidden = false;
-  dom.spotlight.style.left = `${rect.left - 6}px`;
-  dom.spotlight.style.top = `${rect.top - 6}px`;
-  dom.spotlight.style.width = `${rect.width + 12}px`;
-  dom.spotlight.style.height = `${rect.height + 12}px`;
-  dom.spotlight.style.opacity = String(0.55 + (Number(dom.spotlight.dataset.dim) || 0.52) * 0.25);
 }
 
 function setCursorPosition(element) {
@@ -1206,7 +1104,6 @@ function sync() {
       else highlights.delete(id);
     }
   }
-  setSpotlightRect(focusState?.panel || (spotlightId ? resolveElement(effectiveId(spotlightId)) : null));
   setCursorPosition(cursorId ? resolveElement(effectiveId(cursorId)) : null);
   if (tooltipId) {
     const element = resolveElement(effectiveId(tooltipId));
@@ -1223,14 +1120,12 @@ function ensureDom() {
   const layer = document.createElement('div');
   layer.className = 'ai-pres-layer';
   layer.innerHTML = `
-    <div class="ai-pres-spotlight" aria-hidden="true" hidden></div>
     <svg class="ai-pres-connectors" aria-hidden="true"></svg>
     <div class="ai-pres-cursor" aria-hidden="true" hidden><span class="ai-pres-pointer" aria-hidden="true"></span><span class="ai-pres-cursor-ring"></span><span class="ai-pres-cursor-dot"></span><span class="ai-pres-cursor-label">Nupa</span></div>
     <div class="ai-pres-tooltip" role="status" aria-live="polite" hidden></div>`;
   document.body.appendChild(layer);
   dom = {
     layer,
-    spotlight: layer.querySelector('.ai-pres-spotlight'),
     connectors: layer.querySelector('.ai-pres-connectors'),
     cursor: layer.querySelector('.ai-pres-cursor'),
     tooltip: layer.querySelector('.ai-pres-tooltip')

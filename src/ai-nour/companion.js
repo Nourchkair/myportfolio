@@ -1,6 +1,7 @@
 import { PROJECT_BY_ID } from '../data/projects.js';
 import { PROFESSIONAL_CHAPTERS } from '../data/journey.js';
 import { buildContextDelta } from './context-delta.js?v=1';
+import { isPrepaymentDepleted, isQuotaCloseReason } from './live-errors.js?v=1';
 import { classifyTokenPressure, pruneUsageSamples, rollingInputTokens, tokenLimitsFromResponse } from './token-monitor.js?v=2';
 
 const params = new URLSearchParams(location.search);
@@ -272,7 +273,7 @@ function mountCss() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=27', import.meta.url).href;
+  link.href = new URL('./companion.css?v=29', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
@@ -333,14 +334,6 @@ function panelMarkup() {
     </div>
     <div class="ainour-body" id="ainourBody" hidden>
       <div class="ainour-thread" id="ainourThread" aria-live="polite"></div>
-      <div class="ainour-mic-consent" id="ainourMicConsent" hidden>
-        <p id="ainourMicCopy">Nupa’s voice uses your microphone and streams audio to Google Gemini for real-time processing. Transcripts are stored for up to 7 days in this service. Do not share personal or sensitive information.</p>
-        <div class="ainour-mic-actions">
-          <button id="ainourMicAllow" type="button">Allow microphone</button>
-          <button id="ainourMicCancel" type="button" class="ainour-secondary">Cancel</button>
-        </div>
-        <p class="ainour-legal-links"><a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a> · <a href="/terms/" target="_blank" rel="noopener">Terms of Use</a></p>
-      </div>
       <p class="ainour-voice-error" id="ainourVoiceError" role="status" aria-live="polite" hidden></p>
       <form class="ainour-compose" id="ainourForm">
         <div class="ainour-compose-bar">
@@ -392,6 +385,23 @@ function tourMarkup() {
   `;
 }
 
+function micConsentMarkup() {
+  return `
+    <section class="ainour-consent-modal ainour-mic-modal" id="ainourMicConsent" role="dialog" aria-modal="true" aria-labelledby="ainourMicTitle" aria-describedby="ainourMicCopy">
+      <div class="ainour-consent-head">
+        <p class="ainour-consent-kicker">Nupa · Voice</p>
+      </div>
+      <h2 class="ainour-consent-welcome" id="ainourMicTitle">Voice with Nupa.</h2>
+      <p class="ainour-consent-disclosure" id="ainourMicCopy">Nupa’s voice uses your microphone and streams audio to Google Gemini for real-time processing. Transcripts are stored for up to 7 days in this service. Do not share personal or sensitive information.</p>
+      <div class="ainour-mic-actions">
+        <button id="ainourMicAllow" type="button">Allow microphone</button>
+        <button id="ainourMicCancel" type="button" class="ainour-secondary">Cancel</button>
+      </div>
+      <p class="ainour-legal-links"><a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a> · <a href="/terms/" target="_blank" rel="noopener">Terms of Use</a></p>
+    </section>
+  `;
+}
+
 function mount() {
   if (mounted) return;
   mounted = true;
@@ -435,6 +445,13 @@ function mount() {
   tour.innerHTML = tourMarkup();
   document.body.appendChild(tour);
 
+  const micGate = document.createElement('div');
+  micGate.className = 'ainour-consent-overlay';
+  micGate.id = 'ainourMicGate';
+  micGate.hidden = true;
+  micGate.innerHTML = micConsentMarkup();
+  document.body.appendChild(micGate);
+
   els = {
     pill,
     pillText: pill.querySelector('[data-ainour="mode-text"]'),
@@ -475,10 +492,11 @@ function mount() {
     tourText: tour.querySelector('#ainourTourText'),
     tourDismiss: tour.querySelector('#ainourTourDismiss'),
     tourError: tour.querySelector('#ainourTourError'),
-    micConsent: panel.querySelector('#ainourMicConsent'),
-    micCopy: panel.querySelector('#ainourMicCopy'),
-    micAllow: panel.querySelector('#ainourMicAllow'),
-    micCancel: panel.querySelector('#ainourMicCancel'),
+    micGate,
+    micConsent: micGate.querySelector('#ainourMicConsent'),
+    micCopy: micGate.querySelector('#ainourMicCopy'),
+    micAllow: micGate.querySelector('#ainourMicAllow'),
+    micCancel: micGate.querySelector('#ainourMicCancel'),
     voiceError: panel.querySelector('#ainourVoiceError'),
     disclaimer: panel.querySelector('#ainourDisclaimer'),
     body: panel.querySelector('#ainourBody'),
@@ -497,7 +515,7 @@ function mount() {
       openPanel();
     } else if (action === 'mode-voice') {
       if (voiceIsActive()) toggleMicMute();
-      else startVoice();
+      else startVoice({ openPanel: false });
     } else if (action === 'presentation-pause') {
       void handlePresentationControl('pause');
     } else if (action === 'presentation-resume') {
@@ -551,7 +569,7 @@ function mount() {
       }
     }
     if (intent === 'explore') await prepareExploreTour();
-    else if (intent === 'voice') await startVoice();
+    else if (intent === 'voice') await startVoice({ openPanel: false });
     else await openPanel();
   });
   els.tourLocale.addEventListener('click', () => toggleLocale());
@@ -956,18 +974,18 @@ function showBody() {
 
 function showMicConsent() {
   if (sessionStorage.getItem(MIC_CONSENT_STORE) === '1') return Promise.resolve(true);
-  if (!els.micConsent) return Promise.resolve(false);
+  if (!els.micGate || !els.micConsent) return Promise.resolve(false);
   updateLegalCopy();
   return new Promise((resolve) => {
     state.micConsentResolver = resolve;
-    els.micConsent.hidden = false;
+    els.micGate.hidden = false;
     els.micAllow?.focus({ preventScroll: true });
   });
 }
 
 function resolveMicConsent(allowed) {
-  if (!els.micConsent) return;
-  els.micConsent.hidden = true;
+  if (!els.micGate) return;
+  els.micGate.hidden = true;
   const resolve = state.micConsentResolver;
   state.micConsentResolver = null;
   if (resolve) resolve(Boolean(allowed));
@@ -1034,6 +1052,32 @@ function friendlyAiMessage(error) {
       ? 'La connexion à Nupa a échoué. Vérifiez votre connexion et réessayez.'
       : 'The connection to Nupa failed. Check your connection and try again.';
   }
+  if (code === 'GEMINI_TEXT_HTTP_ERROR' || code === 'GEMINI_TEXT_TIMEOUT') {
+    const status = Number(error?.status);
+    if (code === 'GEMINI_TEXT_TIMEOUT' || status === 504) {
+      return fr
+        ? 'La réponse du modèle texte Gemini a expiré. Réessayez dans un instant; le portfolio reste accessible.'
+        : 'The Gemini text model timed out. Try again shortly; the portfolio remains available.';
+    }
+    if (status === 402) {
+      return fr
+        ? 'Le clavardage texte de Nupa est temporairement indisponible : les crédits prépayés de l’API Gemini de Google sont épuisés. La voix peut aussi être indisponible; le portfolio demeure accessible.'
+        : 'Nupa text chat is temporarily unavailable because Google Gemini’s prepayment credits are depleted. Voice may also be unavailable; the portfolio remains accessible.';
+    }
+    if (status === 429) {
+      return fr
+        ? 'Le clavardage texte de Nupa est temporairement indisponible : le quota ou la limite de débit du modèle texte Gemini est atteint. La voix peut rester disponible; réessayez bientôt.'
+        : 'Nupa text chat is temporarily unavailable because the Gemini text model quota or rate limit has been reached. Voice may still be available; try text again shortly.';
+    }
+    if (status >= 500) {
+      return fr
+        ? 'Le clavardage texte de Nupa est temporairement indisponible en raison d’un problème du fournisseur texte Gemini. La voix peut rester disponible; réessayez bientôt.'
+        : 'Nupa text chat is temporarily unavailable because the Gemini text provider is having a problem. Voice may still be available; try again shortly.';
+    }
+    return fr
+      ? `Le clavardage texte de Nupa a été refusé par l’API Gemini${Number.isFinite(status) ? ` (HTTP ${status})` : ''}. Le portfolio reste accessible.`
+      : `Nupa text chat was rejected by the Gemini text API${Number.isFinite(status) ? ` (HTTP ${status})` : ''}. The portfolio remains available.`;
+  }
   if (code === 'UNAVAILABLE' || error?.status === 503) {
     return fr
       ? 'Nupa est temporairement indisponible. Vous pouvez continuer à explorer le portfolio.'
@@ -1051,7 +1095,7 @@ function pauseAi(error) {
     state.aiPausedUntil = Number.MAX_SAFE_INTEGER;
   } else if (code === 'DAILY_BUDGET_EXHAUSTED' || (code === 'BUDGET_EXCEEDED' && details.scope !== 'cumulative')) {
     state.aiPausedUntil = Number(details.resetsAt) || nextUtcMidnight();
-  } else if (code === 'RATE_LIMITED') {
+  } else if (code === 'RATE_LIMITED' || (code === 'GEMINI_TEXT_HTTP_ERROR' && [402, 429].includes(Number(error?.status)))) {
     state.aiPausedUntil = Date.now() + 5 * 60_000;
   } else {
     state.aiPausedUntil = Date.now() + 60_000;
@@ -1095,7 +1139,12 @@ function voiceErrorMessage(error) {
       ? 'La voix est temporairement désactivée. Le clavardage texte reste disponible.'
       : 'Voice is temporarily disabled. Text chat is still available.';
   }
-  if (code === 'PROVIDER_QUOTA' || /quota|billing|plan|exceeded/i.test(String(error?.message || ''))) {
+  if (code === 'PROVIDER_QUOTA' || isQuotaCloseReason(error?.message)) {
+    if (isPrepaymentDepleted(error?.message)) {
+      return fr
+        ? 'La voix est temporairement indisponible : les crédits prépayés de l’API Gemini sont épuisés. Le clavardage texte peut aussi être indisponible jusqu’au rétablissement du financement du projet Google; le portfolio reste accessible.'
+        : 'Voice is temporarily unavailable because the Google Gemini prepayment credits are depleted. Text chat may also be unavailable until the Google project is funded; the portfolio remains accessible.';
+    }
     return fr
       ? 'La voix est temporairement indisponible : la limite de quota ou de facturation de l’API Gemini est atteinte. Le clavardage texte reste disponible.'
       : 'Voice is temporarily unavailable because the Gemini API quota or billing limit has been reached. Text chat remains available.';
@@ -1225,7 +1274,6 @@ async function openPanel() {
 
 function closePanel() {
   // Closing the UI deliberately does NOT stop the voice session or the D1 session.
-  if (state.micConsentResolver) resolveMicConsent(false);
   els.panel.hidden = true;
   state.unread = false;
   updatePill();
@@ -3227,7 +3275,7 @@ async function handleLiveToolNow(toolCall) {
   sendLive('sendToolResponse', { functionResponses: responses });
 }
 
-async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = false, tour = false, recovery = false } = {}) {
+async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent = false, tour = false, recovery = false } = {}) {
   if (voiceIsActive()) {
     if (shouldOpenPanel) openPanel();
     return true;
@@ -3251,7 +3299,6 @@ async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = 
     if (!state.ready) return false;
   }
   if (shouldOpenPanel) openPanel();
-  else if (els.panel) els.panel.hidden = true;
   if (!skipMicConsent && sessionStorage.getItem(MIC_CONSENT_STORE) !== '1') {
     const allowed = await showMicConsent();
     if (!allowed) return false;
@@ -3447,7 +3494,7 @@ async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = 
           if (!voice.active) return;
           const closeCode = Number(event?.code || voice.socketCloseCode) || 1006;
           const closeReason = String(event?.reason || voice.socketCloseReason || '').slice(0, 120);
-          const quotaClose = /quota|billing|plan|exceeded/i.test(closeReason);
+          const quotaClose = isQuotaCloseReason(closeReason);
           voice.endReason = quotaClose ? 'provider_quota' : 'provider_close';
           liveDiagnostic(quotaClose ? 'provider_quota' : 'provider_close', {
             closeCode,
@@ -3458,7 +3505,7 @@ async function startVoice({ openPanel: shouldOpenPanel = true, skipMicConsent = 
           await stopVoice();
           setState('error');
           if (quotaClose) {
-            showVoiceError(voiceErrorMessage({ code: 'PROVIDER_QUOTA' }));
+            showVoiceError(voiceErrorMessage({ code: 'PROVIDER_QUOTA', message: closeReason }));
           } else {
             showVoiceError(state.locale === 'fr'
               ? 'La connexion vocale a été interrompue. Nouvelle tentative…'

@@ -1,6 +1,6 @@
 # Nupa (formerly AI Nour) production deployment
 
-Status: **Nupa v1.4 is deployed publicly. Legal v1.4 and consent `2026-11-27-v1.4` are live, no beta key is required, web research is removed, the simplified “Meet Nupa.” onboarding is live, and the approved $5.00 daily / $12.00 cumulative caps are enforced. Source `37445d2` is live on Worker `c3960ca4-4b33-4ddd-9b07-e3158adab882` and Pages `c65f2041-b1d8-4759-86dc-bc32247f1019`. External writes, Resend and the private admin remain restricted.**
+Status: **Nupa v1.4 is deployed publicly. Legal v1.4 and consent `2026-11-27-v1.4` are live, no beta key is required, web research is removed, the simplified “Meet Nupa.” onboarding is live, and the approved $5.00 daily / $12.00 cumulative caps are enforced. Source `37445d2` is live on Worker `c3960ca4-4b33-4ddd-9b07-e3158adab882` and Pages `c65f2041-b1d8-4759-86dc-bc32247f1019`. Google Gemini prepayment credits are depleted, so production text and Live voice are currently unavailable until the project is funded. External writes, Resend and the private admin remain restricted.**
 
 ## 1. Live endpoints
 
@@ -126,6 +126,8 @@ Production ledger before the paid-tier verification calls:
 - Paid Live tests: **+$0.250000** from two reservations settled at the old full-reservation policy
 - Current internal estimate after the limits/voice smoke: **$3.300000 USD today / $7.714763 cumulative**. Breakdown: **$1.510270** measured Live token usage, **$5.221263** conservative unreported Live settlement, **$0.983230** text/other. Daily remaining: **$1.700000**; cumulative remaining: **$4.285237**. The newest voice smoke settled the full **$0.30** early-end reservation while confirming Sadachbia availability. Direct voice-audit API spend is outside this ledger (~$0.41 estimated total).
 - Current ledger after the token-optimization production smoke (29 November 2026): **$3.900000 today / $8.314763 cumulative**. Daily remaining: **$1.100000**; cumulative remaining: **$3.685237**. Breakdown: **$5.766668** conservative unreported Live settlement, **$1.564865** measured Live usage, **$0.931422** carryover, **$0.051719** text/other, **$0.000089** summaries. The smoke settled the full **$0.30** reservation; reported token usage was **$0.009757**. No held Live/text reservations. One retained lease remains until the provider token expires by policy.
+- Current ledger after the later personal acceptance sessions (29 November 2026): **$4.800000 today / $9.214763 cumulative**. Daily remaining: **$0.200000**; cumulative remaining: **$2.785237**. No active leases, held Live reservations or held text reservations.
+- **Google prepayment status (29 November 2026):** Gemini reports **prepayment credits depleted**. Text `/api/chat` returns provider HTTP **402**; Live closes with **1011** “Your prepayment credits are depleted.” No credits were purchased and no billing settings changed. Restore the Google project funding before production text or voice acceptance.
 - Held reservations: **$0**
 - Daily cap: **$5.00 USD** (live); cumulative cap **$12.00 USD**
 - Cumulative cap: **$12.00 USD**
@@ -202,6 +204,15 @@ These are internal token-based estimates, not confirmed Google invoices. The Gem
 - A later rerun hit a transient provider `1011` “service currently unavailable” at 96.5 seconds. One bounded recovery worked; the presentation stayed paused because the test harness did not resume it. No quota close occurred.
 - Validation: **101/101** unit, **285/285** portfolio, **79/79** legal, **8/8** context, **24/24** presentation, **5/5** node selection, **23/23** public controls.
 - **Deployed** on Worker `c3960ca4-4b33-4ddd-9b07-e3158adab882` and Pages `c65f2041-b1d8-4759-86dc-bc32247f1019` (source `37445d2`). Production smoke: **6/6** (voice connection, Voice/SMS recognition, compact context updates, dynamic spotlight transition, AI pointer movement, clean termination). Context updates measured **197** and **189** chars; token budget `activeLiveSessions=1`; socket close **1000**; no quota close. Report: `results/nupa-live-token-optimization.md`; production evidence: `results/nupa-production-token-smoke.json`, `results/nupa-production-token-smoke-1440.png`; architecture: `ai-nour/docs/live-token-optimization.md`.
+
+### Final desktop UI refinements pending approval (not deployed)
+
+- Removed automatic panel centering, panel dimming/blur and `ai-focus-*` transforms. Panels remain stationary, visible and interactive; workflow zoom/trace remain.
+- Replaced rectangular spotlight outlines with direct surface glow on the existing panel/node geometry. Text emphasis is now a borderless translucent background.
+- Split microphone and chat activation: microphone shows a standalone consent modal and starts voice without opening chat; text button opens chat.
+- Text failure root cause: Google Gemini prepayment credits depleted (provider HTTP 402 for text; Live 1011). The client now shows a specific message and treats prepayment depletion as non-retryable.
+- Local validation: **11/11** UI refinement, **24/24** presentation, **5/5** node selection, **103/103** unit, **289/289** portfolio, **79/79** legal, **23/23** public controls. Text/voice independence: **5 passed, 1 skipped** because depleted credits prevented an active Live call.
+- **Not deployed.** Report: `results/nupa-ui-refinement-local.md`; diagnosis: `results/nupa-text-chat-diagnosis.md`; screenshots: `results/nupa-panel-glow-1440.png`, `results/nupa-node-pointer-1440.png`.
 
 ### Voice reliability fix (deployed 29 November 2026)
 
@@ -326,8 +337,8 @@ npm run deploy
 | Final restricted state | 8/8 | `results/production-final-state.json` |
 | Legal validator (v1.1 production release) | 46/46 | `npm run validate:legal` |
 | Nupa legal validator (v1.4 paid/public) | 79/79 | `npm run validate:legal` |
-| Portfolio validator | 285/285 | `npm run validate` |
-| Nupa unit tests | 101/101 | `ai-nour && npm test` |
+| Portfolio validator | 289/289 | `npm run validate` |
+| Nupa unit tests | 103/103 | `ai-nour && npm test` |
 | Adaptive visual/context release (local) | passed | `results/nupa-context-visual-upgrade.md` |
 | Context scenarios (corrected visible selection) | 8/8 | `results/nupa-context-real-selection.json` |
 | Focus regression browser checks (local) | 24/24 | `results/nupa-immersive-presentation.json` |
@@ -338,6 +349,9 @@ npm run deploy
 | Reconciliation unit tests | 88/88 | `ai-nour && npm test` |
 | Reliability/reconciliation release | deployed/smoke-tested | `results/nupa-reliability-reconciliation.md` |
 | Token optimization production smoke | 6/6 | `results/nupa-production-token-smoke.json` |
+| Final UI refinement browser checks (local) | 11/11 | `results/nupa-ui-refinement-local.json` |
+| Voice/text independence (local) | 5 passed, 1 skipped | `results/nupa-text-voice-local.json` |
+| Text failure root cause | Gemini prepayment depleted | `results/nupa-text-chat-diagnosis.md` |
 | Production compact context updates | 197 / 189 chars | `results/nupa-production-token-smoke.json` |
 | Production Voice Agent vs SMS recognition | 2/2 | `results/nupa-production-token-smoke.json` |
 | Production dynamic spotlight + AI pointer | 2/2 | `results/nupa-production-token-smoke-1440.png` |

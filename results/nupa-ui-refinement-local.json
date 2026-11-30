@@ -1,0 +1,348 @@
+{
+  "checks": [
+    {
+      "name": "panels keep their original position during spotlight",
+      "pass": true,
+      "detail": {
+        "panelBefore": [
+          {
+            "left": 429.3052673339844,
+            "top": 92.82050323486328,
+            "width": 482.2842102050781,
+            "height": 304.39520263671875,
+            "transform": "none",
+            "opacity": "1",
+            "pointerEvents": "auto",
+            "radius": "30px",
+            "shadow": "rgba(0, 0, 0, 0.52) 0px 46px 100px 0px, rgba(0, 0, 0, 0.24) 0px 9px 24px 0px, rgba(255, 255, 255, 0.48) 0px 1px 0px 0px inset",
+            "outline": "none"
+          },
+          {
+            "left": 429.3052673339844,
+            "top": 408.5429382324219,
+            "width": 482.2842102050781,
+            "height": 455.5590515136719,
+            "transform": "none",
+            "opacity": "1",
+            "pointerEvents": "auto",
+            "radius": "30px",
+            "shadow": "rgba(0, 0, 0, 0.52) 0px 46px 100px 0px, rgba(0, 0, 0, 0.24) 0px 9px 24px 0px, rgba(255, 255, 255, 0.48) 0px 1px 0px 0px inset",
+            "outline": "none"
+          },
+          {
+            "left": 930.8684692382812,
+            "top": 84.52938842773438,
+            "width": 487.66546630859375,
+            "height": 790.366943359375,
+            "transform": "none",
+            "opacity": "1",
+            "pointerEvents": "auto",
+            "radius": "30px",
+            "shadow": "rgba(0, 0, 0, 0.24) 0px 22px 52px 0px, rgba(0, 0, 0, 0.1) 0px 5px 14px 0px, rgba(255, 255, 255, 0.4) 0px 1px 0px 0px inset",
+            "outline": "none"
+          }
+        ],
+        "panelAfter": [
+          {
+            "left": 429.3052673339844,
+            "top": 92.82050323486328,
+            "width": 482.2842102050781,
+            "height": 304.39520263671875,
+            "transform": "none",
+            "opacity": "1",
+            "pointerEvents": "auto",
+            "radius": "30px",
+            "shadow": "rgba(255, 210, 161, 0.34) 0px 0px 0px 1px, rgba(255, 177, 103, 0.3) 0px 0px 34px 0px",
+            "outline": "none"
+          },
+          {
+            "left": 429.3052673339844,
+            "top": 408.5429382324219,
+            "width": 482.2842102050781,
+            "height": 455.5590515136719,
+            "transform": "none",
+            "opacity": "1",
+            "pointerEvents": "auto",
+            "radius": "30px",
+            "shadow": "rgba(0, 0, 0, 0.52) 0px 46px 100px 0px, rgba(0, 0, 0, 0.24) 0px 9px 24px 0px, rgba(255, 255, 255, 0.48) 0px 1px 0px 0px inset",
+            "outline": "none"
+          },
+          {
+            "left": 930.8684692382812,
+            "top": 84.52938842773438,
+            "width": 487.66546630859375,
+            "height": 790.366943359375,
+            "transform": "none",
+            "opacity": "1",
+            "pointerEvents": "auto",
+            "radius": "30px",
+            "shadow": "rgba(0, 0, 0, 0.24) 0px 22px 52px 0px, rgba(0, 0, 0, 0.1) 0px 5px 14px 0px, rgba(255, 255, 255, 0.4) 0px 1px 0px 0px inset",
+            "outline": "none"
+          }
+        ],
+        "panelSpotlight": {
+          "ok": true,
+          "result": {
+            "ok": true,
+            "targetId": "project-overview:communications:what"
+          },
+          "state": {
+            "apiVersion": "1.0.0",
+            "ready": true,
+            "route": {
+              "path": "/projects/communications",
+              "name": "project",
+              "section": "projects"
+            },
+            "section": "projects",
+            "home": {
+              "deck": "projects",
+              "activeCard": "project",
+              "index": 2
+            },
+            "about": {
+              "open": false,
+              "view": "intro",
+              "chapterId": null,
+              "closing": false
+            },
+            "project": {
+              "open": true,
+              "id": "communications",
+              "view": "overview",
+              "nodeId": null,
+              "closing": false
+            },
+            "contact": {
+              "open": false
+            },
+            "environment": {
+              "index": 0,
+              "name": "Alpine Dawn"
+            },
+            "motion": {
+              "reduced": false
+            },
+            "transition": {
+              "active": false,
+              "type": null
+            },
+            "notFound": false
+          }
+        }
+      }
+    },
+    {
+      "name": "panel glow uses the existing surface without an outline",
+      "pass": true,
+      "detail": {
+        "changedTarget": {
+          "left": 429.3052673339844,
+          "top": 92.82050323486328,
+          "width": 482.2842102050781,
+          "height": 304.39520263671875,
+          "transform": "none",
+          "opacity": "1",
+          "pointerEvents": "auto",
+          "radius": "30px",
+          "shadow": "rgba(255, 210, 161, 0.34) 0px 0px 0px 1px, rgba(255, 177, 103, 0.3) 0px 0px 34px 0px",
+          "outline": "none"
+        },
+        "index": 0
+      }
+    },
+    {
+      "name": "surrounding panels remain visible and interactive",
+      "pass": true,
+      "detail": {
+        "panelAfter": [
+          {
+            "left": 429.3052673339844,
+            "top": 92.82050323486328,
+            "width": 482.2842102050781,
+            "height": 304.39520263671875,
+            "transform": "none",
+            "opacity": "1",
+            "pointerEvents": "auto",
+            "radius": "30px",
+            "shadow": "rgba(255, 210, 161, 0.34) 0px 0px 0px 1px, rgba(255, 177, 103, 0.3) 0px 0px 34px 0px",
+            "outline": "none"
+          },
+          {
+            "left": 429.3052673339844,
+            "top": 408.5429382324219,
+            "width": 482.2842102050781,
+            "height": 455.5590515136719,
+            "transform": "none",
+            "opacity": "1",
+            "pointerEvents": "auto",
+            "radius": "30px",
+            "shadow": "rgba(0, 0, 0, 0.52) 0px 46px 100px 0px, rgba(0, 0, 0, 0.24) 0px 9px 24px 0px, rgba(255, 255, 255, 0.48) 0px 1px 0px 0px inset",
+            "outline": "none"
+          },
+          {
+            "left": 930.8684692382812,
+            "top": 84.52938842773438,
+            "width": 487.66546630859375,
+            "height": 790.366943359375,
+            "transform": "none",
+            "opacity": "1",
+            "pointerEvents": "auto",
+            "radius": "30px",
+            "shadow": "rgba(0, 0, 0, 0.24) 0px 22px 52px 0px, rgba(0, 0, 0, 0.1) 0px 5px 14px 0px, rgba(255, 255, 255, 0.4) 0px 1px 0px 0px inset",
+            "outline": "none"
+          }
+        ]
+      }
+    },
+    {
+      "name": "automatic panel centering classes are absent",
+      "pass": true,
+      "detail": {}
+    },
+    {
+      "name": "workflow node glows on the node itself",
+      "pass": true,
+      "detail": {
+        "outline": "none",
+        "shadow": "rgba(0, 0, 0, 0.36) 0px 22px 48px 0px, rgba(255, 210, 161, 0.08) 0px 0px 0px 1px, rgba(255, 255, 255, 0.2) 0px 1px 0px 0px inset",
+        "radius": "18px",
+        "borderColor": "rgba(255, 210, 161, 0.8)"
+      }
+    },
+    {
+      "name": "text emphasis is borderless and follows the quote",
+      "pass": true,
+      "detail": {
+        "text": {
+          "ok": true,
+          "result": {
+            "ok": true,
+            "targetIds": [
+              "flow-detail:communications:voice"
+            ],
+            "quote": "Enable customers to interact with an AI-powered voice receptionist"
+          },
+          "state": {
+            "apiVersion": "1.0.0",
+            "ready": true,
+            "route": {
+              "path": "/projects/communications/flow/voice",
+              "name": "flow",
+              "section": "projects"
+            },
+            "section": "projects",
+            "home": {
+              "deck": "projects",
+              "activeCard": "project",
+              "index": 2
+            },
+            "about": {
+              "open": false,
+              "view": "intro",
+              "chapterId": null,
+              "closing": false
+            },
+            "project": {
+              "open": true,
+              "id": "communications",
+              "view": "flow",
+              "nodeId": "voice",
+              "closing": false
+            },
+            "contact": {
+              "open": false
+            },
+            "environment": {
+              "index": 0,
+              "name": "Alpine Dawn"
+            },
+            "motion": {
+              "reduced": false
+            },
+            "transition": {
+              "active": false,
+              "type": null
+            },
+            "notFound": false
+          }
+        },
+        "textState": {
+          "borderTop": "0px",
+          "shadow": "none",
+          "background": "rgba(255, 210, 161, 0.17)",
+          "rect": {
+            "x": 613,
+            "y": 490.796875,
+            "width": 289.2421875,
+            "height": 18.5,
+            "top": 490.796875,
+            "right": 902.2421875,
+            "bottom": 509.296875,
+            "left": 613
+          }
+        }
+      }
+    },
+    {
+      "name": "independent pointer remains visible and moves between nodes",
+      "pass": true,
+      "detail": {
+        "cursorVoice": {
+          "hidden": false,
+          "transform": "translate3d(871px, 290px, 0px)",
+          "label": "AI voice agent"
+        },
+        "cursorSms": {
+          "hidden": false,
+          "transform": "translate3d(871px, 552px, 0px)",
+          "label": "AI SMS agent"
+        }
+      }
+    },
+    {
+      "name": "text button opens the chat panel",
+      "pass": true,
+      "detail": {}
+    },
+    {
+      "name": "microphone activation does not open chat",
+      "pass": true,
+      "detail": {
+        "panelHidden": true,
+        "micGate": true,
+        "consent": true
+      }
+    },
+    {
+      "name": "microphone consent can be cancelled without opening chat",
+      "pass": true,
+      "detail": {}
+    },
+    {
+      "name": "known text-provider 402 gets a specific message",
+      "pass": true,
+      "detail": {
+        "errorMessage": "NUPA TEXT CHAT IS TEMPORARILY UNAVAILABLE BECAUSE GOOGLE GEMINI\u2019S PREPAYMENT CREDITS ARE DEPLETED. VOICE MAY ALSO BE UNAVAILABLE; THE PORTFOLIO REMAINS ACCESSIBLE."
+      }
+    }
+  ],
+  "passed": 11,
+  "failed": 0,
+  "total": 11,
+  "errorMessage": "NUPA TEXT CHAT IS TEMPORARILY UNAVAILABLE BECAUSE GOOGLE GEMINI\u2019S PREPAYMENT CREDITS ARE DEPLETED. VOICE MAY ALSO BE UNAVAILABLE; THE PORTFOLIO REMAINS ACCESSIBLE.",
+  "status": "Local UI refinement validation; not deployed.",
+  "screenshots": [
+    "results/nupa-panel-glow-1440.png",
+    "results/nupa-node-pointer-1440.png",
+    "results/nupa-ui-refinement-local-1440.png"
+  ],
+  "diagnosis": "results/nupa-text-chat-diagnosis.md",
+  "balances": {
+    "todayUsd": 4.8,
+    "cumulativeUsd": 9.214763,
+    "dailyRemainingUsd": 0.2,
+    "cumulativeRemainingUsd": 2.785237,
+    "googlePrepayment": "depleted"
+  }
+}

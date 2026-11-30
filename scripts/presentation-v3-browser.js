@@ -32,12 +32,12 @@ const deck = await p.evaluate(async () => {
 check('project card and tags use stable semantic ids', deck.includes('project-card:acquisition') && deck.includes('project-card:acquisition:tag:sales-strategy'), { deck });
 
 const multi = await p.evaluate(async () => window.NourOS.applyPresentationAction({ type: 'highlightElement', targetIds: ['project-card:acquisition', 'project-card:acquisition:tag:sales-strategy'], style: 'glow' }));
-const multiState = await p.evaluate(() => ({ highlights: document.querySelectorAll('.ai-highlight').length, cursor: !document.querySelector('.ai-pres-cursor').hidden }));
-check('multiple simultaneous highlights and cursor', multi.ok === true && multiState.highlights === 2 && multiState.cursor === true, { multi, multiState });
+const multiState = await p.evaluate(() => ({ highlights: document.querySelectorAll('.ai-highlight').length, effectHighlights: window.NourOS.getPresentationState().effects.highlights, cursor: !document.querySelector('.ai-pres-cursor').hidden }));
+check('multiple simultaneous targets share a surface glow and cursor', multi.ok === true && multiState.effectHighlights.length === 2 && multiState.highlights >= 1 && multiState.cursor === true, { multi, multiState });
 
 const spotlight = await p.evaluate(async () => window.NourOS.applyPresentationAction({ type: 'spotlightElement', targetId: 'project-card:acquisition', dim: 0.6 }));
-const spotlightState = await p.evaluate(() => ({ spotlight: !document.querySelector('.ai-pres-spotlight').hidden, cursor: !document.querySelector('.ai-pres-cursor').hidden }));
-check('spotlight isolates a target', spotlight.ok === true && spotlightState.spotlight === true && spotlightState.cursor === true, { spotlight, spotlightState });
+const spotlightState = await p.evaluate(() => ({ spotlight: Boolean(document.querySelector('.ai-spotlight-target')), cursor: !document.querySelector('.ai-pres-cursor').hidden }));
+check('spotlight isolates a target on its own surface', spotlight.ok === true && spotlightState.spotlight === true && spotlightState.cursor === true, { spotlight, spotlightState });
 
 const stableText = await p.evaluate(async () => {
   const all = window.NourOS.getPresentationTargets({ visibleOnly: false, limit: 240 }).targets;
@@ -68,6 +68,7 @@ const focusBefore = await p.evaluate(async () => {
   const targetRect = targetAfter?.getBoundingClientRect();
   const stage = document.querySelector('#project .pw-stage');
   const canvas = document.querySelector('#project .pw-canvas');
+  const panelStyle = panelAfter ? getComputedStyle(panelAfter) : null;
   const marks = [...document.querySelectorAll('.ai-text-highlight')].map((element) => element.getBoundingClientRect().toJSON());
   return {
     before,
@@ -76,11 +77,14 @@ const focusBefore = await p.evaluate(async () => {
     panel: panelRect?.toJSON(),
     target: targetRect?.toJSON(),
     targetConnected: Boolean(targetAfter?.isConnected && panelAfter?.isConnected),
-    center: panelRect ? { x: panelRect.left + panelRect.width / 2, y: panelRect.top + panelRect.height / 2 } : null,
-    viewport: { x: innerWidth / 2, y: innerHeight / 2 },
     targetInsidePanel: Boolean(panelRect && targetRect && targetRect.left >= panelRect.left - 1 && targetRect.right <= panelRect.right + 1 && targetRect.top >= panelRect.top - 1 && targetRect.bottom <= panelRect.bottom + 1),
     stageTransform: getComputedStyle(stage).transform,
     perspective: getComputedStyle(canvas).perspective,
+    panelTransform: panelStyle?.transform,
+    panelOpacity: panelStyle?.opacity,
+    panelOutline: panelStyle?.outlineStyle,
+    panelShadow: panelStyle?.boxShadow,
+    panelSpotlight: Boolean(panelAfter?.classList.contains('ai-spotlight-target')),
     focusPanels: document.querySelectorAll('.ai-focus-panel').length,
     dimmed: document.querySelectorAll('.ai-focus-dim').length,
     marks,
@@ -88,19 +92,24 @@ const focusBefore = await p.evaluate(async () => {
   };
 });
 check(
-  'panel focus centers the owning panel without 3D interference',
+  'panel emphasis keeps the panel stationary and visible',
   focusBefore.spotlight.ok === true
     && focusBefore.targetInsidePanel === true
-    && Math.abs(focusBefore.center.x - focusBefore.viewport.x) <= 3
-    && Math.abs(focusBefore.center.y - focusBefore.viewport.y) <= 3
-    && focusBefore.stageTransform === 'none'
-    && focusBefore.perspective === 'none'
-    && focusBefore.focusPanels === 1
-    && focusBefore.dimmed >= 1,
+    && Math.abs(focusBefore.panel.left - focusBefore.before.left) <= 1.5
+    && Math.abs(focusBefore.panel.top - focusBefore.before.top) <= 1.5
+    && Math.abs(focusBefore.panel.width - focusBefore.before.width) <= 1.5
+    && Math.abs(focusBefore.panel.height - focusBefore.before.height) <= 1.5
+    && focusBefore.panelTransform === 'none'
+    && Number(focusBefore.panelOpacity) >= .99
+    && focusBefore.panelOutline === 'none'
+    && focusBefore.panelShadow !== 'none'
+    && focusBefore.panelSpotlight === true
+    && focusBefore.focusPanels === 0
+    && focusBefore.dimmed === 0,
   { focusBefore }
 );
 check(
-  'panel focus keeps text highlights aligned inside the focused panel',
+  'panel emphasis keeps text highlights aligned inside the panel',
   focusBefore.highlight.ok === true && focusBefore.marks.length > 0 && focusBefore.marksInsidePanel === true,
   { marks: focusBefore.marks, panel: focusBefore.panel }
 );
@@ -118,11 +127,11 @@ const focusAfter = await p.evaluate(async (before) => {
     dimmed: document.querySelectorAll('.ai-focus-dim').length,
     active: Boolean(document.querySelector('.ai-focus-active')),
     marks: document.querySelectorAll('.ai-text-highlight').length,
-    spotlightHidden: document.querySelector('.ai-pres-spotlight')?.hidden
+    spotlightTargets: document.querySelectorAll('.ai-spotlight-target').length
   };
 }, focusBefore.before);
 check(
-  'panel focus restores the original layout and clears focus styles',
+  'clearing panel emphasis restores the original layout',
   Math.abs(focusAfter.rect.left - focusAfter.before.left) <= 1.5
     && Math.abs(focusAfter.rect.top - focusAfter.before.top) <= 1.5
     && Math.abs(focusAfter.rect.width - focusAfter.before.width) <= 1.5
@@ -131,7 +140,7 @@ check(
     && focusAfter.dimmed === 0
     && focusAfter.active === false
     && focusAfter.marks === 0
-    && focusAfter.spotlightHidden === true,
+    && focusAfter.spotlightTargets === 0,
   { focusAfter }
 );
 
@@ -189,8 +198,8 @@ const invalid = await p.evaluate(async () => window.NourOS.applyPresentationActi
 check('invalid frontend target is rejected', invalid.ok === false, { invalid });
 
 const clear = await p.evaluate(async () => window.NourOS.applyPresentationAction({ type: 'clearVisualEffects' }));
-const cleared = await p.evaluate(() => ({ highlights: document.querySelectorAll('.ai-highlight').length, cursorHidden: document.querySelector('.ai-pres-cursor').hidden, spotlightHidden: document.querySelector('.ai-pres-spotlight').hidden, active: window.NourOS.getPresentationState().presentation.active }));
-check('clear effects preserves presentation state without a bottom bar', clear.ok === true && cleared.highlights === 0 && cleared.cursorHidden === true && cleared.spotlightHidden === true && cleared.active === true, { clear, cleared });
+const cleared = await p.evaluate(() => ({ highlights: document.querySelectorAll('.ai-highlight').length, cursorHidden: document.querySelector('.ai-pres-cursor').hidden, spotlightTargets: document.querySelectorAll('.ai-spotlight-target').length, active: window.NourOS.getPresentationState().presentation.active }));
+check('clear effects preserves presentation state without a bottom bar', clear.ok === true && cleared.highlights === 0 && cleared.cursorHidden === true && cleared.spotlightTargets === 0 && cleared.active === true, { clear, cleared });
 
 await p.evaluate(async () => window.NourOS.applyPresentationAction({ type: 'presentationPause' }));
 const paused = await p.evaluate(() => window.NourOS.getPresentationState().presentation.paused);
