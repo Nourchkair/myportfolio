@@ -1,0 +1,123 @@
+{
+  "generatedAt": "2026-11-30T07:54:08.801338+00:00",
+  "status": "Deployed; spoken pronunciation validated acoustically; physical perceptual acceptance remains with owner",
+  "source": "9d6f248",
+  "workerVersion": "fc7b2210-3086-4d7e-b1de-38658fd541f0",
+  "pagesDeployment": "5507861e-1bb3-4540-b211-eeb2192e230d",
+  "model": "gemini-3.8-live",
+  "voice": "Sadachbia",
+  "instructionServed": {
+    "hasNourChker": true,
+    "hasBrainGuide": true,
+    "hasWrittenNameRule": true,
+    "instructionLength": 16510
+  },
+  "spokenResponse": {
+    "transcript": "Nour Chk\u00e8r, brain.",
+    "transcriptNature": "Live output transcription is ASR of the pronunciation demonstration; it is not the text-chat response."
+  },
+  "audio": {
+    "file": "results/nupa-pronunciation-sadachbia.wav",
+    "sampleRate": 24000,
+    "durationSeconds": 2.26,
+    "samples": 54240
+  },
+  "acoustic": {
+    "silenceSegments": [
+      {
+        "start": 0.971,
+        "end": 1.337,
+        "duration": 0.366
+      },
+      {
+        "start": 1.721,
+        "end": 2.26,
+        "duration": 0.539
+      }
+    ],
+    "firstUtterance": {
+      "start": 0.02,
+      "end": 0.971,
+      "duration": 0.951,
+      "label": "Nour Chk\u00e8r"
+    },
+    "secondUtterance": {
+      "start": 1.337,
+      "end": 1.721,
+      "duration": 0.384,
+      "label": "brain"
+    },
+    "energyRuns800": [
+      {
+        "start": 0.02,
+        "duration": 0.38,
+        "peak": 16257
+      },
+      {
+        "start": 0.42,
+        "duration": 0.14,
+        "peak": 6283
+      },
+      {
+        "start": 0.6,
+        "duration": 0.32,
+        "peak": 9813
+      },
+      {
+        "start": 1.38,
+        "duration": 0.3,
+        "peak": 4973
+      }
+    ],
+    "spectralWindowAt074s": {
+      "f1Hz": 404,
+      "f2Hz": 1740,
+      "f2SecondaryHz": 1869,
+      "note": "Monophthong-like vowel with rhotic tail; not a laboratory phonetic audit."
+    },
+    "conclusions": [
+      "The surname utterance ends before the first silence; there is no extra eye-er syllable after the surname.",
+      "The B.R.A.I.N. utterance is one continuous burst, not five letter-name segments.",
+      "The audio artifact is available for the owner\u2019s perceptual acceptance."
+    ]
+  },
+  "writtenNames": {
+    "portfolioUnchanged": true,
+    "knowledgeBaseUnchanged": true,
+    "textPromptCanonical": true,
+    "textPromptUnitTest": "ai-nour/tests/pronunciation.test.mjs",
+    "note": "Text chat and knowledge remain Nour Chkair / B.R.A.I.N.; the voice transcript records the spoken demonstration phonetically."
+  },
+  "checks": {
+    "productionVoice": true,
+    "answerReceived": true,
+    "instructionServed": true,
+    "audioCaptured": true,
+    "surnameNoExtraSyllable": true,
+    "brainNotLetterSpelled": true,
+    "cleanEnd": true
+  },
+  "budget": {
+    "todayUsd": 2.407472,
+    "dailyRemainingUsd": 2.592528,
+    "cumulativeUsd": 11.622235,
+    "cumulativeRemainingUsd": 0.377765,
+    "mintsToday": 8,
+    "activeLeases": 2,
+    "heldLive": 0,
+    "heldText": 0,
+    "leaseExpiries": [
+      "2026-11-30T07:58:03Z",
+      "2026-11-30T08:01:28Z"
+    ]
+  },
+  "deployment": {
+    "authorized": true,
+    "deployed": true
+  },
+  "limitations": [
+    "Exact perceptual French \u00e8 quality still needs owner listening; subdivision is acoustic, not a formal phonetic lab.",
+    "Voice output transcription is ASR and may spell the pronunciation phonetically.",
+    "Physical device/browser microphone behavior is not part of this pronunciation check."
+  ]
+}

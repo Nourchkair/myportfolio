@@ -1,0 +1,92 @@
+{
+  "checks": [
+    {
+      "name": "production voice starts",
+      "pass": true,
+      "detail": {
+        "voice": "listening",
+        "live": "true",
+        "error": "",
+        "messages": [
+          {
+            "role": "ainour-msg system",
+            "text": "Ask about Nour\u2019s work, thinking, or this section. Nupa can also open a project when you ask."
+          }
+        ]
+      }
+    },
+    {
+      "name": "pronunciation answer received",
+      "pass": true,
+      "detail": {
+        "answer": "Nour Chk\u00e8r, brain.",
+        "messages": [
+          {
+            "role": "ainour-msg user streaming",
+            "text": "Pronounce these two names only. Clearly and separately. Birch care, brain."
+          },
+          {
+            "role": "ainour-msg assistant streaming",
+            "text": "Nour Chk\u00e8r, brain."
+          }
+        ]
+      }
+    },
+    {
+      "name": "voice transcript keeps canonical written names",
+      "pass": false,
+      "detail": {
+        "answer": "Nour Chk\u00e8r, brain."
+      }
+    },
+    {
+      "name": "production serves updated pronunciation rule",
+      "pass": true,
+      "detail": {
+        "hasNour": true,
+        "hasDemoRule": true,
+        "hasBrain": true
+      }
+    },
+    {
+      "name": "production session ends cleanly",
+      "pass": true,
+      "detail": {
+        "voice": "idle",
+        "live": "false",
+        "error": "",
+        "messages": [
+          {
+            "role": "ainour-msg user",
+            "text": "Pronounce these two names only. Clearly and separately. Birch care, brain."
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "Nour Chk\u00e8r, brain."
+          }
+        ]
+      }
+    }
+  ],
+  "passed": 4,
+  "failed": 1,
+  "total": 5,
+  "messages": [
+    {
+      "role": "ainour-msg user streaming",
+      "text": "Pronounce these two names only. Clearly and separately. Birch care, brain."
+    },
+    {
+      "role": "ainour-msg assistant streaming",
+      "text": "Nour Chk\u00e8r, brain."
+    }
+  ],
+  "answer": "Nour Chk\u00e8r, brain.",
+  "token": {
+    "model": "gemini-3.8-live",
+    "voice": "Sadachbia",
+    "instructionLength": 16510
+  },
+  "note": "The canonical-written-names check applies to text chat, not the ASR transcript of a pronunciation demonstration. Text prompt and knowledge base preserve Nour Chkair / B.R.A.I.N.; see results/nupa-pronunciation-production.json.",
+  "analysisFile": "results/nupa-pronunciation-production.json"
+}

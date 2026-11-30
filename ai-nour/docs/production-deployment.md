@@ -1,6 +1,6 @@
 # Nupa (formerly AI Nour) production deployment
 
-Status: **Nupa v1.4 is deployed publicly. Legal v1.4 and consent `2026-11-27-v1.4` are live, no beta key is required, web research is removed, the simplified “Meet Nupa.” onboarding is live, and the approved $5.00 daily / $12.00 cumulative caps are enforced. Source `c263491` is live on Worker `1138dc88-4b07-4866-8986-71f51b98f8d4` and Pages `5507861e-1bb3-4540-b211-eeb2192e230d`. Google Gemini prepayment credits were replenished on 30 November 2026; the confirmed-speech interruption gate, bounded immediate voice restarts, API destination allowlisting, desktop UI refinements and production concurrency protections are live. External writes, Resend and the private admin remain restricted.**
+Status: **Nupa v1.4 is deployed publicly. Legal v1.4 and consent `2026-11-27-v1.4` are live, no beta key is required, web research is removed, the simplified “Meet Nupa.” onboarding is live, and the approved $5.00 daily / $12.00 cumulative caps are enforced. Worker source `9d6f248` is live on `fc7b2210-3086-4d7e-b1de-38658fd541f0`; Pages `5507861e-1bb3-4540-b211-eeb2192e230d` serves the unchanged `c263491` static client. Google Gemini prepayment credits were replenished on 30 November 2026; the centralized pronunciation guidance, confirmed-speech interruption gate, bounded immediate voice restarts, API destination allowlisting, desktop UI refinements and production concurrency protections are live. External writes, Resend and the private admin remain restricted.**
 
 ## 1. Live endpoints
 
@@ -129,6 +129,7 @@ Production ledger before the paid-tier verification calls:
 - Current ledger after the later personal acceptance sessions (29 November 2026): **$4.800000 today / $9.214763 cumulative**. Daily remaining: **$0.200000**; cumulative remaining: **$2.785237**. No active leases, held Live reservations or held text reservations.
 - Current ledger after the bounded-restart production validation (30 November 2026): **$1.207472 today / $10.422235 cumulative**. Daily remaining: **$3.792528**; cumulative remaining: **$1.577765**. Four Live tokens were settled at the full **$0.30** reservation; reported Live usage was **$0.028245**, conservative unreported **$1.171755**, text/other **$0.007472**. Held Live **0**, held text **0**, daily mints **4/20**. One replacement lease remains until **06:03:05 UTC** and two continuity tokens count toward capacity until **06:02:44–06:03:05 UTC**, by design. Full record: `results/nupa-bounded-restart-production-validation.md`.
 - Current ledger after the confirmed-speech production smoke (30 November 2026): **$1.807472 today / $11.022235 cumulative**. Daily remaining: **$3.192528**; cumulative remaining: **$0.977765**. The smoke token settled at the full **$0.30** reservation; reported usage **$0.005349**, conservative unreported **$0.294651**. Held Live **0**, held text **0**, daily mints **6/20**. One retained lease remains until **07:37:37 UTC**, by design; physical acceptance should wait for that expiry or use a separate owner/browser profile. Evidence: `results/nupa-gate-production-smoke.json`.
+- Current ledger after the pronunciation checks (30 November 2026): **$2.407472 today / $11.622235 cumulative**. Daily remaining: **$2.592528**; cumulative remaining: **$0.377765**. Two short Live checks settled at **$0.30** each; reported usage **$0.006114** on the clean check, first check reported **$0**. Held Live **0**, held text **0**, daily mints **8/20**; two retained leases remain until their ten-minute windows expire. Evidence: `results/nupa-pronunciation-production.json`.
 - **Google prepayment status (30 November 2026):** the owner replenished the Google project. Production text returned **200**, and four Live sessions connected, answered, restarted and settled successfully. No credits were purchased by the implementation and no billing settings were changed. The exact AI Studio balance remains user-provided and is not API-readable.
 - Held reservations: **$0**
 - Daily cap: **$5.00 USD** (live); cumulative cap **$12.00 USD**
@@ -226,6 +227,18 @@ These are internal token-based estimates, not confirmed Google invoices. The Gem
 - Production smoke: **8/8** on source `c263491`; a 40 ms synthetic speaker/click spike during narration did not confirm an interruption or cancel playback; model/voice, microphone-settings delivery, session connection and clean end all passed. Evidence: `results/nupa-gate-production-smoke.json`.
 - **Deployed** on Worker `1138dc88-4b07-4866-8986-71f51b98f8d4` and Pages `5507861e-1bb3-4540-b211-eeb2192e230d` (source `c263491`). Physical MacBook speakers/microphone/headphones acceptance remains with the owner.
 
+### Pronunciation guidance (deployed 30 November 2026)
+
+- `ai-nour/src/sessions/pronunciation.js` is the centralized dictionary for Live and text prompts.
+- **Nour Chkair** is spoken **“Nour Chkèr”** with French è, one continuous “shkèr”; never “Chk-eye-er” or separate “ai” sounds.
+- **B.R.A.I.N.** is spoken as the English word **“brain”**, never B-R-A-I-N.
+- Safiy, H2Ops, H2Ops Brain and MPN Capital Markets guidance preserved.
+- Written portfolio, text-chat and knowledge-base names remain canonical.
+- Validation: dictionary/prompt tests included in the **127/127** unit suite; portfolio **295/295**; legal **79/79**.
+- Production token instruction delivery verified. A short Sadachbia session produced a **2.26 s** clean audio sample; acoustic segmentation shows the surname utterance ends before the pause with no additional “eye-er” syllable, and B.R.A.I.N. is one continuous word burst, not letter names. Audio: `results/nupa-pronunciation-sadachbia.wav`; report: `results/nupa-pronunciation-production.md`.
+- **Deployed** on Worker `fc7b2210-3086-4d7e-b1de-38658fd541f0` (source `9d6f248`); Pages unchanged at `5507861e-1bb3-4540-b211-eeb2192e230d` (source `c263491`).
+- Remaining: the Live output transcript is ASR of the spoken demonstration and may spell the name phonetically; exact perceptual French è quality still needs the owner’s listening.
+
 ### Final desktop UI refinements (deployed 30 November 2026)
 
 - Removed automatic panel centering, panel dimming/blur and `ai-focus-*` transforms. Panels remain stationary, visible and interactive; workflow zoom/trace remain.
@@ -272,7 +285,9 @@ This was tested in production, including recovery.
 
 ## 9. Rollback
 
-- Current Worker version: `1138dc88-4b07-4866-8986-71f51b98f8d4` (confirmed-speech interruption gate, source `c263491`)
+- Current Worker version: `fc7b2210-3086-4d7e-b1de-38658fd541f0` (pronunciation guidance, source `9d6f248`)
+- Previous Worker: `027c4549-04f6-4abd-b597-fc257fe81d3c` (pronunciation guidance first version, source `bfd9915`)
+- Previous stable Worker: `1138dc88-4b07-4866-8986-71f51b98f8d4` (confirmed-speech interruption gate, source `c263491`)
 - Previous Worker: `0df1509a-451a-44a0-b85a-5dbc8b431e8b` (bounded immediate restart, API destination allowlist, desktop UI, source `1ac55c0`)
 - Previous Worker: `c3960ca4-4b33-4ddd-9b07-e3158adab882` (token optimization, all reliability/dynamic fixes, source `37445d2`)
 - Previous Worker: `21140bf7-c2f0-48a6-84eb-cda1969a5c6f` ($5 daily / $12 cumulative, source `53382a3`)
@@ -298,8 +313,8 @@ This was tested in production, including recovery.
 - Persona rollback: the pre-release persona (3,606 chars, SHA-256 `40070f3c6118bee8b67e0a3e05c3300083da05ce150d7d0008c023066fcae160`) is saved in `ai-nour/.wrangler/nupa-release-rollback-20261127/persona-before.txt`; restore it with `PATCH /api/admin/persona`.
 - D1 `0006_nupa_persona.sql` is data-only and was a no-op against the custom persona; no reverse schema migration is required.
 - Daily cap: the release uses `DAILY_SPEND_CAP_USD_MICROS = "5000000"`. After deployment, PATCH `/api/admin/limits` with `dailyCapUsdMicros: 5000000` if a lower stored control exists. Cumulative cap remains $12.00.
-- Worker rollback command: `cd ai-nour && npx wrangler rollback 0df1509a-451a-44a0-b85a-5dbc8b431e8b --config wrangler.production.toml --name ai-nour-production -m "Rollback confirmed-speech gate" -y`.
-- Pages rollback: Cloudflare dashboard → Pages → `nourchkair` → Deployments → `c42bef2f-4883-4760-ab83-7740b74e5278` → **Rollback to this deployment**; or redeploy the prior commit `1ac55c0` from a clean checkout. Roll back Worker and Pages together so the gate client and Worker event allowlist stay compatible.
+- Worker rollback command (revert pronunciation guidance): `cd ai-nour && npx wrangler rollback 1138dc88-4b07-4866-8986-71f51b98f8d4 --config wrangler.production.toml --name ai-nour-production -m "Rollback pronunciation guidance" -y`.
+- Pages unchanged by this pronunciation update: `5507861e-1bb3-4540-b211-eeb2192e230d` (source `c263491`). No Pages rollback is needed for the pronunciation prompt.
 - Safe notes: rolling back the Worker does not revert the production `persona_instruction` control; restore it separately if a full conversational rollback is intended. Full details are in `ai-nour/.wrangler/nupa-release-rollback-20261127/ROLLBACK.md`.
 - Do **not** roll back to `f2841548-3f7f-46f9-8d5a-d784ef9b2f6b`; that temporary version enabled CRM writes.
 
@@ -387,6 +402,8 @@ npm run deploy
 | Production capacity/financial settlement | 4 tokens, 4 × $0.30 | `results/nupa-bounded-restart-production-validation.json` |
 | Voice interruption gate (local synthetic) | 13/13 unit; 0/4 false | `results/nupa-speech-gate-local.json` |
 | Voice interruption gate (production) | 8/8 | `results/nupa-gate-production-smoke.json` |
+| Pronunciation dictionary/prompt tests | 127/127 full unit suite | `ai-nour/tests/pronunciation.test.mjs` |
+| Production pronunciation instruction + audio | passed | `results/nupa-pronunciation-production.json` |
 | Voice/text independence (local) | 6/6 | `results/nupa-text-voice-local.json` |
 | Text failure root cause | Gemini prepayment depleted | `results/nupa-text-chat-diagnosis.md` |
 | Production compact context updates | 197 / 189 chars | `results/nupa-production-token-smoke.json` |
