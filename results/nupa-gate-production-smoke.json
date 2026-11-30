@@ -1,0 +1,802 @@
+{
+  "checks": [
+    {
+      "name": "production voice starts",
+      "pass": true,
+      "detail": {
+        "voice": "listening",
+        "live": "true",
+        "panelHidden": true,
+        "error": "",
+        "messages": [
+          {
+            "role": "ainour-msg system",
+            "text": "Ask about Nour\u2019s work, thinking, or this section. Nupa can also open a project when you ask."
+          }
+        ]
+      }
+    },
+    {
+      "name": "production Nupa begins narration",
+      "pass": true,
+      "detail": {
+        "beforeSpike": {
+          "diagnostics": [
+            {
+              "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+              "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+              "event": "microphone_settings",
+              "generation": 1,
+              "elapsedMs": 836,
+              "echoCancellation": null,
+              "noiseSuppression": null,
+              "autoGainControl": null,
+              "sampleRate": 48000,
+              "channelCount": 2,
+              "worklet": true
+            },
+            {
+              "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+              "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+              "event": "socket_open",
+              "generation": 1,
+              "elapsedMs": 957
+            },
+            {
+              "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+              "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+              "event": "local_speech_candidate",
+              "generation": 1,
+              "elapsedMs": 1334,
+              "level": 5009,
+              "threshold": 500,
+              "noiseFloor": 180,
+              "duringPlayback": false,
+              "providerSeeded": false,
+              "voiceState": "listening"
+            },
+            {
+              "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+              "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+              "event": "context_update_sent",
+              "generation": 1,
+              "elapsedMs": 1413,
+              "kind": "focus",
+              "chars": 170,
+              "targetId": null
+            },
+            {
+              "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+              "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+              "event": "local_barge_in",
+              "generation": 1,
+              "elapsedMs": 1412,
+              "source": "local",
+              "level": 8034,
+              "threshold": 500,
+              "noiseFloor": 180,
+              "duringPlayback": false,
+              "sourceCount": 0,
+              "presentationActive": false,
+              "presentationPaused": false,
+              "voiceState": "listening",
+              "msSincePlaybackStart": null,
+              "latencyMs": 79,
+              "blocks": 5,
+              "cv": 0.17,
+              "providerSeeded": false,
+              "worklet": true
+            },
+            {
+              "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+              "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+              "event": "interruption_confirmed",
+              "generation": 1,
+              "elapsedMs": 1413,
+              "source": "local",
+              "duringPlayback": false,
+              "presentationActive": false,
+              "presentationPaused": false,
+              "latencyMs": 79,
+              "level": 8034,
+              "threshold": 500,
+              "noiseFloor": 180,
+              "blocks": 5,
+              "cv": 0.17,
+              "providerSeeded": false,
+              "voiceState": "listening"
+            },
+            {
+              "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+              "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+              "event": "provider_voice_activity",
+              "generation": 1,
+              "elapsedMs": 1605,
+              "activity": "start",
+              "confirmed": false,
+              "pending": false,
+              "duplicate": true,
+              "sourceCount": 0,
+              "presentationActive": false,
+              "localSpeechActive": true,
+              "level": 7128
+            },
+            {
+              "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+              "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+              "event": "local_speech_end",
+              "generation": 1,
+              "elapsedMs": 4751,
+              "source": "local",
+              "durationMs": 3417,
+              "peakLevel": 8559,
+              "threshold": 500,
+              "noiseFloor": 180,
+              "latencyMs": 79,
+              "presentationActive": false,
+              "presentationPaused": false,
+              "audioStreamEndSent": true,
+              "voiceState": "listening"
+            },
+            {
+              "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+              "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+              "event": "provider_voice_activity",
+              "generation": 1,
+              "elapsedMs": 4928,
+              "activity": "end",
+              "ended": false,
+              "reason": "",
+              "sourceCount": 0,
+              "presentationActive": false,
+              "localSpeechActive": false,
+              "level": 0
+            },
+            {
+              "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+              "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+              "event": "token_window",
+              "generation": 1,
+              "elapsedMs": 5485,
+              "inputTpm": 6703,
+              "contextTokens": 6703,
+              "peakInputTpm": 6703,
+              "pressure": "normal",
+              "samples": 1,
+              "promptReport": 6703,
+              "responseReport": 16,
+              "totalReport": 6719,
+              "promptText": 5381,
+              "promptAudio": 244,
+              "responseAudio": 0
+            }
+          ],
+          "voice": "speaking",
+          "live": "true"
+        }
+      }
+    },
+    {
+      "name": "40 ms production speaker/click spike does not confirm interruption",
+      "pass": true,
+      "detail": {
+        "beforeConfirm": 1,
+        "afterConfirm": 1,
+        "candidates": 2,
+        "rejected": 0
+      }
+    },
+    {
+      "name": "40 ms production spike does not cancel playback",
+      "pass": true,
+      "detail": {
+        "beforeCancel": 0,
+        "afterCancel": 0
+      }
+    },
+    {
+      "name": "production session remains connected after spike",
+      "pass": true,
+      "detail": {
+        "diagnostics": [
+          {
+            "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+            "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+            "event": "microphone_settings",
+            "generation": 1,
+            "elapsedMs": 836,
+            "echoCancellation": null,
+            "noiseSuppression": null,
+            "autoGainControl": null,
+            "sampleRate": 48000,
+            "channelCount": 2,
+            "worklet": true
+          },
+          {
+            "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+            "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+            "event": "socket_open",
+            "generation": 1,
+            "elapsedMs": 957
+          },
+          {
+            "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+            "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+            "event": "local_speech_candidate",
+            "generation": 1,
+            "elapsedMs": 1334,
+            "level": 5009,
+            "threshold": 500,
+            "noiseFloor": 180,
+            "duringPlayback": false,
+            "providerSeeded": false,
+            "voiceState": "listening"
+          },
+          {
+            "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+            "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+            "event": "context_update_sent",
+            "generation": 1,
+            "elapsedMs": 1413,
+            "kind": "focus",
+            "chars": 170,
+            "targetId": null
+          },
+          {
+            "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+            "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+            "event": "local_barge_in",
+            "generation": 1,
+            "elapsedMs": 1412,
+            "source": "local",
+            "level": 8034,
+            "threshold": 500,
+            "noiseFloor": 180,
+            "duringPlayback": false,
+            "sourceCount": 0,
+            "presentationActive": false,
+            "presentationPaused": false,
+            "voiceState": "listening",
+            "msSincePlaybackStart": null,
+            "latencyMs": 79,
+            "blocks": 5,
+            "cv": 0.17,
+            "providerSeeded": false,
+            "worklet": true
+          },
+          {
+            "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+            "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+            "event": "interruption_confirmed",
+            "generation": 1,
+            "elapsedMs": 1413,
+            "source": "local",
+            "duringPlayback": false,
+            "presentationActive": false,
+            "presentationPaused": false,
+            "latencyMs": 79,
+            "level": 8034,
+            "threshold": 500,
+            "noiseFloor": 180,
+            "blocks": 5,
+            "cv": 0.17,
+            "providerSeeded": false,
+            "voiceState": "listening"
+          },
+          {
+            "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+            "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+            "event": "provider_voice_activity",
+            "generation": 1,
+            "elapsedMs": 1605,
+            "activity": "start",
+            "confirmed": false,
+            "pending": false,
+            "duplicate": true,
+            "sourceCount": 0,
+            "presentationActive": false,
+            "localSpeechActive": true,
+            "level": 7128
+          },
+          {
+            "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+            "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+            "event": "local_speech_end",
+            "generation": 1,
+            "elapsedMs": 4751,
+            "source": "local",
+            "durationMs": 3417,
+            "peakLevel": 8559,
+            "threshold": 500,
+            "noiseFloor": 180,
+            "latencyMs": 79,
+            "presentationActive": false,
+            "presentationPaused": false,
+            "audioStreamEndSent": true,
+            "voiceState": "listening"
+          },
+          {
+            "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+            "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+            "event": "provider_voice_activity",
+            "generation": 1,
+            "elapsedMs": 4928,
+            "activity": "end",
+            "ended": false,
+            "reason": "",
+            "sourceCount": 0,
+            "presentationActive": false,
+            "localSpeechActive": false,
+            "level": 0
+          },
+          {
+            "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+            "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+            "event": "token_window",
+            "generation": 1,
+            "elapsedMs": 5485,
+            "inputTpm": 6703,
+            "contextTokens": 6703,
+            "peakInputTpm": 6703,
+            "pressure": "normal",
+            "samples": 1,
+            "promptReport": 6703,
+            "responseReport": 16,
+            "totalReport": 6719,
+            "promptText": 5381,
+            "promptAudio": 244,
+            "responseAudio": 0
+          },
+          {
+            "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+            "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+            "event": "playback_started",
+            "generation": 1,
+            "elapsedMs": 6848,
+            "mimeType": "audio/pcm;rate=24000",
+            "chunkBytes": 18720,
+            "scheduledInMs": 60,
+            "voiceState": "listening"
+          },
+          {
+            "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+            "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+            "event": "local_speech_candidate",
+            "generation": 1,
+            "elapsedMs": 6932,
+            "level": 10933,
+            "threshold": 625,
+            "noiseFloor": 56,
+            "duringPlayback": true,
+            "providerSeeded": false,
+            "voiceState": "speaking"
+          }
+        ],
+        "voice": "speaking",
+        "live": "true"
+      }
+    },
+    {
+      "name": "production model/voice preserved",
+      "pass": true,
+      "detail": {
+        "model": "gemini-3.8-live",
+        "voiceName": "Sadachbia"
+      }
+    },
+    {
+      "name": "production microphone settings delivered",
+      "pass": true,
+      "detail": {
+        "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+        "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+        "event": "microphone_settings",
+        "generation": 1,
+        "elapsedMs": 836,
+        "echoCancellation": null,
+        "noiseSuppression": null,
+        "autoGainControl": null,
+        "sampleRate": 48000,
+        "channelCount": 2,
+        "worklet": true
+      }
+    },
+    {
+      "name": "production session ends cleanly",
+      "pass": true,
+      "detail": {
+        "voice": "idle",
+        "live": "false",
+        "panelHidden": true,
+        "error": "",
+        "messages": [
+          {
+            "role": "ainour-msg user",
+            "text": "a detailed explanation of the BRAIN project"
+          },
+          {
+            "role": "ainour-msg assistant",
+            "text": "The B.R.A.I.N. project is an AI-powered organizational knowledge system built to centralize procedures, operational documentation, and institutional memory. The core problem was that critical information was scattered across various platforms, slowing down onboarding and making"
+          }
+        ]
+      }
+    }
+  ],
+  "passed": 8,
+  "failed": 0,
+  "total": 8,
+  "beforeSpike": {
+    "diagnostics": [
+      {
+        "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+        "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+        "event": "microphone_settings",
+        "generation": 1,
+        "elapsedMs": 836,
+        "echoCancellation": null,
+        "noiseSuppression": null,
+        "autoGainControl": null,
+        "sampleRate": 48000,
+        "channelCount": 2,
+        "worklet": true
+      },
+      {
+        "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+        "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+        "event": "socket_open",
+        "generation": 1,
+        "elapsedMs": 957
+      },
+      {
+        "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+        "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+        "event": "local_speech_candidate",
+        "generation": 1,
+        "elapsedMs": 1334,
+        "level": 5009,
+        "threshold": 500,
+        "noiseFloor": 180,
+        "duringPlayback": false,
+        "providerSeeded": false,
+        "voiceState": "listening"
+      },
+      {
+        "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+        "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+        "event": "context_update_sent",
+        "generation": 1,
+        "elapsedMs": 1413,
+        "kind": "focus",
+        "chars": 170,
+        "targetId": null
+      },
+      {
+        "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+        "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+        "event": "local_barge_in",
+        "generation": 1,
+        "elapsedMs": 1412,
+        "source": "local",
+        "level": 8034,
+        "threshold": 500,
+        "noiseFloor": 180,
+        "duringPlayback": false,
+        "sourceCount": 0,
+        "presentationActive": false,
+        "presentationPaused": false,
+        "voiceState": "listening",
+        "msSincePlaybackStart": null,
+        "latencyMs": 79,
+        "blocks": 5,
+        "cv": 0.17,
+        "providerSeeded": false,
+        "worklet": true
+      },
+      {
+        "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+        "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+        "event": "interruption_confirmed",
+        "generation": 1,
+        "elapsedMs": 1413,
+        "source": "local",
+        "duringPlayback": false,
+        "presentationActive": false,
+        "presentationPaused": false,
+        "latencyMs": 79,
+        "level": 8034,
+        "threshold": 500,
+        "noiseFloor": 180,
+        "blocks": 5,
+        "cv": 0.17,
+        "providerSeeded": false,
+        "voiceState": "listening"
+      },
+      {
+        "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+        "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+        "event": "provider_voice_activity",
+        "generation": 1,
+        "elapsedMs": 1605,
+        "activity": "start",
+        "confirmed": false,
+        "pending": false,
+        "duplicate": true,
+        "sourceCount": 0,
+        "presentationActive": false,
+        "localSpeechActive": true,
+        "level": 7128
+      },
+      {
+        "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+        "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+        "event": "local_speech_end",
+        "generation": 1,
+        "elapsedMs": 4751,
+        "source": "local",
+        "durationMs": 3417,
+        "peakLevel": 8559,
+        "threshold": 500,
+        "noiseFloor": 180,
+        "latencyMs": 79,
+        "presentationActive": false,
+        "presentationPaused": false,
+        "audioStreamEndSent": true,
+        "voiceState": "listening"
+      },
+      {
+        "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+        "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+        "event": "provider_voice_activity",
+        "generation": 1,
+        "elapsedMs": 4928,
+        "activity": "end",
+        "ended": false,
+        "reason": "",
+        "sourceCount": 0,
+        "presentationActive": false,
+        "localSpeechActive": false,
+        "level": 0
+      },
+      {
+        "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+        "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+        "event": "token_window",
+        "generation": 1,
+        "elapsedMs": 5485,
+        "inputTpm": 6703,
+        "contextTokens": 6703,
+        "peakInputTpm": 6703,
+        "pressure": "normal",
+        "samples": 1,
+        "promptReport": 6703,
+        "responseReport": 16,
+        "totalReport": 6719,
+        "promptText": 5381,
+        "promptAudio": 244,
+        "responseAudio": 0
+      }
+    ],
+    "voice": "speaking",
+    "live": "true"
+  },
+  "afterSpike": {
+    "diagnostics": [
+      {
+        "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+        "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+        "event": "microphone_settings",
+        "generation": 1,
+        "elapsedMs": 836,
+        "echoCancellation": null,
+        "noiseSuppression": null,
+        "autoGainControl": null,
+        "sampleRate": 48000,
+        "channelCount": 2,
+        "worklet": true
+      },
+      {
+        "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+        "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+        "event": "socket_open",
+        "generation": 1,
+        "elapsedMs": 957
+      },
+      {
+        "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+        "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+        "event": "local_speech_candidate",
+        "generation": 1,
+        "elapsedMs": 1334,
+        "level": 5009,
+        "threshold": 500,
+        "noiseFloor": 180,
+        "duringPlayback": false,
+        "providerSeeded": false,
+        "voiceState": "listening"
+      },
+      {
+        "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+        "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+        "event": "context_update_sent",
+        "generation": 1,
+        "elapsedMs": 1413,
+        "kind": "focus",
+        "chars": 170,
+        "targetId": null
+      },
+      {
+        "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+        "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+        "event": "local_barge_in",
+        "generation": 1,
+        "elapsedMs": 1412,
+        "source": "local",
+        "level": 8034,
+        "threshold": 500,
+        "noiseFloor": 180,
+        "duringPlayback": false,
+        "sourceCount": 0,
+        "presentationActive": false,
+        "presentationPaused": false,
+        "voiceState": "listening",
+        "msSincePlaybackStart": null,
+        "latencyMs": 79,
+        "blocks": 5,
+        "cv": 0.17,
+        "providerSeeded": false,
+        "worklet": true
+      },
+      {
+        "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+        "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+        "event": "interruption_confirmed",
+        "generation": 1,
+        "elapsedMs": 1413,
+        "source": "local",
+        "duringPlayback": false,
+        "presentationActive": false,
+        "presentationPaused": false,
+        "latencyMs": 79,
+        "level": 8034,
+        "threshold": 500,
+        "noiseFloor": 180,
+        "blocks": 5,
+        "cv": 0.17,
+        "providerSeeded": false,
+        "voiceState": "listening"
+      },
+      {
+        "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+        "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+        "event": "provider_voice_activity",
+        "generation": 1,
+        "elapsedMs": 1605,
+        "activity": "start",
+        "confirmed": false,
+        "pending": false,
+        "duplicate": true,
+        "sourceCount": 0,
+        "presentationActive": false,
+        "localSpeechActive": true,
+        "level": 7128
+      },
+      {
+        "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+        "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+        "event": "local_speech_end",
+        "generation": 1,
+        "elapsedMs": 4751,
+        "source": "local",
+        "durationMs": 3417,
+        "peakLevel": 8559,
+        "threshold": 500,
+        "noiseFloor": 180,
+        "latencyMs": 79,
+        "presentationActive": false,
+        "presentationPaused": false,
+        "audioStreamEndSent": true,
+        "voiceState": "listening"
+      },
+      {
+        "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+        "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+        "event": "provider_voice_activity",
+        "generation": 1,
+        "elapsedMs": 4928,
+        "activity": "end",
+        "ended": false,
+        "reason": "",
+        "sourceCount": 0,
+        "presentationActive": false,
+        "localSpeechActive": false,
+        "level": 0
+      },
+      {
+        "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+        "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+        "event": "token_window",
+        "generation": 1,
+        "elapsedMs": 5485,
+        "inputTpm": 6703,
+        "contextTokens": 6703,
+        "peakInputTpm": 6703,
+        "pressure": "normal",
+        "samples": 1,
+        "promptReport": 6703,
+        "responseReport": 16,
+        "totalReport": 6719,
+        "promptText": 5381,
+        "promptAudio": 244,
+        "responseAudio": 0
+      },
+      {
+        "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+        "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+        "event": "playback_started",
+        "generation": 1,
+        "elapsedMs": 6848,
+        "mimeType": "audio/pcm;rate=24000",
+        "chunkBytes": 18720,
+        "scheduledInMs": 60,
+        "voiceState": "listening"
+      },
+      {
+        "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+        "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+        "event": "local_speech_candidate",
+        "generation": 1,
+        "elapsedMs": 6932,
+        "level": 10933,
+        "threshold": 625,
+        "noiseFloor": 56,
+        "duringPlayback": true,
+        "providerSeeded": false,
+        "voiceState": "speaking"
+      }
+    ],
+    "voice": "speaking",
+    "live": "true"
+  },
+  "micSettings": {
+    "sessionId": "8589dd95-4020-46aa-8e4b-2bdf25cf4d8e",
+    "reservationId": "ddbead89-fe85-489c-a7d6-c35f4d89b418",
+    "event": "microphone_settings",
+    "generation": 1,
+    "elapsedMs": 836,
+    "echoCancellation": null,
+    "noiseSuppression": null,
+    "autoGainControl": null,
+    "sampleRate": 48000,
+    "channelCount": 2,
+    "worklet": true
+  },
+  "token": {
+    "model": "gemini-3.8-live",
+    "voiceName": "Sadachbia",
+    "budget": {
+      "tierTpm": 150000,
+      "softLimit": 64800,
+      "hardLimit": 72000,
+      "activeSessions": 1,
+      "maxConcurrent": 2,
+      "contextTriggerTokens": 32000,
+      "contextTargetTokens": 16000
+    }
+  },
+  "ended": {
+    "voice": "idle",
+    "live": "false",
+    "panelHidden": true,
+    "error": "",
+    "messages": [
+      {
+        "role": "ainour-msg user",
+        "text": "a detailed explanation of the BRAIN project"
+      },
+      {
+        "role": "ainour-msg assistant",
+        "text": "The B.R.A.I.N. project is an AI-powered organizational knowledge system built to centralize procedures, operational documentation, and institutional memory. The core problem was that critical information was scattered across various platforms, slowing down onboarding and making"
+      }
+    ]
+  }
+}

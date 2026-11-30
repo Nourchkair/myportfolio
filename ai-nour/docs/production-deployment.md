@@ -1,6 +1,6 @@
 # Nupa (formerly AI Nour) production deployment
 
-Status: **Nupa v1.4 is deployed publicly. Legal v1.4 and consent `2026-11-27-v1.4` are live, no beta key is required, web research is removed, the simplified “Meet Nupa.” onboarding is live, and the approved $5.00 daily / $12.00 cumulative caps are enforced. Source `1ac55c0` is live on Worker `0df1509a-451a-44a0-b85a-5dbc8b431e8b` and Pages `c42bef2f-4883-4760-ab83-7740b74e5278`. Google Gemini prepayment credits were replenished on 30 November 2026; bounded immediate voice restarts, API destination allowlisting, desktop UI refinements and production concurrency protections are live. External writes, Resend and the private admin remain restricted.**
+Status: **Nupa v1.4 is deployed publicly. Legal v1.4 and consent `2026-11-27-v1.4` are live, no beta key is required, web research is removed, the simplified “Meet Nupa.” onboarding is live, and the approved $5.00 daily / $12.00 cumulative caps are enforced. Source `c263491` is live on Worker `1138dc88-4b07-4866-8986-71f51b98f8d4` and Pages `5507861e-1bb3-4540-b211-eeb2192e230d`. Google Gemini prepayment credits were replenished on 30 November 2026; the confirmed-speech interruption gate, bounded immediate voice restarts, API destination allowlisting, desktop UI refinements and production concurrency protections are live. External writes, Resend and the private admin remain restricted.**
 
 ## 1. Live endpoints
 
@@ -128,6 +128,7 @@ Production ledger before the paid-tier verification calls:
 - Current ledger after the token-optimization production smoke (29 November 2026): **$3.900000 today / $8.314763 cumulative**. Daily remaining: **$1.100000**; cumulative remaining: **$3.685237**. Breakdown: **$5.766668** conservative unreported Live settlement, **$1.564865** measured Live usage, **$0.931422** carryover, **$0.051719** text/other, **$0.000089** summaries. The smoke settled the full **$0.30** reservation; reported token usage was **$0.009757**. No held Live/text reservations. One retained lease remains until the provider token expires by policy.
 - Current ledger after the later personal acceptance sessions (29 November 2026): **$4.800000 today / $9.214763 cumulative**. Daily remaining: **$0.200000**; cumulative remaining: **$2.785237**. No active leases, held Live reservations or held text reservations.
 - Current ledger after the bounded-restart production validation (30 November 2026): **$1.207472 today / $10.422235 cumulative**. Daily remaining: **$3.792528**; cumulative remaining: **$1.577765**. Four Live tokens were settled at the full **$0.30** reservation; reported Live usage was **$0.028245**, conservative unreported **$1.171755**, text/other **$0.007472**. Held Live **0**, held text **0**, daily mints **4/20**. One replacement lease remains until **06:03:05 UTC** and two continuity tokens count toward capacity until **06:02:44–06:03:05 UTC**, by design. Full record: `results/nupa-bounded-restart-production-validation.md`.
+- Current ledger after the confirmed-speech production smoke (30 November 2026): **$1.807472 today / $11.022235 cumulative**. Daily remaining: **$3.192528**; cumulative remaining: **$0.977765**. The smoke token settled at the full **$0.30** reservation; reported usage **$0.005349**, conservative unreported **$0.294651**. Held Live **0**, held text **0**, daily mints **6/20**. One retained lease remains until **07:37:37 UTC**, by design; physical acceptance should wait for that expiry or use a separate owner/browser profile. Evidence: `results/nupa-gate-production-smoke.json`.
 - **Google prepayment status (30 November 2026):** the owner replenished the Google project. Production text returned **200**, and four Live sessions connected, answered, restarted and settled successfully. No credits were purchased by the implementation and no billing settings were changed. The exact AI Studio balance remains user-provided and is not API-readable.
 - Held reservations: **$0**
 - Daily cap: **$5.00 USD** (live); cumulative cap **$12.00 USD**
@@ -216,13 +217,14 @@ These are internal token-based estimates, not confirmed Google invoices. The Gem
 - Production validation: **15/16** full smoke checks; the one failure was a harness state-isolation issue that passed when rerun in a fresh session. A separate continuity run revalidated text-before-voice, immediate restart, an explicit follow-up, Gemini 3.8 Live/Sadachbia and the fixed token budget. Four `$0.30` reservations settled across both runs; the third immediate restart in the full smoke was capacity-limited, and all explicit sockets closed **1000**. Details: `results/nupa-bounded-restart-production-validation.md`, `results/nupa-production-final-smoke.json`, `results/nupa-production-continuity.json`.
 - **Deployed** on Worker `0df1509a-451a-44a0-b85a-5dbc8b431e8b` and Pages `c42bef2f-4883-4760-ab83-7740b74e5278` (source `1ac55c0`). Evidence: `results/nupa-api-destination-security.json`, `results/nupa-live-concurrency-security.json`, `results/nupa-restart-smoke-local.json`, `results/nupa-recovery-smoke-local.json`, `results/nupa-termination-reports-local.json`, `results/nupa-portfolio-no-credits.json`.
 
-### Voice interruption correction pending approval (not deployed)
+### Voice interruption correction (deployed 30 November 2026)
 
-- The single 20 ms `>500` RMS trigger has been replaced locally by `src/ai-nour/speech-gate.js`: adaptive noise floor, 80 ms idle / 200 ms playback confirmation, modulation check, playback-aware thresholds, provider VAD confirmation and one idempotent interruption path.
+- The single 20 ms `>500` RMS trigger is replaced by `src/ai-nour/speech-gate.js`: adaptive noise floor, 80 ms idle / 200 ms playback confirmation, modulation check, playback-aware thresholds, provider VAD confirmation and one idempotent interruption path.
 - Provider activity now normalizes `ACTIVITY_START`/`ACTIVITY_END` and `VAD_SIGNAL_TYPE_SOS`/`EOS` in addition to legacy `START_OF_SPEECH`/`END_OF_SPEECH`.
 - `audioStreamEnd` is sent only after a confirmed local speech segment ends, once per segment.
 - Synthetic validation: **13/13** gate unit tests, full unit suite **123/123**; **0/4** false interruptions for isolated spike, 40 ms click, steady background and playback leakage (previous single-block detector: **4/4**); genuine local **68 ms**, playback **195 ms**, provider-confirmed **22 ms**. Full report and physical acceptance plan: `results/nupa-speech-gate-local.md`.
-- **Not deployed.** Production remains source `1ac55c0`; physical MacBook speakers/microphone/headphones acceptance is still required.
+- Production smoke: **8/8** on source `c263491`; a 40 ms synthetic speaker/click spike during narration did not confirm an interruption or cancel playback; model/voice, microphone-settings delivery, session connection and clean end all passed. Evidence: `results/nupa-gate-production-smoke.json`.
+- **Deployed** on Worker `1138dc88-4b07-4866-8986-71f51b98f8d4` and Pages `5507861e-1bb3-4540-b211-eeb2192e230d` (source `c263491`). Physical MacBook speakers/microphone/headphones acceptance remains with the owner.
 
 ### Final desktop UI refinements (deployed 30 November 2026)
 
@@ -270,7 +272,8 @@ This was tested in production, including recovery.
 
 ## 9. Rollback
 
-- Current Worker version: `0df1509a-451a-44a0-b85a-5dbc8b431e8b` (bounded immediate restart, API destination allowlist, desktop UI, source `1ac55c0`)
+- Current Worker version: `1138dc88-4b07-4866-8986-71f51b98f8d4` (confirmed-speech interruption gate, source `c263491`)
+- Previous Worker: `0df1509a-451a-44a0-b85a-5dbc8b431e8b` (bounded immediate restart, API destination allowlist, desktop UI, source `1ac55c0`)
 - Previous Worker: `c3960ca4-4b33-4ddd-9b07-e3158adab882` (token optimization, all reliability/dynamic fixes, source `37445d2`)
 - Previous Worker: `21140bf7-c2f0-48a6-84eb-cda1969a5c6f` ($5 daily / $12 cumulative, source `53382a3`)
 - Previous Worker: `59f9b91a-26fe-42bd-9107-a8ca49c162a6` (reliability/reconciliation, source `95500bd`)
@@ -290,13 +293,13 @@ This was tested in production, including recovery.
 - Previous legal/voice release: `6df5e7b6-e447-49f9-804c-5ba6ab114719`
 - Previous V2 Worker: `6dfcd430-e175-4f70-842a-076516c921bb`
 - Previous pre-V2 Worker: `5596ba7b-c4a9-4256-8eea-aa46dd9f4735`
-- Static/legal rollback: current Pages deployment `c42bef2f-4883-4760-ab83-7740b74e5278` (source `1ac55c0`); previous Pages deployment `c65f2041-b1d8-4759-86dc-bc32247f1019` (source `37445d2`); previous `bb65d9dd-53a4-4c1c-b6bc-4935b8b87456` (source `95500bd`); the previous contextual/visual build is `a955e64d-9d94-4df4-8fd4-f9e080040f75` (source `3da19a6`); the previous 10-minute build is `10de271b-baee-40eb-98e6-e29c92285c4f` (source `60dd1a7`). Pages `848ef7e8-13bf-4682-9c72-45abb73f2367` (source `b1de5b2`) is the last v1.3 public build, and `d84f8883-dce2-4c6a-a55b-10815b6f6979` (source `39b29ac`) is an earlier v1.4 deployment.
+- Static/legal rollback: current Pages deployment `5507861e-1bb3-4540-b211-eeb2192e230d` (source `c263491`); previous Pages deployment `c42bef2f-4883-4760-ab83-7740b74e5278` (source `1ac55c0`); previous `c65f2041-b1d8-4759-86dc-bc32247f1019` (source `37445d2`); previous `bb65d9dd-53a4-4c1c-b6bc-4935b8b87456` (source `95500bd`); the previous contextual/visual build is `a955e64d-9d94-4df4-8fd4-f9e080040f75` (source `3da19a6`); the previous 10-minute build is `10de271b-baee-40eb-98e6-e29c92285c4f` (source `60dd1a7`). Pages `848ef7e8-13bf-4682-9c72-45abb73f2367` (source `b1de5b2`) is the last v1.3 public build, and `d84f8883-dce2-4c6a-a55b-10815b6f6979` (source `39b29ac`) is an earlier v1.4 deployment.
 - This release made no D1 migration or schema change. Rolling back the Worker and Pages together does not require touching D1; keep `live_session_seconds=600` and the $5 / $12 caps.
 - Persona rollback: the pre-release persona (3,606 chars, SHA-256 `40070f3c6118bee8b67e0a3e05c3300083da05ce150d7d0008c023066fcae160`) is saved in `ai-nour/.wrangler/nupa-release-rollback-20261127/persona-before.txt`; restore it with `PATCH /api/admin/persona`.
 - D1 `0006_nupa_persona.sql` is data-only and was a no-op against the custom persona; no reverse schema migration is required.
 - Daily cap: the release uses `DAILY_SPEND_CAP_USD_MICROS = "5000000"`. After deployment, PATCH `/api/admin/limits` with `dailyCapUsdMicros: 5000000` if a lower stored control exists. Cumulative cap remains $12.00.
-- Worker rollback command: `cd ai-nour && npx wrangler rollback c3960ca4-4b33-4ddd-9b07-e3158adab882 --config wrangler.production.toml --name ai-nour-production -m "Rollback bounded restart deployment" -y`.
-- Pages rollback: Cloudflare dashboard → Pages → `nourchkair` → Deployments → `c65f2041-b1d8-4759-86dc-bc32247f1019` → **Rollback to this deployment**; or redeploy the prior commit `37445d2` from a clean checkout. Roll back Worker and Pages together so the bounded-restart client does not call the older Worker.
+- Worker rollback command: `cd ai-nour && npx wrangler rollback 0df1509a-451a-44a0-b85a-5dbc8b431e8b --config wrangler.production.toml --name ai-nour-production -m "Rollback confirmed-speech gate" -y`.
+- Pages rollback: Cloudflare dashboard → Pages → `nourchkair` → Deployments → `c42bef2f-4883-4760-ab83-7740b74e5278` → **Rollback to this deployment**; or redeploy the prior commit `1ac55c0` from a clean checkout. Roll back Worker and Pages together so the gate client and Worker event allowlist stay compatible.
 - Safe notes: rolling back the Worker does not revert the production `persona_instruction` control; restore it separately if a full conversational rollback is intended. Full details are in `ai-nour/.wrangler/nupa-release-rollback-20261127/ROLLBACK.md`.
 - Do **not** roll back to `f2841548-3f7f-46f9-8d5a-d784ef9b2f6b`; that temporary version enabled CRM writes.
 
@@ -383,6 +386,7 @@ npm run deploy
 | Production explicit continuity follow-up | 10/10 | `results/nupa-production-continuity.json` |
 | Production capacity/financial settlement | 4 tokens, 4 × $0.30 | `results/nupa-bounded-restart-production-validation.json` |
 | Voice interruption gate (local synthetic) | 13/13 unit; 0/4 false | `results/nupa-speech-gate-local.json` |
+| Voice interruption gate (production) | 8/8 | `results/nupa-gate-production-smoke.json` |
 | Voice/text independence (local) | 6/6 | `results/nupa-text-voice-local.json` |
 | Text failure root cause | Gemini prepayment depleted | `results/nupa-text-chat-diagnosis.md` |
 | Production compact context updates | 197 / 189 chars | `results/nupa-production-token-smoke.json` |

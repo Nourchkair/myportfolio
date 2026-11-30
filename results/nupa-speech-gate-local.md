@@ -1,6 +1,6 @@
 # Nupa — reliable natural interruption detection
 
-**Status:** implemented and validated locally. **Not deployed.** Production remains source `1ac55c0`; the diagnostic/measurement branch is commit `00285fd` plus this work.
+**Status:** deployed on 30 November 2026 as source `c263491` on Worker `1138dc88-4b07-4866-8986-71f51b98f8d4` and Pages `5507861e-1bb3-4540-b211-eeb2192e230d`. Production smoke passed **8/8**; physical MacBook speakers/microphone/headphones acceptance remains with the owner.
 
 The personality, Sadachbia voice, `gemini-3.8-live`, visual effects, token optimization, spending caps, reservations, ten-minute sessions and concurrency limits are unchanged.
 
@@ -111,6 +111,23 @@ Existing diagnostics remain, plus:
 
 No raw microphone audio is stored. Levels, thresholds, latency, block count and modulation only.
 
+## 3b. Production smoke (30 November 2026)
+
+Source `c263491` is live on Worker `1138dc88-4b07-4866-8986-71f51b98f8d4` and Pages `5507861e-1bb3-4540-b211-eeb2192e230d`.
+
+The essential production smoke passed **8/8**:
+
+- production voice started;
+- Nupa began narration;
+- a **40 ms synthetic speaker/click spike** during narration did not confirm an interruption;
+- it did not cancel playback;
+- the session remained connected;
+- `gemini-3.8-live` / `Sadachbia` were preserved;
+- `microphone_settings` diagnostics were delivered;
+- the session ended cleanly.
+
+The synthetic microphone reports null AEC/NS/AGC values, which is expected for the fake MediaStream; actual MacBook values remain part of physical acceptance. The smoke settled one **$0.30** reservation and left one retained lease until **07:37:37 UTC**. Evidence: `results/nupa-gate-production-smoke.json`.
+
 ## 4. What was checked
 
 - `npm run build`: passed.
@@ -168,6 +185,6 @@ Still required; the synthetic harness cannot prove the MacBook acoustic path.
 
 ## 7. Deployment readiness
 
-The local implementation is ready for a controlled diagnostic deployment and physical acceptance test. It should not be deployed as the final tuning until the real-device evidence in section 5 is collected. Asset versions were bumped locally to **`main.js?v=165` / `companion.js?v=126`** so a future deploy will not serve cached voice code; production still serves the previous versions.
+The gate is deployed as a controlled release. Physical acceptance remains required before treating the thresholds as final. The current asset versions are **`main.js?v=165` / `companion.js?v=126`**.
 
 Evidence: `results/nupa-speech-gate-local.json`.

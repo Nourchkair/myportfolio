@@ -1,6 +1,6 @@
 # Nupa — unexpected speech interruption investigation
 
-**Status:** root cause identified as a false local barge-in. Diagnostic instrumentation and a confirmed-speech correction are implemented locally; **not deployed**. See `results/nupa-speech-gate-local.md` for the correction and synthetic validation. Production remains source `1ac55c0` on Worker `0df1509a-451a-44a0-b85a-5dbc8b431e8b` and Pages `c42bef2f-4883-4760-ab83-7740b74e5278`.
+**Status:** root cause identified as a false local barge-in. The confirmed-speech correction is deployed as source `c263491` on Worker `1138dc88-4b07-4866-8986-71f51b98f8d4` and Pages `5507861e-1bb3-4540-b211-eeb2192e230d`; physical acceptance remains with the owner. See `results/nupa-speech-gate-local.md`.
 
 No threshold was changed, barge-in was not disabled, no credits were purchased and no billing settings were changed.
 

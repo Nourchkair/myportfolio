@@ -389,7 +389,14 @@
     "Passive hover and text selection"
   ],
   "deployment": {
-    "performed": false,
-    "reason": "Implementation and synthetic validation only; deployment requires approval."
+    "performed": true,
+    "source": "c263491",
+    "workerVersion": "1138dc88-4b07-4866-8986-71f51b98f8d4",
+    "pagesDeployment": "5507861e-1bb3-4540-b211-eeb2192e230d",
+    "productionSmoke": {
+      "passed": 8,
+      "total": 8
+    },
+    "physicalAcceptance": "owner"
   }
 }
