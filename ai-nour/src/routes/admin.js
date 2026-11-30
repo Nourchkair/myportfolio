@@ -50,7 +50,7 @@ export function registerAdminRoutes(router, services) {
       },
       limits: {
         dailyCapUsdMicros: budget.dailyCapUsdMicros,
-        cumulativeCapUsdMicros: budget.cumulativeCapUsdMicros,
+        monthlyCapUsdMicros: budget.monthlyCapUsdMicros,
         liveSessionSeconds: Number(await db.getControl('live_session_seconds')) || config.limits.liveSessionSeconds,
         maxLiveSessionSeconds: config.limits.maxLiveSessionSeconds,
         maxConcurrentLiveSessions: config.limits.maxConcurrentLiveSessions,
@@ -93,9 +93,9 @@ export function registerAdminRoutes(router, services) {
     const budget = await cost.budget();
     return json({
       dailyCapUsdMicros: budget.dailyCapUsdMicros,
-      cumulativeCapUsdMicros: budget.cumulativeCapUsdMicros,
+      monthlyCapUsdMicros: budget.monthlyCapUsdMicros,
       maxDailyCapUsdMicros: config.caps.dailyUsdMicros,
-      maxCumulativeCapUsdMicros: config.caps.cumulativeUsdMicros,
+      maxMonthlyCapUsdMicros: config.caps.monthlyUsdMicros,
       liveSessionSeconds: Number(await db.getControl('live_session_seconds')) || config.limits.liveSessionSeconds,
       maxLiveSessionSeconds: config.limits.maxLiveSessionSeconds,
       maxConcurrentLiveSessions: config.limits.maxConcurrentLiveSessions,
@@ -117,10 +117,10 @@ export function registerAdminRoutes(router, services) {
       if (!Number.isFinite(value) || value < 100_000 || value > config.caps.dailyUsdMicros) throw badRequest('Daily cap must be between $0.10 and the approved daily maximum');
       updates.daily_spend_cap_usd_micros = Math.round(value);
     }
-    if (body.cumulativeCapUsdMicros !== undefined) {
-      const value = Number(body.cumulativeCapUsdMicros);
-      if (!Number.isFinite(value) || value < 100_000 || value > config.caps.cumulativeUsdMicros) throw badRequest('Cumulative cap must be between $0.10 and the approved cumulative maximum');
-      updates.cumulative_spend_cap_usd_micros = Math.round(value);
+    if (body.monthlyCapUsdMicros !== undefined) {
+      const value = Number(body.monthlyCapUsdMicros);
+      if (!Number.isFinite(value) || value < 100_000 || value > config.caps.monthlyUsdMicros) throw badRequest('Monthly cap must be between $0.10 and the approved monthly maximum');
+      updates.monthly_spend_cap_usd_micros = Math.round(value);
     }
     if (body.liveSessionSeconds !== undefined) {
       const value = Number(body.liveSessionSeconds);
@@ -133,7 +133,7 @@ export function registerAdminRoutes(router, services) {
     const budget = await cost.budget();
     return json({
       dailyCapUsdMicros: budget.dailyCapUsdMicros,
-      cumulativeCapUsdMicros: budget.cumulativeCapUsdMicros,
+      monthlyCapUsdMicros: budget.monthlyCapUsdMicros,
       liveSessionSeconds: Number(await db.getControl('live_session_seconds')) || config.limits.liveSessionSeconds,
       maxLiveSessionSeconds: config.limits.maxLiveSessionSeconds,
       maxConcurrentLiveSessions: config.limits.maxConcurrentLiveSessions,

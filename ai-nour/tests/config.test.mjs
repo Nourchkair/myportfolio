@@ -22,6 +22,8 @@ test('production defaults use a ten-minute Live session and conservative reserva
   assert.equal(config.limits.liveInputTpmTierLimit, 150_000);
   assert.equal(config.limits.liveInputTpmSoftLimit, 100_000);
   assert.equal(config.limits.liveInputTpmHardLimit, 125_000);
+  assert.equal(config.caps.dailyUsdMicros, 2_000_000);
+  assert.equal(config.caps.monthlyUsdMicros, 15_000_000);
 });
 
 test('daily Live-token limit treats zero as unlimited', () => {

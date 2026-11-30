@@ -12,21 +12,21 @@ import {
 test('locale detection handles English, French and explicit overrides', () => {
   assert.equal(detectLocale('Where is Nour based?'), 'en');
   assert.equal(detectLocale('Où habite Nour ?'), 'fr');
-  assert.equal(detectLocale('Bonjour, parle-moi de Safiy.'), 'fr');
+  assert.equal(detectLocale('Bonjour, parle-moi de Safiy-Agent.'), 'fr');
   assert.equal(detectLocale('Bonjour', 'en'), 'en');
 });
 
 test('conversation brief includes summary and recent turns', () => {
   const brief = buildConversationBrief({
-    session: { summary: 'Visitor is interested in Safiy.' },
+    session: { summary: 'Visitor is interested in Safiy-Agent.' },
     messages: [
-      { role: 'user', content: 'Tell me about Safiy.' },
-      { role: 'assistant', content: 'Safiy captures workplace knowledge.' }
+      { role: 'user', content: 'Tell me about Safiy-Agent.' },
+      { role: 'assistant', content: 'Safiy-Agent captures workplace knowledge.' }
     ]
   });
-  assert.match(brief, /Safiy/);
-  assert.match(brief, /Visitor: Tell me about Safiy/);
-  assert.match(brief, /Nupa: Safiy captures/);
+  assert.match(brief, /Safiy-Agent/);
+  assert.match(brief, /Visitor: Tell me about Safiy-Agent/);
+  assert.match(brief, /Nupa: Safiy-Agent captures/);
 });
 
 test('text system prompt carries a custom persona and context', () => {

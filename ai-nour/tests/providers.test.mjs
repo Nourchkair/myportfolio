@@ -69,9 +69,9 @@ test('Gemini Live adapter wraps tool declarations and uses the auth_tokens endpo
 
 test('mock text provider returns deterministic grounded answers and a navigation call', async () => {
   const provider = createMockTextProvider();
-  const normal = await provider.generate({ contents: [{ role: 'user', parts: [{ text: 'What does Safiy do?' }] }] });
-  assert.match(normal.text, /Safiy/);
-  const tool = await provider.generate({ contents: [{ role: 'user', parts: [{ text: 'Open the Safiy project' }] }] });
+  const normal = await provider.generate({ contents: [{ role: 'user', parts: [{ text: 'What does Safiy-Agent do?' }] }] });
+  assert.match(normal.text, /Safiy-Agent/);
+  const tool = await provider.generate({ contents: [{ role: 'user', parts: [{ text: 'Open the Safiy-Agent project' }] }] });
   assert.equal(tool.toolCalls[0].name, 'openProject');
   assert.equal(tool.toolCalls[0].args.projectId, 'safiy');
 });

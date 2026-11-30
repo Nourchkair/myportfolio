@@ -29,13 +29,13 @@ const session = await api('/api/session', { method: 'POST', body: JSON.stringify
 const sessionId = session.session.id;
 results.checks.session = Boolean(sessionId);
 
-const chat = await api('/api/chat', { method: 'POST', body: JSON.stringify({ sessionId, message: 'What does Safiy do? Keep it to two sentences.', locale: 'en', clientMessageId: 'real-chat-1' }) });
+const chat = await api('/api/chat', { method: 'POST', body: JSON.stringify({ sessionId, message: 'What does Safiy-Agent do? Keep it to two sentences.', locale: 'en', clientMessageId: 'real-chat-1' }) });
 results.checks.textChat = Boolean(chat.reply);
 results.checks.textGrounded = /safiy/i.test(chat.reply);
 results.costs.textChatUsdMicros = chat.costUsdMicros;
 results.checks.textReply = chat.reply;
 
-const toolChat = await api('/api/chat', { method: 'POST', body: JSON.stringify({ sessionId, message: 'Open the Safiy project in the portfolio.', locale: 'en', clientMessageId: 'real-chat-2' }) });
+const toolChat = await api('/api/chat', { method: 'POST', body: JSON.stringify({ sessionId, message: 'Open the Safiy-Agent project in the portfolio.', locale: 'en', clientMessageId: 'real-chat-2' }) });
 results.checks.toolNavigation = toolChat.actions?.some((action) => action.type === 'openProject' && action.projectId === 'safiy') || false;
 results.checks.toolReply = toolChat.reply;
 results.costs.toolChatUsdMicros = toolChat.costUsdMicros;
@@ -106,7 +106,7 @@ if (liveToken.token) {
       }
     });
     await sleep(800);
-    live.sendClientContent({ turns: 'Open the Safiy project.', turnComplete: true });
+    live.sendClientContent({ turns: 'Open the Safiy-Agent project.', turnComplete: true });
     await sleep(14000);
     results.checks.liveSetup = events.includes('setup');
     results.checks.liveAudio = audioBytes > 0;
@@ -121,7 +121,7 @@ if (liveToken.token) {
         sessionId,
         turnId: `real-live-${Date.now()}`,
         locale: 'en',
-        userText: 'Open the Safiy project.',
+        userText: 'Open the Safiy-Agent project.',
         assistantText: transcript.replace(/^Nupa:\s*/gm, '').trim(),
         reservationId: liveToken.reservationId,
         usage

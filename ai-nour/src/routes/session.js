@@ -60,6 +60,7 @@ export function registerSessionRoutes(router, services, { isAllowedOrigin }) {
     const owner = gatewayUpgradeAllowed(config, now) && request.headers.get('x-owner-token')
       ? await requireOwnerHash(request) : null;
     const voiceGateway = Boolean(env.VOICE_GATEWAY && gatewayOwnerAllowed(config, owner, now));
+    const liveEnabled = flags.live_enabled && (config.appEnv !== 'production' || voiceGateway);
     if (voiceGateway) {
       const resetsAt = voicePeriodEnd(now, config.voiceGateway.resetMinuteUtc);
       voiceAllowance = await createGatewayLedger(env.DB, config).remaining(owner, resetsAt)
@@ -76,7 +77,7 @@ export function registerSessionRoutes(router, services, { isAllowedOrigin }) {
       flags: {
         assistant_enabled: flags.assistant_enabled,
         text_enabled: flags.text_enabled,
-        live_enabled: flags.live_enabled
+        live_enabled: liveEnabled
       },
       tools: getToolDeclarations().map((tool) => tool.name)
     });
@@ -282,7 +283,9 @@ export function registerSessionRoutes(router, services, { isAllowedOrigin }) {
   });
 
   router.post('/api/live/token', async ({ request, now }) => {
-    if (config.voiceGateway.enabled) throw unavailable('Direct voice tokens are disabled');
+    if (config.appEnv === 'production' || config.voiceGateway.enabled) {
+      throw unavailable('Direct voice tokens are disabled; production voice must use the controlled gateway');
+    }
     await requirePrototypeKey(request, config, db);
     const ownerHash = await requireOwnerHash(request);
     if (gatewayOwnerAllowed(config, ownerHash, now)) throw unavailable('Direct voice tokens are disabled for this owner');

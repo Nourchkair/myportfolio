@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-11-26T20:02:21.120Z",
+  "generatedAt": "2026-11-30T19:58:01.615Z",
   "source": "src/data/{projects,journey,profile,site}.js",
   "version": 1,
-  "contentHash": "5fce1ae962dac4a2",
+  "contentHash": "991a8caa2c31c51e",
   "chunks": [
     {
       "id": "acquisition:identity",
@@ -1414,8 +1414,8 @@
     {
       "id": "safiy:identity",
       "type": "project",
-      "title": "Safiy — Contextual AI",
-      "text": "Safiy Contextual AI Product & Innovation A local-first AI workplace assistant that transforms conversations, professional context and knowledge into intelligent assistance and business actions. Contextual AI Workplace Productivity Product Innovation",
+      "title": "Safiy-Agent — Contextual AI",
+      "text": "Safiy-Agent Contextual AI Product & Innovation A local-first AI workplace assistant that transforms conversations, professional context and knowledge into intelligent assistance and business actions. Contextual AI Workplace Productivity Product Innovation",
       "route": "/projects/safiy",
       "tags": [
         "safiy",
@@ -1430,7 +1430,7 @@
         "assistant ia"
       ],
       "keywords": [
-        "Safiy",
+        "Safiy-Agent",
         "Contextual AI",
         "safiy",
         "assistant contextuel",
@@ -1443,8 +1443,8 @@
     {
       "id": "safiy:what",
       "type": "project",
-      "title": "Safiy — what it is",
-      "text": "Safiy is a local-first AI workplace assistant designed to capture conversations, organize professional knowledge, provide contextual assistance and support actions across connected applications. By combining meeting intelligence, knowledge retrieval, real-time AI assistance and application integrations, Safiy bridges the gap between workplace conversations and business execution. Its objective is to make AI a contextual part of everyday professional workflows rather than a separate tool users must repeatedly provide with information.",
+      "title": "Safiy-Agent — what it is",
+      "text": "Safiy-Agent is a local-first AI workplace assistant designed to capture conversations, organize professional knowledge, provide contextual assistance and support actions across connected applications. By combining meeting intelligence, knowledge retrieval, real-time AI assistance and application integrations, Safiy-Agent bridges the gap between workplace conversations and business execution. Its objective is to make AI a contextual part of everyday professional workflows rather than a separate tool users must repeatedly provide with information.",
       "route": "/projects/safiy",
       "tags": [
         "project",
@@ -1462,7 +1462,7 @@
     {
       "id": "safiy:challenges",
       "type": "project",
-      "title": "Safiy — challenges",
+      "title": "Safiy-Agent — challenges",
       "text": "Valuable information lost after meetings. Excessive time spent taking notes and preparing summaries. Difficulty retrieving information from previous conversations. Frequent switching between business applications. Manual execution of post-meeting administrative tasks. Generic AI assistants lacking relevant workplace context. Privacy concerns surrounding sensitive business conversations.",
       "route": "/projects/safiy",
       "tags": [
@@ -1484,7 +1484,7 @@
     {
       "id": "safiy:value",
       "type": "project",
-      "title": "Safiy — value",
+      "title": "Safiy-Agent — value",
       "text": "Improved meeting productivity. Better retention and accessibility of business knowledge. Reduced post-meeting administrative workload. More informed professional conversations. Greater continuity between discussions and business actions. Reduced application switching. Greater control over sensitive information.",
       "route": "/projects/safiy",
       "tags": [
@@ -1506,8 +1506,8 @@
     {
       "id": "safiy:contribution",
       "type": "project",
-      "title": "Safiy — contribution",
-      "text": "I worked on the knowledge and release layer of Safiy, building on the open-source Meeting Transcriber project. Problem: Meeting context is easy to lose, but uploading recordings can create privacy and adoption barriers. What I did: Added Knowledge Bank imports, improved retrieval indexing and prepared beta releases. Scope: I worked within a local-first direction — recording and transcription on the Mac by default, with connected services treated as explicit choices. The broader assistant, connected actions and suggested tasks extend beyond the features I built.",
+      "title": "Safiy-Agent — contribution",
+      "text": "I worked on the knowledge and release layer of Safiy-Agent, building on the open-source Meeting Transcriber project. Problem: Meeting context is easy to lose, but uploading recordings can create privacy and adoption barriers. What I did: Added Knowledge Bank imports, improved retrieval indexing and prepared beta releases. Scope: I worked within a local-first direction — recording and transcription on the Mac by default, with connected services treated as explicit choices. The broader assistant, connected actions and suggested tasks extend beyond the features I built.",
       "route": "/projects/safiy",
       "tags": [
         "project",
@@ -1529,7 +1529,7 @@
     {
       "id": "safiy:flow:intro",
       "type": "flow",
-      "title": "Safiy — process overview",
+      "title": "Safiy-Agent — process overview",
       "text": "Conversations and connected knowledge create context for the assistant, which supports real-time help and business actions. Preserved knowledge feeds continuous intelligence back into future context.",
       "route": "/projects/safiy/flow",
       "tags": [
@@ -1552,7 +1552,7 @@
     {
       "id": "safiy:flow:capture",
       "type": "flow",
-      "title": "Safiy — Capture conversations",
+      "title": "Safiy-Agent — Capture conversations",
       "text": "Capture conversations Capture workplace discussions. Record and transcribe professional conversations across virtual and in-person meetings. Transform spoken information into searchable content that can be reviewed and used beyond the original conversation.",
       "route": "/projects/safiy/flow/capture",
       "tags": [
@@ -1575,7 +1575,7 @@
     {
       "id": "safiy:flow:knowledge",
       "type": "flow",
-      "title": "Safiy — Connect knowledge",
+      "title": "Safiy-Agent — Connect knowledge",
       "text": "Connect knowledge Bring relevant information together. Organize documents, reference materials, previous conversations and project-specific information through Knowledge Banks and Workspaces. Give the AI assistant access to relevant professional context rather than relying exclusively on general knowledge.",
       "route": "/projects/safiy/flow/knowledge",
       "tags": [
@@ -1598,7 +1598,7 @@
     {
       "id": "safiy:flow:context",
       "type": "flow",
-      "title": "Safiy — Understand context",
+      "title": "Safiy-Agent — Understand context",
       "text": "Understand context Identify relevant workplace information. Use conversation content, meeting history and available knowledge to establish context around the user’s current activity. Retrieve relevant information to support more meaningful assistance.",
       "route": "/projects/safiy/flow/context",
       "tags": [
@@ -1621,7 +1621,7 @@
     {
       "id": "safiy:flow:assistant",
       "type": "flow",
-      "title": "Safiy — Contextual AI assistant",
+      "title": "Safiy-Agent — Contextual AI assistant",
       "text": "Contextual AI assistant Provide intelligence around your work. Combine available professional context with AI capabilities to help users understand information, explore ideas, answer questions and identify potential next steps. Reduce the need to repeatedly explain the same business context to an AI assistant.",
       "route": "/projects/safiy/flow/assistant",
       "tags": [
@@ -1644,7 +1644,7 @@
     {
       "id": "safiy:flow:realtime",
       "type": "flow",
-      "title": "Safiy — Real-time assistance",
+      "title": "Safiy-Agent — Real-time assistance",
       "text": "Real-time assistance Support conversations as they happen. Provide contextual suggestions, relevant answers, preparation guidance and potential action recommendations during professional conversations. Help users remain focused and better informed without constantly switching between applications.",
       "route": "/projects/safiy/flow/realtime",
       "tags": [
@@ -1667,7 +1667,7 @@
     {
       "id": "safiy:flow:actions",
       "type": "flow",
-      "title": "Safiy — Business action execution",
+      "title": "Safiy-Agent — Business action execution",
       "text": "Business action execution Turn discussions into business actions. Support actions across connected applications such as Gmail, Google Calendar, Google Docs, Sheets and Drive. Help translate meeting discussions into practical tasks, documents, email drafts and scheduled activities, subject to supported integrations and user permissions.",
       "route": "/projects/safiy/flow/actions",
       "tags": [
@@ -1690,7 +1690,7 @@
     {
       "id": "safiy:flow:preserve",
       "type": "flow",
-      "title": "Safiy — Preserve workplace knowledge",
+      "title": "Safiy-Agent — Preserve workplace knowledge",
       "text": "Preserve workplace knowledge Retain valuable professional context. Organize meeting transcripts, conversation history and related information within accessible workspaces. Allow users to retrieve previous discussions and relevant knowledge without manually reconstructing past events.",
       "route": "/projects/safiy/flow/preserve",
       "tags": [
@@ -1713,7 +1713,7 @@
     {
       "id": "safiy:flow:continuous",
       "type": "flow",
-      "title": "Safiy — Continuous intelligence",
+      "title": "Safiy-Agent — Continuous intelligence",
       "text": "Continuous intelligence Carry knowledge into future work. Make accumulated professional knowledge available to support future conversations, questions and activities. Create continuity between past discussions and present work while maintaining user control over stored information.",
       "route": "/projects/safiy/flow/continuous",
       "tags": [
@@ -2083,7 +2083,7 @@
       "id": "journey:technology",
       "type": "journey",
       "title": "Exploring business and technology — Business & Tech",
-      "text": "Exploring business and technology Business & Tech 2025–present The next question was practical: how much of the repetitive work inside a business could be designed better? I started with AI agents and automation workflows, first as experiments and then as products. Working across H2Ops, Safiy and independent projects taught me to judge technology by operational fit, adoption and privacy, not novelty. I learned to move from a business problem to a process design, then to implementation — and to know when not to automate something. Technology became a way to act on commercial problems, not a separate identity. It added a third lens — what can actually be adopted and sustained — to the commercial and strategic ones. Applied AI Process design Automation Product strategy Systems thinking Technical fluency Privacy and operational judgment AI agents and automation Business systems and operations Product strategy and release",
+      "text": "Exploring business and technology Business & Tech 2025–present The next question was practical: how much of the repetitive work inside a business could be designed better? I started with AI agents and automation workflows, first as experiments and then as products. Working across H2Ops, Safiy-Agent and independent projects taught me to judge technology by operational fit, adoption and privacy, not novelty. I learned to move from a business problem to a process design, then to implementation — and to know when not to automate something. Technology became a way to act on commercial problems, not a separate identity. It added a third lens — what can actually be adopted and sustained — to the commercial and strategic ones. Applied AI Process design Automation Product strategy Systems thinking Technical fluency Privacy and operational judgment AI agents and automation Business systems and operations Product strategy and release",
       "route": "/journey/technology",
       "tags": [
         "journey",
@@ -2129,24 +2129,24 @@
       ]
     },
     {
-      "id": "journey:technology:role:Safiy",
+      "id": "journey:technology:role:Safiy-Agent",
       "type": "journey",
-      "title": "Exploring business and technology — Safiy",
-      "text": "Safiy Product and release work 2026–present",
+      "title": "Exploring business and technology — Safiy-Agent",
+      "text": "Safiy-Agent Product and release work 2026–present",
       "route": "/journey/technology",
       "tags": [
         "journey",
         "career",
         "role",
         "technology",
-        "Safiy"
+        "Safiy-Agent"
       ],
       "keywords": [
         "parcours",
         "emploi",
         "role",
         "experience",
-        "Safiy"
+        "Safiy-Agent"
       ]
     },
     {
@@ -2190,10 +2190,10 @@
       ]
     },
     {
-      "id": "journey:technology:milestone:Safiy releases",
+      "id": "journey:technology:milestone:Safiy-Agent releases",
       "type": "journey",
-      "title": "Exploring business and technology — Safiy releases",
-      "text": "Beta Safiy releases",
+      "title": "Exploring business and technology — Safiy-Agent releases",
+      "text": "Beta Safiy-Agent releases",
       "route": "/journey/technology",
       "tags": [
         "journey",
@@ -2205,7 +2205,7 @@
         "realisation",
         "resultat",
         "chiffre",
-        "Safiy releases"
+        "Safiy-Agent releases"
       ]
     },
     {
@@ -2257,7 +2257,7 @@
       "id": "profile:positioning",
       "type": "profile",
       "title": "Positioning and proof",
-      "text": "I turn customer insight into commercial strategy — and use applied AI to make it work. I work where business strategy, sales and applied AI meet. $400K+ in individual sales · 10+ associates coached",
+      "text": "I turn customer insight into commercial strategy, then use applied AI to put it into practice. Je transforme les besoins des clients en stratégie commerciale, puis je m’appuie sur l’IA appliquée pour la mettre en pratique. My work sits where sales, business strategy and applied AI meet. Mon travail se situe à la croisée de la vente, de la stratégie d’entreprise et de l’IA appliquée. $400K+ in individual sales · 10+ associates coached Plus de 400 k$ en ventes individuelles · plus de 10 collègues accompagnés",
       "route": "/me",
       "tags": [
         "profile",
@@ -2301,7 +2301,7 @@
       "id": "profile:intro",
       "type": "profile",
       "title": "About Nour",
-      "text": "I'm based in Ottawa, studying political science and economics while working across sales, business systems and applied AI. The questions that hold my attention are usually about people and systems: why a customer says yes, why a team's behaviour changes when a target does, why some institutions adapt and others don't. Sales taught me to test those questions in conversation. Economics and political science gave me a language for the forces behind them. What I bring to an organization is a commercial read of the situation, the discipline to structure it, and enough technical fluency to turn the answer into something that runs.",
+      "text": "I'm based in Ottawa and study political science and economics while working across sales, business systems and applied AI. I start with people and incentives: what customers need, how teams make decisions and where work breaks down. I bring commercial judgment, structured thinking and the technical fluency to turn a useful idea into a working process. Je suis établi à Ottawa et j’étudie les sciences politiques et l’économie, tout en travaillant en vente, en systèmes d’affaires et en IA appliquée. Je m’intéresse d’abord aux personnes et aux incitatifs : aux besoins des clients, aux décisions des équipes et aux points où le travail se bloque. J’apporte un regard commercial, une pensée structurée et assez de connaissances techniques pour transformer une bonne idée en processus concret.",
       "route": "/me",
       "tags": [
         "profile",
@@ -2324,7 +2324,7 @@
       "id": "profile:think",
       "type": "profile",
       "title": "How Nour thinks",
-      "text": "I think in incentives and second-order effects. When someone presents a plan, I want to know what behaviour it rewards, what it assumes about people, and what happens after the first result. Psychology explains a lot of individual decisions; economics explains the trade-offs around them; politics explains why groups choose what they choose; philosophy keeps me honest about what better actually means. Technology is where those questions become testable. I'm comfortable holding an unresolved question longer than most people. I read, ask, compare cases, and change my mind when the evidence is better. Conviction without curiosity is just noise. The test I care about is whether an idea survives contact with real constraints — a budget, a customer, a team that has to use it on a Monday morning.",
+      "text": "I look at incentives and second-order effects: what a plan rewards, what it assumes about people and what happens after the first result. I read, ask, compare examples and change my mind when the evidence warrants it. The useful test is whether an idea can work within a budget, for a customer and for the team using it. J’examine les incitatifs et les effets indirects : ce qu’un plan encourage, ce qu’il suppose des gens et ce qui arrive après les premiers résultats. Je lis, je pose des questions, je compare les cas et je révise mon jugement quand les faits le justifient. Une idée doit pouvoir fonctionner avec un budget réel, pour un client et pour l’équipe qui l’applique.",
       "route": "/me",
       "tags": [
         "profile",
@@ -2342,7 +2342,7 @@
       "id": "profile:work",
       "type": "profile",
       "title": "How Nour works",
-      "text": "I start with the outcome and the constraint: what has to change, for whom, and what would make the change fail? Then I trace the work backwards from there. In practice that means customer conversations, messy data, process maps and a bias toward the smallest intervention that can prove something. I'd rather run a narrow test that produces evidence than defend a large plan that produces slides. I work best with people who care about the problem more than the org chart. I communicate plainly, take responsibility for the outcome, and adapt when the situation calls for it.",
+      "text": "I work backward from the outcome and constraints, using customer conversations, data and process maps to find where value is lost. I prefer small tests that produce evidence. I communicate directly, take ownership and adjust when results point to a better path. Je pars du résultat recherché et des contraintes, puis j’utilise les échanges avec les clients, les données et les processus pour repérer où la valeur se perd. Je préfère les petits essais qui donnent des preuves. Je communique clairement, j’assume les résultats et j’ajuste le tir lorsque les faits indiquent une meilleure voie.",
       "route": "/me",
       "tags": [
         "profile",
@@ -2363,7 +2363,7 @@
       "id": "profile:direction",
       "type": "profile",
       "title": "Nour direction",
-      "text": "I want to work on problems where commercial judgment, business strategy and applied AI are all required — not as separate specialties, but as one way of thinking. The near-term direction is consulting or an operating role: understanding a business, finding where value is getting lost, and staying close enough to implementation to make the change real. Longer term, I want to lead — not for the title, but because the decisions I find most interesting are the ones that set direction for everyone else.",
+      "text": "I want to work on problems that need commercial judgment, business strategy and applied AI together. I'm drawn to consulting or operating roles where I can understand a business, identify what is holding value back and stay close to implementation. Over time, I want to lead the decisions that set direction. Je veux m’attaquer à des problèmes qui exigent à la fois du jugement commercial, de la stratégie d’entreprise et de l’IA appliquée. Les rôles en conseil ou en gestion opérationnelle m’attirent : comprendre une entreprise, cerner ce qui freine la création de valeur et rester près de la mise en œuvre. À terme, je souhaite orienter les décisions qui donnent le cap.",
       "route": "/me",
       "tags": [
         "profile",
@@ -2377,6 +2377,29 @@
         "consultation",
         "direction",
         "carriere"
+      ]
+    },
+    {
+      "id": "profile:selected-work",
+      "type": "profile",
+      "title": "Selected work. / Projets choisis.",
+      "text": "Five projects across customer growth, service operations and applied AI. Cinq projets en acquisition de clients, opérations de service et IA appliquée.",
+      "route": "/projects",
+      "tags": [
+        "projects",
+        "selected work",
+        "portfolio",
+        "projets",
+        "travail"
+      ],
+      "keywords": [
+        "selected work",
+        "projects",
+        "projets choisis",
+        "projets",
+        "acquisition de clients",
+        "operations de service",
+        "ia appliquee"
       ]
     },
     {

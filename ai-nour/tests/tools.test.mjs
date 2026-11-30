@@ -57,7 +57,7 @@ test('knowledge tools return verified project and step content', async () => {
   const step = await executeToolCall('getProjectStep', { projectId: 'acquisition', nodeId: 'demo' }, { db });
   assert.equal(step.ok, true);
   assert.match(step.modelResponse.content, /AI-powered demonstrations/);
-  const search = await executeToolCall('searchPortfolio', { query: 'Safiy contextual assistant' }, { db });
+  const search = await executeToolCall('searchPortfolio', { query: 'Safiy-Agent contextual assistant' }, { db });
   assert.equal(search.ok, true);
   assert.ok(search.modelResponse.results.length > 0);
 });
@@ -150,7 +150,7 @@ test('Live tool declarations and responses use compact schemas and avoid duplica
   assert.equal(compact.some((tool) => tool.name === 'presentProjectStep'), false);
 
   const db = { listKnowledgeOverrides: async () => [] };
-  const search = await executeToolCall('searchPortfolio', { query: 'Safiy contextual assistant' }, { db, compact: true });
+  const search = await executeToolCall('searchPortfolio', { query: 'Safiy-Agent contextual assistant' }, { db, compact: true });
   assert.equal(search.ok, true);
   assert.ok(search.modelResponse.content.length > 0);
   assert.equal(search.modelResponse.results, undefined);

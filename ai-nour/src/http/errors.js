@@ -41,7 +41,7 @@ export function paymentRequired(message = 'Budget cap exceeded') {
 }
 
 export function budgetExhausted({ scope = 'daily', resetsAt = null, message = 'The voice allowance has been used' } = {}) {
-  const code = scope === 'cumulative' ? 'CUMULATIVE_BUDGET_EXHAUSTED' : 'DAILY_BUDGET_EXHAUSTED';
+  const code = scope === 'monthly' ? 'MONTHLY_BUDGET_EXHAUSTED' : 'DAILY_BUDGET_EXHAUSTED';
   return new AppError(402, code, message, resetsAt ? { scope, resetsAt } : { scope });
 }
 

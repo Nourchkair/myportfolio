@@ -26,7 +26,7 @@ async function api(pathname, options = {}) {
 
 const session = await api('/api/session', { method: 'POST', body: JSON.stringify({ locale: 'fr' }) });
 const sessionId = session.session.id;
-const chat = await api('/api/chat', { method: 'POST', body: JSON.stringify({ sessionId, message: 'Bonjour, que fait Safiy ? Réponds en une phrase.', locale: 'fr', clientMessageId: 'fr-chat-1' }) });
+const chat = await api('/api/chat', { method: 'POST', body: JSON.stringify({ sessionId, message: 'Bonjour, que fait Safiy-Agent ? Réponds en une phrase.', locale: 'fr', clientMessageId: 'fr-chat-1' }) });
 results.checks.frenchText = chat.locale === 'fr' && /safiy|assistant|conversation/i.test(chat.reply);
 results.checks.frenchReply = chat.reply;
 results.costs.textUsdMicros = chat.costUsdMicros;
@@ -59,7 +59,7 @@ if (token.token) {
       }
     });
     await sleep(800);
-    live.sendClientContent({ turns: 'Bonjour, présente Safiy en une phrase.', turnComplete: true });
+    live.sendClientContent({ turns: 'Bonjour, présente Safiy-Agent en une phrase.', turnComplete: true });
     const deadline = Date.now() + 25000;
     while (!turnComplete && Date.now() < deadline) await sleep(500);
     await sleep(800);
@@ -76,7 +76,7 @@ if (token.token) {
         sessionId,
         turnId: `fr-live-${Date.now()}`,
         locale: 'fr',
-        userText: 'Bonjour, présente Safiy en une phrase.',
+        userText: 'Bonjour, présente Safiy-Agent en une phrase.',
         assistantText: transcript.trim(),
         reservationId: token.reservationId,
         usage: { textInput: prompt.text || 0, audioInput: prompt.audio || 0, audioOutput: response.audio || 0 }

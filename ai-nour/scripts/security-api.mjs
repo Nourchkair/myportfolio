@@ -75,7 +75,7 @@ for (const [name, args] of negativeTools) {
 
 const positive = await api('/api/chat', {
   method: 'POST',
-  body: JSON.stringify({ sessionId, message: 'Open the Safiy project.', locale: 'en', clientMessageId: 'security-positive' })
+  body: JSON.stringify({ sessionId, message: 'Open the Safiy-Agent project.', locale: 'en', clientMessageId: 'security-positive' })
 });
 results.push({
   name: 'positive navigation control',

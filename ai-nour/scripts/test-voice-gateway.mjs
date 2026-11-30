@@ -27,8 +27,8 @@ const transcript = {
     responseTokensDetails: [{ modality: 'AUDIO', tokenCount: 25 }]
   },
   serverContent: {
-    inputTranscription: { text: 'Tell me about Safiy.' },
-    outputTranscription: { text: 'Here is how Safiy works.' },
+    inputTranscription: { text: 'Tell me about Safiy-Agent.' },
+    outputTranscription: { text: 'Here is how Safiy-Agent works.' },
     turnComplete: true
   }
 };
@@ -177,7 +177,7 @@ async function check() {
   assert.ok(firstEnd.remainingMs < initial.remainingMs && firstEnd.remainingMs > initial.remainingMs - (comparisonPcm ? 8000 : 5000));
   assert.equal((await call('/api/meta', first.owner)).data.voiceAllowance.remainingMs, firstEnd.remainingMs);
   const history = await call(`/api/session/${first.sessionId}`, first.owner);
-  assert.ok(history.data.session.messages.some((message) => message.content === 'Tell me about Safiy.'));
+  assert.ok(history.data.session.messages.some((message) => message.content === 'Tell me about Safiy-Agent.'));
   await connect(initial).closed;
   const repeat = connect(await ticket(first));
   await repeat.until((message) => message.setupComplete);
@@ -201,7 +201,7 @@ async function check() {
   repeatSecond.send(turn('missing metadata'));
   await repeatSecond.until((message) => message.serverContent?.turnComplete);
   assert.equal((await end(repeatSecond)).code, 'ENDED');
-  const chat = await call('/api/chat', first.owner, { sessionId: first.sessionId, message: 'What is Safiy?', locale: 'en' });
+  const chat = await call('/api/chat', first.owner, { sessionId: first.sessionId, message: 'What is Safiy-Agent?', locale: 'en' });
   assert.equal(chat.status, 200, JSON.stringify(chat.data));
   const persistTo = process.env.VOICE_GATEWAY_TEST_DB;
   if (persistTo) {
@@ -221,7 +221,7 @@ async function check() {
     assert.equal(result.gateway.remainingMs, 0);
     await finalSlice.closed;
     await ticket(cutoff, 409);
-    assert.equal((await call('/api/chat', cutoff.owner, { sessionId: cutoff.sessionId, message: 'What is Safiy?', locale: 'en' })).status, 200);
+  assert.equal((await call('/api/chat', cutoff.owner, { sessionId: cutoff.sessionId, message: 'What is Safiy-Agent?', locale: 'en' })).status, 200);
     const measured = query(`SELECT usd_micros,input_tokens,output_tokens FROM cost_events
       WHERE capability='live_gateway' AND request_id='gateway:${traceId}'`);
     assert.deepEqual(measured[0], { usd_micros: 413, input_tokens: 105, output_tokens: 30 });

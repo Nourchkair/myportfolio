@@ -20,8 +20,8 @@ export const PRONUNCIATION_ENTRIES = Object.freeze([
   },
   {
     id: 'safiy',
-    written: 'Safiy',
-    spoken: { en: 'SAH-fee', fr: 'SAH-fee' },
+    written: 'Safiy-Agent',
+    spoken: { en: 'SAH-fee agent', fr: 'SAH-fee agent' },
     note: ''
   },
   {

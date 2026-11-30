@@ -1,0 +1,22 @@
+{
+  "viewport": {
+    "width": 825,
+    "height": 655
+  },
+  "timeline": {
+    "width": 769,
+    "height": 166
+  },
+  "chapter": {
+    "width": 769,
+    "height": 325
+  },
+  "side": {
+    "width": 769,
+    "height": 298
+  },
+  "detail": {
+    "width": 801,
+    "height": 669
+  }
+}

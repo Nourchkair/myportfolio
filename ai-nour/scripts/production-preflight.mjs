@@ -49,10 +49,21 @@ const session = await request('/api/session', {
 check('public session is created without a key', session.status === 201 && Boolean(session.body.session?.id), { status: session.status });
 const sessionId = session.body.session?.id;
 
+const publicMeta = await request('/api/meta', {
+  headers: { 'x-owner-token': issuedOwner.body.ownerToken || owner }
+});
+check('public voice stays disabled until the controlled gateway is enabled', publicMeta.status === 200 && publicMeta.body.flags?.live_enabled === false && publicMeta.body.voiceGateway === false, { status: publicMeta.status, flags: publicMeta.body.flags, voiceGateway: publicMeta.body.voiceGateway });
+const legacyToken = await request('/api/live/token', {
+  method: 'POST',
+  headers: { 'x-owner-token': issuedOwner.body.ownerToken || owner },
+  body: { sessionId, locale: 'en' }
+});
+check('legacy direct-token path is blocked in production', legacyToken.status === 503, { status: legacyToken.status, error: legacyToken.body.error?.code });
+
 const adminStatus = await request('/api/admin/status', { headers: { authorization: `Bearer ${admin.ADMIN_TOKEN}` } });
 check('production admin bearer works', adminStatus.status === 200 && adminStatus.body.ok === true, { status: adminStatus.status, environment: adminStatus.body.environment, version: adminStatus.body.version });
 check('production public access is enabled', adminStatus.body.security?.publicAccess === true && adminStatus.body.security?.betaAccessRequired === false, { security: adminStatus.body.security });
-check('spending caps are production values', adminStatus.body.budget?.dailyCapUsdMicros === 3_000_000 && adminStatus.body.budget?.cumulativeCapUsdMicros === 7_000_000, { budget: adminStatus.body.budget });
+check('spending caps are production values', adminStatus.body.budget?.dailyCapUsdMicros === 2_000_000 && adminStatus.body.budget?.monthlyCapUsdMicros === 15_000_000, { budget: adminStatus.body.budget });
 check('Google integrations are configured', adminStatus.body.google?.configured === true && adminStatus.body.google?.spreadsheet === true && adminStatus.body.google?.calendar === true, { google: adminStatus.body.google });
 check('external writes remain disabled', adminStatus.body.flags?.google_writes_enabled === false, { google_writes_enabled: adminStatus.body.flags?.google_writes_enabled });
 check('Resend remains disabled', adminStatus.body.email?.sendEnabled === false, { email: adminStatus.body.email });

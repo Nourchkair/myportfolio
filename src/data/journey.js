@@ -192,7 +192,7 @@ export const PROFESSIONAL_CHAPTERS = [
     "period": "2025–present",
     "paragraphs": [
       "The next question was practical: how much of the repetitive work inside a business could be designed better? I started with AI agents and automation workflows, first as experiments and then as products.",
-      "Working across H2Ops, Safiy and independent projects taught me to judge technology by operational fit, adoption and privacy, not novelty. I learned to move from a business problem to a process design, then to implementation — and to know when not to automate something."
+      "Working across H2Ops, Safiy-Agent and independent projects taught me to judge technology by operational fit, adoption and privacy, not novelty. I learned to move from a business problem to a process design, then to implementation — and to know when not to automate something."
     ],
     "roles": [
       {
@@ -201,7 +201,7 @@ export const PROFESSIONAL_CHAPTERS = [
         "period": "Summer 2025–present"
       },
       {
-        "org": "Safiy",
+        "org": "Safiy-Agent",
         "role": "Product and release work",
         "period": "2026–present"
       },
@@ -219,7 +219,7 @@ export const PROFESSIONAL_CHAPTERS = [
       },
       {
         "value": "Beta",
-        "label": "Safiy releases"
+        "label": "Safiy-Agent releases"
       },
       {
         "value": "Applied AI",

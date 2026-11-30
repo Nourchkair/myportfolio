@@ -38,7 +38,7 @@ test('Live cost includes thinking/text output at the text output rate', () => {
   assert.equal(liveCostMicros({ textInput: 100, thoughtsTokenCount: 10 }, ratesWithTextOutput), 75 + 45);
 });
 
-test('budget blocks when daily or cumulative caps are reached', async () => {
+test('budget blocks when daily or calendar-month caps are reached', async () => {
   const db = {
     getCostSince: async () => 1_000_000,
     getCostTotal: async () => 1_000_000,
@@ -46,12 +46,60 @@ test('budget blocks when daily or cumulative caps are reached', async () => {
     listCostEvents: async () => [],
     sumHeldLiveTokens: async () => 0
   };
-  const config = { caps: { dailyUsdMicros: 1_000_000, cumulativeUsdMicros: 7_000_000 }, rates };
+  const config = { caps: { dailyUsdMicros: 1_000_000, monthlyUsdMicros: 7_000_000 }, rates };
   const cost = createCostService({ db, config });
   await assert.rejects(() => cost.assertBudget(1000), (error) => error.code === 'BUDGET_EXCEEDED');
   const budget = await cost.budget(1000);
   assert.equal(budget.allowed, false);
   assert.equal(budget.dailyRemainingUsdMicros, 0);
+});
+
+test('monthly budget uses only the current UTC calendar month and resets at its boundary', async () => {
+  const events = [
+    { createdAt: Date.UTC(2026, 10, 30, 23, 59), usdMicros: 14_000_000 },
+    { createdAt: Date.UTC(2026, 11, 1, 0, 0), usdMicros: 1_500_000 }
+  ];
+  const db = {
+    getCostBetween: async (start, end) => events
+      .filter((event) => event.createdAt >= start && event.createdAt < end)
+      .reduce((total, event) => total + event.usdMicros, 0),
+    getCostSince: async () => 0,
+    getCostTotal: async () => events.reduce((total, event) => total + event.usdMicros, 0),
+    sumHeldLiveTokens: async () => 0,
+    sumHeldSpendReservations: async () => 0
+  };
+  const cost = createCostService({
+    db,
+    config: { caps: { dailyUsdMicros: 2_000_000, monthlyUsdMicros: 15_000_000 }, rates }
+  });
+  const budget = await cost.budget(Date.UTC(2026, 11, 1, 0, 0, 1));
+  assert.equal(budget.dailyUsdMicros, 1_500_000);
+  assert.equal(budget.monthlyUsdMicros, 1_500_000);
+  assert.equal(budget.monthlyRemainingUsdMicros, 13_500_000);
+  assert.equal(budget.dailyResetsAt, Date.UTC(2026, 11, 2));
+  assert.equal(budget.monthlyResetsAt, Date.UTC(2027, 0, 1));
+  assert.equal(budget.allowed, true);
+});
+
+test('monthly exhaustion reports the next UTC month boundary', async () => {
+  const now = Date.UTC(2026, 10, 30, 23, 59);
+  const monthStart = Date.UTC(2026, 10, 1);
+  const monthEnd = Date.UTC(2026, 11, 1);
+  const db = {
+    getCostBetween: async (start, end) => start === monthStart && end === monthEnd ? 14_990_000 : 500_000,
+    sumHeldLiveTokens: async () => 0,
+    sumHeldSpendReservations: async () => 0
+  };
+  const cost = createCostService({
+    db,
+    config: { caps: { dailyUsdMicros: 2_000_000, monthlyUsdMicros: 15_000_000 }, rates }
+  });
+  await assert.rejects(
+    () => cost.assertBudget(now, 20_000),
+    (error) => error.code === 'BUDGET_EXCEEDED'
+      && error.details.scope === 'monthly'
+      && error.details.resetsAt === monthEnd
+  );
 });
 
 test('cost service records text usage with a stable request id', async () => {
@@ -63,7 +111,7 @@ test('cost service records text usage with a stable request id', async () => {
     listCostEvents: async () => [],
     sumHeldLiveTokens: async () => 0
   };
-  const config = { caps: { dailyUsdMicros: 1_000_000, cumulativeUsdMicros: 7_000_000 }, rates };
+  const config = { caps: { dailyUsdMicros: 1_000_000, monthlyUsdMicros: 7_000_000 }, rates };
   const cost = createCostService({ db, config });
   const micros = await cost.recordText({ requestId: 'req-1', model: 'mock', usage: { prompt: 1000, output: 500 } });
   assert.equal(micros, 300);
@@ -81,7 +129,7 @@ test('held Live reservations count toward the budget', async () => {
     listCostEvents: async () => [],
     sumHeldLiveTokens: async ({ since }) => since > 0 ? 600_000 : 600_000
   };
-  const config = { caps: { dailyUsdMicros: 1_000_000, cumulativeUsdMicros: 7_000_000 }, rates };
+  const config = { caps: { dailyUsdMicros: 1_000_000, monthlyUsdMicros: 7_000_000 }, rates };
   const cost = createCostService({ db, config });
   const budget = await cost.budget(1000);
   assert.equal(budget.heldLiveReservationsUsdMicros, 600_000);
@@ -106,7 +154,7 @@ test('expired Live reservations are charged as unreported usage and settled once
     }
   };
   const config = {
-    caps: { dailyUsdMicros: 1_000_000, cumulativeUsdMicros: 7_000_000 },
+    caps: { dailyUsdMicros: 1_000_000, monthlyUsdMicros: 7_000_000 },
     rates,
     liveModel: 'gemini-3.8-live'
   };

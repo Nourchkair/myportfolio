@@ -113,7 +113,7 @@ public/ prototype UI ──► Worker /api
                            ├─ Google: Sheets, Calendar, Drive, Gmail drafts
                            ├─ CRM: contacts, consent, inquiries, bookings, idempotency
                            ├─ email: D1 queue, Resend/mock/Gmail-draft, retries, webhooks
-                           ├─ cost: daily + cumulative caps, Live settlement
+                           ├─ cost: daily + UTC calendar-month caps, Live settlement
                            └─ controls: flags, persona, emergency shutdown
 admin/ private UI ──► scripts/admin-server.mjs ──► Worker /api/admin (bearer token)
 ```
@@ -148,8 +148,9 @@ admin/ private UI ──► scripts/admin-server.mjs ──► Worker /api/admin
 - Anonymous owner credentials are issued by `POST /api/owner`, stored in browser `localStorage`, and hashed in D1. They isolate sessions and can be replaced by clearing browser storage.
 - Legacy beta keys remain SHA-256 hashed in D1 for historical/administrative record keeping; they are no longer required for public access.
 - Nupa is enabled by default on the public portfolio. No beta key is required; consent v1.4 is still mandatory. Web research is removed.
-- Live tokens are one-use, use a configurable provider-enforced expiry (default 300 seconds; 600-second maximum), use the **Iapetus** voice, carry a duration-scaled prepaid reservation (default $0.125 at 300s; $0.25 at 600s), and are capped at 12/day. Expired holds are charged as `live_unreported`.
-- Daily cap: `$3.00 USD` for production acceptance testing; cumulative cap: `$7.00 USD` (~$9.95 CAD), measured from D1 cost events plus held reservations.
+- The production direct-token route fails closed. The controlled voice gateway remains disabled in the production config until provider, security and budget preflight is approved; do not treat a local test as permission to enable it.
+- Text and voice spend use atomic holds against `$2.00 USD` per UTC day and `$15.00 USD` per UTC calendar month. Historical usage is counted only in its calendar month; open reservations remain counted until settled.
+- Source production voice limits are 600 active seconds per anonymous browser credential per UTC day and two concurrent global connections. Voice can be reactivated while allowance remains; the production gateway stays off by default.
 - Google writes are off by default and require an admin flag. With writes enabled, Calendar invitations are consent-gated; synthetic tests use one `@example.invalid` attendee and no real visitor.
 - Gmail adapter has no send method; it creates drafts only.
 - Resend is prepared but `EMAIL_SEND_ENABLED=false` by default; local processing is dry-run.

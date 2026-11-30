@@ -18,15 +18,16 @@ test('corpus is built and structured', () => {
 });
 
 test('English project and journey queries retrieve expected chunks', () => {
-  assert.ok(search('What does Safiy do?', { limit: 3 }).some((result) => result.id.startsWith('safiy:')));
+  assert.ok(search('What does Safiy-Agent do?', { limit: 3 }).some((result) => result.id.startsWith('safiy:')));
   assert.ok(search('Where did Nour study?', { limit: 3 }).some((result) => result.id.startsWith('journey:education')));
   assert.ok(search('How can I contact Nour?', { limit: 3 }).some((result) => result.id === 'site:contact'));
 });
 
 test('French and paraphrase queries retrieve expected chunks', () => {
   assert.ok(search('Où habite Nour ?', { limit: 3 }).some((result) => result.id === 'profile:intro'));
-  assert.ok(search('Quelle est la contribution de Nour à Safiy ?', { limit: 3 }).some((result) => result.id === 'safiy:contribution'));
+  assert.ok(search('Quelle est la contribution de Nour à Safiy-Agent ?', { limit: 3 }).some((result) => result.id === 'safiy:contribution'));
   assert.ok(search('Quelles sont les étapes du parcours client ?', { limit: 3 }).some((result) => result.id.startsWith('acquisition:flow')));
+  assert.ok(search('Quels projets couvrent acquisition de clients et opérations de service ?', { limit: 3 }).some((result) => result.id === 'profile:selected-work'));
 });
 
 test('published knowledge overrides are searchable alongside the corpus', () => {

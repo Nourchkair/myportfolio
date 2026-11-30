@@ -97,7 +97,7 @@ function toast(text) {
 
 function updateBudget(budget) {
   if (!budget) return;
-  $('#budget').textContent = `${money(budget.cumulativeUsdMicros)} USD cumulative / ${money(budget.cumulativeCapUsdMicros)} USD · ${money(budget.dailyUsdMicros)} USD today${budget.allowed ? '' : ' · BUDGET CAP REACHED'}`;
+  $('#budget').textContent = `${money(budget.monthlyUsdMicros)} USD this month / ${money(budget.monthlyCapUsdMicros)} USD · ${money(budget.dailyUsdMicros)} USD today / ${money(budget.dailyCapUsdMicros)} USD${budget.allowed ? '' : ' · BUDGET CAP REACHED'}`;
 }
 
 function addMessage(role, content) {

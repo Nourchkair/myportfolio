@@ -40,7 +40,7 @@ function start() {
       '--var', 'DAILY_SPEND_CAP_USD_MICROS:200000',
       '--var', 'MAX_LIVE_SESSIONS_PER_OWNER:2',
       '--var', 'MAX_CONCURRENT_LIVE_SESSIONS:2',
-      '--var', 'CUMULATIVE_SPEND_CAP_USD_MICROS:7000000'
+      '--var', 'MONTHLY_SPEND_CAP_USD_MICROS:15000000'
     ], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
     let log = '';
     child.stdout.on('data', (chunk) => { log += chunk.toString(); });

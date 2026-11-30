@@ -82,7 +82,7 @@ function renderOverview() {
     { label: 'Text model', value: s.models.text, sub: s.providers.text },
     { label: 'Live model', value: s.models.live, sub: `voice ${s.models.voice}` },
     { label: 'Daily spend (estimate)', value: money(s.budget.dailyUsdMicros), sub: `cap ${money(s.budget.dailyCapUsdMicros)}` },
-    { label: 'Cumulative spend (estimate)', value: money(s.budget.cumulativeUsdMicros), sub: `cap ${money(s.budget.cumulativeCapUsdMicros)}` },
+    { label: 'Calendar-month spend (estimate)', value: money(s.budget.monthlyUsdMicros), sub: `cap ${money(s.budget.monthlyCapUsdMicros)}` },
     { label: 'Gemini billing', value: 'Paid Tier 1 (reported)', sub: 'API key cannot read billing metadata' },
     { label: 'Cost basis', value: 'Internal token estimate', sub: s.costs?.providerBillingApiConnected ? 'Provider billing linked' : 'Not Google invoices' },
     { label: 'Active sessions', value: String(s.counts.activeSessions ?? '—'), sub: 'unexpired anonymized sessions' },
@@ -109,27 +109,27 @@ function renderLimits() {
   const limits = state.limits;
   if (!limits) return;
   $('#limit-daily').value = (Number(limits.dailyCapUsdMicros) / 1_000_000).toFixed(2);
-  $('#limit-cumulative').value = (Number(limits.cumulativeCapUsdMicros) / 1_000_000).toFixed(2);
+  $('#limit-monthly').value = (Number(limits.monthlyCapUsdMicros) / 1_000_000).toFixed(2);
   $('#limit-live-session').value = String(limits.liveSessionSeconds);
   $('#limit-live-session').max = String(limits.maxLiveSessionSeconds);
-  $('#limits-result').textContent = `Approved maxima: daily $${money(limits.maxDailyCapUsdMicros)} · cumulative $${money(limits.maxCumulativeCapUsdMicros)} · Live ${limits.maxLiveSessionSeconds}s · voice ${limits.maxConcurrentLiveSessions || '—'} concurrent (${limits.maxLiveSessionsPerOwner || '—'} per visitor) · chat ${limits.chatRateLimit || '—'}/${limits.globalChatRateLimit || '—'} global per window`;
+  $('#limits-result').textContent = `Approved maxima: daily $${money(limits.maxDailyCapUsdMicros)} · calendar month $${money(limits.maxMonthlyCapUsdMicros)} · Live ${limits.maxLiveSessionSeconds}s · voice ${limits.maxConcurrentLiveSessions || '—'} concurrent (${limits.maxLiveSessionsPerOwner || '—'} per visitor) · chat ${limits.chatRateLimit || '—'}/${limits.globalChatRateLimit || '—'} global per window`;
 }
 
 async function saveLimits() {
   const daily = Number($('#limit-daily').value);
-  const cumulative = Number($('#limit-cumulative').value);
+  const monthly = Number($('#limit-monthly').value);
   const liveSessionSeconds = Number($('#limit-live-session').value);
   const result = await api('/api/admin/limits', {
     method: 'PATCH',
     body: JSON.stringify({
       dailyCapUsdMicros: Math.round(daily * 1_000_000),
-      cumulativeCapUsdMicros: Math.round(cumulative * 1_000_000),
+      monthlyCapUsdMicros: Math.round(monthly * 1_000_000),
       liveSessionSeconds
     })
   });
   state.limits = result;
   renderLimits();
-  $('#limits-result').textContent = `Saved · daily $${money(result.dailyCapUsdMicros)} · cumulative $${money(result.cumulativeCapUsdMicros)} · Live ${result.liveSessionSeconds}s`;
+  $('#limits-result').textContent = `Saved · daily $${money(result.dailyCapUsdMicros)} · calendar month $${money(result.monthlyCapUsdMicros)} · Live ${result.liveSessionSeconds}s`;
 }
 
 async function saveFlags() {
@@ -157,8 +157,9 @@ function renderCost(data) {
   const budget = data.budget;
   $('#cost-summary').innerHTML = cards([
     { label: 'Daily (USD)', value: money(budget.dailyUsdMicros), sub: `cap ${money(budget.dailyCapUsdMicros)}` },
-    { label: 'Cumulative (USD)', value: money(budget.cumulativeUsdMicros), sub: `cap ${money(budget.cumulativeCapUsdMicros)}` },
-    { label: 'Remaining', value: money(budget.cumulativeRemainingUsdMicros), sub: budget.allowed ? 'within budget' : 'cap reached' }
+    { label: 'Calendar month (USD)', value: money(budget.monthlyUsdMicros), sub: `cap ${money(budget.monthlyCapUsdMicros)}` },
+    { label: 'Daily remaining', value: money(budget.dailyRemainingUsdMicros), sub: budget.allowed ? 'until 00:00 UTC' : 'daily cap reached' },
+    { label: 'Monthly remaining', value: money(budget.monthlyRemainingUsdMicros), sub: budget.allowed ? 'until next month (UTC)' : 'monthly cap reached' }
   ]);
   $('#cost-events').innerHTML = table(
     ['Time', 'Provider', 'Model', 'Capability', 'In', 'Out', 'USD'],

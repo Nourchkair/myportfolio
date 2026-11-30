@@ -51,7 +51,7 @@ Browser (127.0.0.1:8791)
 | Expiry | Signed expiry and cookie max-age both enforce the 8-hour limit. |
 | Access revocation | Remove the administrator from the allowlist and/or rotate `PHASE1_ADMIN_SESSION_SECRET`; existing cookies stop verifying. The in-memory epoch also invalidates sessions on “sign out all.” |
 | Knowledge | Published overrides are editable/deletable and are appended to text retrieval immediately; drafts stay out of retrieval. |
-| Limits | The dashboard can lower daily/cumulative spend caps and set Live duration (60–600s) within the deployment maxima. |
+| Limits | The dashboard can lower daily/calendar-month spend caps and set Live duration (60–600s) within the deployment maxima. |
 | CRM sync | The dashboard can run an idempotent D1→Google Sheet sync. It refuses tabs whose headers do not match the approved schema and records the result in ops events. |
 | Legacy beta access | The dashboard can create, list, and revoke individually hashed legacy beta keys. Public access no longer requires them; revocation still takes effect if beta mode is restored. |
 | Restart | Stateless signed cookies remain valid across a restart only if the secret and epoch are unchanged. Rotate the secret for a durable emergency revocation. |
@@ -60,7 +60,7 @@ Browser (127.0.0.1:8791)
 
 - **Access mode:** the admin Overview shows public beta vs private beta and the 18+ consent requirement.
 - **Anonymous ownership:** `POST /api/owner` issues a random 256-bit owner credential; D1 stores only its SHA-256 hash. Cross-owner session reads return 404.
-- **Spending:** text and Live reservations are atomic; the admin sees internal token estimates, held reservations, the $1 daily / $7 cumulative caps, and a note that figures are not Google invoices.
+- **Spending:** text and Live reservations are atomic; the admin sees internal token estimates, held reservations, daily and UTC calendar-month usage/caps, and a note that figures are not Google invoices. Source production maxima are $2/day and $15/calendar month.
 - **Rate and concurrency limits:** a global API request limit plus per-visitor/global chat, Live, tool, session-create, session-read and owner-issuance limits; 2 concurrent voice sessions globally and 1 per visitor; active voice leases survive a reported turn and are released by `POST /api/live/end`.
 - **Emergency shutdown:** `assistant_enabled=false` blocks new sessions and AI requests while the static portfolio remains available.
 - **Removed web research:** no research flag, tool or admin control remains.

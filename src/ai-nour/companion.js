@@ -363,7 +363,7 @@ function panelMarkup() {
       <p class="ainour-voice-error" id="ainourVoiceError" role="status" aria-live="polite" hidden></p>
       <form class="ainour-compose" id="ainourForm">
         <div class="ainour-compose-bar">
-          <textarea id="ainourInput" rows="1" maxlength="2000" placeholder="Ask about Nour's work, or say “open Safiy”…" aria-label="Message Nupa"></textarea>
+          <textarea id="ainourInput" rows="1" maxlength="2000" placeholder="Ask about Nour's work, or say “open Safiy-Agent”…" aria-label="Message Nupa"></textarea>
           <button class="ainour-compose-btn ainour-send" id="ainourSend" type="submit" aria-label="Send message" title="Send">
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10h13M11 4.5l5.5 5.5-5.5 5.5"/></svg>
           </button>
@@ -1051,6 +1051,11 @@ function nextUtcMidnight(now = Date.now()) {
   return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1);
 }
 
+function nextUtcMonth(now = Date.now()) {
+  const date = new Date(now);
+  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1);
+}
+
 function conversationLocale() {
   if (state.conversationLocale === 'fr' || state.conversationLocale === 'en') return state.conversationLocale;
   return state.locale === 'fr' ? 'fr' : 'en';
@@ -1076,12 +1081,12 @@ function friendlyAiMessage(error, locale = conversationLocale()) {
   const fr = locale === 'fr';
   const code = error?.code || '';
   const details = error?.details || {};
-  if (code === 'CUMULATIVE_BUDGET_EXHAUSTED' || (code === 'BUDGET_EXCEEDED' && details.scope === 'cumulative')) {
+  if (code === 'MONTHLY_BUDGET_EXHAUSTED' || (code === 'BUDGET_EXCEEDED' && details.scope === 'monthly')) {
     return fr
-      ? 'Nupa a atteint sa limite d’évaluation. Vous pouvez continuer à explorer librement le portfolio; le clavardage IA reste indisponible.'
-      : 'Nupa has reached its evaluation limit. You can keep exploring the portfolio freely; AI chat is unavailable.';
+      ? 'Nupa a atteint son budget mensuel. Vous pouvez continuer à explorer le portfolio; le clavardage IA reprendra le mois prochain.'
+      : 'Nupa has reached its monthly budget. You can keep exploring the portfolio; AI chat will return next month.';
   }
-  if (code === 'DAILY_BUDGET_EXHAUSTED' || (code === 'BUDGET_EXCEEDED' && details.scope !== 'cumulative')) {
+  if (code === 'DAILY_BUDGET_EXHAUSTED' || (code === 'BUDGET_EXCEEDED' && details.scope !== 'monthly')) {
     const reset = details.resetsAt ? formatVoiceReset(details.resetsAt, locale) : '';
     return fr
       ? `Nupa se repose pour aujourd’hui. Le portfolio reste entièrement accessible${reset ? `; le clavardage revient après ${reset} (heure locale)` : ''}.`
@@ -1136,8 +1141,8 @@ function friendlyAiMessage(error, locale = conversationLocale()) {
 function pauseAi(error) {
   const code = error?.code || '';
   const details = error?.details || {};
-  if (code === 'CUMULATIVE_BUDGET_EXHAUSTED' || (code === 'BUDGET_EXCEEDED' && details.scope === 'cumulative')) {
-    state.aiPausedUntil = Number.MAX_SAFE_INTEGER;
+  if (code === 'MONTHLY_BUDGET_EXHAUSTED' || (code === 'BUDGET_EXCEEDED' && details.scope === 'monthly')) {
+    state.aiPausedUntil = Number(details.resetsAt) || nextUtcMonth();
   } else if (code === 'DAILY_BUDGET_EXHAUSTED' || code === 'BUDGET_EXCEEDED') {
     state.aiPausedUntil = Number(details.resetsAt) || nextUtcMidnight();
   } else if (code === 'RATE_LIMITED' || (code === 'GEMINI_TEXT_HTTP_ERROR' && [402, 429].includes(Number(error?.status)))) {
@@ -1218,10 +1223,10 @@ function voiceErrorMessage(error) {
       ? `La voix est temporairement indisponible : l’allocation vocale du jour est épuisée. Elle se réinitialise le ${reset} (heure locale).`
       : `Voice is temporarily unavailable because today's Nupa voice allowance has been used. It resets ${reset} your time.`;
   }
-  if (code === 'CUMULATIVE_BUDGET_EXHAUSTED' || (code === 'BUDGET_EXCEEDED' && details.scope === 'cumulative')) {
+  if (code === 'MONTHLY_BUDGET_EXHAUSTED' || (code === 'BUDGET_EXCEEDED' && details.scope === 'monthly')) {
     return fr
-      ? 'La voix est temporairement indisponible : l’allocation vocale globale restante est inférieure au minimum requis pour une autre session. Le clavardage texte reste disponible.'
-      : 'Voice is temporarily unavailable because the remaining overall voice allowance is below the minimum needed for another session. Text chat is still available.';
+      ? 'La voix et le clavardage sont temporairement indisponibles : le budget mensuel de Nupa est épuisé. Ils seront rétablis le mois prochain.'
+      : 'Voice and chat are temporarily unavailable because Nupa has reached its monthly budget. They reset next month.';
   }
   if (code === 'LIVE_SESSION_LIMIT') {
     if (state.meta?.voiceGateway) {
@@ -2377,8 +2382,8 @@ function applyLocale() {
   updateStaticCopy();
   if (els.input) {
     els.input.placeholder = fr
-      ? 'Posez une question sur Nour, ou dites « ouvre Safiy »…'
-      : 'Ask about Nour\'s work, or say “open Safiy”…';
+      ? 'Posez une question sur Nour, ou dites « ouvre Safiy-Agent »…'
+      : 'Ask about Nour\'s work, or say “open Safiy-Agent”…';
   }
   document.documentElement.dataset.ainourLocale = state.locale;
   updateAvailability();

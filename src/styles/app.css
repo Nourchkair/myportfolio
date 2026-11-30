@@ -854,6 +854,17 @@
   @media(max-width:900px){
     .os-card[data-deck="main"] .card-desc{font-size:10.8px;margin-top:4px}
   }
+  .card-french-copy{margin-top:5px}
+  .card-french-copy summary,.me-french-copy summary{
+    width:max-content;max-width:100%;cursor:pointer;color:rgba(255,210,161,.76);
+    font-family:var(--mono);font-size:7px;letter-spacing:.08em;text-transform:uppercase
+  }
+  .card-french-copy summary:hover,.me-french-copy summary:hover{color:#fff}
+  .card-french-copy>div{padding-top:5px}
+  .card-french-copy h3,.me-french-copy h3{
+    margin:0 0 6px;color:rgba(255,255,255,.86);font-size:12px;font-weight:600
+  }
+  .card-french-copy p{margin:0;color:rgba(255,255,255,.62);font-size:9px;line-height:1.45}
 
   /* ============================================================
      CURVED MULTI-PANEL PAGES — shared depth language with Projects
@@ -1397,6 +1408,11 @@
   }
   .me-intro-copy p:first-child{font-size:15.2px;color:rgba(248,251,252,.85)}
   .me-intro-copy p:last-child{margin-bottom:0}
+  .me-french-copy{margin-top:18px;padding-top:10px;border-top:1px solid rgba(255,255,255,.09)}
+  .me-french-copy>div{padding-top:10px}
+  .me-french-copy p{margin:0 0 9px;color:rgba(248,251,252,.68);font-size:12px;line-height:1.62}
+  .me-french-copy p:last-child{margin-bottom:0}
+  .me-french-copy summary{font-size:7.5px}
   .me-intro-next{margin-top:clamp(24px,3vw,32px);display:flex}
   .me-brain-cta{
     display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 9px 0 18px;
@@ -2285,6 +2301,25 @@
     .about-overlay.journey-open .journey-panel-grid{display:flex;flex-direction:column;height:auto;gap:12px}
     .about-overlay.journey-open .journey-panel{height:auto;overflow:visible}
     .about-overlay.journey-open .journey-panel-scroll{overflow:visible;padding:16px}
+  }
+  /* Tablet Journey layout; phone rules remain below 760px. */
+  @media(min-width:761px) and (max-width:900px){
+    .about-overlay.journey-open .about-right{gap:8px;padding-bottom:18px}
+    .about-overlay.journey-open .about-journey-float{gap:8px;padding-inline:20px}
+    .about-overlay.journey-open .pro-timeline-panel{padding:6px 10px;border-radius:16px}
+    .about-overlay.journey-open .pro-timeline-top{padding:0 2px 4px}
+    .about-overlay.journey-open .pro-timeline{padding:5px 0 0}
+    .about-overlay.journey-open .pro-timeline-rail{top:5px}
+    .about-overlay.journey-open .pro-step{padding:19px 3px 4px}
+    .about-overlay.journey-open .pro-step-label{font-size:10px;line-height:1.2;max-width:11ch}
+    .about-overlay.journey-open .pro-step-period{margin-top:2px;font-size:5.8px}
+    .about-overlay.journey-open .journey-panel-grid{
+      display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.9fr);
+      height:min(54vh,480px);min-height:370px;gap:12px
+    }
+    .about-overlay.journey-open .journey-panel{height:100%;min-height:0;overflow:hidden}
+    .about-overlay.journey-open .journey-panel-scroll{overflow-y:auto;padding:18px 19px 20px}
+    .about-overlay.journey-open .pro-side{display:flex;flex-direction:column;gap:12px}
   }
 
   /* Match the card's visible actions to the deck card during the return flight. */

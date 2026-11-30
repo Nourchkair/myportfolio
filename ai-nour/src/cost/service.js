@@ -94,41 +94,50 @@ export function estimateLiveSettlement({
 export function createCostService({ db, config }) {
   async function budget(now = Date.now()) {
     const dayStart = Math.floor(now / 86_400_000) * 86_400_000;
+    const dayEnd = dayStart + 86_400_000;
+    const date = new Date(now);
+    const monthStart = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1);
+    const monthEnd = Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1);
     const stored = async (key) => {
       if (typeof db.getControl !== 'function') return NaN;
       try { return Number(await db.getControl(key)); } catch { return NaN; }
     };
-    const [dailySpent, cumulativeSpent, heldDaily, heldTotal, heldTextDaily, heldTextTotal, dailyCapStored, cumulativeCapStored] = await Promise.all([
-      db.getCostSince(dayStart),
-      db.getCostTotal(),
-      db.sumHeldLiveTokens({ since: dayStart, now }),
+    const costBetween = typeof db.getCostBetween === 'function'
+      ? db.getCostBetween.bind(db)
+      : async (start) => db.getCostSince(start);
+    const [dailySpent, monthlySpent, heldLive, heldText, dailyCapStored, monthlyCapStored] = await Promise.all([
+      costBetween(dayStart, dayEnd),
+      typeof db.getCostBetween === 'function' ? db.getCostBetween(monthStart, monthEnd) : db.getCostTotal(),
       db.sumHeldLiveTokens({ since: 0, now }),
-      typeof db.sumHeldSpendReservations === 'function' ? db.sumHeldSpendReservations({ since: dayStart }) : 0,
       typeof db.sumHeldSpendReservations === 'function' ? db.sumHeldSpendReservations({ since: 0 }) : 0,
       stored('daily_spend_cap_usd_micros'),
-      stored('cumulative_spend_cap_usd_micros')
+      stored('monthly_spend_cap_usd_micros')
     ]);
     const dailyCap = Math.min(config.caps.dailyUsdMicros, Number.isFinite(dailyCapStored) && dailyCapStored > 0 ? dailyCapStored : config.caps.dailyUsdMicros);
-    const cumulativeCap = Math.min(config.caps.cumulativeUsdMicros, Number.isFinite(cumulativeCapStored) && cumulativeCapStored > 0 ? cumulativeCapStored : config.caps.cumulativeUsdMicros);
-    const heldReservations = heldDaily + heldTextDaily;
-    const heldTotalReservations = heldTotal + heldTextTotal;
+    const monthlyCap = Math.min(config.caps.monthlyUsdMicros, Number.isFinite(monthlyCapStored) && monthlyCapStored > 0 ? monthlyCapStored : config.caps.monthlyUsdMicros);
+    const heldReservations = heldLive + heldText;
     const daily = dailySpent + heldReservations;
-    const cumulative = cumulativeSpent + heldTotalReservations;
+    const monthly = monthlySpent + heldReservations;
     const dailyRemaining = Math.max(0, dailyCap - daily);
-    const cumulativeRemaining = Math.max(0, cumulativeCap - cumulative);
+    const monthlyRemaining = Math.max(0, monthlyCap - monthly);
     return {
       dailyUsdMicros: daily,
-      cumulativeUsdMicros: cumulative,
+      monthlyUsdMicros: monthly,
       dailySpentUsdMicros: dailySpent,
-      cumulativeSpentUsdMicros: cumulativeSpent,
-      heldLiveReservationsUsdMicros: heldDaily,
-      heldSpendReservationsUsdMicros: heldTextDaily,
-      heldReservationsUsdMicros: heldTotalReservations,
+      monthlySpentUsdMicros: monthlySpent,
+      heldLiveReservationsUsdMicros: heldLive,
+      heldSpendReservationsUsdMicros: heldText,
+      heldReservationsUsdMicros: heldReservations,
+      heldMonthlyLiveReservationsUsdMicros: heldLive,
+      heldMonthlySpendReservationsUsdMicros: heldText,
+      heldMonthlyReservationsUsdMicros: heldReservations,
       dailyCapUsdMicros: dailyCap,
-      cumulativeCapUsdMicros: cumulativeCap,
+      monthlyCapUsdMicros: monthlyCap,
       dailyRemainingUsdMicros: dailyRemaining,
-      cumulativeRemainingUsdMicros: cumulativeRemaining,
-      allowed: daily < dailyCap && cumulative < cumulativeCap
+      monthlyRemainingUsdMicros: monthlyRemaining,
+      dailyResetsAt: dayEnd,
+      monthlyResetsAt: monthEnd,
+      allowed: daily < dailyCap && monthly < monthlyCap
     };
   }
 
@@ -136,15 +145,14 @@ export function createCostService({ db, config }) {
     const state = await budget(now);
     const scope = state.dailyRemainingUsdMicros < neededUsdMicros
       ? 'daily'
-      : state.cumulativeRemainingUsdMicros < neededUsdMicros ? 'cumulative' : null;
+      : state.monthlyRemainingUsdMicros < neededUsdMicros ? 'monthly' : null;
     if (!state.allowed || scope) {
-      const dayStart = Math.floor(now / 86_400_000) * 86_400_000;
-      const effectiveScope = scope || (state.cumulativeRemainingUsdMicros <= 0 ? 'cumulative' : 'daily');
+      const effectiveScope = scope || (state.monthlyRemainingUsdMicros <= 0 ? 'monthly' : 'daily');
       throw new AppError(402, 'BUDGET_EXCEEDED',
-        effectiveScope === 'cumulative'
-          ? 'The overall Nupa evaluation allowance has been used'
+        effectiveScope === 'monthly'
+          ? 'The remaining monthly Nupa allowance is not enough for another request'
           : 'The remaining daily Nupa allowance is not enough for another request',
-        { scope: effectiveScope, resetsAt: effectiveScope === 'cumulative' ? null : dayStart + 86_400_000 }
+        { scope: effectiveScope, resetsAt: effectiveScope === 'monthly' ? state.monthlyResetsAt : state.dailyResetsAt }
       );
     }
     return state;
@@ -154,6 +162,10 @@ export function createCostService({ db, config }) {
     const state = await assertBudget(now, config.limits.textReservationUsdMicros);
     const id = crypto.randomUUID();
     const dayStart = Math.floor(now / 86_400_000) * 86_400_000;
+    const dayEnd = dayStart + 86_400_000;
+    const date = new Date(now);
+    const monthStart = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1);
+    const monthEnd = Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1);
     const created = await db.createSpendReservation({
       id,
       kind: 'text',
@@ -163,14 +175,18 @@ export function createCostService({ db, config }) {
       now,
       expiresAt: now + config.limits.spendReservationHoldMs,
       dayStart,
+      dayEnd,
+      monthStart,
+      monthEnd,
       dailyCapUsdMicros: state.dailyCapUsdMicros,
-      cumulativeCapUsdMicros: state.cumulativeCapUsdMicros
+      monthlyCapUsdMicros: state.monthlyCapUsdMicros
     });
     if (!created) {
       const after = await budget(now);
+      const scope = after.monthlyRemainingUsdMicros < config.limits.textReservationUsdMicros ? 'monthly' : 'daily';
       throw budgetExhausted({
-        scope: after.cumulativeRemainingUsdMicros < config.limits.textReservationUsdMicros ? 'cumulative' : 'daily',
-        resetsAt: dayStart + 86_400_000,
+        scope,
+        resetsAt: scope === 'monthly' ? after.monthlyResetsAt : after.dailyResetsAt,
         message: 'The remaining Nupa allowance cannot cover another text request'
       });
     }
@@ -205,6 +221,10 @@ export function createCostService({ db, config }) {
     const state = await budget(now);
     const reservationId = crypto.randomUUID();
     const dayStart = Math.floor(now / 86_400_000) * 86_400_000;
+    const dayEnd = dayStart + 86_400_000;
+    const date = new Date(now);
+    const monthStart = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1);
+    const monthEnd = Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1);
     const created = await db.createLiveTokenReservation({
       id: reservationId,
       ownerHash,
@@ -213,8 +233,11 @@ export function createCostService({ db, config }) {
       now,
       expiresAt,
       dayStart,
+      dayEnd,
+      monthStart,
+      monthEnd,
       dailyCapUsdMicros: state.dailyCapUsdMicros,
-      cumulativeCapUsdMicros: state.cumulativeCapUsdMicros,
+      monthlyCapUsdMicros: state.monthlyCapUsdMicros,
       maxConcurrent: config.limits.maxConcurrentLiveSessions,
       maxPerOwner: config.limits.maxLiveSessionsPerOwner,
       accountForGateway: config.voiceGateway?.bound,
@@ -232,9 +255,10 @@ export function createCostService({ db, config }) {
       if (usable >= config.limits.maxConcurrentLiveSessions || concurrent >= config.limits.maxConcurrentLiveSessions || ownerConcurrent >= config.limits.maxLiveSessionsPerOwner) {
         throw liveSessionLimit('Voice capacity is currently full. A previous provider token or another visitor is still counted toward the Live limit; try again after a retained token expires.');
       }
+      const scope = after.monthlyRemainingUsdMicros < reservedUsdMicros ? 'monthly' : 'daily';
       throw budgetExhausted({
-        scope: after.cumulativeRemainingUsdMicros < reservedUsdMicros ? 'cumulative' : 'daily',
-        resetsAt: dayStart + 86_400_000,
+        scope,
+        resetsAt: scope === 'monthly' ? after.monthlyResetsAt : after.dailyResetsAt,
         message: 'The remaining allowance cannot cover another Live voice session'
       });
     }

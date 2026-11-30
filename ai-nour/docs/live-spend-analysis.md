@@ -1,24 +1,23 @@
 # Live voice spending and exposure analysis — Phase 4
 
-Status: **10-minute sessions (600 seconds) are the current public deployment setting. No WebSocket proxy.** The provider-issued ephemeral token expiry and the prepaid reservation are the enforcement points, not a frontend timer. Reconciliation now uses measured usage after token expiry and a conservative full-reservation hold for early termination while the token is still usable; see `results/nupa-reliability-reconciliation.md`.
+Status: **Historical production observations below describe earlier direct-token deployments.** Current source sets a $2/day and $15/UTC-calendar-month budget, counts held reservations, limits voice to 600 cumulative active seconds per anonymous browser credential per UTC day, and permits two simultaneous global connections. The production gateway is disabled in source and the legacy direct-token route fails closed. Production deployment of these current source controls has not been independently verified; this document is not authorization to enable voice.
 
-## Current controls
+## Current source controls (not production-verified)
 
 | Control | Default | Effect |
 | --- | --- | --- |
-| Live model | `gemini-3.8-live` | Retained. |
-| Live session duration | **600 seconds** | Configurable 60–600s; current production control is 600s. |
-| Ephemeral token expiry (`expireTime`) | **600 seconds** | Gemini rejects messages after this time; provider-enforced. |
-| New-session window | 60 seconds | Token must be used promptly to start one session. |
-| Uses per token | 1 | One token cannot start multiple sessions. |
-| Reservation | **$0.30** at 600s | `max($0.08 floor, ceil(minutes × $0.03))`; current 600s reservation is $0.30. |
-| Reservation hold | 15 minutes | Covers the 10-minute token plus a 5-minute reconciliation grace period. |
-| Daily minted-token cap | 0 = unlimited in the temporary acceptance configuration | The $3 daily budget and concurrent limits remain binding. |
-| Rate limits | 0 = unlimited in the temporary acceptance configuration | The Cloudflare edge rule and spending caps remain in force. |
-| Daily cap | $3.00 USD for acceptance testing (admin-lowerable; originally $1.00) | Blocks token issuance and text usage when reached. |
-| Cumulative cap | $7.00 USD (~$9.95 CAD; admin-lowerable) | Evaluation budget under the $10 CAD approval. |
+| Production voice | **Disabled** | `VOICE_GATEWAY_ENABLED=false`; direct-token issuance fails closed. |
+| Live model / duration | `gemini-3.8-live` / **600 seconds maximum** | Source configuration; any public gateway enablement requires separate approval. |
+| Gateway reservation | **$0.30** at 600s | Held atomically against both spend windows and reconciled once. |
+| Reservation hold | 15 minutes | Covers the configured session plus reconciliation grace period. |
+| Daily minted-token cap | 20 in production source config | Additional defense-in-depth; does not replace spend or active-time limits. |
+| Rate limits | 8 per client / 16 global per 10 minutes in source config | Additional admission limits. |
+| Daily cap | **$2.00 USD per UTC day** | Shared text/voice budget; held reservations count. |
+| Calendar-month cap | **$15.00 USD per UTC month** | Shared text/voice budget; prior-month spend is excluded, and held reservations count. |
+| Voice allowance | **600 cumulative active seconds per anonymous browser credential per UTC day** | Repeat activations are allowed while time remains; inactive gaps do not consume active seconds. |
+| Concurrent voice | **2 global connections** | Enforced across visitors. |
 
-## Production validation
+## Historical production validation (prior deployment)
 
 - Production `/api/live/token` is configured for `sessionSeconds=600` and an `expiresAt` 600 seconds ahead.
 - A real production Live session connected, produced audio and a transcript, executed portfolio navigation, and persisted the turn (12/12).
@@ -46,7 +45,7 @@ Using the configured rates and 25 input-audio tokens/second:
 | Text/system/input overhead | ~2,000 | $0.75 | ~$0.0015 |
 | **Total per 10-minute session** | | | **~$0.2265** |
 
-The **$0.30 reservation is larger than the modeled 10-minute maximum**. Under the approved $3.00 daily cap, reservations limit concurrent or sequential sessions; the 12-token/day limit and concurrent voice caps also govern exposure. The reservation remains conservative if the session is shorter or the model uses less output.
+The **$0.30 reservation is larger than the modeled 10-minute maximum**. Under the current source policy, both spend windows count reservations, while the 600-active-second visitor allowance and two-connection ceiling further bound voice use. This cost model is not a provider-side spending limit.
 
 ## Abandoned and unreported connections
 
@@ -55,34 +54,34 @@ The **$0.30 reservation is larger than the modeled 10-minute maximum**. Under th
 3. **Early end while the Gemini token is still usable retains/charges the full reservation.** The ephemeral token cannot be revoked and remains usable through expiry, so refunding an early end would permit free provider use.
 4. After token expiry, measured usage settles at the measured amount. If there is no measured usage, the conservative full reservation is recorded under `live_unreported`.
 5. Microphone permission is acquired before token minting; a denied microphone creates no token or reservation. Duplicate held tokens for the same session are rejected.
-6. The global daily minted-token count remains a secondary cap when configured.
+6. The daily minted-token count is additional defense-in-depth; it does not replace the active-time or monetary limits.
 
-Residual risk: the reservation is an **internal accounting control**, not a provider-side billing cap. A party holding a valid token can consume up to the token lifetime of Gemini usage before the server sees a report. At 600s, the reservation is $0.30; the modeled maximum ($0.2265) remains below the $0.30 reservation. Do not increase the session duration or lower the per-minute reservation without recalculating.
+Residual risk: a reservation is an **internal accounting control**, not a provider-side billing cap. If voice is separately approved and enabled, provider charges and server reconciliation must still be monitored. Do not increase the session duration or lower the reservation without recalculating.
 
 ## Admin configuration
 
 The admin **Controls** tab exposes:
 
 - Live session duration (60–600 seconds; default 300).
-- Daily spending cap (at or below the approved deployment maximum).
-- Cumulative spending cap (at or below the approved deployment maximum).
+- Daily spending cap (at or below the $2 source maximum).
+- UTC calendar-month spending cap (at or below the $15 source maximum).
 
 Changing the session duration affects the next token: the server reads `live_session_seconds`, calculates the reservation from the configured per-minute rate and minimum, and mints the token with that `expireTime`. Existing tokens keep their issued expiry.
 
-The deployed maxima remain environment-configured (`DAILY_SPEND_CAP_USD_MICROS`, `CUMULATIVE_SPEND_CAP_USD_MICROS`) and cannot be exceeded from the dashboard.
+The source maxima are environment-configured (`DAILY_SPEND_CAP_USD_MICROS`, `MONTHLY_SPEND_CAP_USD_MICROS`) and cannot be exceeded from the dashboard. Monthly spend is measured by UTC calendar month, with held reservations included. Production verification is pending; do not infer that these source settings are deployed.
 
-## WebSocket proxy decision
+## Gateway implementation and production status
 
-A server-side WebSocket proxy is **not implemented**.
+The controlled server-side WebSocket gateway is implemented in source but remains disabled in the production config. The legacy direct-token production path fails closed.
 
-| Dimension | Direct ephemeral token (current) | Worker WebSocket proxy |
+| Dimension | Legacy direct ephemeral token (development only) | Controlled voice gateway (implemented; disabled in production source) |
 | --- | --- | --- |
 | Permanent key exposure | Never in browser; one-use token | Never in browser |
-| Exact metering | Browser-reported usage; provider expiry + reservation | Full server-side metering possible |
-| Hard cutoff | Provider-enforced `expireTime` | Server can terminate immediately |
-| Abandoned connections | 15-minute hold + settlement | Stronger immediate close |
-| Reliability | Fewer hops; lowest latency | Extra hop, reconnect/tool-call complexity |
-| Cost | $0 fixed; Gemini usage only | Worker/WebSocket runtime can add CPU/duration or Durable Object cost |
-| Bilingual/interruption/recovery | Already working | Must be reimplemented and retested |
+| Usage / allowance accounting | Browser-reported usage; provider expiry + reservation | Server-reconciled usage and active-time allowance |
+| Connection control | Provider-enforced expiry | Server-controlled relay and global connection leases |
+| Abandoned connections | 15-minute hold + settlement | Relay cleanup plus reservation reconciliation |
+| Reliability | Fewer hops | Additional relay hop; tested offline and in controlled acceptance |
+| Cost | Gemini usage | Gemini plus Cloudflare Free-plan resource usage; headroom must be verified |
+| Production status | Disabled by the production legacy-route guard | Disabled by `VOICE_GATEWAY_ENABLED=false` |
 
-With a 10-minute token expiry and a reservation above the modeled maximum, the direct architecture is adequate for the current deployment. Revisit a proxy if sessions need to exceed 10 minutes, abuse appears, exact per-second metering is required, or a zero-fixed-cost WebSocket path can preserve tool calls, interruptions, bilingual transcription, and recovery.
+Do not enable either public voice path until provider configuration, budget headroom, acceptance evidence and security checks are all verified read-only and separately approved.

@@ -31,9 +31,9 @@ test('portfolio context accepts only known sections/projects/chapters/nodes', ()
 
 test('context hints and instructions resolve pronouns without granting authority', () => {
   const context = normalizePortfolioContext({ section: 'projects', projectId: 'safiy', projectView: 'overview' });
-  assert.match(contextQuery(context), /Safiy/);
+  assert.match(contextQuery(context), /Safiy-Agent/);
   const instruction = contextInstruction(context);
-  assert.match(instruction, /Safiy/);
+  assert.match(instruction, /Safiy-Agent/);
   assert.match(instruction, /never override manual visitor navigation/i);
 });
 

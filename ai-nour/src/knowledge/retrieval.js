@@ -57,6 +57,8 @@ const ALIASES = {
   'acquisition de clients': ['acquisition'],
   'prospection': ['acquisition', 'sales'],
   'safiy': ['safiy'],
+  'safiy-agent': ['safiy'],
+  'safiy agent': ['safiy'],
   'assistant contextuel': ['safiy'],
   'assistant ia': ['safiy', 'communications'],
   'connaissances': ['knowledge', 'knowledge:identity'],
@@ -142,7 +144,7 @@ const PROJECT_ALIASES = {
   h2ops: ['h2ops', 'dispatch', 'contractor supply', 'contractors', 'répartition', 'repartition'],
   communications: ['communications', 'communication', 'ai customer communications', 'voice', 'sms', 'voix'],
   knowledge: ['brain', 'b.r.a.i.n', 'knowledge', 'connaissances', 'memoire', 'mémoire'],
-  safiy: ['safiy', 'contextual assistant', 'assistant contextuel', 'conversation capture']
+  safiy: ['safiy-agent', 'safiy agent', 'safiy', 'contextual assistant', 'assistant contextuel', 'conversation capture']
 };
 
 function normalize(value) {

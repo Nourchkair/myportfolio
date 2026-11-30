@@ -13,22 +13,22 @@ export function voicePeriodEnd(now, resetMinuteUtc = 0) {
 }
 
 // These are the same shared ledger tables used by the legacy transport and text.
-const budgetCondition = `
-  (SELECT COALESCE(SUM(usd_micros),0) FROM cost_events WHERE created_at>=?1)
+const dailyBudgetCondition = `
+  (SELECT COALESCE(SUM(usd_micros),0) FROM cost_events WHERE created_at>=?1 AND created_at<?6)
   + (SELECT COALESCE(SUM(reserved_usd_micros),0) FROM live_tokens WHERE status='held')
   + (SELECT COALESCE(SUM(reserved_usd_micros),0) FROM spend_reservations WHERE status='held' AND id<>?2)
   + ?3 <= ?4
 `;
-const publicCumulativeCondition = `
-  (SELECT COALESCE(SUM(usd_micros),0) FROM cost_events)
+const monthlyBudgetCondition = `
+  (SELECT COALESCE(SUM(usd_micros),0) FROM cost_events WHERE created_at>=?7 AND created_at<?8)
   + (SELECT COALESCE(SUM(reserved_usd_micros),0) FROM live_tokens WHERE status='held')
   + (SELECT COALESCE(SUM(reserved_usd_micros),0) FROM spend_reservations WHERE status='held' AND id<>?2)
-  + ?3 <= ?5
+  + ?3 <= ?5 AND ?9>=0
 `;
-const pilotCumulativeCondition = `
+const pilotBudgetCondition = `
   (SELECT COALESCE(SUM(usd_micros),0) FROM cost_events WHERE request_id LIKE 'gateway-pilot:%')
   + (SELECT COALESCE(SUM(reserved_usd_micros),0) FROM spend_reservations WHERE kind='live_gateway_pilot' AND status='held' AND id<>?2)
-  + ?3 <= ?5
+  + ?3 <= ?9
 `;
 
 export function createGatewayLedger(d1, config) {
@@ -36,8 +36,14 @@ export function createGatewayLedger(d1, config) {
   const statement = (sql, ...args) => d1.prepare(sql).bind(...args);
   async function budgetArgs(now, id, amount, pilot) {
     const budget = await cost.budget(now);
-    return [Math.floor(now / DAY_MS) * DAY_MS, id, amount, budget.dailyCapUsdMicros,
-      pilot ? config.voiceGateway.pilotBudgetMicros : budget.cumulativeCapUsdMicros];
+    const dayStart = Math.floor(now / DAY_MS) * DAY_MS;
+    const date = new Date(now);
+    return [
+      dayStart, id, amount, budget.dailyCapUsdMicros, budget.monthlyCapUsdMicros,
+      dayStart + DAY_MS, Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1),
+      Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1),
+      config.voiceGateway.pilotBudgetMicros
+    ];
   }
   const pilotAuthorized = (owner, now) => !config.voiceGateway.enabled && config.voiceGateway.pilotBudgetMicros > 0
     && config.voiceGateway.pilotOwnerHash === owner && config.voiceGateway.pilotUntil > now;
@@ -64,17 +70,19 @@ export function createGatewayLedger(d1, config) {
     const [activation] = await d1.batch([
       statement(`
         WITH direct AS (
-          SELECT session_id,owner_hash FROM live_session_leases WHERE expires_at>?10
+          SELECT session_id,owner_hash FROM live_session_leases WHERE expires_at>?14
           UNION
           SELECT session_id,owner_hash FROM live_tokens
-          WHERE created_at>?10-?13 AND status IN ('held','reconciled')
+          WHERE created_at>?14-?17 AND status IN ('held','reconciled')
         )
         INSERT INTO voice_gateway_activations(id,owner_hash,session_id,model,period_end,admitted_at,lease_until)
-        SELECT ?2,?6,?7,?8,?9,?10,?11 WHERE (${budgetCondition}) AND (${pilot ? pilotCumulativeCondition : publicCumulativeCondition})
-        AND (SELECT COUNT(*) FROM voice_gateway_activations WHERE settled_at IS NULL AND lease_until>?10)
-          + (SELECT COUNT(*) FROM direct) < ?12
-        AND NOT EXISTS (SELECT 1 FROM voice_gateway_activations WHERE owner_hash=?6 AND settled_at IS NULL AND lease_until>?10)
-        AND NOT EXISTS (SELECT 1 FROM direct WHERE owner_hash=?6)
+        SELECT ?2,?10,?11,?12,?13,?14,?15
+        WHERE (${dailyBudgetCondition}) AND (${monthlyBudgetCondition})
+        ${pilot ? `AND (${pilotBudgetCondition})` : ''}
+        AND (SELECT COUNT(*) FROM voice_gateway_activations WHERE settled_at IS NULL AND lease_until>?14)
+          + (SELECT COUNT(*) FROM direct) < ?16
+        AND NOT EXISTS (SELECT 1 FROM voice_gateway_activations WHERE owner_hash=?10 AND settled_at IS NULL AND lease_until>?14)
+        AND NOT EXISTS (SELECT 1 FROM direct WHERE owner_hash=?10)
       `, ...budget, owner, sessionId, config.liveModel, periodEnd, now, leaseUntil,
         config.limits.maxConcurrentLiveSessions, config.limits.maxLiveSessionSeconds * 1000 + 20_000),
       statement(`
@@ -84,13 +92,13 @@ export function createGatewayLedger(d1, config) {
       `, id, amount, pilot ? 'live_gateway_pilot' : 'live_gateway')
     ]);
     if (!changed(activation)) {
+      await cost.assertBudget(now, amount);
       if (pilot) {
         const row = await statement(`
-          SELECT (${budgetCondition}) AND (${pilotCumulativeCondition}) AS allowed
+          SELECT (${pilotBudgetCondition}) AND ?1>=0 AND ?4>=0 AND ?5>=0 AND ?6>=0 AND ?7>=0 AND ?8>=0 AS allowed
         `, ...budget).first();
-        if (!row?.allowed) throw new AppError(402, 'BUDGET_EXCEEDED', 'Pilot budget exhausted', { scope: 'cumulative' });
+        if (!row?.allowed) throw new AppError(402, 'BUDGET_EXCEEDED', 'Private comparison allowance exhausted', { scope: 'pilot' });
       }
-      else await cost.assertBudget(now, amount);
       throw new AppError(409, 'LIVE_SESSION_LIMIT', 'Voice capacity is temporarily full');
     }
     return { id, remainingMs, leaseUntil, periodEnd, pilot };
@@ -99,10 +107,10 @@ export function createGatewayLedger(d1, config) {
   async function cover({ id, startedAt, coveredUntil, now, amount, pilot = false }) {
     const [hold, activation] = await d1.batch([
       statement(`
-        UPDATE spend_reservations SET reserved_usd_micros=MAX(reserved_usd_micros,?3), expires_at=MAX(expires_at,?7)
-        WHERE id=?2 AND kind=?8 AND status='held' AND expires_at>?6
-        AND (${budgetCondition}) AND (${pilot ? pilotCumulativeCondition : publicCumulativeCondition})
-        ${pilot ? 'AND owner_hash=?9 AND ?6<?10' : ''}
+        UPDATE spend_reservations SET reserved_usd_micros=MAX(reserved_usd_micros,?3), expires_at=MAX(expires_at,?11)
+        WHERE id=?2 AND kind=?12 AND status='held' AND expires_at>?10
+        AND (${dailyBudgetCondition}) AND (${monthlyBudgetCondition})
+        ${pilot ? `AND (${pilotBudgetCondition}) AND owner_hash=?13 AND ?10<?14` : ''}
       `, ...await budgetArgs(now, id, amount, pilot), now, coveredUntil + 10_000, pilot ? 'live_gateway_pilot' : 'live_gateway',
         ...(pilot ? [config.voiceGateway.pilotOwnerHash, config.voiceGateway.pilotUntil] : [])),
       statement(`

@@ -5,8 +5,8 @@ const DEFAULTS = {
   textModel: 'gemini-flash-lite-latest',
   liveModel: 'gemini-3.8-live',
   liveVoice: 'Sadachbia',
-  dailyCapUsdMicros: 3_000_000,
-  cumulativeCapUsdMicros: 7_000_000,
+  dailyCapUsdMicros: 2_000_000,
+  monthlyCapUsdMicros: 15_000_000,
   // gemini-flash-lite-latest may resolve to any current Flash-Lite generation.
   // Use the highest current published Flash-Lite paid rates as a conservative ceiling.
   textInputPerMillion: 0.30,
@@ -112,7 +112,7 @@ export function loadConfig(env = {}) {
     },
     caps: {
       dailyUsdMicros: number(env, 'DAILY_SPEND_CAP_USD_MICROS', DEFAULTS.dailyCapUsdMicros),
-      cumulativeUsdMicros: number(env, 'CUMULATIVE_SPEND_CAP_USD_MICROS', DEFAULTS.cumulativeCapUsdMicros)
+      monthlyUsdMicros: number(env, 'MONTHLY_SPEND_CAP_USD_MICROS', DEFAULTS.monthlyCapUsdMicros)
     },
     rates: {
       textInputPerMillion: number(env, 'TEXT_INPUT_USD_PER_MILLION', DEFAULTS.textInputPerMillion),

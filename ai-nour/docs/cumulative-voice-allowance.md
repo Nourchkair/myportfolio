@@ -2,6 +2,8 @@
 
 **Status:** the November 30 controlled comparison passed. The owner-only desktop acceptance window is open on Worker `6193985c-23d0-4e44-b8b0-d09688d36d58`; it expires approximately December 3, 2026 at 17:55 UTC. `VOICE_GATEWAY_ENABLED=false`; only the nominated owner hash is admitted. Pages preview is deployment `da33b83b-bdfe-4596-be6a-325d1707a487` (`7cbe72d`); production Pages and the deployed chat are unchanged. The test pool remains capped at $0.50 total (**$0.330581 available**) with no holds. Public enablement is **not approved** and awaits explicit final approval.
 
+> Historical acceptance record: the sections below retain the limits and ledger snapshots that applied to those tests; no historical spend is changed. Current checked-in source uses a $2/day and $15/UTC-calendar-month budget, with 600 cumulative active voice seconds per anonymous browser credential per UTC day and two simultaneous global connections. Production deployment of those source controls is unverified, and public voice remains disabled.
+
 ## Final owner-only desktop acceptance
 
 - Private-pilot preview: `https://voice-gateway-pilot.nourchkair.pages.dev/`. This is a preview, not production Pages. The gateway is verified unavailable to non-owners; `/api/meta` reports `voiceGateway=false` without the owner credential and `true` for the nominated owner. `VOICE_GATEWAY_ENABLED=false` stays in force. The pilot is time-limited and has a $0.50 lifetime pool that includes already settled owner tests. No public cap, provider credit or Cloudflare plan changes.

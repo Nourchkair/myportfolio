@@ -10,7 +10,7 @@
 4. **Grounded, structured knowledge** — deterministic lexical/entity retrieval over the public portfolio corpus; no vector database.
 5. **Human confirmation for external writes** — Google writes are off by default; synthetic tests use a reserved `@example.invalid` attendee only when consent is granted; Gmail exposes drafts only.
 6. **Recoverable conversations** — D1 owns the conversation; Live session reuse is not the recovery mechanism.
-7. **Bounded spending** — atomic text/Live reservations, a global daily token cap, daily/cumulative caps, active voice-session leases, and settlement of abandoned holds.
+7. **Bounded spending** — atomic text/Live reservations, a global daily token cap, daily/UTC-calendar-month caps, active voice-session leases, and settlement of abandoned holds.
 
 ## Module map
 
@@ -56,16 +56,18 @@ migrations/                0001–0006 D1 schema and data updates
 7. Stores the turn, records cost, updates the summary when needed.
 8. Returns the reply and validated actions for `window.NourOS`.
 
-## Live flow
+## Legacy direct Live flow (development only)
 
-1. `POST /api/live/token` checks flags, per-visitor/global rate limits, the global daily token count, the atomic held-reservation budget, and the active voice-session leases.
+Production fails closed on `POST /api/live/token`. `VOICE_GATEWAY_ENABLED` is false in the production config; do not enable public voice until the read-only provider, budget, acceptance and security checks pass. The remaining direct-token flow is for isolated development tests only.
+
+1. In development, `POST /api/live/token` checks flags, per-visitor/global rate limits, the global daily token count, the atomic held-reservation budget, and the active voice-session leases.
 2. Creates a held reservation (default `$0.30` for a 600-second session at `$0.03/min`; 15-minute hold) before minting the token.
 3. Mints a one-use Gemini token with a configurable `expireTime` (default **600 seconds**; the audio-only Live API supports up to 15 minutes), 60-second new-session window, **Sadachbia** voice, shared portfolio grounding, transcripts, navigation/knowledge/presentation tools and Live context-window compression (`32k` trigger / `16k` target). Later interface changes are compact, deduplicated context deltas; the full system instruction is never re-sent mid-session.
 4. The browser connects directly to Gemini; no permanent key is exposed.
 5. Tool calls go to `/api/tools/execute`; transcripts/usage go to `/api/live/turn`.
 6. The server charges `max(actual, reservation)` when usage is reported and reconciles the hold.
 7. If the hold expires unreported, scheduled cleanup records the reservation as `live_unreported` and marks the token expired.
-8. Daily 12-token cap, the approved $3.00 daily cap, $7.00 cumulative cap, global 2 / per-visitor 1 active voice sessions, text atomic $0.02 reservations and Live atomic session reservations bound exposure. `POST /api/live/end` releases a lease.
+8. Source production maxima are $2.00 per UTC day and $15.00 per UTC calendar month. Both count held reservations; historical cost events are filtered to the active period. Voice is limited to 600 cumulative active seconds per anonymous browser credential per UTC day, with two simultaneous global connections. Repeat activation is permitted while allowance remains.
 9. Session duration is configurable (default 600 seconds, maximum 600); the D1 transcript allows a new session to continue with context.
 
 ## Email flow
@@ -129,7 +131,7 @@ Migrations: `0001_init.sql`, `0002_phase2.sql`, `0003_crm_idempotency.sql`, `000
 - `budget()` includes spent cost events + held text reservations + held Live reservations.
 - Text requests atomically insert a `spend_reservations` hold; Live token issuance atomically inserts a `live_tokens` hold with cap/concurrency predicates.
 - Reported Live turns are charged at actual token-estimated usage, capped by the reservation remainder. `POST /api/live/end` releases the hold; a no-usage end or an expired unreported hold settles conservatively.
-- Defaults: $3/day, $7 cumulative, 600-second sessions, $0.30 reservation at 600s, 600-second maximum. The daily Live-token count and Live rate limits are temporarily **0 = unlimited** for testing, with concurrent/owner session limits at 20; the spending caps remain in force.
+- Source production caps: $2/day and $15/UTC calendar month; 600-second sessions and a $0.30 reservation at 600s. Production voice remains disabled by default. When enabled after approval, the gateway enforces 600 active seconds per browser credential/day and two global connections.
 
 ## Phase 4 follow-ups
 

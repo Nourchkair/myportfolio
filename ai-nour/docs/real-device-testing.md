@@ -110,7 +110,7 @@ Record for each device:
 ## 7. Known constraints
 
 - Live tokens are one-use and carry a configurable provider-enforced expiry (default 300 seconds / 5 minutes, 600-second maximum). A new session can be started while the transcript and D1 context remain.
-- Each Live token carries a prepaid evaluation reservation; a second token is blocked when the remaining daily/cumulative budget cannot cover it. There is a global 12-token/day cap.
+- Each Live token carries a prepaid reservation; admission is blocked when the remaining daily or UTC calendar-month budget cannot cover it. Production voice also has a 600-active-second daily allowance per anonymous browser credential and a two-connection global ceiling; the gateway remains disabled until launch checks pass.
 - Resend is prepared but not enabled. Email jobs are dry runs (or mock deliveries in tests). No real email should be sent during device testing.
 - The real microphone and Bluetooth path are not exercised by the automated mock UI tests; this plan is the required human validation.
 - Automated checks are **not** evidence of human audio quality, Bluetooth routing, French pronunciation, or iOS behavior.

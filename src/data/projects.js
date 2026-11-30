@@ -760,7 +760,6 @@ export const PROJECTS = [
     "id": "knowledge",
     "num": "04",
     "title": "B.R.A.I.N.",
-    "subtitle": "Business Knowledge Assistant",
     "project": "H2Ops Brain",
     "category": "AI Solutions",
     "description": "An organizational knowledge system that transforms business documentation, operating procedures and institutional knowledge into accessible, AI-powered business intelligence.",
@@ -973,8 +972,7 @@ export const PROJECTS = [
   {
     "id": "safiy",
     "num": "05",
-    "title": "Safiy",
-    "subtitle": "Contextual AI Workplace Assistant",
+    "title": "Safiy-Agent",
     "project": "Contextual AI",
     "category": "Product & Innovation",
     "description": "A local-first AI workplace assistant that transforms conversations, professional context and knowledge into intelligent assistance and business actions.",
@@ -984,11 +982,11 @@ export const PROJECTS = [
       "Product Innovation"
     ],
     "cover": "assets/cards/safiy.webp",
-    "coverAlt": "Representative artwork for Safiy, a local-first contextual AI workplace assistant.",
+    "coverAlt": "Representative artwork for Safiy-Agent, a local-first contextual AI workplace assistant.",
     "overview": {
       "whatItIs": [
-        "Safiy is a local-first AI workplace assistant designed to capture conversations, organize professional knowledge, provide contextual assistance and support actions across connected applications.",
-        "By combining meeting intelligence, knowledge retrieval, real-time AI assistance and application integrations, Safiy bridges the gap between workplace conversations and business execution.",
+        "Safiy-Agent is a local-first AI workplace assistant designed to capture conversations, organize professional knowledge, provide contextual assistance and support actions across connected applications.",
+        "By combining meeting intelligence, knowledge retrieval, real-time AI assistance and application integrations, Safiy-Agent bridges the gap between workplace conversations and business execution.",
         "Its objective is to make AI a contextual part of everyday professional workflows rather than a separate tool users must repeatedly provide with information."
       ],
       "provenance": "Builds on the open-source Meeting Transcriber project.",
@@ -1011,7 +1009,7 @@ export const PROJECTS = [
         "Greater control over sensitive information."
       ],
       "contribution": {
-        "lead": "I worked on the knowledge and release layer of Safiy, building on the open-source Meeting Transcriber project.",
+        "lead": "I worked on the knowledge and release layer of Safiy-Agent, building on the open-source Meeting Transcriber project.",
         "blocks": [
           {
             "label": "Problem",
@@ -1030,8 +1028,8 @@ export const PROJECTS = [
       "cta": "Understand how it works"
     },
     "flow": {
-      "eyebrow": "Safiy / Continuous intelligence",
-      "title": "How Safiy works",
+      "eyebrow": "Safiy-Agent / Continuous intelligence",
+      "title": "How Safiy-Agent works",
       "intro": "Conversations and connected knowledge create context for the assistant, which supports real-time help and business actions. Preserved knowledge feeds continuous intelligence back into future context.",
       "nodes": [
         {
@@ -1195,7 +1193,7 @@ export const PROJECTS = [
         }
       ],
       "hint": "Scroll in any direction · Hover or focus a step",
-      "viewportLabel": "Safiy continuous intelligence product flow",
+      "viewportLabel": "Safiy-Agent continuous intelligence product flow",
       "scopeNote": "Product concept · Builds on open-source Meeting Transcriber · Local-first; optional connected services may use external processing.",
       "start": "assistant"
     }

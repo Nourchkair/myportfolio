@@ -85,7 +85,7 @@ export function resolveConversationLocale({ message = '', previous = null, serve
 export function chatErrorStatus(error) {
   const code = String(error?.code || '');
   const status = Number(error?.status);
-  if (code === 'CUMULATIVE_BUDGET_EXHAUSTED' || code === 'DAILY_BUDGET_EXHAUSTED' || code === 'BUDGET_EXCEEDED') {
+  if (code === 'MONTHLY_BUDGET_EXHAUSTED' || code === 'DAILY_BUDGET_EXHAUSTED' || code === 'BUDGET_EXCEEDED') {
     return 'limited';
   }
   if (code === 'NETWORK_ERROR' || (code === 'GEMINI_TEXT_HTTP_ERROR' && status === 402)) {

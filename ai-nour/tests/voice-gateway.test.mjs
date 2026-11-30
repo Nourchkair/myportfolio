@@ -10,15 +10,12 @@ import { gatewayOwnerAllowed, gatewayUpgradeAllowed } from '../src/live/gateway-
 const epoch = Date.UTC(2026, 10, 30, 12);
 const hold = 50_000;
 
-test('pilot headroom is exclusive, bounded and accounted independently of historical costs', async (t) => {
+test('private comparison allowance is bounded and remains reserved through settlement', async (t) => {
   const owner = 'a'.repeat(64);
   const { admit, ledger, sqlite } = fixture(t, {
     VOICE_GATEWAY_PILOT_OWNER_HASH: owner, VOICE_GATEWAY_PILOT_UNTIL_MS: String(epoch + 60_000),
     VOICE_GATEWAY_PILOT_BUDGET_USD_MICROS: '600000'
   });
-  sqlite.prepare('INSERT INTO cost_events(request_id,provider,capability,usd_micros,created_at) VALUES(?,?,?,?,?)')
-    .run('old-public-spend', 'gemini', 'text_chat', 12_000_000, epoch - 86_400_000);
-  await assert.rejects(admit('public'), { code: 'BUDGET_EXCEEDED' });
   await assert.rejects(admit(owner, epoch, 500_001), { code: 'BUDGET_EXCEEDED' });
   const activation = await admit(owner, epoch, 500_000);
   assert.equal(activation.pilot, true);
@@ -27,7 +24,21 @@ test('pilot headroom is exclusive, bounded and accounted independently of histor
   await ledger.stop(activation.id, epoch + 1000);
   await ledger.settle(activation.id, epoch + 1000);
   assert.equal(sqlite.prepare("SELECT usd_micros FROM cost_events WHERE request_id LIKE 'gateway-pilot:%'").get().usd_micros, 500_000);
-  await assert.rejects(admit(owner, epoch + 1001), { code: 'BUDGET_EXCEEDED' });
+  await assert.rejects(admit(owner, epoch + 1001, 100_001), { code: 'BUDGET_EXCEEDED' });
+});
+
+test('monthly gateway budget includes current-month history and excludes prior-month spend', async (t) => {
+  const priorMonth = fixture(t);
+  priorMonth.sqlite.prepare('DELETE FROM cost_events').run();
+  priorMonth.sqlite.prepare('INSERT INTO cost_events(request_id,provider,capability,usd_micros,created_at) VALUES(?,?,?,?,?)')
+    .run('prior-month', 'gemini', 'text_chat', 15_000_000, Date.UTC(2026, 9, 31, 23, 59));
+  assert.equal((await priorMonth.admit('prior-month-owner')).remainingMs, 600_000);
+
+  const currentMonth = fixture(t);
+  currentMonth.sqlite.prepare('DELETE FROM cost_events').run();
+  currentMonth.sqlite.prepare('INSERT INTO cost_events(request_id,provider,capability,usd_micros,created_at) VALUES(?,?,?,?,?)')
+    .run('current-month', 'gemini', 'text_chat', 14_950_001, Date.UTC(2026, 10, 1));
+  await assert.rejects(currentMonth.admit('current-month-owner'), { code: 'BUDGET_EXCEEDED' });
 });
 
 test('direct comparison lease requires its private flag and outlasts the token', async (t) => {
@@ -96,7 +107,7 @@ function fixture(t, overrides) {
   };
   const config = loadConfig({
     PUBLIC_ACCESS: 'true', ADMIN_ENABLED: 'false', TEXT_PROVIDER: 'mock', LIVE_PROVIDER: 'mock',
-    DAILY_SPEND_CAP_USD_MICROS: '5000000', CUMULATIVE_SPEND_CAP_USD_MICROS: '12000000', ...overrides
+    DAILY_SPEND_CAP_USD_MICROS: '2000000', MONTHLY_SPEND_CAP_USD_MICROS: '15000000', ...overrides
   });
   const ledger = createGatewayLedger(d1, config);
   const admit = (owner, now = epoch, amount = hold) => ledger.admit({
@@ -149,9 +160,9 @@ test('D1 admission serializes tabs and visitors and honors retained direct-token
 test('incremental holds include historic spend, settle measured usage once, and retain unverified coverage after a crash', async (t) => {
   const { admit, ledger, sqlite } = fixture(t);
   const cost = (name) => sqlite.prepare('SELECT usd_micros, capability FROM cost_events WHERE request_id=?').get(name);
-  const carryover = sqlite.prepare('SELECT SUM(usd_micros) AS total FROM cost_events').get().total;
+  sqlite.prepare('DELETE FROM cost_events').run();
   sqlite.prepare('INSERT INTO cost_events(request_id,provider,capability,usd_micros,created_at) VALUES(?,?,?,?,?)')
-    .run('historical', 'gemini', 'text_chat', 11_940_000 - carryover, epoch - 86_400_000);
+    .run('historical', 'gemini', 'text_chat', 14_940_000, epoch - 86_400_000);
   const first = await admit('a');
   assert.equal(await ledger.cover({ id: first.id, now: epoch, startedAt: epoch, coveredUntil: epoch + 15_000, amount: 61_000 }), false);
   assert.equal(await ledger.cover({ id: first.id, now: epoch, startedAt: epoch, coveredUntil: epoch + 15_000, amount: 59_000 }), true);
@@ -159,7 +170,7 @@ test('incremental holds include historic spend, settle measured usage once, and 
   await ledger.settle(first.id, epoch + 1000, { usdMicros: 1500, inputTokens: 700 });
   await ledger.settle(first.id, epoch + 1000, { usdMicros: 0 });
   assert.equal(cost(`gateway:${first.id}`).usd_micros, 1500);
-  assert.equal(cost('historical').usd_micros, 11_940_000 - carryover);
+  assert.equal(cost('historical').usd_micros, 14_940_000);
   const second = await admit('a', epoch + 2000);
   const coveredUntil = epoch + 17_000;
   assert.ok(await ledger.cover({ id: second.id, now: epoch + 2000, startedAt: epoch + 2000, coveredUntil, amount: 57_000 }));

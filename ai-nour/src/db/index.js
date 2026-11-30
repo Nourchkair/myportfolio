@@ -136,6 +136,13 @@ export function createDb(d1) {
     return Number(row?.total || 0);
   }
 
+  async function getCostBetween(start, end) {
+    const row = await d1.prepare(
+      'SELECT COALESCE(SUM(usd_micros),0) AS total FROM cost_events WHERE created_at>=? AND created_at<?'
+    ).bind(start, end).first();
+    return Number(row?.total || 0);
+  }
+
   async function getCostTotal() {
     const row = await d1.prepare('SELECT COALESCE(SUM(usd_micros),0) AS total FROM cost_events').first();
     return Number(row?.total || 0);
@@ -499,8 +506,11 @@ export function createDb(d1) {
     now,
     expiresAt,
     dayStart,
+    dayEnd,
+    monthStart,
+    monthEnd,
     dailyCapUsdMicros,
-    cumulativeCapUsdMicros,
+    monthlyCapUsdMicros,
     maxConcurrent,
     maxPerOwner,
     accountForGateway = false,
@@ -510,13 +520,13 @@ export function createDb(d1) {
       INSERT INTO live_tokens(id,owner_hash,session_id,reserved_usd_micros,status,created_at,expires_at)
       SELECT ?1,?2,?3,?4,'held',?5,?6
       WHERE (
-        (SELECT COALESCE(SUM(usd_micros),0) FROM cost_events WHERE created_at>=?7)
+        (SELECT COALESCE(SUM(usd_micros),0) FROM cost_events WHERE created_at>=?7 AND created_at<?13)
         + (SELECT COALESCE(SUM(reserved_usd_micros),0) FROM live_tokens WHERE status='held')
         + (SELECT COALESCE(SUM(reserved_usd_micros),0) FROM spend_reservations WHERE status='held')
         + ?4 <= ?8
       )
       AND (
-        (SELECT COALESCE(SUM(usd_micros),0) FROM cost_events)
+        (SELECT COALESCE(SUM(usd_micros),0) FROM cost_events WHERE created_at>=?14 AND created_at<?15)
         + (SELECT COALESCE(SUM(reserved_usd_micros),0) FROM live_tokens WHERE status='held')
         + (SELECT COALESCE(SUM(reserved_usd_micros),0) FROM spend_reservations WHERE status='held')
         + ?4 <= ?9
@@ -531,7 +541,8 @@ export function createDb(d1) {
       ` : ''}
     `).bind(
       id, ownerHash, sessionId, reservedUsdMicros, now, expiresAt,
-      dayStart, dailyCapUsdMicros, cumulativeCapUsdMicros, maxConcurrent, maxPerOwner, tokenLifetimeMs
+      dayStart, dailyCapUsdMicros, monthlyCapUsdMicros, maxConcurrent, maxPerOwner, tokenLifetimeMs,
+      dayEnd, monthStart, monthEnd
     ).run();
     return (result.meta?.changes || 0) === 1;
   }
@@ -602,27 +613,30 @@ export function createDb(d1) {
     now,
     expiresAt,
     dayStart,
+    dayEnd,
+    monthStart,
+    monthEnd,
     dailyCapUsdMicros,
-    cumulativeCapUsdMicros
+    monthlyCapUsdMicros
   }) {
     const result = await d1.prepare(`
       INSERT INTO spend_reservations(id,kind,owner_hash,session_id,reserved_usd_micros,status,created_at,expires_at)
       SELECT ?1,?2,?3,?4,?5,'held',?6,?7
       WHERE (
-        (SELECT COALESCE(SUM(usd_micros),0) FROM cost_events WHERE created_at>=?8)
+        (SELECT COALESCE(SUM(usd_micros),0) FROM cost_events WHERE created_at>=?8 AND created_at<?11)
         + (SELECT COALESCE(SUM(reserved_usd_micros),0) FROM live_tokens WHERE status='held')
         + (SELECT COALESCE(SUM(reserved_usd_micros),0) FROM spend_reservations WHERE status='held')
         + ?5 <= ?9
       )
       AND (
-        (SELECT COALESCE(SUM(usd_micros),0) FROM cost_events)
+        (SELECT COALESCE(SUM(usd_micros),0) FROM cost_events WHERE created_at>=?12 AND created_at<?13)
         + (SELECT COALESCE(SUM(reserved_usd_micros),0) FROM live_tokens WHERE status='held')
         + (SELECT COALESCE(SUM(reserved_usd_micros),0) FROM spend_reservations WHERE status='held')
         + ?5 <= ?10
       )
     `).bind(
       id, kind, ownerHash, sessionId, reservedUsdMicros, now, expiresAt,
-      dayStart, dailyCapUsdMicros, cumulativeCapUsdMicros
+      dayStart, dailyCapUsdMicros, monthlyCapUsdMicros, dayEnd, monthStart, monthEnd
     ).run();
     return (result.meta?.changes || 0) === 1;
   }
@@ -770,6 +784,7 @@ export function createDb(d1) {
     getControl,
     setControl,
     getCostSince,
+    getCostBetween,
     getCostTotal,
     recordCost,
     listCostEvents,

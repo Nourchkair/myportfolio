@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import test from 'node:test';
+import { createDb } from '../src/db/index.js';
+
+test('text reservations enforce UTC day and month windows atomically', async (t) => {
+  const sqlite = new DatabaseSync(':memory:');
+  t.after(() => sqlite.close());
+  const migrationDir = new URL('../migrations/', import.meta.url);
+  for (const name of readdirSync(migrationDir).filter((file) => file.endsWith('.sql')).sort()) {
+    sqlite.exec(readFileSync(new URL(name, migrationDir), 'utf8'));
+  }
+  const d1 = {
+    prepare(sql) {
+      const bind = (...values) => {
+        const numbered = /\?\d+/.test(sql);
+        const parameters = numbered ? [Object.fromEntries(values.map((value, i) => [String(i + 1), value]))] : values;
+        const query = sqlite.prepare(sql);
+        return {
+          run: () => ({ meta: { changes: Number(query.run(...parameters).changes) } }),
+          first: () => query.get(...parameters),
+          all: () => ({ results: query.all(...parameters) })
+        };
+      };
+      return { ...bind(), bind };
+    },
+    async batch(statements) {
+      sqlite.exec('BEGIN');
+      try {
+        const results = statements.map((statement) => statement.run());
+        sqlite.exec('COMMIT');
+        return results;
+      } catch (error) {
+        sqlite.exec('ROLLBACK');
+        throw error;
+      }
+    }
+  };
+  const db = createDb(d1);
+  const now = Date.UTC(2026, 11, 20, 12, 0, 1);
+  const dayStart = Date.UTC(2026, 11, 20);
+  const monthStart = Date.UTC(2026, 11, 1);
+  const reservation = (id, amount) => db.createSpendReservation({
+    id,
+    kind: 'text',
+    reservedUsdMicros: amount,
+    now,
+    expiresAt: now + 120_000,
+    dayStart,
+    dayEnd: dayStart + 86_400_000,
+    monthStart,
+    monthEnd: Date.UTC(2027, 0, 1),
+    dailyCapUsdMicros: 2_000_000,
+    monthlyCapUsdMicros: 15_000_000
+  });
+
+  sqlite.prepare('INSERT INTO cost_events(request_id,provider,capability,usd_micros,created_at) VALUES(?,?,?,?,?)')
+    .run('october-history', 'gemini', 'text_chat', 15_000_000, Date.UTC(2026, 9, 31, 23, 59));
+  assert.equal(await reservation('december-reservation', 20_000), true);
+
+  sqlite.prepare('INSERT INTO cost_events(request_id,provider,capability,usd_micros,created_at) VALUES(?,?,?,?,?)')
+    .run('december-daily-history', 'gemini', 'text_chat', 1_990_001, now);
+  assert.equal(await reservation('too-large-for-day', 1), false);
+
+  sqlite.prepare("DELETE FROM cost_events WHERE request_id='december-daily-history'").run();
+  sqlite.prepare('INSERT INTO cost_events(request_id,provider,capability,usd_micros,created_at) VALUES(?,?,?,?,?)')
+    .run('december-history', 'gemini', 'text_chat', 14_979_999, Date.UTC(2026, 11, 15));
+  assert.equal(await reservation('too-large-for-month', 2), false);
+});

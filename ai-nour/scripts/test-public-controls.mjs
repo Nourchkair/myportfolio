@@ -43,8 +43,8 @@ function start() {
       '--var', 'BETA_ACCESS_REQUIRED:false',
       '--var', 'TEXT_PROVIDER:mock',
       '--var', 'LIVE_PROVIDER:mock',
-      '--var', 'DAILY_SPEND_CAP_USD_MICROS:3000000',
-      '--var', 'CUMULATIVE_SPEND_CAP_USD_MICROS:7000000',
+       '--var', 'DAILY_SPEND_CAP_USD_MICROS:2000000',
+       '--var', 'MONTHLY_SPEND_CAP_USD_MICROS:15000000',
       '--var', 'LIVE_SESSION_SECONDS:60',
       '--var', 'LIVE_TOKEN_RESERVATION_USD_MICROS:1000',
       '--var', 'LIVE_TOKEN_RESERVATION_PER_MINUTE_USD_MICROS:1000',
@@ -119,7 +119,7 @@ async function main() {
 
     const toolCalls = [];
     for (let index = 0; index < 4; index++) {
-      toolCalls.push(await call('/api/tools/execute', { method: 'POST', owner, body: { sessionId, name: 'searchPortfolio', args: { query: 'Safiy' } }, ip: '203.0.113.30' }));
+      toolCalls.push(await call('/api/tools/execute', { method: 'POST', owner, body: { sessionId, name: 'searchPortfolio', args: { query: 'Safiy-Agent' } }, ip: '203.0.113.30' }));
     }
     check('excessive tool execution is rate-limited', toolCalls.slice(0, 3).every((item) => item.status === 200) && toolCalls[3].status === 429, { statuses: toolCalls.map((item) => item.status) });
 

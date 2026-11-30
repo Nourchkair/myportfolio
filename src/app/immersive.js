@@ -1,6 +1,12 @@
 import { PROJECTS, PROJECT_BY_ID } from '../data/projects.js';
 import { PROFESSIONAL_TAGLINE, PROFESSIONAL_CHAPTERS } from '../data/journey.js';
-import { PROFILE_POSITIONING, PROFILE_PROOF, ABOUT_ME_INTRO, ABOUT_ME_THINK, ABOUT_ME_WORK, ABOUT_ME_DIRECTION } from '../data/profile.js';
+import {
+  PROFILE_POSITIONING, PROFILE_POSITIONING_FR, PROFILE_PROOF, PROFILE_PROOF_FR,
+  ABOUT_ME_INTRO, ABOUT_ME_INTRO_FR, ABOUT_ME_THINK, ABOUT_ME_THINK_FR, ABOUT_ME_WORK,
+  ABOUT_ME_WORK_FR, ABOUT_ME_DIRECTION, ABOUT_ME_DIRECTION_FR,
+  SELECTED_WORK_TITLE, SELECTED_WORK_TITLE_FR, SELECTED_WORK_DESCRIPTION,
+  SELECTED_WORK_DESCRIPTION_FR
+} from '../data/profile.js';
 import { SCENES } from '../data/environments.js';
 import { parseRoute, normalizePath } from './routes.js';
 import { createStore, initialState } from './store.js';
@@ -176,14 +182,16 @@ function bodyHTML(item){
       <h2 id="greetingText">Good evening.</h2>
       <p class="card-position">${escHTML(PROFILE_POSITIONING)}</p>
       <p class="card-proof">${escHTML(PROFILE_PROOF)}</p>
+      ${meFrenchDetails([PROFILE_POSITIONING_FR,PROFILE_PROOF_FR],{className:'card-french-copy'})}
       <div class="card-actions">
         <button class="cta" data-open-deck>View projects <span aria-hidden="true">↗</span></button>
         <button class="ghost-btn" data-contact>Contact</button>
       </div>`;
   }
   if(item.type==='projects'){
-    return `<h2>Selected work.</h2>
-      <p class="card-desc">Work across business and technology.</p>
+    return `<h2>${escHTML(SELECTED_WORK_TITLE)}</h2>
+      <p class="card-desc">${escHTML(SELECTED_WORK_DESCRIPTION)}</p>
+      ${selectedWorkFrenchDetails('card-french-copy')}
       <div class="card-actions"><button class="cta" data-open-deck>Open project deck <span aria-hidden="true">→</span></button></div>`;
   }
   const p=PROJECT_BY_ID[item.id];
@@ -212,7 +220,7 @@ function buildCards(){
     const idx=+el.dataset.deckIndex;
     const item=(elDeck==='main'?MAIN_CARDS:PROJECT_CARDS)[idx];
     el.addEventListener('click',e=>{
-      if(e.target.closest('button,a')) return;
+      if(e.target.closest('button,a,details')) return;
       if(elDeck!==deck) return;
       if(idx===activeIndex()){
         if(item.type==='profile'){ openAbout(el); return; }
@@ -222,6 +230,7 @@ function buildCards(){
       } else goCard(idx);
     });
     el.addEventListener('keydown',e=>{
+      if(e.target.closest('details')) return;
       if(elDeck!==deck) return;
       if(idx===activeIndex()){
         if((item.type==='profile'||item.type==='journey')&&(e.key==='Enter'||e.key===' ')){
@@ -374,6 +383,16 @@ let mePanelView='intro';
 function meParagraphs(paragraphs){
   return paragraphs.map(text=>`<p>${escHTML(text)}</p>`).join('');
 }
+function meFrenchDetails(paragraphs,{className='me-french-copy',heading=''}={}){
+  return `<details class="${className}" lang="fr"><summary>Lire en français</summary><div>
+    ${heading?`<h3>${escHTML(heading)}</h3>`:''}${meParagraphs(paragraphs)}
+  </div></details>`;
+}
+function selectedWorkFrenchDetails(className='me-french-copy'){
+  return `<details class="${className}" lang="fr"><summary>Lire en français</summary><div>
+    <h3>${escHTML(SELECTED_WORK_TITLE_FR)}</h3><p>${escHTML(SELECTED_WORK_DESCRIPTION_FR)}</p>
+  </div></details>`;
+}
 function meViewBarHTML(count){
   return `<div class="me-view-bar">
     <button class="me-back" type="button" data-me-back aria-label="Back to introduction">
@@ -393,6 +412,7 @@ function meIntroHTML(){
       <p class="me-subtitle">${escHTML(PROFILE_POSITIONING)}</p>
     </header>
     <div class="me-intro-copy">${meParagraphs(ABOUT_ME_INTRO)}</div>
+    ${meFrenchDetails([PROFILE_POSITIONING_FR,...ABOUT_ME_INTRO_FR],{heading:'À propos de moi'})}
     <div class="me-intro-next">
       <button class="me-brain-cta" type="button" data-me-brain aria-controls="aboutMeContent">
         <span>My Brain</span><span class="me-brain-cta-mark" aria-hidden="true">↗</span>
@@ -408,17 +428,20 @@ function meBrainHTML(){
         <span class="me-kicker">Mindset</span>
         <h2 id="meThinkTitle" tabindex="-1">How I think.</h2>
         ${meParagraphs(ABOUT_ME_THINK)}
+        ${meFrenchDetails(ABOUT_ME_THINK_FR,{heading:'Comment je réfléchis'})}
       </article>
       <article class="pw-window me-panel me-brain-panel" aria-labelledby="meWorkTitle">
         <span class="me-kicker">Approach</span>
         <h2 id="meWorkTitle" tabindex="-1">How I work.</h2>
         ${meParagraphs(ABOUT_ME_WORK)}
+        ${meFrenchDetails(ABOUT_ME_WORK_FR,{heading:'Comment je travaille'})}
       </article>
       <article class="pw-window me-panel me-panel--direction" aria-labelledby="meDirectionTitle">
         <div class="me-direction-copy">
           <span class="me-kicker">Direction</span>
           <h2 id="meDirectionTitle" tabindex="-1">What drives me.</h2>
           ${meParagraphs(ABOUT_ME_DIRECTION)}
+          ${meFrenchDetails(ABOUT_ME_DIRECTION_FR,{heading:'Ce qui me motive'})}
         </div>
         <div class="me-direction-art" aria-hidden="true">
           <svg viewBox="0 0 180 200" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
@@ -2339,4 +2362,3 @@ const commandApi=installCommandApi({
   waitForPresentationTarget(targetId){ return presentationController?.waitForTarget(targetId)||Promise.resolve(false); },
   getPresentationState(){ return presentationController?.getState()||null; }
 },appStore);
-

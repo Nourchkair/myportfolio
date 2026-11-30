@@ -76,16 +76,16 @@ async function main() {
     const wrongOwner = await call(`/api/session/${encodeURIComponent(sid)}`, { owner: ownerB });
     check('session cross-owner denied', wrongOwner.status === 404, { status: wrongOwner.status });
 
-    const chat = await call('/api/chat', { method: 'POST', body: { sessionId: sid, message: 'What does Safiy do?', locale: 'en', clientMessageId: 'api-chat-1' } });
-    check('text chat', chat.status === 200 && /Safiy/i.test(chat.body.reply || ''), { status: chat.status, reply: chat.body.reply, cost: chat.body.costUsdMicros });
-    const duplicate = await call('/api/chat', { method: 'POST', body: { sessionId: sid, message: 'What does Safiy do?', locale: 'en', clientMessageId: 'api-chat-1' } });
+    const chat = await call('/api/chat', { method: 'POST', body: { sessionId: sid, message: 'What does Safiy-Agent do?', locale: 'en', clientMessageId: 'api-chat-1' } });
+    check('text chat', chat.status === 200 && /Safiy-Agent/i.test(chat.body.reply || ''), { status: chat.status, reply: chat.body.reply, cost: chat.body.costUsdMicros });
+    const duplicate = await call('/api/chat', { method: 'POST', body: { sessionId: sid, message: 'What does Safiy-Agent do?', locale: 'en', clientMessageId: 'api-chat-1' } });
     check('duplicate chat message rejected', duplicate.status === 409, { status: duplicate.status });
 
-    const toolChat = await call('/api/chat', { method: 'POST', body: { sessionId: sid, message: 'Open the Safiy project.', locale: 'en', clientMessageId: 'api-chat-2' } });
+    const toolChat = await call('/api/chat', { method: 'POST', body: { sessionId: sid, message: 'Open the Safiy-Agent project.', locale: 'en', clientMessageId: 'api-chat-2' } });
     check('tool call returns navigation action', toolChat.status === 200 && toolChat.body.actions?.[0]?.projectId === 'safiy', { status: toolChat.status, actions: toolChat.body.actions });
 
     const providerFailure = await call('/api/chat', { method: 'POST', body: { sessionId: sid, message: '__FAIL_PROVIDER__', locale: 'en', clientMessageId: 'api-provider-fail' } });
-    const recovered = await call('/api/chat', { method: 'POST', body: { sessionId: sid, message: 'What does Safiy do?', locale: 'en', clientMessageId: 'api-provider-recover' } });
+    const recovered = await call('/api/chat', { method: 'POST', body: { sessionId: sid, message: 'What does Safiy-Agent do?', locale: 'en', clientMessageId: 'api-provider-recover' } });
     check('external provider failure returns 503 and recovers', providerFailure.status === 503 && recovered.status === 200, { failure: providerFailure.status, recovery: recovered.status });
 
     const toolExecute = await call('/api/tools/execute', { method: 'POST', body: { sessionId: sid, name: 'openProject', args: { projectId: 'safiy' } } });

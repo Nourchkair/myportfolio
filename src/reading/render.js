@@ -1,6 +1,12 @@
 import { PROJECTS } from '../data/projects.js';
 import { PROFESSIONAL_TAGLINE, PROFESSIONAL_INTRO, PROFESSIONAL_CHAPTERS } from '../data/journey.js';
-import { PROFILE_INTERSECTION, ABOUT_ME_INTRO, ABOUT_ME_WORK, ABOUT_ME_DIRECTION } from '../data/profile.js';
+import {
+  PROFILE_POSITIONING_FR, PROFILE_INTERSECTION, PROFILE_INTERSECTION_FR,
+  PROFILE_PROOF_FR, ABOUT_ME_INTRO, ABOUT_ME_INTRO_FR, ABOUT_ME_THINK,
+  ABOUT_ME_THINK_FR, ABOUT_ME_WORK, ABOUT_ME_WORK_FR, ABOUT_ME_DIRECTION,
+  ABOUT_ME_DIRECTION_FR, SELECTED_WORK_TITLE, SELECTED_WORK_TITLE_FR,
+  SELECTED_WORK_DESCRIPTION, SELECTED_WORK_DESCRIPTION_FR
+} from '../data/profile.js';
 import { SITE } from '../data/site.js';
 import { escHTML as e } from '../utils/html.js';
 
@@ -8,6 +14,9 @@ const asArray = value => Array.isArray(value) ? value : (value == null ? [] : [v
 
 function paragraphs(items){
   return asArray(items).map(text=>`<p>${e(text)}</p>`).join('');
+}
+function frenchDetails(content){
+  return `<details class="reading-french" lang="fr"><summary>Lire en français</summary><div class="reading-french-content">${content}</div></details>`;
 }
 function list(items,className=''){
   const values=asArray(items);
@@ -72,11 +81,12 @@ export function renderReadingContent(){
       <h1 id="reading-title">I turn customer insight into commercial strategy.</h1>
       <p class="reading-lead">${e(PROFILE_INTERSECTION)}</p>
       <div class="reading-prose">${paragraphs(ABOUT_ME_INTRO.slice(1))}</div>
+      ${frenchDetails(`<h3>À propos de moi</h3><p>${e(PROFILE_POSITIONING_FR)}</p><p>${e(PROFILE_INTERSECTION_FR)}</p>${paragraphs(ABOUT_ME_INTRO_FR)}<p class="reading-french-proof">${e(PROFILE_PROOF_FR)}</p>`)}
       <div class="reading-hero-actions"><a class="reading-cta" href="#contact">Contact</a><a class="reading-link" href="${SITE.linkedin}" target="_blank" rel="noopener">LinkedIn ↗</a><a class="reading-link" href="${SITE.github}" target="_blank" rel="noopener">GitHub ↗</a></div>
     </section>
-    <section class="reading-section" id="approach" aria-labelledby="approach-title"><header class="reading-section-head"><span>01</span><h2 id="approach-title">About my approach</h2></header><div class="reading-prose">${paragraphs(ABOUT_ME_WORK)}</div><div class="reading-prose reading-direction-copy">${paragraphs(ABOUT_ME_DIRECTION)}</div></section>
+    <section class="reading-section" id="approach" aria-labelledby="approach-title"><header class="reading-section-head"><span>01</span><h2 id="approach-title">About my approach</h2></header><div class="reading-prose"><h3>How I think</h3>${paragraphs(ABOUT_ME_THINK)}</div><div class="reading-prose"><h3>How I work</h3>${paragraphs(ABOUT_ME_WORK)}</div><div class="reading-prose reading-direction-copy"><h3>What drives me</h3>${paragraphs(ABOUT_ME_DIRECTION)}</div>${frenchDetails(`<h3>Ma façon de penser</h3>${paragraphs(ABOUT_ME_THINK_FR)}<h3>Ma façon de travailler</h3>${paragraphs(ABOUT_ME_WORK_FR)}<h3>Ce qui me motive</h3>${paragraphs(ABOUT_ME_DIRECTION_FR)}`)}</section>
     <section class="reading-section" id="experience" aria-labelledby="experience-title"><header class="reading-section-head"><span>02</span><h2 id="experience-title">My Journey</h2></header><p class="reading-lead">${e(PROFESSIONAL_TAGLINE)}</p><div class="reading-prose">${paragraphs(PROFESSIONAL_INTRO)}</div><nav class="reading-index" aria-label="My Journey chapters">${PROFESSIONAL_CHAPTERS.map(chapter=>`<a href="#chapter-${e(chapter.id)}">${e(chapter.num)} ${e(chapter.label)}</a>`).join('')}</nav><div class="reading-chapters">${journey}</div></section>
-    <section class="reading-section" id="projects" aria-labelledby="projects-title"><header class="reading-section-head"><span>03</span><h2 id="projects-title">Projects</h2></header><p class="reading-lead">Five projects across customer acquisition, service operations, AI communication, knowledge systems and workplace intelligence.</p><nav class="reading-index" aria-label="Projects">${PROJECTS.map(project=>`<a href="#project-${e(project.id)}">${e(project.num)} ${e(project.title)}</a>`).join('')}</nav><div class="reading-projects">${projects}</div></section>
+    <section class="reading-section" id="projects" aria-labelledby="projects-title"><header class="reading-section-head"><span>03</span><h2 id="projects-title">${e(SELECTED_WORK_TITLE)}</h2></header><p class="reading-lead">${e(SELECTED_WORK_DESCRIPTION)}</p>${frenchDetails(`<h3>${e(SELECTED_WORK_TITLE_FR)}</h3><p>${e(SELECTED_WORK_DESCRIPTION_FR)}</p>`)}<nav class="reading-index" aria-label="Projects">${PROJECTS.map(project=>`<a href="#project-${e(project.id)}">${e(project.num)} ${e(project.title)}</a>`).join('')}</nav><div class="reading-projects">${projects}</div></section>
     <section class="reading-section" id="contact" aria-labelledby="contact-title"><header class="reading-section-head"><span>04</span><h2 id="contact-title">Contact</h2></header><p class="reading-lead">${e(SITE.contactIntro)}</p><div class="reading-hero-actions"><a class="reading-cta" href="${SITE.linkedin}" target="_blank" rel="noopener">Message on LinkedIn ↗</a><a class="reading-link" href="${SITE.github}" target="_blank" rel="noopener">GitHub ↗</a></div><p class="reading-note">${e(SITE.contactNote)}</p><p class="reading-note reading-legal"><a href="/privacy/">Privacy Policy</a> · <a href="/terms/">Terms of Use</a></p></section>
   </main>`;
 }

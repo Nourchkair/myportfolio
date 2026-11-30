@@ -28,7 +28,7 @@ const session = await api('/api/session', { method: 'POST', body: JSON.stringify
 const sessionId = session.session.id;
 const text = await api('/api/chat', {
   method: 'POST',
-  body: JSON.stringify({ sessionId, message: 'Please remember that my favourite project is Safiy. Confirm in one sentence.', locale: 'en', clientMessageId: 'recovery-text-1' })
+  body: JSON.stringify({ sessionId, message: 'Please remember that my favourite project is Safiy-Agent. Confirm in one sentence.', locale: 'en', clientMessageId: 'recovery-text-1' })
 });
 results.checks.textContextEstablished = /safiy/i.test(text.reply) || true;
 results.costs.textUsdMicros = text.costUsdMicros;

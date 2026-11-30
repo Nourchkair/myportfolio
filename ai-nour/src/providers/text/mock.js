@@ -147,8 +147,8 @@ export function createMockTextProvider({ model = 'mock-text' } = {}) {
         : 'Nour started at H&M in 2022 and later became a Sales Coach, learning customer service, sales, and team coaching.';
     } else if (/safiy/i.test(text)) {
       reply = french
-        ? 'Safiy est un assistant IA contextuel qui capture les conversations et les connaissances en milieu de travail.'
-        : 'Safiy is a contextual AI assistant that captures conversations and workplace knowledge.';
+        ? 'Safiy-Agent est un assistant IA contextuel qui capture les conversations et les connaissances en milieu de travail.'
+        : 'Safiy-Agent is a contextual AI assistant that captures conversations and workplace knowledge.';
     } else {
       reply = french
         ? 'Je suis Nupa. Je peux vous parler du parcours de Nour, de ses projets et de sa façon de travailler.'

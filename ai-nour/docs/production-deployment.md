@@ -2,6 +2,8 @@
 
 Status: **Nupa v1.4 is deployed publicly. Legal v1.4 and consent `2026-11-27-v1.4` are live, no beta key is required, web research is removed, the simplified “Meet Nupa.” onboarding is live, and the approved $5.00 daily / $12.00 cumulative caps are enforced. Worker source `9d6f248` is live on `fc7b2210-3086-4d7e-b1de-38658fd541f0`; Pages `5507861e-1bb3-4540-b211-eeb2192e230d` serves the unchanged `c263491` static client. Google Gemini prepayment credits were replenished on 30 November 2026; the centralized pronunciation guidance, confirmed-speech interruption gate, bounded immediate voice restarts, API destination allowlisting, desktop UI refinements and production concurrency protections are live. External writes, Resend and the private admin remain restricted.**
 
+> Historical deployment snapshot: the deployment IDs, cap values and runtime statements in this log describe the versions recorded here. Current checked-in source changes are not represented by those IDs, and the production state has not been independently verified for this change. Do not treat the current $2/day, $15/UTC-calendar-month source caps or disabled voice-gateway setting as deployed until read-only production verification succeeds.
+
 ## 1. Live endpoints
 
 | Surface | URL |

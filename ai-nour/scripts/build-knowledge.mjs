@@ -4,7 +4,13 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { PROJECTS } from '../../src/data/projects.js';
 import { PROFESSIONAL_TAGLINE, PROFESSIONAL_CHAPTERS, PROFESSIONAL_INTRO } from '../../src/data/journey.js';
-import { PROFILE_POSITIONING, PROFILE_INTERSECTION, PROFILE_PROOF, ABOUT_ME_INTRO, ABOUT_ME_THINK, ABOUT_ME_WORK, ABOUT_ME_DIRECTION } from '../../src/data/profile.js';
+import {
+  PROFILE_POSITIONING, PROFILE_POSITIONING_FR, PROFILE_INTERSECTION, PROFILE_INTERSECTION_FR,
+  PROFILE_PROOF, PROFILE_PROOF_FR, ABOUT_ME_INTRO, ABOUT_ME_INTRO_FR,
+  ABOUT_ME_THINK, ABOUT_ME_THINK_FR, ABOUT_ME_WORK, ABOUT_ME_WORK_FR,
+  ABOUT_ME_DIRECTION, ABOUT_ME_DIRECTION_FR, SELECTED_WORK_TITLE,
+  SELECTED_WORK_TITLE_FR, SELECTED_WORK_DESCRIPTION, SELECTED_WORK_DESCRIPTION_FR
+} from '../../src/data/profile.js';
 import { SITE } from '../../src/data/site.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -146,7 +152,7 @@ add({
   id: 'profile:positioning',
   type: 'profile',
   title: 'Positioning and proof',
-  text: [PROFILE_POSITIONING, PROFILE_INTERSECTION, PROFILE_PROOF].join(' '),
+  text: [PROFILE_POSITIONING, PROFILE_POSITIONING_FR, PROFILE_INTERSECTION, PROFILE_INTERSECTION_FR, PROFILE_PROOF, PROFILE_PROOF_FR].join(' '),
   route: '/me',
   tags: ['profile', 'positioning', 'proof', 'strategy', 'sales', 'applied ai', 'commercial'],
   keywords: ['positionnement', 'proposition', 'preuve', 'resultats', 'ventes', 'strategie', 'ia appliquee']
@@ -164,7 +170,7 @@ add({
   id: 'profile:intro',
   type: 'profile',
   title: 'About Nour',
-  text: arr(ABOUT_ME_INTRO).join(' '),
+  text: [...arr(ABOUT_ME_INTRO), ...arr(ABOUT_ME_INTRO_FR)].join(' '),
   route: '/me',
   tags: ['profile', 'about', 'background', 'ottawa', 'location', 'intro'],
   keywords: ['a propos', 'profil', 'qui est nour', 'ou habite', 'ottawa', 'parcours']
@@ -173,7 +179,7 @@ add({
   id: 'profile:think',
   type: 'profile',
   title: 'How Nour thinks',
-  text: arr(ABOUT_ME_THINK).join(' '),
+  text: [...arr(ABOUT_ME_THINK), ...arr(ABOUT_ME_THINK_FR)].join(' '),
   route: '/me',
   tags: ['profile', 'thinking', 'curiosity'],
   keywords: ['pense', 'reflechit', 'curiosite', 'approche']
@@ -182,7 +188,7 @@ add({
   id: 'profile:work',
   type: 'profile',
   title: 'How Nour works',
-  text: arr(ABOUT_ME_WORK).join(' '),
+  text: [...arr(ABOUT_ME_WORK), ...arr(ABOUT_ME_WORK_FR)].join(' '),
   route: '/me',
   tags: ['profile', 'work', 'capabilities', 'technology', 'approach'],
   keywords: ['travaille', 'competences', 'technologie', 'approche', 'methode']
@@ -191,10 +197,19 @@ add({
   id: 'profile:direction',
   type: 'profile',
   title: 'Nour direction',
-  text: arr(ABOUT_ME_DIRECTION).join(' '),
+  text: [...arr(ABOUT_ME_DIRECTION), ...arr(ABOUT_ME_DIRECTION_FR)].join(' '),
   route: '/me',
   tags: ['profile', 'direction', 'ambition', 'consulting'],
   keywords: ['ambition', 'objectif', 'consultation', 'direction', 'carriere']
+});
+add({
+  id: 'profile:selected-work',
+  type: 'profile',
+  title: `${SELECTED_WORK_TITLE} / ${SELECTED_WORK_TITLE_FR}`,
+  text: [SELECTED_WORK_DESCRIPTION, SELECTED_WORK_DESCRIPTION_FR].join(' '),
+  route: '/projects',
+  tags: ['projects', 'selected work', 'portfolio', 'projets', 'travail'],
+  keywords: ['selected work', 'projects', 'projets choisis', 'projets', 'acquisition de clients', 'operations de service', 'ia appliquee']
 });
 add({
   id: 'profile:journey-intro',
