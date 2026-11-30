@@ -298,7 +298,7 @@ function mountCss() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=30', import.meta.url).href;
+  link.href = new URL('./companion.css?v=31', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
@@ -311,7 +311,7 @@ function pillMarkup() {
       <span id="ainourPillLabel">Nupa</span>
     </button>
     <span class="ainour-pill-sep" aria-hidden="true"></span>
-    <button class="ainour-pill-mic" type="button" data-ainour="mode-voice" aria-label="Start voice with Nupa" title="Voice">
+    <button class="ainour-pill-mic" type="button" data-ainour="mode-voice" aria-label="Start voice with Nupa" title="Voice" hidden>
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7.1" y="3.1" width="5.8" height="9.2" rx="2.9"/><path d="M4.8 9.6a5.2 5.2 0 0 0 10.4 0M10 15v2.2M7.8 17.2h4.4"/></svg>
     </button>
     <button class="ainour-pill-action" type="button" data-ainour="presentation-pause" aria-label="Pause presentation" title="Pause presentation" hidden>

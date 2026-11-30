@@ -94,6 +94,7 @@ body[data-mode="index"] .ainour-pill {
   flex: none;
 }
 .ainour-pill-action { color: rgba(255,255,255,.7); }
+.ainour-pill-mic[hidden],
 .ainour-pill-action[hidden] { display: none !important; }
 .ainour-pill-end { color: rgba(255,196,196,.86); }
 .ainour-pill[data-muted="true"] .ainour-pill-mic { color: #ffb4b4; background: rgba(255,120,120,.12); }
