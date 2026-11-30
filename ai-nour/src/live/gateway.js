@@ -251,7 +251,11 @@ export class VoiceGateway {
     for (const item of frame.toolResponse?.functionResponses || []) active.tools.delete(item.id);
     if (frame.clientContent?.turnComplete || frame.realtimeInput?.audioStreamEnd) active.turnSentAt = now;
     active.bytesIn += raw.length;
-    active.pendingUsage = true;
+    if (frame.realtimeInput?.audio) {
+      active.audioTailBytes = (active.audioTailBytes || 0) + Math.floor(frame.realtimeInput.audio.data.length * 0.75);
+    } else if (frame.clientContent || frame.toolResponse) {
+      active.pendingUsage = true;
+    }
     try { active.upstream.send(JSON.stringify(frame)); } catch { void this.end(active, 'PROVIDER_ERROR'); }
   }
 
@@ -291,6 +295,7 @@ export class VoiceGateway {
     if (resume?.resumable && typeof resume.newHandle === 'string' && resume.newHandle.length <= 8192) active.handle = resume.newHandle;
     delete message.sessionResumptionUpdate;
     const content = message.serverContent;
+    if (content?.inputTranscription?.text || content?.modelTurn || message.toolCall) active.pendingUsage = true;
     if (content?.modelTurn?.parts?.some((part) => part.inlineData?.mimeType?.startsWith('audio/'))) {
       active.firstAudioAt ??= now;
       if (active.turnSentAt) {
@@ -315,6 +320,7 @@ export class VoiceGateway {
         active.unmeteredTurns = (active.unmeteredTurns || 0) + 1;
       }
       active.pendingUsage = false;
+      active.audioTailBytes = 0;
       await this.persist(active);
     }
     for (const call of message.toolCall?.functionCalls || []) {
@@ -375,11 +381,20 @@ export class VoiceGateway {
         this.addUsage(active);
         active.missingUsage = true;
       }
-      const incomplete = active.missingUsage || active.pendingUsage || Boolean(active.upstream && !active.usage.outputTokens && !active.usage.inputTokens);
+      const hasUsage = Boolean(active.usage.outputTokens || active.usage.inputTokens);
+      const incomplete = active.missingUsage || active.pendingUsage || Boolean(active.upstream && !hasUsage);
       const usage = { ...active.usage };
       if (incomplete) {
         const unreported = active.missingUsage || active.pendingUsage ? active.amount : SETUP_HOLD;
         usage.usdMicros = Math.max(usage.usdMicros, unreported || SETUP_HOLD);
+      } else if (active.audioTailBytes) {
+        // A short PCM tail can arrive after the final provider report while
+        // the mic is still listening. Cover that input without billing the
+        // whole reservation. Voice/model activity without a report uses the
+        // conservative branch above.
+        const tailTokens = Math.ceil(active.audioTailBytes * 40 / 32_000);
+        usage.inputTokens += tailTokens;
+        usage.usdMicros += Math.ceil(tailTokens * this.config.rates.liveAudioInputPerMillion);
       }
       await this.ledger.settle(active.id, active.ended, { ...usage, incomplete });
       if (active.handle && active.reason === 'ENDED' && !active.pendingUsage) {
@@ -392,7 +407,7 @@ export class VoiceGateway {
         firstAudioMs: active.firstAudioAt ? active.firstAudioAt - active.startedAt : null,
         responseMs: active.responseMs ?? null,
         activeMs: active.startedAt ? active.ended - active.startedAt : 0, bytesIn: active.bytesIn, bytesOut: active.bytesOut,
-        resumed: active.resuming, incomplete, ...usage
+        resumed: active.resuming, incomplete, audioTailBytes: active.audioTailBytes || 0, ...usage
       } }).catch(() => {});
       const resetsAt = voicePeriodEnd(active.ended, this.config.voiceGateway.resetMinuteUtc);
       this.send(active, { gateway: {
