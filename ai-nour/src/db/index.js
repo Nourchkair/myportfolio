@@ -673,7 +673,7 @@ export function createDb(d1) {
       INSERT INTO live_session_leases(session_id,owner_hash,token_id,created_at,expires_at)
       SELECT ?1,?2,?3,?4,?5
       WHERE (SELECT COUNT(*) FROM live_session_leases WHERE session_id<>?1 AND expires_at>?4) < ?6
-        AND (SELECT COUNT(*) FROM live_session_leases WHERE owner_hash=?2 AND session_id<>?1 AND expires_at>?4) < ?7
+        AND (SELECT COUNT(*) FROM live_session_leases WHERE owner_hash=?2 AND expires_at>?4) < ?7
       ON CONFLICT(session_id) DO UPDATE SET
         owner_hash=excluded.owner_hash,
         token_id=excluded.token_id,

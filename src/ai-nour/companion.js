@@ -2,13 +2,18 @@ import { PROJECT_BY_ID } from '../data/projects.js';
 import { PROFESSIONAL_CHAPTERS } from '../data/journey.js';
 import { buildContextDelta } from './context-delta.js?v=1';
 import { isPrepaymentDepleted, isQuotaCloseReason } from './live-errors.js?v=1';
+import { resolveApiBase } from './api-destination.js?v=1';
 import { classifyTokenPressure, pruneUsageSamples, rollingInputTokens, tokenLimitsFromResponse } from './token-monitor.js?v=2';
 
 const params = new URLSearchParams(location.search);
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 const DEV = params.get('ainour') === 'dev' && LOCAL;
 const PUBLIC_ACCESS = !LOCAL;
-const API_BASE = (params.get('ainour-api') || (LOCAL ? 'http://127.0.0.1:8789' : 'https://api.nourchkair.com')).replace(/\/+$/, '');
+const API_BASE = resolveApiBase({
+  search: location.search,
+  local: LOCAL,
+  defaultBase: LOCAL ? 'http://127.0.0.1:8789' : 'https://api.nourchkair.com'
+});
 const CHAPTER_BY_ID = Object.fromEntries(PROFESSIONAL_CHAPTERS.map((chapter) => [chapter.id, chapter]));
 const STORE = { key: 'ainour:key', owner: 'ainour:owner', session: 'ainour:session', locale: 'ainour:locale' };
 const CONSENT_VERSION = '2026-11-27-v1.4';

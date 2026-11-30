@@ -124,12 +124,12 @@
   },
   "validation": {
     "unit": {
-      "passed": 101,
-      "total": 101
+      "passed": 110,
+      "total": 110
     },
     "portfolio": {
-      "passed": 285,
-      "total": 285
+      "passed": 295,
+      "total": 295
     },
     "legal": {
       "passed": 79,
@@ -223,8 +223,12 @@
   "changes": {
     "concurrencyAwareTokenBudget": {
       "enabled": true,
-      "rule": "soft/hard divided by active Live leases",
-      "existingConcurrencyLimitsUnchanged": true
+      "rule": "fixed per-session ceiling derived from global concurrency cap",
+      "globalConcurrency": 2,
+      "perSessionSoftTpm": 64800,
+      "perSessionHardTpm": 72000,
+      "twoSessionHardCeilingTotal": 144000,
+      "existingConcurrencyLimits": "2 global / 1 per owner"
     }
   }
 }

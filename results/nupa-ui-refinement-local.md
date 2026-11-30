@@ -65,8 +65,8 @@ Full diagnosis: `results/nupa-text-chat-diagnosis.md`.
 | Presentation/focus regression | **24/24** |
 | Real node selection | **5/5** |
 | Text/voice independence | **5 passed, 1 skipped** |
-| Unit tests | **103/103** |
-| Portfolio validator | **289/289** |
+| Unit tests | **110/110** |
+| Portfolio validator | **295/295** |
 | Legal validator | **79/79** |
 | Public controls | **23/23** |
 

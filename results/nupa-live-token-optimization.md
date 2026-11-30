@@ -83,7 +83,7 @@ Each Live `usageMetadata` report carries the prompt tokens processed for that tu
 - Selection, route and explicit interaction updates remain available.
 - The client never disconnects the visitor because of the monitor.
 - Sanitized diagnostics: `live.client.token_window` and `live.client.token_pressure`. They contain token counts and stable target IDs only, no audio, transcripts or prompts.
-- **Concurrent sessions:** at token minting, the soft/hard thresholds are divided by the number of active Live leases (including the new one). One session keeps 100k/125k; two sessions get 50k/62.5k each; four get 25k/31.25k each. Existing concurrency and spending limits are unchanged.
+- **Concurrent sessions:** each session receives the same fixed ceiling derived from the global concurrency cap. With a cap of two, every session gets **64,800 soft / 72,000 hard**, so two sessions total at most **144,000 TPM** (6,000 below Tier 1). This prevents an earlier session from retaining a larger threshold when another visitor joins. Existing spending caps and reservations are unchanged.
 
 ### Quota handling preserved
 

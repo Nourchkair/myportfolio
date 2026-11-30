@@ -229,6 +229,12 @@ check('presentation emphasis avoids rectangular outlines',!/outline:\s*1\.5px so
 check('microphone activation does not open the chat panel',/startVoice\(\{ openPanel: false \}\)/.test(companionSource)&&/ainourMicGate/.test(companionSource));
 check('prepayment depletion is treated as non-retryable quota',/isQuotaCloseReason/.test(companionSource)&&/prepayment/.test(read('src/ai-nour/live-errors.js'))&&/prepayment credits are depleted/.test(companionSource));
 check('text provider failures use specific messages',/GEMINI_TEXT_HTTP_ERROR/.test(companionSource)&&/prepayment credits are depleted/.test(companionSource));
+check('API destination overrides are allowlisted',/resolveApiBase/.test(companionSource)&&/TRUSTED_API_ORIGINS/.test(read('src/ai-nour/api-destination.js'))&&/api\.nourchkair\.com/.test(read('src/ai-nour/api-destination.js')));
+check('production Live concurrency is TPM-bounded',/MAX_CONCURRENT_LIVE_SESSIONS = "2"/.test(read('ai-nour/wrangler.production.toml'))&&/MAX_LIVE_SESSIONS_PER_OWNER = "1"/.test(read('ai-nour/wrangler.production.toml')));
+check('production Live rate limits are bounded',/LIVE_RATE_LIMIT = "3"/.test(read('ai-nour/wrangler.production.toml'))&&/GLOBAL_LIVE_RATE_LIMIT = "6"/.test(read('ai-nour/wrangler.production.toml')));
+check('Live TPM ceiling is fixed for all concurrent sessions',/maxConcurrent/.test(read('ai-nour/src/live/token-budget.js'))&&/hardCeiling/.test(read('ai-nour/src/live/token-budget.js')));
+check('one usable Live token per owner is enforced by leases',/owner_hash=\?2 AND expires_at>\?4\) < \?7/.test(read('ai-nour/src/db/index.js'))&&/MAX_LIVE_SESSIONS_PER_OWNER = "1"/.test(read('ai-nour/wrangler.production.toml')));
+check('production daily Live-token cap is bounded',/MAX_LIVE_TOKENS_PER_DAY = "12"/.test(read('ai-nour/wrangler.production.toml')));
 check('presentation supports text-range quotes with retained spotlight',/keepSpotlight/.test(read('src/app/presentation.js'))&&/quote/.test(read('src/app/presentation.js')));
 
 

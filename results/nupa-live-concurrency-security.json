@@ -1,0 +1,43 @@
+{
+  "generatedAt": "2026-11-30T00:10:00Z",
+  "status": "Local configuration and validation; not deployed",
+  "productionConfig": {
+    "maxConcurrentLiveSessions": 2,
+    "maxLiveSessionsPerOwner": 1,
+    "liveRateLimitPer10Minutes": 3,
+    "globalLiveRateLimitPer10Minutes": 6,
+    "maxLiveTokensPerDay": 12,
+    "dailyCapUsd": 5,
+    "cumulativeCapUsd": 12,
+    "reservationUsd": 0.3
+  },
+  "tokenBudget": {
+    "globalConcurrency": 2,
+    "perSessionSoftTpm": 64800,
+    "perSessionHardTpm": 72000,
+    "twoSessionHardCeilingTotal": 144000,
+    "tierLimit": 150000,
+    "headroomTpm": 6000,
+    "measuredLocalPeak": 62775,
+    "note": "Fixed ceiling is assigned to every session regardless of join order; existing and new sessions cannot retain larger thresholds."
+  },
+  "leaseValidation": {
+    "firstOwnerInsert": 1,
+    "sameOwnerSecondSession": 0,
+    "secondOwnerInsert": 1,
+    "thirdOwnerAtGlobalLimit": 0,
+    "sameSessionRefreshWhileLeaseActive": 0,
+    "remainingRows": [
+      "test-lease-a/owner-a",
+      "test-lease-c/owner-b"
+    ],
+    "note": "Owner count includes the current session, so retained leases and active provider tokens block a second token until expiry."
+  },
+  "retainedLeasePolicy": "The lease expires at the provider token expiry (600s). Explicit end and provider close retain the lease because the ephemeral token cannot be revoked. A new token is blocked until that expiry.",
+  "abusePrevention": {
+    "cloudflareEdge": "Nupa API edge rate limit, 30 requests/10s/IP, block 10s",
+    "applicationLiveRateLimit": "3 per client per 10 minutes",
+    "applicationGlobalLiveRateLimit": "6 per 10 minutes",
+    "spendingCapsPreserved": true
+  }
+}

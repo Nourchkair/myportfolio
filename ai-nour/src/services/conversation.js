@@ -333,7 +333,7 @@ export async function handleLiveToken({
   }
   if (!lease) {
     await db.failLiveToken({ id: reservation.reservationId, now }).catch(() => {});
-    throw liveSessionLimit('Another Nupa voice session is already active. Wait for it to end, then try again.');
+    throw liveSessionLimit('One voice session is allowed per visitor. A previous provider token is still usable or cooling down; try again after it expires.');
   }
   const activeSessions = typeof db.countLiveSessionLeases === 'function'
     ? await db.countLiveSessionLeases({ now }).catch(() => 1)
@@ -342,7 +342,8 @@ export async function handleLiveToken({
     tierTpm: config.limits.liveInputTpmTierLimit,
     softLimit: config.limits.liveInputTpmSoftLimit,
     hardLimit: config.limits.liveInputTpmHardLimit,
-    activeSessions
+    activeSessions,
+    maxConcurrent: config.limits.maxConcurrentLiveSessions
   });
   const messages = await db.listMessages(session.id, 14);
   const portfolioContext = normalizePortfolioContext(body.portfolioContext);
@@ -442,6 +443,7 @@ export async function handleLiveToken({
       softLimit: tokenBudget.softLimit,
       hardLimit: tokenBudget.hardLimit,
       activeSessions: tokenBudget.activeSessions,
+      maxConcurrent: tokenBudget.maxConcurrent,
       contextTriggerTokens: triggerTokens,
       contextTargetTokens: targetTokens
     },

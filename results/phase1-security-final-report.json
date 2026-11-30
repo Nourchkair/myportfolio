@@ -1,0 +1,94 @@
+{
+  "generatedAt": "2026-11-30T00:16:33.906216+00:00",
+  "status": "Local implementation and validation complete; not deployed",
+  "preservedCommit": "dbd8a1f",
+  "apiDestinationSecurity": {
+    "productionTrustedOrigin": "https://api.nourchkair.com",
+    "localHttpOnly": true,
+    "untrustedFallback": true,
+    "credentialedUrlsRejected": true,
+    "validation": "8/8"
+  },
+  "concurrency": {
+    "globalMax": 2,
+    "perOwnerMax": 1,
+    "liveRateLimit": 3,
+    "globalLiveRateLimit": 6,
+    "dailyLiveTokenCap": 12,
+    "perSessionSoftTpm": 64800,
+    "perSessionHardTpm": 72000,
+    "twoSessionHardTotal": 144000,
+    "tier1": 150000,
+    "measuredLocalPeak": 62775,
+    "fixedCeiling": "Every session receives the same ceiling from the global cap; join order cannot preserve a larger threshold."
+  },
+  "leaseValidation": {
+    "firstOwnerInsert": 1,
+    "sameOwnerBlocked": 0,
+    "secondOwnerInsert": 1,
+    "globalLimitBlocked": 0,
+    "sameSessionRefreshBlocked": 0,
+    "retainedUntilProviderTokenExpiry": true
+  },
+  "validation": {
+    "unit": {
+      "passed": 110,
+      "total": 110
+    },
+    "portfolio": {
+      "passed": 295,
+      "total": 295
+    },
+    "legal": {
+      "passed": 79,
+      "total": 79
+    },
+    "ui": {
+      "passed": 11,
+      "total": 11
+    },
+    "presentation": {
+      "passed": 24,
+      "total": 24
+    },
+    "nodeSelection": {
+      "passed": 5,
+      "total": 5
+    },
+    "publicControls": {
+      "passed": 23,
+      "total": 23
+    },
+    "portfolioNoCredits": {
+      "passed": 9,
+      "total": 9
+    },
+    "textVoice": {
+      "passed": 5,
+      "skipped": 1,
+      "total": 6
+    }
+  },
+  "production": {
+    "deployed": false,
+    "source": "37445d2",
+    "worker": "c3960ca4-4b33-4ddd-9b07-e3158adab882",
+    "pages": "c65f2041-b1d8-4759-86dc-bc32247f1019",
+    "googlePrepayment": "depleted",
+    "textProviderStatus": 402,
+    "liveClose": 1011,
+    "ledgerTodayUsd": 4.8,
+    "ledgerCumulativeUsd": 9.214763,
+    "dailyRemainingUsd": 0.2,
+    "cumulativeRemainingUsd": 2.785237,
+    "activeLeases": 0,
+    "heldLive": 0,
+    "heldText": 0
+  },
+  "blockers": [
+    "Deployment approval not granted.",
+    "Google Gemini prepayment credits are depleted; production text and voice remain unavailable until funded.",
+    "Text during an active Live call could not be validated because no Live session could be maintained.",
+    "Automatic recovery cannot mint a second token while the previous provider token lease is retained."
+  ]
+}

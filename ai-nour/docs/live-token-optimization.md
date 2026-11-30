@@ -77,7 +77,7 @@ In Live mode (`mode: 'live'`), tool responses are compact:
 
 ### 6. Rolling input-token monitor and headroom
 
-Each Live `usageMetadata` report contains the prompt tokens processed for that turn. The client now sums those reports over a rolling 60-second window; this is a conservative input-TPM proxy. At token minting the soft/hard thresholds are divided by the number of active Live leases, so concurrent sessions share the project-wide budget instead of each assuming the full Tier 1 limit.
+Each Live `usageMetadata` report contains the prompt tokens processed for that turn. The client now sums those reports over a rolling 60-second window; this is a conservative input-TPM proxy. At token minting every session receives the same fixed ceiling derived from the global concurrency cap. With two sessions allowed, each gets `64,800` soft / `72,000` hard, so two sessions total at most `144,000` TPM. This avoids a join-order advantage for the earlier session.
 
 Defaults:
 

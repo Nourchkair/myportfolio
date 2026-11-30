@@ -48,8 +48,8 @@
     "textAfterVoiceClose": "passed",
     "textDuringActiveVoice": "skipped due depleted credits",
     "browser402Message": "passed",
-    "unit": {"passed": 103, "total": 103},
-    "portfolio": {"passed": 289, "total": 289},
+    "unit": {"passed": 110, "total": 110},
+    "portfolio": {"passed": 295, "total": 295},
     "legal": {"passed": 79, "total": 79}
   },
   "currentBalances": {

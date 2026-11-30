@@ -1,0 +1,151 @@
+{
+  "checks": [
+    {
+      "name": "portfolio projects remains available without Gemini credits",
+      "pass": true,
+      "detail": {
+        "value": "/projects",
+        "expected": "/projects"
+      }
+    },
+    {
+      "name": "portfolio acquisition project remains available without Gemini credits",
+      "pass": true,
+      "detail": {
+        "value": {
+          "open": true,
+          "title": "acquisition"
+        },
+        "expected": null
+      }
+    },
+    {
+      "name": "portfolio acquisition flow remains available without Gemini credits",
+      "pass": true,
+      "detail": {
+        "value": {
+          "flow": true,
+          "nodes": 9
+        },
+        "expected": null
+      }
+    },
+    {
+      "name": "portfolio journey remains available without Gemini credits",
+      "pass": true,
+      "detail": {
+        "value": "/journey",
+        "expected": "/journey"
+      }
+    },
+    {
+      "name": "portfolio journey chapter remains available without Gemini credits",
+      "pass": true,
+      "detail": {
+        "value": {
+          "open": true
+        },
+        "expected": null
+      }
+    },
+    {
+      "name": "portfolio contact remains available without Gemini credits",
+      "pass": true,
+      "detail": {
+        "value": "/contact",
+        "expected": "/contact"
+      }
+    },
+    {
+      "name": "portfolio home remains available without Gemini credits",
+      "pass": true,
+      "detail": {
+        "value": "/home",
+        "expected": "/home"
+      }
+    },
+    {
+      "name": "Nupa shell remains available without blocking portfolio navigation",
+      "pass": true,
+      "detail": {
+        "pill": true,
+        "panelHidden": true,
+        "bodyReady": true,
+        "errors": [
+          "Ask about Nour\u2019s work, thinking, or this section. Nupa can also open a project when you ask."
+        ]
+      }
+    },
+    {
+      "name": "reading view remains available without Gemini credits",
+      "pass": true,
+      "detail": {
+        "path": "/read.html",
+        "text": "SKIP TO CONTENT\nN\nNour Chkair\nBusiness strategy, sales & applied AI\nABOUT\nMY JOURNEY\nPROJECTS\nCONTACT\nOpen immersive portfolio \u2197\nNOUR CHKAIR / READING VIEW\nI turn customer insight into commercial strategy.\n\nI work where business strategy, sales and applied AI meet.\n\nThe questions that hold my attention are usually about people and systems: why a customer says yes, why a team's behaviour changes wh"
+      }
+    }
+  ],
+  "passed": 9,
+  "failed": 0,
+  "total": 9,
+  "results": [
+    {
+      "name": "projects",
+      "value": "/projects",
+      "expected": "/projects",
+      "passed": true
+    },
+    {
+      "name": "acquisition project",
+      "value": {
+        "open": true,
+        "title": "acquisition"
+      },
+      "expected": null,
+      "passed": true
+    },
+    {
+      "name": "acquisition flow",
+      "value": {
+        "flow": true,
+        "nodes": 9
+      },
+      "expected": null,
+      "passed": true
+    },
+    {
+      "name": "journey",
+      "value": "/journey",
+      "expected": "/journey",
+      "passed": true
+    },
+    {
+      "name": "journey chapter",
+      "value": {
+        "open": true
+      },
+      "expected": null,
+      "passed": true
+    },
+    {
+      "name": "contact",
+      "value": "/contact",
+      "expected": "/contact",
+      "passed": true
+    },
+    {
+      "name": "home",
+      "value": "/home",
+      "expected": "/home",
+      "passed": true
+    }
+  ],
+  "shell": {
+    "pill": true,
+    "panelHidden": true,
+    "bodyReady": true,
+    "errors": [
+      "Ask about Nour\u2019s work, thinking, or this section. Nupa can also open a project when you ask."
+    ]
+  }
+}

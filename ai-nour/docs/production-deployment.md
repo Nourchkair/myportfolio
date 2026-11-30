@@ -199,11 +199,20 @@ These are internal token-based estimates, not confirmed Google invoices. The Gem
 
 - The Live TPM spike was caused by the non-selection context-update path re-sending the full system instruction and grounding (`~21,909` chars, `~5,478` tokens) on hovers, scrolls and route changes. At 30 updates/minute that is `~164,340` input TPM, matching AI Studio's reported `165,500` peak.
 - Local changes now send compact, deduplicated silent context deltas (`~124-253` chars), never re-send the system instruction, enable supported `contextWindowCompression` (`32k` trigger / `16k` target), compact tool responses, and trim continuation prompts.
-- A rolling 60-second input-TPM monitor uses per-turn prompt-token reports with soft/hard thresholds at `100k`/`125k`. At token minting those thresholds are divided by the number of active Live leases, so concurrent sessions share the project-wide TPM budget. Existing concurrency limits and spending reservations are unchanged.
+- A rolling 60-second input-TPM monitor uses per-turn prompt-token reports. At token minting every session receives a fixed ceiling derived from the global concurrency cap: with two sessions allowed, each gets `64,800` soft / `72,000` hard, so the total ceiling is `144,000` TPM. This prevents older sessions from retaining larger thresholds when another visitor joins.
 - Real provider validation: one 598-second session completed the **9/9** workflow presentation with a conservative peak of **62,775 input TPM** (58.2% below the Tier 1 limit), max context `14,976` tokens, no soft/hard pressure and no quota close.
 - A later rerun hit a transient provider `1011` “service currently unavailable” at 96.5 seconds. One bounded recovery worked; the presentation stayed paused because the test harness did not resume it. No quota close occurred.
 - Validation: **101/101** unit, **285/285** portfolio, **79/79** legal, **8/8** context, **24/24** presentation, **5/5** node selection, **23/23** public controls.
 - **Deployed** on Worker `c3960ca4-4b33-4ddd-9b07-e3158adab882` and Pages `c65f2041-b1d8-4759-86dc-bc32247f1019` (source `37445d2`). Production smoke: **6/6** (voice connection, Voice/SMS recognition, compact context updates, dynamic spotlight transition, AI pointer movement, clean termination). Context updates measured **197** and **189** chars; token budget `activeLiveSessions=1`; socket close **1000**; no quota close. Report: `results/nupa-live-token-optimization.md`; production evidence: `results/nupa-production-token-smoke.json`, `results/nupa-production-token-smoke-1440.png`; architecture: `ai-nour/docs/live-token-optimization.md`.
+
+### Phase 1 API destination and concurrency security pending approval (not deployed)
+
+- `ainour-api` is now allowlisted: local development may use local HTTP origins; production may only use `https://api.nourchkair.com`. Credentialed, non-HTTP(S), suffix-spoofed and arbitrary external overrides fall back to the built-in API origin, so session credentials cannot be sent to an attacker-controlled host.
+- Production Live limits are proposed as **2 global / 1 per owner**. The global cap is based on the fixed per-session TPM ceiling: every session gets **64,800 soft / 72,000 hard**, so two sessions total at most **144,000 TPM** (6,000 below Tier 1). This removes the join-order advantage where an earlier session kept a larger threshold.
+- The owner lease count now includes the current session, so a retained lease or still-usable provider token blocks a second token for that owner until the provider token expires. This is deliberate because ephemeral Gemini tokens cannot be revoked.
+- Production Live rate limits are proposed as **3 per client / 6 global per 10 minutes**, with the existing Cloudflare edge limit of 30 requests/10s/IP. Daily Live-token cap: **12**. Caps remain **$5 daily / $12 cumulative**; reservation remains **$0.30**.
+- Local validation: **8/8** API destination, **5/5** lease predicate, **110/110** unit, **295/295** portfolio, **79/79** legal, **23/23** public controls, **9/9** portfolio-with-no-credits.
+- **Not deployed.** Evidence: `results/nupa-api-destination-security.json`, `results/nupa-live-concurrency-security.json`, `results/nupa-portfolio-no-credits.json`.
 
 ### Final desktop UI refinements pending approval (not deployed)
 
@@ -211,7 +220,7 @@ These are internal token-based estimates, not confirmed Google invoices. The Gem
 - Replaced rectangular spotlight outlines with direct surface glow on the existing panel/node geometry. Text emphasis is now a borderless translucent background.
 - Split microphone and chat activation: microphone shows a standalone consent modal and starts voice without opening chat; text button opens chat.
 - Text failure root cause: Google Gemini prepayment credits depleted (provider HTTP 402 for text; Live 1011). The client now shows a specific message and treats prepayment depletion as non-retryable.
-- Local validation: **11/11** UI refinement, **24/24** presentation, **5/5** node selection, **103/103** unit, **289/289** portfolio, **79/79** legal, **23/23** public controls. Text/voice independence: **5 passed, 1 skipped** because depleted credits prevented an active Live call.
+- Local validation: **11/11** UI refinement, **24/24** presentation, **5/5** node selection, **110/110** unit, **295/295** portfolio, **79/79** legal, **23/23** public controls. Text/voice independence: **5 passed, 1 skipped** because depleted credits prevented an active Live call.
 - **Not deployed.** Report: `results/nupa-ui-refinement-local.md`; diagnosis: `results/nupa-text-chat-diagnosis.md`; screenshots: `results/nupa-panel-glow-1440.png`, `results/nupa-node-pointer-1440.png`.
 
 ### Voice reliability fix (deployed 29 November 2026)
@@ -337,8 +346,8 @@ npm run deploy
 | Final restricted state | 8/8 | `results/production-final-state.json` |
 | Legal validator (v1.1 production release) | 46/46 | `npm run validate:legal` |
 | Nupa legal validator (v1.4 paid/public) | 79/79 | `npm run validate:legal` |
-| Portfolio validator | 289/289 | `npm run validate` |
-| Nupa unit tests | 103/103 | `ai-nour && npm test` |
+| Portfolio validator | 295/295 | `npm run validate` |
+| Nupa unit tests | 110/110 | `ai-nour && npm test` |
 | Adaptive visual/context release (local) | passed | `results/nupa-context-visual-upgrade.md` |
 | Context scenarios (corrected visible selection) | 8/8 | `results/nupa-context-real-selection.json` |
 | Focus regression browser checks (local) | 24/24 | `results/nupa-immersive-presentation.json` |
@@ -350,6 +359,9 @@ npm run deploy
 | Reliability/reconciliation release | deployed/smoke-tested | `results/nupa-reliability-reconciliation.md` |
 | Token optimization production smoke | 6/6 | `results/nupa-production-token-smoke.json` |
 | Final UI refinement browser checks (local) | 11/11 | `results/nupa-ui-refinement-local.json` |
+| API destination allowlist (local) | 8/8 | `results/nupa-api-destination-security.json` |
+| Live concurrency/lease validation (local) | 5/5 | `results/nupa-live-concurrency-security.json` |
+| Portfolio with Gemini credits depleted (local) | 9/9 | `results/nupa-portfolio-no-credits.json` |
 | Voice/text independence (local) | 5 passed, 1 skipped | `results/nupa-text-voice-local.json` |
 | Text failure root cause | Gemini prepayment depleted | `results/nupa-text-chat-diagnosis.md` |
 | Production compact context updates | 197 / 189 chars | `results/nupa-production-token-smoke.json` |
