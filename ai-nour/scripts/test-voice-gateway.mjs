@@ -5,6 +5,7 @@ import { once } from 'node:events';
 import { performance } from 'node:perf_hooks';
 import { execFileSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { WebSocket, WebSocketServer } from 'ws';
 
 const origin = 'http://127.0.0.1:8768';
@@ -13,6 +14,8 @@ const testIp = `192.0.2.${1 + Math.floor(Math.random() * 254)}`;
 const mock = new WebSocketServer({ host: '127.0.0.1', port: 8794 });
 await once(mock, 'listening');
 const setups = [];
+const comparisonPcm = process.env.LIVE_COMPARISON_PCM ? readFileSync(process.env.LIVE_COMPARISON_PCM) : null;
+let replayedPcm;
 const pcmOutput = Buffer.alloc(4800);
 for (let sample = 0; sample < pcmOutput.length / 2; sample++) {
   pcmOutput.writeInt16LE(Math.round(4096 * Math.sin(sample * 2 * Math.PI * 440 / 24_000)), sample * 2);
@@ -31,6 +34,7 @@ const transcript = {
 };
 mock.on('connection', (socket) => {
   let heardAudio = false;
+  const receivedPcm = [];
   const reply = (message = transcript) => {
     socket.send(JSON.stringify(message));
     socket.send(JSON.stringify({ sessionResumptionUpdate: { resumable: true, newHandle: 'mock-provider-handle' } }));
@@ -43,12 +47,14 @@ mock.on('connection', (socket) => {
       socket.send(Buffer.from(JSON.stringify({ setupComplete: {} })));
     } else if (request.realtimeInput?.audio) {
       const pcm = Buffer.from(request.realtimeInput.audio.data, 'base64');
+      if (comparisonPcm) receivedPcm.push(pcm);
       if (!heardAudio && pcm.some(Boolean)) {
         heardAudio = true;
         socket.send(JSON.stringify({ voiceActivityDetectionSignal: { vadSignalType: 'VAD_SIGNAL_TYPE_SOS' } }));
       }
     } else if (request.realtimeInput?.audioStreamEnd && heardAudio) {
       heardAudio = false;
+      if (comparisonPcm) replayedPcm = Buffer.concat(receivedPcm);
       socket.send(Buffer.from(JSON.stringify({ serverContent: { modelTurn: { parts: [{
         inlineData: { mimeType: 'audio/pcm;rate=24000', data: pcmOutput.toString('base64') }
       }] } } })));
@@ -145,11 +151,19 @@ async function check() {
   await blocked.closed;
   assert.equal(blocked.messages[0]?.gateway?.code, 'LIVE_SESSION_LIMIT');
   a.send({ clientContent: { turns: [{ role: 'user', parts: [{ text: 'offline context' }] }], turnComplete: false } });
-  a.send({ realtimeInput: { audio: { data: 'AQD//wAA', mimeType: 'audio/pcm;rate=16000' } } });
+  if (comparisonPcm) {
+    for (let offset = 0; offset < comparisonPcm.length; offset += 640) {
+      a.send({ realtimeInput: { audio: { data: comparisonPcm.subarray(offset, offset + 640).toString('base64'), mimeType: 'audio/pcm;rate=16000' } } });
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
+  } else {
+    a.send({ realtimeInput: { audio: { data: 'AQD//wAA', mimeType: 'audio/pcm;rate=16000' } } });
+  }
   await a.until((message) => message.voiceActivityDetectionSignal);
   assert.ok(!a.messages.some((message) => message.serverContent?.modelTurn));
   a.send({ realtimeInput: { audioStreamEnd: true } });
   const audio = await a.until((message) => message.serverContent?.modelTurn);
+  if (comparisonPcm) assert.deepEqual(replayedPcm, comparisonPcm);
   assert.equal(audio.serverContent.modelTurn.parts[0].inlineData.mimeType, 'audio/pcm;rate=24000');
   await a.until((message) => message.serverContent?.turnComplete);
   assert.ok(a.messages.some((message) => message.usageMetadata?.promptTokenCount === 105));
@@ -160,7 +174,7 @@ async function check() {
   const trace = { event: 'gateway_path', traceId, sessionId: first.sessionId, audioFrames: 1, streamEnds: 1, outputFrames: 1 };
   assert.equal((await call('/api/live/diagnostic', first.owner, trace)).status, 200);
   assert.equal((await call('/api/live/diagnostic', second.owner, { ...trace, sessionId: second.sessionId })).status, 403);
-  assert.ok(firstEnd.remainingMs < initial.remainingMs && firstEnd.remainingMs > initial.remainingMs - 5000);
+  assert.ok(firstEnd.remainingMs < initial.remainingMs && firstEnd.remainingMs > initial.remainingMs - (comparisonPcm ? 8000 : 5000));
   assert.equal((await call('/api/meta', first.owner)).data.voiceAllowance.remainingMs, firstEnd.remainingMs);
   const history = await call(`/api/session/${first.sessionId}`, first.owner);
   assert.ok(history.data.session.messages.some((message) => message.content === 'Tell me about Safiy.'));
@@ -209,12 +223,12 @@ async function check() {
     await ticket(cutoff, 409);
     assert.equal((await call('/api/chat', cutoff.owner, { sessionId: cutoff.sessionId, message: 'What is Safiy?', locale: 'en' })).status, 200);
     const measured = query(`SELECT usd_micros,input_tokens,output_tokens FROM cost_events
-      WHERE capability='live_gateway' AND created_at>=${now - 5000} ORDER BY created_at DESC LIMIT 1`);
+      WHERE capability='live_gateway' AND request_id='gateway:${traceId}'`);
     assert.deepEqual(measured[0], { usd_micros: 413, input_tokens: 105, output_tokens: 30 });
     const gatewayTrace = query(`SELECT detail FROM ops_events WHERE event='live.gateway.closed' AND json_extract(detail,'$.traceId')='${traceId}'`);
     const { path, providerCloseCode } = JSON.parse(gatewayTrace[0].detail);
     assert.equal(providerCloseCode, 1000);
-    assert.equal(path.forwardedPcmBytes, 6);
+    assert.equal(path.forwardedPcmBytes, comparisonPcm?.length ?? 6);
     assert.equal(path.forwardedStreamEnds, 1);
     assert.equal(path.providerVadFrames, 1);
     assert.equal(path.relayedAudioFrames, 1);

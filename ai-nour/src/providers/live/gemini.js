@@ -18,6 +18,8 @@ export function createGeminiLiveProvider({
     tools = [],
     voice = 'Sadachbia',
     contextWindowCompression = null,
+    maxOutputTokens = null,
+    sessionResumption = null,
     uses = 1,
     expireMs = 10 * 60_000,
     newSessionExpireMs = 2 * 60_000
@@ -31,6 +33,7 @@ export function createGeminiLiveProvider({
         model: `models/${normalizeModel(model)}`,
         generationConfig: {
           responseModalities: ['AUDIO'],
+          ...(maxOutputTokens ? { maxOutputTokens } : {}),
           speechConfig: {
             voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } }
           }
@@ -38,6 +41,7 @@ export function createGeminiLiveProvider({
         systemInstruction: { role: 'user', parts: [{ text: systemInstruction }] },
         tools: tools.length ? [{ functionDeclarations: tools }] : undefined,
         ...(contextWindowCompression ? { contextWindowCompression } : {}),
+        ...(sessionResumption ? { sessionResumption } : {}),
         inputAudioTranscription: {},
         outputAudioTranscription: {}
       }

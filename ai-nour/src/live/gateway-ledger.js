@@ -51,12 +51,15 @@ export function createGatewayLedger(d1, config) {
     return Math.max(0, VOICE_ALLOWANCE_MS - Number(row.used));
   }
 
-  async function admit({ owner, sessionId, now, amount, periodEnd }) {
+  async function admit({ owner, sessionId, now, amount, periodEnd, comparison = false }) {
     const remainingMs = await remaining(owner, periodEnd);
     if (!remainingMs || periodEnd <= now) throw new AppError(409, 'VOICE_ALLOWANCE_EXHAUSTED', 'Voice allowance exhausted', { resetsAt: periodEnd });
     const id = crypto.randomUUID();
-    const leaseUntil = now + 22_000;
     const pilot = pilotAuthorized(owner, now);
+    if (comparison && (!pilot || !config.voiceGateway.pilotComparison)) throw new AppError(403, 'FORBIDDEN', 'Comparison not authorized');
+    // The direct comparator's credential cannot be revoked when its client
+    // closes. Cover the mint timeout, token lifetime and close grace.
+    const leaseUntil = now + (comparison ? 70_000 : 22_000);
     const budget = await budgetArgs(now, id, amount, pilot);
     const [activation] = await d1.batch([
       statement(`

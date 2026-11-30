@@ -1,6 +1,29 @@
 # Nupa: cumulative voice allowance proposal
 
-**Status:** the owner-only production pilot and controlled retest ran on November 30, 2026 and are closed. The gateway Worker and additive D1 migration are deployed; `VOICE_GATEWAY_ENABLED=false` and the temporary pilot variables are removed. Public Pages and the direct voice path remain unchanged. The gateway privacy copy is available in preview only. Public enablement is **not ready**.
+**Status:** the November 30 controlled comparison passed. The owner-only desktop acceptance window is open on Worker `6193985c-23d0-4e44-b8b0-d09688d36d58`; it expires approximately December 3, 2026 at 17:55 UTC. `VOICE_GATEWAY_ENABLED=false`; only the nominated owner hash is admitted. Pages preview is deployment `da33b83b-bdfe-4596-be6a-325d1707a487` (`7cbe72d`); production Pages and the deployed chat are unchanged. The test pool remains capped at $0.50 total (**$0.330581 available**) with no holds. Public enablement is **not approved** and awaits explicit final approval.
+
+## Final owner-only desktop acceptance
+
+- Private-pilot preview: `https://voice-gateway-pilot.nourchkair.pages.dev/`. This is a preview, not production Pages. The gateway is verified unavailable to non-owners; `/api/meta` reports `voiceGateway=false` without the owner credential and `true` for the nominated owner. `VOICE_GATEWAY_ENABLED=false` stays in force. The pilot is time-limited and has a $0.50 lifetime pool that includes already settled owner tests. No public cap, provider credit or Cloudflare plan changes.
+- The preview has an existing allowance line in the Nupa panel. Once the owner credential is loaded, open the panel to see **“Voice: 9:18 remaining”** (verified balance **557,851 ms** at acceptance setup) and its UTC reset in the title; the live server balance refreshes on connection and stop. It represents the remainder of the existing 600 active seconds for this owner-period, not the financial test pool. It resets to 10:00 at midnight UTC; it does not restore the separate USD pool.
+- On the designated desktop/browser profile only, copy the owner token from the local-only credential file without printing it (`python3 -c 'import json; print(json.load(open("<owner-file>"))["ownerToken"])' | pbcopy`). Open the exact preview URL, open that page's Developer Tools Console, and run:
+
+  ```js
+  (() => {
+    const token = prompt('Paste the private owner token from clipboard');
+    if (!token) return;
+    localStorage.setItem('ainour:owner', token.trim());
+    localStorage.setItem('ainour:owner-source', 'server');
+    localStorage.removeItem('ainour:session');
+    location.reload();
+  })();
+  ```
+
+  Paste only into the prompt on this `pages.dev` origin, never into the address bar, chat, or a shared page. Clear the clipboard after. Accept the current terms/privacy and microphone prompts if asked. Reopen the panel; confirm the voice allowance appears before starting voice. Use the visible **Voice** and **Text** controls, and End between activations. Stop if the balance does not change after a confirmed voice activation, if the remaining-time display is absent, or if errors suggest an unexpected provider charge. Report the approximate test times and any failures; no audio or transcript is part of gateway diagnostics.
+- Diagnostic collection requires no client toggle. Existing owner-bound records include paired `live.gateway.closed` / `live.gateway.close_unconfirmed`, `live.gateway.browser_path`, and bounded `live.client.*` mic, playback, speech-gate and presentation events. They correlate by server trace/activation and session IDs, capture token usage and server allowance debit, and omit raw audio, transcript contents, credentials and resumption handles. After the owner finishes, reconcile these events and the D1 voice/spend ledgers before extending or closing the private window.
+- Owner acceptance checklist: natural voice/pronunciation; physical-mic responsiveness; genuine interruptions and false-interruption resistance; contextual answers; visual/presentation sync; repeated Voice start/End; conversation continuity after restart; server-reported remaining-time deductions; and Text-mode behavior. No automated paid connection is part of this acceptance.
+- **Known text-cap constraint:** current all-time ledger spend is **$12.165315**, while the unchanged public cumulative cap is **$12.000000**. Public text requests use that same cap and may return `BUDGET_EXCEEDED`; the text UI remains available, but successful provider-backed chat cannot be promised during this window. I have not raised the cap or excluded pilot rows from the public total. This does not spend the remaining owner-only pool.
+- This is acceptance evidence only. Do not widen access, enable the public gateway, change chat architecture, or begin mobile work without a separate explicit approval.
 
 ## Controlled production retest
 
@@ -9,6 +32,30 @@
 - One paid connection was attempted. The browser captured the real MacBook Air microphone at **48 kHz mono**, then the companion worklet sent **431 PCM16 frames / 275,840 bytes** to the gateway at **16 kHz**. Browser and gateway matched on all 431 frames and **four `audioStreamEnd` markers**. Speaker-to-microphone preflight disabled browser echo cancellation and noise suppression for the test. The OS speech command failed during the paid attempt, so the intended intelligible prompt was not verified on the microphone. Gemini did acknowledge setup (**842 ms** browser socket-to-ready, **346 ms** gateway admission-to-ready) but gave no speech activity, transcript, audio, turn completion or usage. The last verified conversational stage was upstream socket egress, not provider recognition.
 - End stopped the physical track immediately. The browser closed in **243 ms**, and Gemini reported a clean **1000** close. The allowance dropped from **582,844 to 573,963 ms**, an **8,881 ms** server debit. One **$0.05** fallback settlement was appended, with no held pilot balance afterward. **$0.45** of the authorized pilot limit was unused. Actual Gemini invoice cost is unverified because the provider returned no token report.
 - Paid testing stopped after this attempt. Audible Sadachbia, interruption handling, visual synchronization, immediate restart, real-provider continuity, and token-based settlement remain unverified. Cloudflare namespace analytics for the retest window reported **1.235648 GB-s, 3 invocation requests, 443 inbound and 443 outbound WebSocket messages, 2 SQLite rows read and 2 written**, and zero invocation, CPU-limit or memory-limit errors. The message counters are raw traffic, not billed request counts. One short attempt does not establish sustained Free-plan capacity. No public enablement, credit purchase, or Cloudflare upgrade was made.
+
+## Controlled direct SDK comparison
+
+The fixture says “Please introduce yourself as the guide to this portfolio.” Local Whisper transcription matched the sentence before any provider call. The replay was signed PCM16 LE, 16 kHz mono, **4.38 s / 140,160 bytes** in **219 × 640-byte** frames, with 200 ms of leading silence, 900 ms of trailing silence, −18.32 dBFS RMS and −3.28 dBFS peak. No microphone or speaker was used. PCM SHA-256: `e77af7e8506c96b094f07b6044911b1155973c4d3ca66769a68c081f744b2fef`.
+
+The vendored SDK and browser gateway emitted identical text-turn, PCM and stream-end messages in the offline comparison. The local Worker/Durable Object also delivered the fixture byte-for-byte to a mock upstream, with the end marker after trailing silence, and forwarded the mock response, completion and usage. Production used one connection per transport, with a text turn followed by the speech fixture. Both paths used Gemini 3.8 Live / Sadachbia with the same session prompt; the direct SDK uses the constrained `v1alpha` endpoint and an ephemeral token, while the gateway uses the unconstrained `v1alpha` endpoint and server credentials.
+
+The [comparison runner](../scripts/compare-live-protocol.mjs) defaults to offline sockets and verifies the fixture hash. The macOS fixture was rendered to AIFF using Samantha at 150 words/minute, then converted with FFmpeg's `aresample=16000,aformat=channel_layouts=mono,volume=-1dB,adelay=200:all=1,apad=pad_dur=0.9,asetnsamples=n=320:p=1` filter chain and exported as raw `s16le`.
+
+| Production observation | Direct SDK | Gateway |
+| --- | --- | --- |
+| Setup acknowledgement, client elapsed | 613 ms | 788 ms (334 ms from relay admission) |
+| Text-initiated 24 kHz response | 16 frames / 247,202 bytes | 10 frames / 152,640 bytes |
+| Speech input | 219 frames, matching PCM hash, one stream-end marker | Same client trace; server confirmed all 219 frames / 140,160 bytes and one marker forwarded |
+| Provider speech activity and transcription | Two VAD events, exact phrase | Two VAD events, exact phrase |
+| Speech-initiated 24 kHz response | 22 frames / 399,840 bytes | 21 frames / 325,442 bytes |
+| Turn completion and usage metadata | Both turns | Both turns |
+| Closure | Clean `1000` | Client `1000`; upstream clean `1000` |
+
+The production comparison passed; there was no reproduced failure stage. The previous microphone run stopped at upstream socket egress with no verified intelligible prompt. This result establishes that the gateway can carry intelligible speech and receive complete Gemini responses. It does not identify why the previous connection went silent, and it does not exercise desktop microphone capture, barge-in, audible playback, visual synchronization or restart.
+
+The gateway trace `34df22f7-bcb9-4abf-9027-9e62078d50a7` debited **16.112 active seconds** and settled **$0.019419** from provider-reported metadata. The direct SDK also received usage counts for both turns, but the short-lived comparison token has no server-side usage reconciliation; its **$0.10** reservation settled at the fallback amount. Total new ledger spend was **$0.119419**, leaving **$0.330581** of the authorized allowance and zero holds. The actual Gemini invoice total was not verified.
+
+The temporary Worker `48ac02c9-f206-4669-9b77-0f7f25d39703` was closed by Worker `b8cf5165-31ce-44bb-a67d-0bfaa3f78198`. Public and owner gateway metadata verified off; both pilot endpoints returned `503`. Production Pages, existing public voice, public caps and infrastructure were unchanged.
 
 ## Production pilot results
 

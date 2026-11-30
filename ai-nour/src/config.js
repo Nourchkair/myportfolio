@@ -79,6 +79,7 @@ export function loadConfig(env = {}) {
       pilotOwnerHash: /^[a-f0-9]{64}$/.test(env.VOICE_GATEWAY_PILOT_OWNER_HASH || '') ? env.VOICE_GATEWAY_PILOT_OWNER_HASH : null,
       pilotUntil: number(env, 'VOICE_GATEWAY_PILOT_UNTIL_MS', 0),
       pilotBudgetMicros: Math.min(500_000, Math.floor(number(env, 'VOICE_GATEWAY_PILOT_BUDGET_USD_MICROS', 0))),
+      pilotComparison: bool(env, 'VOICE_GATEWAY_PILOT_COMPARISON', false),
       resetMinuteUtc: Math.min(1439, Math.floor(number(env, 'VOICE_RESET_MINUTE_UTC', 0)))
     },
     gemini: {

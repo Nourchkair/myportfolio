@@ -30,6 +30,22 @@ test('pilot headroom is exclusive, bounded and accounted independently of histor
   await assert.rejects(admit(owner, epoch + 1001), { code: 'BUDGET_EXCEEDED' });
 });
 
+test('direct comparison lease requires its private flag and outlasts the token', async (t) => {
+  const owner = 'a'.repeat(64);
+  const disabled = fixture(t, { VOICE_GATEWAY_PILOT_OWNER_HASH: owner, VOICE_GATEWAY_PILOT_BUDGET_USD_MICROS: '500000',
+    VOICE_GATEWAY_PILOT_UNTIL_MS: String(epoch + 120_000) });
+  const admission = { owner, sessionId: 'test', now: epoch, amount: 100_000, comparison: true, periodEnd: voicePeriodEnd(epoch) };
+  await assert.rejects(disabled.ledger.admit(admission), { code: 'FORBIDDEN' });
+  const enabled = fixture(t, { VOICE_GATEWAY_PILOT_OWNER_HASH: owner, VOICE_GATEWAY_PILOT_BUDGET_USD_MICROS: '500000',
+    VOICE_GATEWAY_PILOT_UNTIL_MS: String(epoch + 120_000), VOICE_GATEWAY_PILOT_COMPARISON: 'true' });
+  const token = await enabled.ledger.admit(admission);
+  assert.equal(token.leaseUntil - epoch, 70_000);
+  await assert.rejects(enabled.admit(owner, epoch + 45_000), { code: 'LIVE_SESSION_LIMIT' });
+  await enabled.ledger.cleanup(token.leaseUntil);
+  assert.equal((await enabled.admit(owner, token.leaseUntil + 1)).remainingMs, 600_000);
+  assert.equal(enabled.sqlite.prepare("SELECT usd_micros FROM cost_events WHERE request_id LIKE 'gateway-pilot:%'").get().usd_micros, 100_000);
+});
+
 test('pilot admits only the nominated anonymous owner and expires with public gateway disabled', () => {
   const owner = 'a'.repeat(64);
   const config = loadConfig({

@@ -2,7 +2,7 @@ import { json, readJson } from '../http/json.js';
 import { generateOwnerToken, requireOwnerHash, requirePrototypeKey } from '../auth/secure.js';
 import { requireAssistant, requireLive, requireText, readFlags } from '../controls/flags.js';
 import { createSessionForOwner, getOwnedSession, requireCurrentConsent, sessionView } from '../sessions/manager.js';
-import { handleChat, handleLiveToken, handleLiveTurn } from '../services/conversation.js';
+import { buildLiveSetup, handleChat, handleLiveToken, handleLiveTurn } from '../services/conversation.js';
 import { getCorpusMeta, listChunks } from '../knowledge/retrieval.js';
 import { getToolDeclarations } from '../tools/registry.js';
 import { executeToolCall } from '../tools/registry.js';
@@ -10,7 +10,7 @@ import { normalizePortfolioContext } from '../knowledge/context.js';
 import { normalizeConsent } from '../privacy/consent.js';
 import { badRequest, forbidden, tooMany, unavailable } from '../http/errors.js';
 import { sha256Hex } from '../auth/secure.js';
-import { GATEWAY_PROTOCOL } from '../live/gateway-protocol.js';
+import { gatewaySetup, GATEWAY_PROTOCOL } from '../live/gateway-protocol.js';
 import { createGatewayLedger, voicePeriodEnd } from '../live/gateway-ledger.js';
 import { gatewayOwnerAllowed, gatewayUpgradeAllowed } from '../live/gateway-access.js';
 import { cleanGatewayBrowserTrace } from '../live/gateway-diagnostic.js';
@@ -240,6 +240,45 @@ export function registerSessionRoutes(router, services, { isAllowedOrigin }) {
     return object.fetch('https://voice.internal/connect', {
       headers: { Upgrade: 'websocket', Origin: origin, 'X-Voice-Ticket': ticket }
     });
+  });
+
+  router.post('/api/live/pilot-comparison-token', async ({ request, env, now }) => {
+    if (!env.VOICE_GATEWAY || config.voiceGateway.enabled || !config.voiceGateway.pilotComparison
+      || !config.voiceGateway.pilotBudgetMicros || !gatewayUpgradeAllowed(config, now)) throw unavailable();
+    if (!isAllowedOrigin(request.headers.get('origin'))) throw forbidden();
+    await requirePrototypeKey(request, config, db);
+    const owner = await requireOwnerHash(request);
+    if (!gatewayOwnerAllowed(config, owner, now)) throw forbidden();
+    const flags = await requireLive(db);
+    const body = await readJson(request);
+    const session = await getOwnedSession({ db, sessionId: body.sessionId, ownerHash: owner, now });
+    requireCurrentConsent(session, config);
+    const locale = ['en', 'fr'].includes(body.locale) ? body.locale : 'auto';
+    const setup = await buildLiveSetup({ db, config, flags, session, locale, now,
+      body: { portfolioContext: normalizePortfolioContext(body.portfolioContext) } });
+    if (!await db.claimAction({ key: `live-comparison:${owner}`, type: 'live_comparison', now })) {
+      throw forbidden('Comparison credential already requested');
+    }
+    const ledger = createGatewayLedger(env.DB, config);
+    const admittedAt = Date.now();
+    const reservation = await ledger.admit({
+      owner, sessionId: session.id, now: admittedAt, amount: 100_000, comparison: true,
+      periodEnd: voicePeriodEnd(admittedAt, config.voiceGateway.resetMinuteUtc)
+    });
+    const { setup: upstream } = gatewaySetup(config, setup);
+    // A mint error has an unknown outcome. Leave the hold in place.
+    const issued = await liveProvider.mintToken({
+      ...setup, maxOutputTokens: upstream.generationConfig.maxOutputTokens, sessionResumption: upstream.sessionResumption,
+      uses: 1, expireMs: 45_000, newSessionExpireMs: 12_000
+    });
+    return json({
+      ...issued, leaseUntil: reservation.leaseUntil,
+      config: {
+        ...upstream.generationConfig, systemInstruction: upstream.systemInstruction, tools: upstream.tools,
+        inputAudioTranscription: {}, outputAudioTranscription: {}, contextWindowCompression: upstream.contextWindowCompression,
+        sessionResumption: upstream.sessionResumption
+      }
+    }, 200, { 'cache-control': 'no-store' });
   });
 
   router.post('/api/live/token', async ({ request, now }) => {
