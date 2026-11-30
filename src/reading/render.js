@@ -106,7 +106,7 @@ export function renderReadingPage(){
 <meta property="og:description" content="${e(SITE.description)}">
 <meta property="og:image" content="assets/portraits/nour-about.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="src/styles/reading.css">
+<link rel="stylesheet" href="src/styles/reading.css?v=2">
 </head>
 <body class="reading-page">
 <a class="skip-link" href="#reading-main">Skip to content</a>

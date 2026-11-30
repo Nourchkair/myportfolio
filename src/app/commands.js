@@ -1,5 +1,5 @@
-import { PROJECT_BY_ID } from '../data/projects.js';
-import { PROFESSIONAL_CHAPTERS } from '../data/journey.js';
+import { PROJECT_BY_ID } from '../data/projects.js?v=2';
+import { PROFESSIONAL_CHAPTERS } from '../data/journey.js?v=2';
 
 export const API_VERSION='1.0.0';
 const SECTIONS=new Set(['home','me','brain','journey','projects','contact','reading']);

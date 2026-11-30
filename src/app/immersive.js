@@ -1,17 +1,17 @@
-import { PROJECTS, PROJECT_BY_ID } from '../data/projects.js';
-import { PROFESSIONAL_TAGLINE, PROFESSIONAL_CHAPTERS } from '../data/journey.js';
+import { PROJECTS, PROJECT_BY_ID } from '../data/projects.js?v=2';
+import { PROFESSIONAL_TAGLINE, PROFESSIONAL_CHAPTERS } from '../data/journey.js?v=2';
 import {
   PROFILE_POSITIONING, PROFILE_POSITIONING_FR, PROFILE_PROOF, PROFILE_PROOF_FR,
   ABOUT_ME_INTRO, ABOUT_ME_INTRO_FR, ABOUT_ME_THINK, ABOUT_ME_THINK_FR, ABOUT_ME_WORK,
   ABOUT_ME_WORK_FR, ABOUT_ME_DIRECTION, ABOUT_ME_DIRECTION_FR,
   SELECTED_WORK_TITLE, SELECTED_WORK_TITLE_FR, SELECTED_WORK_DESCRIPTION,
   SELECTED_WORK_DESCRIPTION_FR
-} from '../data/profile.js';
+} from '../data/profile.js?v=2';
 import { SCENES } from '../data/environments.js';
-import { parseRoute, normalizePath } from './routes.js';
+import { parseRoute, normalizePath } from './routes.js?v=2';
 import { createStore, initialState } from './store.js';
-import { installCommandApi } from './commands.js';
-import { createPresentationController } from './presentation.js?v=29';
+import { installCommandApi } from './commands.js?v=2';
+import { createPresentationController } from './presentation.js?v=30';
 
 
 /* Project data now lives in the approved PROJECTS registry in os-app2.js. */

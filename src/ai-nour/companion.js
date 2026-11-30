@@ -1,12 +1,12 @@
-import { PROJECT_BY_ID } from '../data/projects.js';
-import { PROFESSIONAL_CHAPTERS } from '../data/journey.js';
+import { PROJECT_BY_ID } from '../data/projects.js?v=2';
+import { PROFESSIONAL_CHAPTERS } from '../data/journey.js?v=2';
 import { buildContextDelta } from './context-delta.js?v=1';
 import {
   CHAT_NOTICE_MS,
   availabilityLabel,
   chatErrorStatus,
   resolveConversationLocale
-} from './chat-feedback.js?v=1';
+} from './chat-feedback.js?v=2';
 import { isPrepaymentDepleted, isQuotaCloseReason } from './live-errors.js?v=1';
 import { resolveApiBase } from './api-destination.js?v=1';
 import { classifyTokenPressure, pruneUsageSamples, rollingInputTokens, tokenLimitsFromResponse } from './token-monitor.js?v=2';
