@@ -120,6 +120,7 @@ export class VoiceGateway {
       await this.dial(active, handle);
     } catch (error) {
       if (this.config.appEnv === 'development' && this.env.VOICE_GATEWAY_MOCK_ORIGIN) console.warn('Local voice mock could not connect', error);
+      active.providerFailure = active.upstream ? 'setup_send' : 'upgrade';
       await this.end(active, 'PROVIDER_ERROR');
     }
   }
@@ -138,10 +139,15 @@ export class VoiceGateway {
       active.dialing = false;
     }
     const socket = response.webSocket;
-    if (!socket) throw new Error('Upstream upgrade failed');
+    if (!socket) {
+      active.providerStatus = response.status;
+      throw new Error('Upstream upgrade failed');
+    }
     active.upstream = socket;
+    socket.binaryType = 'arraybuffer';
     socket.accept();
-    socket.addEventListener('close', () => {
+    socket.addEventListener('close', (event) => {
+      active.providerCloseCode = event.code;
       void this.upstreamClosed(active, socket).catch((error) => {
         if (mock) console.warn('Local voice mock close failed', error);
         void this.end(active, 'PROVIDER_ERROR');
@@ -157,7 +163,7 @@ export class VoiceGateway {
         return;
       }
       active.queue = (active.queue || Promise.resolve()).then(() => this.receiveProvider(active, socket, event.data))
-        .catch(() => { void this.end(active, 'PROVIDER_ERROR'); })
+        .catch(() => { active.providerFailure = 'provider_message'; void this.end(active, 'PROVIDER_ERROR'); })
         .finally(() => { active.queued--; });
     });
     if (active.ended) return close(socket, 1000, 'Session ended');
@@ -261,7 +267,8 @@ export class VoiceGateway {
 
   async receiveProvider(active, socket, raw) {
     if (active.upstream !== socket || active.finished) return;
-    const text = typeof raw === 'string' ? raw : this.decoder.decode(raw);
+    const text = typeof raw === 'string' ? raw
+      : raw instanceof Blob ? await raw.text() : this.decoder.decode(raw);
     if (text.length > 1_000_000) return this.end(active, 'PROVIDER_ERROR');
     const message = JSON.parse(text);
     const now = Date.now();
@@ -404,6 +411,8 @@ export class VoiceGateway {
       }
       await this.db.logEvent({ level: 'info', event: 'live.gateway.closed', now: active.ended, detail: {
         reason: active.reason, setupMs: active.startedAt ? active.startedAt - active.admittedAt : null,
+        providerStatus: active.providerStatus ?? null, providerCloseCode: active.providerCloseCode ?? null,
+        providerFailure: active.providerFailure ?? null,
         firstAudioMs: active.firstAudioAt ? active.firstAudioAt - active.startedAt : null,
         responseMs: active.responseMs ?? null,
         activeMs: active.startedAt ? active.ended - active.startedAt : 0, bytesIn: active.bytesIn, bytesOut: active.bytesOut,

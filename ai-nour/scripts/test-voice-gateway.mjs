@@ -31,7 +31,7 @@ mock.on('connection', (socket) => {
     if (request.setup) {
       setups.push(request.setup);
       if (request.setup.sessionResumption?.handle && process.env.MOCK_REFUSE_RESUME === 'true') return socket.close(1008, 'Stale handle');
-      socket.send(JSON.stringify({ setupComplete: {} }));
+      socket.send(Buffer.from(JSON.stringify({ setupComplete: {} })));
     } else if (request.clientContent?.turnComplete) {
       const message = structuredClone(transcript);
       if (request.clientContent.turns[0].parts[0].text === 'missing metadata') delete message.usageMetadata;
