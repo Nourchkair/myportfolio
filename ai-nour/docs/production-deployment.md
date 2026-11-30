@@ -4,6 +4,8 @@ Status: **Nupa v1.4 is deployed publicly. Legal v1.4 and consent `2026-11-27-v1.
 
 > Historical deployment snapshot: the deployment IDs, cap values and runtime statements in this log describe the versions recorded here. Current checked-in source changes are not represented by those IDs, and the production state has not been independently verified for this change. Do not treat the current $2/day, $15/UTC-calendar-month source caps or disabled voice-gateway setting as deployed until read-only production verification succeeds.
 
+> **Current operational addendum — 2026-11-30 22:04 UTC:** Worker `994d1d09-6f42-4933-881d-b2953aaa797a` is deployed from the approved source with `$2/day` and `$15/UTC-calendar-month` caps, `VOICE_GATEWAY_ENABLED=false`, and the existing `live_enabled=false` D1 control. Health and `/api/meta` pass; gateway reports unavailable; updated corpus hash is `991a8caa2c31c51e` (108 chunks). Wrangler reports all D1 migrations applied. The read-only pre/post D1 aggregates are identical: 388 cost rows, `$12.165315` lifetime/November and `$2.950552` for Nov 30; no active leases, activations, or held reservations. The new daily cap is exceeded until the Dec 1 UTC reset, so no provider-backed request is authorized before then. The voice activation request is explicit; the final switch remains pending post-reset checks.
+
 ## 1. Live endpoints
 
 | Surface | URL |
