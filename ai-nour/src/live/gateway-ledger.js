@@ -50,13 +50,20 @@ export function createGatewayLedger(d1, config) {
     const budget = await budgetArgs(now, id, amount);
     const [activation] = await d1.batch([
       statement(`
+        WITH direct AS (
+          SELECT session_id,owner_hash FROM live_session_leases WHERE expires_at>?10
+          UNION
+          SELECT session_id,owner_hash FROM live_tokens
+          WHERE created_at>?10-?13 AND status IN ('held','reconciled')
+        )
         INSERT INTO voice_gateway_activations(id,owner_hash,session_id,model,period_end,admitted_at,lease_until)
         SELECT ?2,?6,?7,?8,?9,?10,?11 WHERE (${budgetCondition})
         AND (SELECT COUNT(*) FROM voice_gateway_activations WHERE settled_at IS NULL AND lease_until>?10)
-          + (SELECT COUNT(*) FROM live_session_leases WHERE expires_at>?10) < ?12
+          + (SELECT COUNT(*) FROM direct) < ?12
         AND NOT EXISTS (SELECT 1 FROM voice_gateway_activations WHERE owner_hash=?6 AND settled_at IS NULL AND lease_until>?10)
-        AND NOT EXISTS (SELECT 1 FROM live_session_leases WHERE owner_hash=?6 AND expires_at>?10)
-      `, ...budget, owner, sessionId, config.liveModel, periodEnd, now, leaseUntil, config.limits.maxConcurrentLiveSessions),
+        AND NOT EXISTS (SELECT 1 FROM direct WHERE owner_hash=?6)
+      `, ...budget, owner, sessionId, config.liveModel, periodEnd, now, leaseUntil,
+        config.limits.maxConcurrentLiveSessions, config.limits.maxLiveSessionSeconds * 1000 + 20_000),
       statement(`
         INSERT INTO spend_reservations(id,kind,owner_hash,session_id,reserved_usd_micros,status,created_at,expires_at)
         SELECT id,'live_gateway',owner_hash,session_id,?2,'held',admitted_at,lease_until

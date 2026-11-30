@@ -12,6 +12,7 @@ import { badRequest, forbidden, tooMany, unavailable } from '../http/errors.js';
 import { sha256Hex } from '../auth/secure.js';
 import { GATEWAY_PROTOCOL } from '../live/gateway-protocol.js';
 import { createGatewayLedger, voicePeriodEnd } from '../live/gateway-ledger.js';
+import { gatewayOwnerAllowed, gatewayUpgradeAllowed } from '../live/gateway-access.js';
 
 const LIVE_END_REASONS = new Set([
   'client_end', 'user_end', 'user_reset', 'page_hidden', 'provider_close',
@@ -55,8 +56,10 @@ export function registerSessionRoutes(router, services, { isAllowedOrigin }) {
     await requirePrototypeKey(request, config, db);
     const flags = await readFlags(db);
     let voiceAllowance;
-    if (config.voiceGateway.enabled && env.VOICE_GATEWAY && request.headers.get('x-owner-token')) {
-      const owner = await requireOwnerHash(request);
+    const owner = gatewayUpgradeAllowed(config, now) && request.headers.get('x-owner-token')
+      ? await requireOwnerHash(request) : null;
+    const voiceGateway = Boolean(env.VOICE_GATEWAY && gatewayOwnerAllowed(config, owner, now));
+    if (voiceGateway) {
       const resetsAt = voicePeriodEnd(now, config.voiceGateway.resetMinuteUtc);
       voiceAllowance = await createGatewayLedger(env.DB, config).remaining(owner, resetsAt)
         .then((remainingMs) => ({ remainingMs, resetsAt })).catch(() => undefined);
@@ -64,7 +67,7 @@ export function registerSessionRoutes(router, services, { isAllowedOrigin }) {
     return json({
       version: config.version,
       models: { text: config.textModel, live: config.liveModel, voice: config.liveVoice },
-      voiceGateway: config.voiceGateway.enabled,
+      voiceGateway,
       voiceAllowance,
       locales: ['auto', 'en', 'fr'],
       corpus: getCorpusMeta(),
@@ -190,11 +193,12 @@ export function registerSessionRoutes(router, services, { isAllowedOrigin }) {
   });
 
   router.post('/api/live/gateway-ticket', async ({ request, env, now }) => {
-    if (!config.voiceGateway.enabled || !env.VOICE_GATEWAY) throw unavailable();
+    if (!gatewayUpgradeAllowed(config, now) || !env.VOICE_GATEWAY) throw unavailable();
     const origin = request.headers.get('origin');
     if (!isAllowedOrigin(origin)) throw forbidden();
     await requirePrototypeKey(request, config, db);
     const owner = await requireOwnerHash(request);
+    if (!gatewayOwnerAllowed(config, owner, now)) throw forbidden();
     await requireLive(db);
     const body = await readJson(request);
     const session = await getOwnedSession({ db, sessionId: body.sessionId, ownerHash: owner, now });
@@ -221,24 +225,26 @@ export function registerSessionRoutes(router, services, { isAllowedOrigin }) {
     });
   });
 
-  router.get('/api/live/gateway', async ({ request, env }) => {
-    if (!config.voiceGateway.enabled || !env.VOICE_GATEWAY) throw unavailable();
+  router.get('/api/live/gateway', async ({ request, env, now }) => {
+    if (!gatewayUpgradeAllowed(config, now) || !env.VOICE_GATEWAY) throw unavailable();
     const origin = request.headers.get('origin');
     if (!isAllowedOrigin(origin)) throw forbidden();
     if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') throw badRequest('WebSocket upgrade required');
     const [protocol, objectId, ticket, ...extra] = (request.headers.get('sec-websocket-protocol') || '').split(',').map((value) => value.trim());
     if (protocol !== GATEWAY_PROTOCOL || !/^[a-f0-9]{64}$/.test(objectId || '')
       || !/^[a-f0-9-]{36}$/.test(ticket || '') || extra.length) throw forbidden();
+    if (!config.voiceGateway.enabled && env.VOICE_GATEWAY.idFromName(config.voiceGateway.pilotOwnerHash).toString() !== objectId) throw forbidden();
     const object = env.VOICE_GATEWAY.get(env.VOICE_GATEWAY.idFromString(objectId));
     return object.fetch('https://voice.internal/connect', {
       headers: { Upgrade: 'websocket', Origin: origin, 'X-Voice-Ticket': ticket }
     });
   });
 
-  router.post('/api/live/token', async ({ request }) => {
+  router.post('/api/live/token', async ({ request, now }) => {
     if (config.voiceGateway.enabled) throw unavailable('Direct voice tokens are disabled');
     await requirePrototypeKey(request, config, db);
     const ownerHash = await requireOwnerHash(request);
+    if (gatewayOwnerAllowed(config, ownerHash, now)) throw unavailable('Direct voice tokens are disabled for this owner');
     const flags = await requireLive(db);
     const body = await readJson(request);
     const clientHash = await sha256Hex(services.clientKey(request));

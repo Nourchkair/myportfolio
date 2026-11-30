@@ -5,9 +5,25 @@ import test from 'node:test';
 import { loadConfig } from '../src/config.js';
 import { createGatewayLedger, voicePeriodEnd } from '../src/live/gateway-ledger.js';
 import { browserFrame, gatewayUsage } from '../src/live/gateway-protocol.js';
+import { gatewayOwnerAllowed, gatewayUpgradeAllowed } from '../src/live/gateway-access.js';
 
 const epoch = Date.UTC(2026, 10, 30, 12);
 const hold = 50_000;
+
+test('pilot admits only the nominated anonymous owner and expires with public gateway disabled', () => {
+  const owner = 'a'.repeat(64);
+  const config = loadConfig({
+    VOICE_GATEWAY_PILOT_OWNER_HASH: owner, VOICE_GATEWAY_PILOT_UNTIL_MS: String(epoch + 1000),
+    PUBLIC_ACCESS: 'true', ADMIN_ENABLED: 'false', TEXT_PROVIDER: 'mock', LIVE_PROVIDER: 'mock'
+  });
+  assert.equal(config.voiceGateway.enabled, false);
+  assert.equal(gatewayUpgradeAllowed(config, epoch), true);
+  assert.equal(gatewayOwnerAllowed(config, owner, epoch), true);
+  assert.equal(gatewayOwnerAllowed(config, 'b'.repeat(64), epoch), false);
+  assert.equal(gatewayOwnerAllowed(config, null, epoch), false);
+  assert.equal(gatewayOwnerAllowed(config, owner, epoch + 1000), false);
+  assert.equal(gatewayUpgradeAllowed(config, epoch + 1000), false);
+});
 
 function fixture(t, overrides) {
   const sqlite = new DatabaseSync(':memory:');

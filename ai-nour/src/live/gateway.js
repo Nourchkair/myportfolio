@@ -7,6 +7,7 @@ import { detectLocale, getOwnedSession, requireCurrentConsent } from '../session
 import { buildLiveSetup } from '../services/conversation.js';
 import { createGatewayLedger, voicePeriodEnd, VOICE_SLICE_MS } from './gateway-ledger.js';
 import { browserFrame, gatewaySetup, gatewayUsage, GATEWAY_PROTOCOL } from './gateway-protocol.js';
+import { gatewayOwnerAllowed, gatewayUpgradeAllowed } from './gateway-access.js';
 
 const SETUP_MS = 12_000;
 const HEARTBEAT_MS = 12_000;
@@ -31,7 +32,7 @@ export class VoiceGateway {
   }
 
   async fetch(request) {
-    if (!this.config.voiceGateway.enabled) return json({ error: { code: 'UNAVAILABLE' } }, 503);
+    if (!gatewayUpgradeAllowed(this.config)) return json({ error: { code: 'UNAVAILABLE' } }, 503);
     try {
       const path = new URL(request.url).pathname;
       if (path === '/ticket') return await this.issue(await request.json());
@@ -44,6 +45,7 @@ export class VoiceGateway {
   }
 
   async issue({ owner, sessionId, locale, portfolioContext, origin }) {
+    if (!gatewayOwnerAllowed(this.config, owner)) throw new AppError(403, 'FORBIDDEN', 'Voice gateway unavailable');
     if (this.active) throw new AppError(409, 'LIVE_SESSION_LIMIT', 'Voice is already active');
     const periodEnd = voicePeriodEnd(Date.now(), this.config.voiceGateway.resetMinuteUtc);
     const remainingMs = await this.ledger.remaining(owner, periodEnd);
@@ -61,7 +63,8 @@ export class VoiceGateway {
       const ticket = await this.state.storage.transaction(async (tx) => {
         const record = await tx.get('ticket');
         if (!record || record.ticket !== request.headers.get('x-voice-ticket')
-          || record.origin !== request.headers.get('origin') || record.expiresAt <= Date.now()) return null;
+          || record.origin !== request.headers.get('origin') || record.expiresAt <= Date.now()
+          || !gatewayOwnerAllowed(this.config, record.owner)) return null;
         await tx.delete('ticket');
         return record;
       });
@@ -76,7 +79,8 @@ export class VoiceGateway {
       const upgrade = () => new Response(null, { status: 101, webSocket: browser, headers: { 'Sec-WebSocket-Protocol': GATEWAY_PROTOCOL } });
       let admission;
       try {
-        admission = await this.ledger.admit({ owner: ticket.owner, sessionId: session.id, now, periodEnd, amount: SETUP_HOLD });
+        admission = await this.ledger.admit({ owner: ticket.owner, sessionId: session.id, now, periodEnd,
+          amount: Math.max(SETUP_HOLD, OUTPUT_HEADROOM) });
       } catch (error) {
         if (!(error instanceof AppError)) throw error;
         relay.accept();
@@ -178,6 +182,7 @@ export class VoiceGateway {
 
   async extend(active, now) {
     if (active.ended) return;
+    if (!gatewayOwnerAllowed(this.config, active.owner, now)) return this.end(active, 'UNAVAILABLE');
     if (now >= active.deadline) return this.end(active, active.deadlineCode);
     if (now - active.lastTraffic >= HEARTBEAT_MS || now - active.lastActivity >= IDLE_MS) return this.end(active, 'DISCONNECTED');
     const coveredUntil = Math.min(active.deadline, now + VOICE_SLICE_MS);
@@ -244,6 +249,7 @@ export class VoiceGateway {
     }
     if (frame.clientContent?.turnComplete) active.turnRequested = true;
     for (const item of frame.toolResponse?.functionResponses || []) active.tools.delete(item.id);
+    if (frame.clientContent?.turnComplete || frame.realtimeInput?.audioStreamEnd) active.turnSentAt = now;
     active.bytesIn += raw.length;
     active.pendingUsage = true;
     try { active.upstream.send(JSON.stringify(frame)); } catch { void this.end(active, 'PROVIDER_ERROR'); }
@@ -259,6 +265,10 @@ export class VoiceGateway {
       active.startedAt = now;
       active.deadline = Math.min(now + active.remainingMs, active.periodEnd);
       active.deadlineCode = active.deadline === active.periodEnd ? 'VOICE_PERIOD_RESET' : 'VOICE_ALLOWANCE_EXHAUSTED';
+      if (!this.config.voiceGateway.enabled && this.config.voiceGateway.pilotUntil < active.deadline) {
+        active.deadline = this.config.voiceGateway.pilotUntil;
+        active.deadlineCode = 'UNAVAILABLE';
+      }
       await this.extend(active, now);
       if (!active.ended) {
         active.watchdog = setInterval(() => {
@@ -281,6 +291,13 @@ export class VoiceGateway {
     if (resume?.resumable && typeof resume.newHandle === 'string' && resume.newHandle.length <= 8192) active.handle = resume.newHandle;
     delete message.sessionResumptionUpdate;
     const content = message.serverContent;
+    if (content?.modelTurn?.parts?.some((part) => part.inlineData?.mimeType?.startsWith('audio/'))) {
+      active.firstAudioAt ??= now;
+      if (active.turnSentAt) {
+        active.responseMs ??= now - active.turnSentAt;
+        active.turnSentAt = null;
+      }
+    }
     if (content) {
       if (content.inputTranscription?.text || content.outputTranscription?.text || content.modelTurn) active.lastActivity = now;
       active.user = (active.user + (content.inputTranscription?.text || '')).slice(0, this.config.limits.maxMessageChars);
@@ -372,6 +389,8 @@ export class VoiceGateway {
       }
       await this.db.logEvent({ level: 'info', event: 'live.gateway.closed', now: active.ended, detail: {
         reason: active.reason, setupMs: active.startedAt ? active.startedAt - active.admittedAt : null,
+        firstAudioMs: active.firstAudioAt ? active.firstAudioAt - active.startedAt : null,
+        responseMs: active.responseMs ?? null,
         activeMs: active.startedAt ? active.ended - active.startedAt : 0, bytesIn: active.bytesIn, bytesOut: active.bytesOut,
         resumed: active.resuming, incomplete, ...usage
       } }).catch(() => {});
