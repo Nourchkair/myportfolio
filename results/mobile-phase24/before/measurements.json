@@ -1,0 +1,5909 @@
+{
+  "profiles": [
+    {
+      "name": "phone-390x844",
+      "insets": {
+        "top": 47,
+        "right": 0,
+        "bottom": 34,
+        "left": 0
+      },
+      "pages": [
+        {
+          "profile": "phone-390x844",
+          "pageName": "home",
+          "route": "/home",
+          "viewport": {
+            "width": 390,
+            "height": 844,
+            "documentWidth": 390,
+            "bodyWidth": 390
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "",
+              "route": "me",
+              "visible": true,
+              "rect": {
+                "x": 187,
+                "y": 58,
+                "width": 31,
+                "height": 31,
+                "bottom": 89
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "",
+              "route": "projects",
+              "visible": true,
+              "rect": {
+                "x": 219,
+                "y": 58,
+                "width": 31,
+                "height": 31,
+                "bottom": 89
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "",
+              "route": "contact",
+              "visible": true,
+              "rect": {
+                "x": 251,
+                "y": 58,
+                "width": 31,
+                "height": 31,
+                "bottom": 89
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": true,
+              "rect": {
+                "x": 288.9,
+                "y": 58.5,
+                "width": 30,
+                "height": 30,
+                "bottom": 88.5
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 63.1,
+            "y": 46.5,
+            "width": 263.8,
+            "height": 54,
+            "bottom": 100.5
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Customer Acquisition",
+            "projectFlowCta": {
+              "x": 31,
+              "y": 1754.8,
+              "width": 328,
+              "height": 46,
+              "bottom": 1800.8
+            },
+            "dock": {
+              "x": 12,
+              "y": 752,
+              "width": 366,
+              "height": 58,
+              "bottom": 810
+            }
+          }
+        },
+        {
+          "profile": "phone-390x844",
+          "pageName": "me",
+          "route": "/me",
+          "viewport": {
+            "width": 390,
+            "height": 844,
+            "documentWidth": 390,
+            "bodyWidth": 390
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "",
+              "route": "me",
+              "visible": false,
+              "rect": {
+                "x": 187,
+                "y": 58.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 89.5
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "",
+              "route": "projects",
+              "visible": false,
+              "rect": {
+                "x": 219,
+                "y": 58.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 89.5
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "",
+              "route": "contact",
+              "visible": false,
+              "rect": {
+                "x": 251,
+                "y": 58.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 89.5
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": false,
+              "rect": {
+                "x": 289,
+                "y": 59,
+                "width": 30,
+                "height": 30,
+                "bottom": 89
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 63,
+            "y": 47,
+            "width": 264,
+            "height": 54,
+            "bottom": 101
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Customer Acquisition",
+            "projectFlowCta": {
+              "x": 31,
+              "y": 1754.8,
+              "width": 328,
+              "height": 46,
+              "bottom": 1800.8
+            },
+            "dock": {
+              "x": 12,
+              "y": 752,
+              "width": 366,
+              "height": 58,
+              "bottom": 810
+            }
+          }
+        },
+        {
+          "profile": "phone-390x844",
+          "pageName": "brain",
+          "route": "/me/brain",
+          "viewport": {
+            "width": 390,
+            "height": 844,
+            "documentWidth": 390,
+            "bodyWidth": 390
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "",
+              "route": "me",
+              "visible": false,
+              "rect": {
+                "x": 187,
+                "y": 58.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 89.5
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "",
+              "route": "projects",
+              "visible": false,
+              "rect": {
+                "x": 219,
+                "y": 58.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 89.5
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "",
+              "route": "contact",
+              "visible": false,
+              "rect": {
+                "x": 251,
+                "y": 58.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 89.5
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": false,
+              "rect": {
+                "x": 289,
+                "y": 59,
+                "width": 30,
+                "height": 30,
+                "bottom": 89
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 63,
+            "y": 47,
+            "width": 264,
+            "height": 54,
+            "bottom": 101
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Customer Acquisition",
+            "projectFlowCta": {
+              "x": 31,
+              "y": 1754.8,
+              "width": 328,
+              "height": 46,
+              "bottom": 1800.8
+            },
+            "dock": {
+              "x": 12,
+              "y": 752,
+              "width": 366,
+              "height": 58,
+              "bottom": 810
+            }
+          }
+        },
+        {
+          "profile": "phone-390x844",
+          "pageName": "journey",
+          "route": "/journey/sales",
+          "viewport": {
+            "width": 390,
+            "height": 844,
+            "documentWidth": 390,
+            "bodyWidth": 390
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "",
+              "route": "me",
+              "visible": false,
+              "rect": {
+                "x": 187,
+                "y": 58.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 89.5
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "",
+              "route": "projects",
+              "visible": false,
+              "rect": {
+                "x": 219,
+                "y": 58.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 89.5
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "",
+              "route": "contact",
+              "visible": false,
+              "rect": {
+                "x": 251,
+                "y": 58.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 89.5
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": false,
+              "rect": {
+                "x": 289,
+                "y": 59,
+                "width": 30,
+                "height": 30,
+                "bottom": 89
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 63,
+            "y": 47,
+            "width": 264,
+            "height": 54,
+            "bottom": 101
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Customer Acquisition",
+            "projectFlowCta": {
+              "x": 31,
+              "y": 1754.8,
+              "width": 328,
+              "height": 46,
+              "bottom": 1800.8
+            },
+            "dock": {
+              "x": 12,
+              "y": 752,
+              "width": 366,
+              "height": 58,
+              "bottom": 810
+            }
+          }
+        },
+        {
+          "profile": "phone-390x844",
+          "pageName": "projects",
+          "route": "/projects",
+          "viewport": {
+            "width": 390,
+            "height": 844,
+            "documentWidth": 390,
+            "bodyWidth": 390
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "",
+              "route": "me",
+              "visible": true,
+              "rect": {
+                "x": 187,
+                "y": 58.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 89.5
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "",
+              "route": "projects",
+              "visible": true,
+              "rect": {
+                "x": 219,
+                "y": 58.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 89.5
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "",
+              "route": "contact",
+              "visible": true,
+              "rect": {
+                "x": 251,
+                "y": 58.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 89.5
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": true,
+              "rect": {
+                "x": 289,
+                "y": 59,
+                "width": 30,
+                "height": 30,
+                "bottom": 89
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 63,
+            "y": 47,
+            "width": 264,
+            "height": 54,
+            "bottom": 101
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Customer Acquisition",
+            "projectFlowCta": {
+              "x": 31,
+              "y": 1754.8,
+              "width": 328,
+              "height": 46,
+              "bottom": 1800.8
+            },
+            "dock": {
+              "x": 12,
+              "y": 752,
+              "width": 366,
+              "height": 58,
+              "bottom": 810
+            }
+          }
+        },
+        {
+          "profile": "phone-390x844",
+          "pageName": "contact",
+          "route": "/contact",
+          "viewport": {
+            "width": 390,
+            "height": 844,
+            "documentWidth": 390,
+            "bodyWidth": 390
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "",
+              "route": "me",
+              "visible": true,
+              "rect": {
+                "x": 187,
+                "y": 58.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 89.5
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "",
+              "route": "projects",
+              "visible": true,
+              "rect": {
+                "x": 219,
+                "y": 58.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 89.5
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "",
+              "route": "contact",
+              "visible": true,
+              "rect": {
+                "x": 251,
+                "y": 58.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 89.5
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": true,
+              "rect": {
+                "x": 289,
+                "y": 59,
+                "width": 30,
+                "height": 30,
+                "bottom": 89
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 63,
+            "y": 47,
+            "width": 264,
+            "height": 54,
+            "bottom": 101
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Customer Acquisition",
+            "projectFlowCta": {
+              "x": 31,
+              "y": 1754.8,
+              "width": 328,
+              "height": 46,
+              "bottom": 1800.8
+            },
+            "dock": {
+              "x": 12,
+              "y": 752,
+              "width": 366,
+              "height": 58,
+              "bottom": 810
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "phone-320x640",
+      "insets": {
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "left": 0
+      },
+      "pages": [
+        {
+          "profile": "phone-320x640",
+          "pageName": "home",
+          "route": "/home",
+          "viewport": {
+            "width": 320,
+            "height": 640,
+            "documentWidth": 320,
+            "bodyWidth": 320
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "",
+              "route": "me",
+              "visible": true,
+              "rect": {
+                "x": 152,
+                "y": 19.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 50.5
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "",
+              "route": "projects",
+              "visible": true,
+              "rect": {
+                "x": 184,
+                "y": 19.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 50.5
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "",
+              "route": "contact",
+              "visible": true,
+              "rect": {
+                "x": 216,
+                "y": 19.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 50.5
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": true,
+              "rect": {
+                "x": 254,
+                "y": 20,
+                "width": 30,
+                "height": 30,
+                "bottom": 50
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 28,
+            "y": 8,
+            "width": 264,
+            "height": 54,
+            "bottom": 62
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Safiy-Agent",
+            "projectFlowCta": {
+              "x": 31,
+              "y": 1808.7,
+              "width": 258,
+              "height": 46,
+              "bottom": 1854.7
+            },
+            "dock": {
+              "x": 12,
+              "y": 566,
+              "width": 296,
+              "height": 58,
+              "bottom": 624
+            }
+          }
+        },
+        {
+          "profile": "phone-320x640",
+          "pageName": "me",
+          "route": "/me",
+          "viewport": {
+            "width": 320,
+            "height": 640,
+            "documentWidth": 320,
+            "bodyWidth": 320
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "",
+              "route": "me",
+              "visible": false,
+              "rect": {
+                "x": 152,
+                "y": 19.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 50.5
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "",
+              "route": "projects",
+              "visible": false,
+              "rect": {
+                "x": 184,
+                "y": 19.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 50.5
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "",
+              "route": "contact",
+              "visible": false,
+              "rect": {
+                "x": 216,
+                "y": 19.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 50.5
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": false,
+              "rect": {
+                "x": 254,
+                "y": 20,
+                "width": 30,
+                "height": 30,
+                "bottom": 50
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 28,
+            "y": 8,
+            "width": 264,
+            "height": 54,
+            "bottom": 62
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Safiy-Agent",
+            "projectFlowCta": {
+              "x": 31,
+              "y": 1692.7,
+              "width": 258,
+              "height": 46,
+              "bottom": 1738.7
+            },
+            "dock": {
+              "x": 12,
+              "y": 566,
+              "width": 296,
+              "height": 58,
+              "bottom": 624
+            }
+          }
+        },
+        {
+          "profile": "phone-320x640",
+          "pageName": "brain",
+          "route": "/me/brain",
+          "viewport": {
+            "width": 320,
+            "height": 640,
+            "documentWidth": 320,
+            "bodyWidth": 320
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "",
+              "route": "me",
+              "visible": false,
+              "rect": {
+                "x": 152,
+                "y": 19.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 50.5
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "",
+              "route": "projects",
+              "visible": false,
+              "rect": {
+                "x": 184,
+                "y": 19.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 50.5
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "",
+              "route": "contact",
+              "visible": false,
+              "rect": {
+                "x": 216,
+                "y": 19.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 50.5
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": false,
+              "rect": {
+                "x": 254,
+                "y": 20,
+                "width": 30,
+                "height": 30,
+                "bottom": 50
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 28,
+            "y": 8,
+            "width": 264,
+            "height": 54,
+            "bottom": 62
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Safiy-Agent",
+            "projectFlowCta": {
+              "x": 31,
+              "y": 1692.7,
+              "width": 258,
+              "height": 46,
+              "bottom": 1738.7
+            },
+            "dock": {
+              "x": 12,
+              "y": 566,
+              "width": 296,
+              "height": 58,
+              "bottom": 624
+            }
+          }
+        },
+        {
+          "profile": "phone-320x640",
+          "pageName": "journey",
+          "route": "/journey/sales",
+          "viewport": {
+            "width": 320,
+            "height": 640,
+            "documentWidth": 320,
+            "bodyWidth": 320
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "",
+              "route": "me",
+              "visible": false,
+              "rect": {
+                "x": 152,
+                "y": 19.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 50.5
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "",
+              "route": "projects",
+              "visible": false,
+              "rect": {
+                "x": 184,
+                "y": 19.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 50.5
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "",
+              "route": "contact",
+              "visible": false,
+              "rect": {
+                "x": 216,
+                "y": 19.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 50.5
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": false,
+              "rect": {
+                "x": 254,
+                "y": 20,
+                "width": 30,
+                "height": 30,
+                "bottom": 50
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 28,
+            "y": 8,
+            "width": 264,
+            "height": 54,
+            "bottom": 62
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Safiy-Agent",
+            "projectFlowCta": {
+              "x": 31,
+              "y": 1692.7,
+              "width": 258,
+              "height": 46,
+              "bottom": 1738.7
+            },
+            "dock": {
+              "x": 12,
+              "y": 566,
+              "width": 296,
+              "height": 58,
+              "bottom": 624
+            }
+          }
+        },
+        {
+          "profile": "phone-320x640",
+          "pageName": "projects",
+          "route": "/projects",
+          "viewport": {
+            "width": 320,
+            "height": 640,
+            "documentWidth": 320,
+            "bodyWidth": 320
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "",
+              "route": "me",
+              "visible": true,
+              "rect": {
+                "x": 152,
+                "y": 19.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 50.5
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "",
+              "route": "projects",
+              "visible": true,
+              "rect": {
+                "x": 184,
+                "y": 19.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 50.5
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "",
+              "route": "contact",
+              "visible": true,
+              "rect": {
+                "x": 216,
+                "y": 19.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 50.5
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": true,
+              "rect": {
+                "x": 254,
+                "y": 20,
+                "width": 30,
+                "height": 30,
+                "bottom": 50
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 28,
+            "y": 8,
+            "width": 264,
+            "height": 54,
+            "bottom": 62
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Safiy-Agent",
+            "projectFlowCta": {
+              "x": 31,
+              "y": 1692.7,
+              "width": 258,
+              "height": 46,
+              "bottom": 1738.7
+            },
+            "dock": {
+              "x": 12,
+              "y": 566,
+              "width": 296,
+              "height": 58,
+              "bottom": 624
+            }
+          }
+        },
+        {
+          "profile": "phone-320x640",
+          "pageName": "contact",
+          "route": "/contact",
+          "viewport": {
+            "width": 320,
+            "height": 640,
+            "documentWidth": 320,
+            "bodyWidth": 320
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "",
+              "route": "me",
+              "visible": true,
+              "rect": {
+                "x": 152,
+                "y": 19.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 50.5
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "",
+              "route": "projects",
+              "visible": true,
+              "rect": {
+                "x": 184,
+                "y": 19.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 50.5
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "",
+              "route": "contact",
+              "visible": true,
+              "rect": {
+                "x": 216,
+                "y": 19.5,
+                "width": 31,
+                "height": 31,
+                "bottom": 50.5
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": true,
+              "rect": {
+                "x": 254,
+                "y": 20,
+                "width": 30,
+                "height": 30,
+                "bottom": 50
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 28,
+            "y": 8,
+            "width": 264,
+            "height": 54,
+            "bottom": 62
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Safiy-Agent",
+            "projectFlowCta": {
+              "x": 31,
+              "y": 1692.7,
+              "width": 258,
+              "height": 46,
+              "bottom": 1738.7
+            },
+            "dock": {
+              "x": 12,
+              "y": 566,
+              "width": 296,
+              "height": 58,
+              "bottom": 624
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "short-landscape-844x390",
+      "insets": {
+        "top": 0,
+        "right": 44,
+        "bottom": 0,
+        "left": 44
+      },
+      "pages": [
+        {
+          "profile": "short-landscape-844x390",
+          "pageName": "home",
+          "route": "/home",
+          "viewport": {
+            "width": 844,
+            "height": 390,
+            "documentWidth": 844,
+            "bodyWidth": 844
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "About",
+              "route": "me",
+              "visible": true,
+              "rect": {
+                "x": 341.4,
+                "y": 11,
+                "width": 77.1,
+                "height": 34,
+                "bottom": 45
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "Projects",
+              "route": "projects",
+              "visible": true,
+              "rect": {
+                "x": 420.5,
+                "y": 11,
+                "width": 91.3,
+                "height": 34,
+                "bottom": 45
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "Contact",
+              "route": "contact",
+              "visible": true,
+              "rect": {
+                "x": 513.8,
+                "y": 11,
+                "width": 89.1,
+                "height": 34,
+                "bottom": 45
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": true,
+              "rect": {
+                "x": 613.9,
+                "y": 11,
+                "width": 32,
+                "height": 34,
+                "bottom": 45
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 188.1,
+            "y": 6,
+            "width": 467.8,
+            "height": 44,
+            "bottom": 50
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Safiy-Agent",
+            "projectFlowCta": {
+              "x": 63,
+              "y": 1855.1,
+              "width": 207.3,
+              "height": 46,
+              "bottom": 1901.1
+            },
+            "dock": {
+              "x": 184,
+              "y": 316,
+              "width": 476,
+              "height": 58,
+              "bottom": 374
+            }
+          }
+        },
+        {
+          "profile": "short-landscape-844x390",
+          "pageName": "me",
+          "route": "/me",
+          "viewport": {
+            "width": 844,
+            "height": 390,
+            "documentWidth": 844,
+            "bodyWidth": 844
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "",
+              "route": "me",
+              "visible": false,
+              "rect": {
+                "x": 341.4,
+                "y": 11,
+                "width": 77.1,
+                "height": 34,
+                "bottom": 45
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "",
+              "route": "projects",
+              "visible": false,
+              "rect": {
+                "x": 420.5,
+                "y": 11,
+                "width": 91.3,
+                "height": 34,
+                "bottom": 45
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "",
+              "route": "contact",
+              "visible": false,
+              "rect": {
+                "x": 513.8,
+                "y": 11,
+                "width": 89.1,
+                "height": 34,
+                "bottom": 45
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": false,
+              "rect": {
+                "x": 613.9,
+                "y": 11,
+                "width": 32,
+                "height": 34,
+                "bottom": 45
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 188.1,
+            "y": 6,
+            "width": 467.8,
+            "height": 44,
+            "bottom": 50
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Safiy-Agent",
+            "projectFlowCta": {
+              "x": 63,
+              "y": 1719.1,
+              "width": 207.3,
+              "height": 46,
+              "bottom": 1765.1
+            },
+            "dock": {
+              "x": 184,
+              "y": 316,
+              "width": 476,
+              "height": 58,
+              "bottom": 374
+            }
+          }
+        },
+        {
+          "profile": "short-landscape-844x390",
+          "pageName": "brain",
+          "route": "/me/brain",
+          "viewport": {
+            "width": 844,
+            "height": 390,
+            "documentWidth": 844,
+            "bodyWidth": 844
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "",
+              "route": "me",
+              "visible": false,
+              "rect": {
+                "x": 341.4,
+                "y": 11,
+                "width": 77.1,
+                "height": 34,
+                "bottom": 45
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "",
+              "route": "projects",
+              "visible": false,
+              "rect": {
+                "x": 420.5,
+                "y": 11,
+                "width": 91.3,
+                "height": 34,
+                "bottom": 45
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "",
+              "route": "contact",
+              "visible": false,
+              "rect": {
+                "x": 513.8,
+                "y": 11,
+                "width": 89.1,
+                "height": 34,
+                "bottom": 45
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": false,
+              "rect": {
+                "x": 613.9,
+                "y": 11,
+                "width": 32,
+                "height": 34,
+                "bottom": 45
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 188.1,
+            "y": 6,
+            "width": 467.8,
+            "height": 44,
+            "bottom": 50
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Safiy-Agent",
+            "projectFlowCta": {
+              "x": 63,
+              "y": 1719.1,
+              "width": 207.3,
+              "height": 46,
+              "bottom": 1765.1
+            },
+            "dock": {
+              "x": 184,
+              "y": 316,
+              "width": 476,
+              "height": 58,
+              "bottom": 374
+            }
+          }
+        },
+        {
+          "profile": "short-landscape-844x390",
+          "pageName": "journey",
+          "route": "/journey/sales",
+          "viewport": {
+            "width": 844,
+            "height": 390,
+            "documentWidth": 844,
+            "bodyWidth": 844
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "",
+              "route": "me",
+              "visible": false,
+              "rect": {
+                "x": 341.4,
+                "y": 11,
+                "width": 77.1,
+                "height": 34,
+                "bottom": 45
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "",
+              "route": "projects",
+              "visible": false,
+              "rect": {
+                "x": 420.5,
+                "y": 11,
+                "width": 91.3,
+                "height": 34,
+                "bottom": 45
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "",
+              "route": "contact",
+              "visible": false,
+              "rect": {
+                "x": 513.8,
+                "y": 11,
+                "width": 89.1,
+                "height": 34,
+                "bottom": 45
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": false,
+              "rect": {
+                "x": 613.9,
+                "y": 11,
+                "width": 32,
+                "height": 34,
+                "bottom": 45
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 188.1,
+            "y": 6,
+            "width": 467.8,
+            "height": 44,
+            "bottom": 50
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Safiy-Agent",
+            "projectFlowCta": {
+              "x": 63,
+              "y": 1719.1,
+              "width": 207.3,
+              "height": 46,
+              "bottom": 1765.1
+            },
+            "dock": {
+              "x": 184,
+              "y": 316,
+              "width": 476,
+              "height": 58,
+              "bottom": 374
+            }
+          }
+        },
+        {
+          "profile": "short-landscape-844x390",
+          "pageName": "projects",
+          "route": "/projects",
+          "viewport": {
+            "width": 844,
+            "height": 390,
+            "documentWidth": 844,
+            "bodyWidth": 844
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "About",
+              "route": "me",
+              "visible": true,
+              "rect": {
+                "x": 341.4,
+                "y": 11,
+                "width": 77.1,
+                "height": 34,
+                "bottom": 45
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "Projects",
+              "route": "projects",
+              "visible": true,
+              "rect": {
+                "x": 420.5,
+                "y": 11,
+                "width": 91.3,
+                "height": 34,
+                "bottom": 45
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "Contact",
+              "route": "contact",
+              "visible": true,
+              "rect": {
+                "x": 513.8,
+                "y": 11,
+                "width": 89.1,
+                "height": 34,
+                "bottom": 45
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": true,
+              "rect": {
+                "x": 613.9,
+                "y": 11,
+                "width": 32,
+                "height": 34,
+                "bottom": 45
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 188.1,
+            "y": 6,
+            "width": 467.8,
+            "height": 44,
+            "bottom": 50
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Safiy-Agent",
+            "projectFlowCta": {
+              "x": 63,
+              "y": 1719.1,
+              "width": 207.3,
+              "height": 46,
+              "bottom": 1765.1
+            },
+            "dock": {
+              "x": 184,
+              "y": 316,
+              "width": 476,
+              "height": 58,
+              "bottom": 374
+            }
+          }
+        },
+        {
+          "profile": "short-landscape-844x390",
+          "pageName": "contact",
+          "route": "/contact",
+          "viewport": {
+            "width": 844,
+            "height": 390,
+            "documentWidth": 844,
+            "bodyWidth": 844
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "About",
+              "route": "me",
+              "visible": true,
+              "rect": {
+                "x": 341.4,
+                "y": 11,
+                "width": 77.1,
+                "height": 34,
+                "bottom": 45
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "Projects",
+              "route": "projects",
+              "visible": true,
+              "rect": {
+                "x": 420.5,
+                "y": 11,
+                "width": 91.3,
+                "height": 34,
+                "bottom": 45
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "Contact",
+              "route": "contact",
+              "visible": true,
+              "rect": {
+                "x": 513.8,
+                "y": 11,
+                "width": 89.1,
+                "height": 34,
+                "bottom": 45
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": true,
+              "rect": {
+                "x": 613.9,
+                "y": 11,
+                "width": 32,
+                "height": 34,
+                "bottom": 45
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 188.1,
+            "y": 6,
+            "width": 467.8,
+            "height": 44,
+            "bottom": 50
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Safiy-Agent",
+            "projectFlowCta": {
+              "x": 63,
+              "y": 1719.1,
+              "width": 207.3,
+              "height": 46,
+              "bottom": 1765.1
+            },
+            "dock": {
+              "x": 184,
+              "y": 316,
+              "width": 476,
+              "height": 58,
+              "bottom": 374
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "tablet-820x1180",
+      "insets": {
+        "top": 24,
+        "right": 0,
+        "bottom": 20,
+        "left": 0
+      },
+      "pages": [
+        {
+          "profile": "tablet-820x1180",
+          "pageName": "home",
+          "route": "/home",
+          "viewport": {
+            "width": 820,
+            "height": 1180,
+            "documentWidth": 820,
+            "bodyWidth": 820
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "About",
+              "route": "me",
+              "visible": true,
+              "rect": {
+                "x": 329.4,
+                "y": 35,
+                "width": 77.1,
+                "height": 34,
+                "bottom": 69
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "Projects",
+              "route": "projects",
+              "visible": true,
+              "rect": {
+                "x": 408.5,
+                "y": 35,
+                "width": 91.3,
+                "height": 34,
+                "bottom": 69
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "Contact",
+              "route": "contact",
+              "visible": true,
+              "rect": {
+                "x": 501.8,
+                "y": 35,
+                "width": 89.1,
+                "height": 34,
+                "bottom": 69
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": true,
+              "rect": {
+                "x": 601.9,
+                "y": 35,
+                "width": 32,
+                "height": 34,
+                "bottom": 69
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 176.1,
+            "y": 24,
+            "width": 467.8,
+            "height": 56,
+            "bottom": 80
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Safiy-Agent",
+            "projectFlowCta": {
+              "x": 31,
+              "y": 1319.3,
+              "width": 758,
+              "height": 46,
+              "bottom": 1365.3
+            },
+            "dock": {
+              "x": 172,
+              "y": 1102,
+              "width": 476,
+              "height": 58,
+              "bottom": 1160
+            }
+          }
+        },
+        {
+          "profile": "tablet-820x1180",
+          "pageName": "me",
+          "route": "/me",
+          "viewport": {
+            "width": 820,
+            "height": 1180,
+            "documentWidth": 820,
+            "bodyWidth": 820
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "",
+              "route": "me",
+              "visible": false,
+              "rect": {
+                "x": 329.4,
+                "y": 35,
+                "width": 77.1,
+                "height": 34,
+                "bottom": 69
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "",
+              "route": "projects",
+              "visible": false,
+              "rect": {
+                "x": 408.5,
+                "y": 35,
+                "width": 91.3,
+                "height": 34,
+                "bottom": 69
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "",
+              "route": "contact",
+              "visible": false,
+              "rect": {
+                "x": 501.8,
+                "y": 35,
+                "width": 89.1,
+                "height": 34,
+                "bottom": 69
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": false,
+              "rect": {
+                "x": 601.9,
+                "y": 35,
+                "width": 32,
+                "height": 34,
+                "bottom": 69
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 176.1,
+            "y": 24,
+            "width": 467.8,
+            "height": 56,
+            "bottom": 80
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Safiy-Agent",
+            "projectFlowCta": {
+              "x": 31,
+              "y": 1563.3,
+              "width": 758,
+              "height": 46,
+              "bottom": 1609.3
+            },
+            "dock": {
+              "x": 172,
+              "y": 1102,
+              "width": 476,
+              "height": 58,
+              "bottom": 1160
+            }
+          }
+        },
+        {
+          "profile": "tablet-820x1180",
+          "pageName": "brain",
+          "route": "/me/brain",
+          "viewport": {
+            "width": 820,
+            "height": 1180,
+            "documentWidth": 820,
+            "bodyWidth": 820
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "",
+              "route": "me",
+              "visible": false,
+              "rect": {
+                "x": 329.4,
+                "y": 35,
+                "width": 77.1,
+                "height": 34,
+                "bottom": 69
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "",
+              "route": "projects",
+              "visible": false,
+              "rect": {
+                "x": 408.5,
+                "y": 35,
+                "width": 91.3,
+                "height": 34,
+                "bottom": 69
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "",
+              "route": "contact",
+              "visible": false,
+              "rect": {
+                "x": 501.8,
+                "y": 35,
+                "width": 89.1,
+                "height": 34,
+                "bottom": 69
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": false,
+              "rect": {
+                "x": 601.9,
+                "y": 35,
+                "width": 32,
+                "height": 34,
+                "bottom": 69
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 176.1,
+            "y": 24,
+            "width": 467.8,
+            "height": 56,
+            "bottom": 80
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Safiy-Agent",
+            "projectFlowCta": {
+              "x": 31,
+              "y": 1563.3,
+              "width": 758,
+              "height": 46,
+              "bottom": 1609.3
+            },
+            "dock": {
+              "x": 172,
+              "y": 1102,
+              "width": 476,
+              "height": 58,
+              "bottom": 1160
+            }
+          }
+        },
+        {
+          "profile": "tablet-820x1180",
+          "pageName": "journey",
+          "route": "/journey/sales",
+          "viewport": {
+            "width": 820,
+            "height": 1180,
+            "documentWidth": 820,
+            "bodyWidth": 820
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "",
+              "route": "me",
+              "visible": false,
+              "rect": {
+                "x": 329.4,
+                "y": 35,
+                "width": 77.1,
+                "height": 34,
+                "bottom": 69
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "",
+              "route": "projects",
+              "visible": false,
+              "rect": {
+                "x": 408.5,
+                "y": 35,
+                "width": 91.3,
+                "height": 34,
+                "bottom": 69
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "",
+              "route": "contact",
+              "visible": false,
+              "rect": {
+                "x": 501.8,
+                "y": 35,
+                "width": 89.1,
+                "height": 34,
+                "bottom": 69
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": false,
+              "rect": {
+                "x": 601.9,
+                "y": 35,
+                "width": 32,
+                "height": 34,
+                "bottom": 69
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 176.1,
+            "y": 24,
+            "width": 467.8,
+            "height": 56,
+            "bottom": 80
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Safiy-Agent",
+            "projectFlowCta": {
+              "x": 31,
+              "y": 1563.3,
+              "width": 758,
+              "height": 46,
+              "bottom": 1609.3
+            },
+            "dock": {
+              "x": 172,
+              "y": 1102,
+              "width": 476,
+              "height": 58,
+              "bottom": 1160
+            }
+          }
+        },
+        {
+          "profile": "tablet-820x1180",
+          "pageName": "projects",
+          "route": "/projects",
+          "viewport": {
+            "width": 820,
+            "height": 1180,
+            "documentWidth": 820,
+            "bodyWidth": 820
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "About",
+              "route": "me",
+              "visible": true,
+              "rect": {
+                "x": 329.4,
+                "y": 35,
+                "width": 77.1,
+                "height": 34,
+                "bottom": 69
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "Projects",
+              "route": "projects",
+              "visible": true,
+              "rect": {
+                "x": 408.5,
+                "y": 35,
+                "width": 91.3,
+                "height": 34,
+                "bottom": 69
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "Contact",
+              "route": "contact",
+              "visible": true,
+              "rect": {
+                "x": 501.8,
+                "y": 35,
+                "width": 89.1,
+                "height": 34,
+                "bottom": 69
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": true,
+              "rect": {
+                "x": 601.9,
+                "y": 35,
+                "width": 32,
+                "height": 34,
+                "bottom": 69
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 176.1,
+            "y": 24,
+            "width": 467.8,
+            "height": 56,
+            "bottom": 80
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Safiy-Agent",
+            "projectFlowCta": {
+              "x": 31,
+              "y": 1563.3,
+              "width": 758,
+              "height": 46,
+              "bottom": 1609.3
+            },
+            "dock": {
+              "x": 172,
+              "y": 1102,
+              "width": 476,
+              "height": 58,
+              "bottom": 1160
+            }
+          }
+        },
+        {
+          "profile": "tablet-820x1180",
+          "pageName": "contact",
+          "route": "/contact",
+          "viewport": {
+            "width": 820,
+            "height": 1180,
+            "documentWidth": 820,
+            "bodyWidth": 820
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "About",
+              "route": "me",
+              "visible": true,
+              "rect": {
+                "x": 329.4,
+                "y": 35,
+                "width": 77.1,
+                "height": 34,
+                "bottom": 69
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "Projects",
+              "route": "projects",
+              "visible": true,
+              "rect": {
+                "x": 408.5,
+                "y": 35,
+                "width": 91.3,
+                "height": 34,
+                "bottom": 69
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "Contact",
+              "route": "contact",
+              "visible": true,
+              "rect": {
+                "x": 501.8,
+                "y": 35,
+                "width": 89.1,
+                "height": 34,
+                "bottom": 69
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": true,
+              "rect": {
+                "x": 601.9,
+                "y": 35,
+                "width": 32,
+                "height": 34,
+                "bottom": 69
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 176.1,
+            "y": 24,
+            "width": 467.8,
+            "height": 56,
+            "bottom": 80
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Safiy-Agent",
+            "projectFlowCta": {
+              "x": 31,
+              "y": 1563.3,
+              "width": 758,
+              "height": 46,
+              "bottom": 1609.3
+            },
+            "dock": {
+              "x": 172,
+              "y": 1102,
+              "width": 476,
+              "height": 58,
+              "bottom": 1160
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "tablet-landscape-1180x820",
+      "insets": {
+        "top": 0,
+        "right": 24,
+        "bottom": 0,
+        "left": 24
+      },
+      "pages": [
+        {
+          "profile": "tablet-landscape-1180x820",
+          "pageName": "home",
+          "route": "/home",
+          "viewport": {
+            "width": 1180,
+            "height": 820,
+            "documentWidth": 1180,
+            "bodyWidth": 1180
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "About",
+              "route": "me",
+              "visible": true,
+              "rect": {
+                "x": 500.9,
+                "y": 19.5,
+                "width": 84.1,
+                "height": 37,
+                "bottom": 56.5
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "Projects",
+              "route": "projects",
+              "visible": true,
+              "rect": {
+                "x": 587,
+                "y": 19.5,
+                "width": 98.3,
+                "height": 37,
+                "bottom": 56.5
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "Contact",
+              "route": "contact",
+              "visible": true,
+              "rect": {
+                "x": 687.3,
+                "y": 19.5,
+                "width": 96.1,
+                "height": 37,
+                "bottom": 56.5
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": true,
+              "rect": {
+                "x": 794.4,
+                "y": 21,
+                "width": 32,
+                "height": 34,
+                "bottom": 55
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 343.6,
+            "y": 8,
+            "width": 492.8,
+            "height": 60,
+            "bottom": 68
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Safiy-Agent",
+            "projectFlowCta": {
+              "x": 787.6,
+              "y": 831.6,
+              "width": 349.4,
+              "height": 46,
+              "bottom": 877.6
+            },
+            "dock": {
+              "x": 352,
+              "y": 746,
+              "width": 476,
+              "height": 58,
+              "bottom": 804
+            }
+          }
+        },
+        {
+          "profile": "tablet-landscape-1180x820",
+          "pageName": "me",
+          "route": "/me",
+          "viewport": {
+            "width": 1180,
+            "height": 820,
+            "documentWidth": 1180,
+            "bodyWidth": 1180
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "",
+              "route": "me",
+              "visible": false,
+              "rect": {
+                "x": 500.9,
+                "y": 19.5,
+                "width": 84.1,
+                "height": 37,
+                "bottom": 56.5
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "",
+              "route": "projects",
+              "visible": false,
+              "rect": {
+                "x": 587,
+                "y": 19.5,
+                "width": 98.3,
+                "height": 37,
+                "bottom": 56.5
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "",
+              "route": "contact",
+              "visible": false,
+              "rect": {
+                "x": 687.3,
+                "y": 19.5,
+                "width": 96.1,
+                "height": 37,
+                "bottom": 56.5
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": false,
+              "rect": {
+                "x": 794.4,
+                "y": 21,
+                "width": 32,
+                "height": 34,
+                "bottom": 55
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 343.6,
+            "y": 8,
+            "width": 492.8,
+            "height": 60,
+            "bottom": 68
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Safiy-Agent",
+            "projectFlowCta": {
+              "x": 787.6,
+              "y": 831.6,
+              "width": 349.4,
+              "height": 46,
+              "bottom": 877.6
+            },
+            "dock": {
+              "x": 352,
+              "y": 746,
+              "width": 476,
+              "height": 58,
+              "bottom": 804
+            }
+          }
+        },
+        {
+          "profile": "tablet-landscape-1180x820",
+          "pageName": "brain",
+          "route": "/me/brain",
+          "viewport": {
+            "width": 1180,
+            "height": 820,
+            "documentWidth": 1180,
+            "bodyWidth": 1180
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "",
+              "route": "me",
+              "visible": false,
+              "rect": {
+                "x": 500.9,
+                "y": 19.5,
+                "width": 84.1,
+                "height": 37,
+                "bottom": 56.5
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "",
+              "route": "projects",
+              "visible": false,
+              "rect": {
+                "x": 587,
+                "y": 19.5,
+                "width": 98.3,
+                "height": 37,
+                "bottom": 56.5
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "",
+              "route": "contact",
+              "visible": false,
+              "rect": {
+                "x": 687.3,
+                "y": 19.5,
+                "width": 96.1,
+                "height": 37,
+                "bottom": 56.5
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": false,
+              "rect": {
+                "x": 794.4,
+                "y": 21,
+                "width": 32,
+                "height": 34,
+                "bottom": 55
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 343.6,
+            "y": 8,
+            "width": 492.8,
+            "height": 60,
+            "bottom": 68
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Safiy-Agent",
+            "projectFlowCta": {
+              "x": 787.6,
+              "y": 831.6,
+              "width": 349.4,
+              "height": 46,
+              "bottom": 877.6
+            },
+            "dock": {
+              "x": 352,
+              "y": 746,
+              "width": 476,
+              "height": 58,
+              "bottom": 804
+            }
+          }
+        },
+        {
+          "profile": "tablet-landscape-1180x820",
+          "pageName": "journey",
+          "route": "/journey/sales",
+          "viewport": {
+            "width": 1180,
+            "height": 820,
+            "documentWidth": 1180,
+            "bodyWidth": 1180
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "",
+              "route": "me",
+              "visible": false,
+              "rect": {
+                "x": 500.9,
+                "y": 19.5,
+                "width": 84.1,
+                "height": 37,
+                "bottom": 56.5
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "",
+              "route": "projects",
+              "visible": false,
+              "rect": {
+                "x": 587,
+                "y": 19.5,
+                "width": 98.3,
+                "height": 37,
+                "bottom": 56.5
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "",
+              "route": "contact",
+              "visible": false,
+              "rect": {
+                "x": 687.3,
+                "y": 19.5,
+                "width": 96.1,
+                "height": 37,
+                "bottom": 56.5
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": false,
+              "rect": {
+                "x": 794.4,
+                "y": 21,
+                "width": 32,
+                "height": 34,
+                "bottom": 55
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 343.6,
+            "y": 8,
+            "width": 492.8,
+            "height": 60,
+            "bottom": 68
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Safiy-Agent",
+            "projectFlowCta": {
+              "x": 787.6,
+              "y": 831.6,
+              "width": 349.4,
+              "height": 46,
+              "bottom": 877.6
+            },
+            "dock": {
+              "x": 352,
+              "y": 746,
+              "width": 476,
+              "height": 58,
+              "bottom": 804
+            }
+          }
+        },
+        {
+          "profile": "tablet-landscape-1180x820",
+          "pageName": "projects",
+          "route": "/projects",
+          "viewport": {
+            "width": 1180,
+            "height": 820,
+            "documentWidth": 1180,
+            "bodyWidth": 1180
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "About",
+              "route": "me",
+              "visible": true,
+              "rect": {
+                "x": 500.9,
+                "y": 19.5,
+                "width": 84.1,
+                "height": 37,
+                "bottom": 56.5
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "Projects",
+              "route": "projects",
+              "visible": true,
+              "rect": {
+                "x": 587,
+                "y": 19.5,
+                "width": 98.3,
+                "height": 37,
+                "bottom": 56.5
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "Contact",
+              "route": "contact",
+              "visible": true,
+              "rect": {
+                "x": 687.3,
+                "y": 19.5,
+                "width": 96.1,
+                "height": 37,
+                "bottom": 56.5
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": true,
+              "rect": {
+                "x": 794.4,
+                "y": 21,
+                "width": 32,
+                "height": 34,
+                "bottom": 55
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 343.6,
+            "y": 8,
+            "width": 492.8,
+            "height": 60,
+            "bottom": 68
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Safiy-Agent",
+            "projectFlowCta": {
+              "x": 787.6,
+              "y": 831.6,
+              "width": 349.4,
+              "height": 46,
+              "bottom": 877.6
+            },
+            "dock": {
+              "x": 352,
+              "y": 746,
+              "width": 476,
+              "height": 58,
+              "bottom": 804
+            }
+          }
+        },
+        {
+          "profile": "tablet-landscape-1180x820",
+          "pageName": "contact",
+          "route": "/contact",
+          "viewport": {
+            "width": 1180,
+            "height": 820,
+            "documentWidth": 1180,
+            "bodyWidth": 1180
+          },
+          "nav": [
+            {
+              "label": "About",
+              "text": "About",
+              "route": "me",
+              "visible": true,
+              "rect": {
+                "x": 500.9,
+                "y": 19.5,
+                "width": 84.1,
+                "height": 37,
+                "bottom": 56.5
+              }
+            },
+            {
+              "label": "Projects",
+              "text": "Projects",
+              "route": "projects",
+              "visible": true,
+              "rect": {
+                "x": 587,
+                "y": 19.5,
+                "width": 98.3,
+                "height": 37,
+                "bottom": 56.5
+              }
+            },
+            {
+              "label": "Contact",
+              "text": "Contact",
+              "route": "contact",
+              "visible": true,
+              "rect": {
+                "x": 687.3,
+                "y": 19.5,
+                "width": 96.1,
+                "height": 37,
+                "bottom": 56.5
+              }
+            },
+            {
+              "label": "Open reading view",
+              "text": "",
+              "route": "reading",
+              "visible": true,
+              "rect": {
+                "x": 794.4,
+                "y": 21,
+                "width": 32,
+                "height": 34,
+                "bottom": 55
+              }
+            }
+          ],
+          "toolbar": {
+            "x": 343.6,
+            "y": 8,
+            "width": 492.8,
+            "height": 60,
+            "bottom": 68
+          },
+          "mobilePortfolio": null,
+          "content": {
+            "title": "Safiy-Agent",
+            "projectFlowCta": {
+              "x": 787.6,
+              "y": 831.6,
+              "width": 349.4,
+              "height": 46,
+              "bottom": 877.6
+            },
+            "dock": {
+              "x": 352,
+              "y": 746,
+              "width": 476,
+              "height": 58,
+              "bottom": 804
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "profile": "phone-390x844",
+      "pageName": "home",
+      "route": "/home",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "documentWidth": 390,
+        "bodyWidth": 390
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "",
+          "route": "me",
+          "visible": true,
+          "rect": {
+            "x": 187,
+            "y": 58,
+            "width": 31,
+            "height": 31,
+            "bottom": 89
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "",
+          "route": "projects",
+          "visible": true,
+          "rect": {
+            "x": 219,
+            "y": 58,
+            "width": 31,
+            "height": 31,
+            "bottom": 89
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "",
+          "route": "contact",
+          "visible": true,
+          "rect": {
+            "x": 251,
+            "y": 58,
+            "width": 31,
+            "height": 31,
+            "bottom": 89
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": true,
+          "rect": {
+            "x": 288.9,
+            "y": 58.5,
+            "width": 30,
+            "height": 30,
+            "bottom": 88.5
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 63.1,
+        "y": 46.5,
+        "width": 263.8,
+        "height": 54,
+        "bottom": 100.5
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Customer Acquisition",
+        "projectFlowCta": {
+          "x": 31,
+          "y": 1754.8,
+          "width": 328,
+          "height": 46,
+          "bottom": 1800.8
+        },
+        "dock": {
+          "x": 12,
+          "y": 752,
+          "width": 366,
+          "height": 58,
+          "bottom": 810
+        }
+      }
+    },
+    {
+      "profile": "phone-390x844",
+      "pageName": "me",
+      "route": "/me",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "documentWidth": 390,
+        "bodyWidth": 390
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "",
+          "route": "me",
+          "visible": false,
+          "rect": {
+            "x": 187,
+            "y": 58.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 89.5
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "",
+          "route": "projects",
+          "visible": false,
+          "rect": {
+            "x": 219,
+            "y": 58.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 89.5
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "",
+          "route": "contact",
+          "visible": false,
+          "rect": {
+            "x": 251,
+            "y": 58.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 89.5
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": false,
+          "rect": {
+            "x": 289,
+            "y": 59,
+            "width": 30,
+            "height": 30,
+            "bottom": 89
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 63,
+        "y": 47,
+        "width": 264,
+        "height": 54,
+        "bottom": 101
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Customer Acquisition",
+        "projectFlowCta": {
+          "x": 31,
+          "y": 1754.8,
+          "width": 328,
+          "height": 46,
+          "bottom": 1800.8
+        },
+        "dock": {
+          "x": 12,
+          "y": 752,
+          "width": 366,
+          "height": 58,
+          "bottom": 810
+        }
+      }
+    },
+    {
+      "profile": "phone-390x844",
+      "pageName": "brain",
+      "route": "/me/brain",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "documentWidth": 390,
+        "bodyWidth": 390
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "",
+          "route": "me",
+          "visible": false,
+          "rect": {
+            "x": 187,
+            "y": 58.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 89.5
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "",
+          "route": "projects",
+          "visible": false,
+          "rect": {
+            "x": 219,
+            "y": 58.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 89.5
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "",
+          "route": "contact",
+          "visible": false,
+          "rect": {
+            "x": 251,
+            "y": 58.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 89.5
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": false,
+          "rect": {
+            "x": 289,
+            "y": 59,
+            "width": 30,
+            "height": 30,
+            "bottom": 89
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 63,
+        "y": 47,
+        "width": 264,
+        "height": 54,
+        "bottom": 101
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Customer Acquisition",
+        "projectFlowCta": {
+          "x": 31,
+          "y": 1754.8,
+          "width": 328,
+          "height": 46,
+          "bottom": 1800.8
+        },
+        "dock": {
+          "x": 12,
+          "y": 752,
+          "width": 366,
+          "height": 58,
+          "bottom": 810
+        }
+      }
+    },
+    {
+      "profile": "phone-390x844",
+      "pageName": "journey",
+      "route": "/journey/sales",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "documentWidth": 390,
+        "bodyWidth": 390
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "",
+          "route": "me",
+          "visible": false,
+          "rect": {
+            "x": 187,
+            "y": 58.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 89.5
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "",
+          "route": "projects",
+          "visible": false,
+          "rect": {
+            "x": 219,
+            "y": 58.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 89.5
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "",
+          "route": "contact",
+          "visible": false,
+          "rect": {
+            "x": 251,
+            "y": 58.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 89.5
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": false,
+          "rect": {
+            "x": 289,
+            "y": 59,
+            "width": 30,
+            "height": 30,
+            "bottom": 89
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 63,
+        "y": 47,
+        "width": 264,
+        "height": 54,
+        "bottom": 101
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Customer Acquisition",
+        "projectFlowCta": {
+          "x": 31,
+          "y": 1754.8,
+          "width": 328,
+          "height": 46,
+          "bottom": 1800.8
+        },
+        "dock": {
+          "x": 12,
+          "y": 752,
+          "width": 366,
+          "height": 58,
+          "bottom": 810
+        }
+      }
+    },
+    {
+      "profile": "phone-390x844",
+      "pageName": "projects",
+      "route": "/projects",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "documentWidth": 390,
+        "bodyWidth": 390
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "",
+          "route": "me",
+          "visible": true,
+          "rect": {
+            "x": 187,
+            "y": 58.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 89.5
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "",
+          "route": "projects",
+          "visible": true,
+          "rect": {
+            "x": 219,
+            "y": 58.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 89.5
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "",
+          "route": "contact",
+          "visible": true,
+          "rect": {
+            "x": 251,
+            "y": 58.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 89.5
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": true,
+          "rect": {
+            "x": 289,
+            "y": 59,
+            "width": 30,
+            "height": 30,
+            "bottom": 89
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 63,
+        "y": 47,
+        "width": 264,
+        "height": 54,
+        "bottom": 101
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Customer Acquisition",
+        "projectFlowCta": {
+          "x": 31,
+          "y": 1754.8,
+          "width": 328,
+          "height": 46,
+          "bottom": 1800.8
+        },
+        "dock": {
+          "x": 12,
+          "y": 752,
+          "width": 366,
+          "height": 58,
+          "bottom": 810
+        }
+      }
+    },
+    {
+      "profile": "phone-390x844",
+      "pageName": "contact",
+      "route": "/contact",
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "documentWidth": 390,
+        "bodyWidth": 390
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "",
+          "route": "me",
+          "visible": true,
+          "rect": {
+            "x": 187,
+            "y": 58.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 89.5
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "",
+          "route": "projects",
+          "visible": true,
+          "rect": {
+            "x": 219,
+            "y": 58.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 89.5
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "",
+          "route": "contact",
+          "visible": true,
+          "rect": {
+            "x": 251,
+            "y": 58.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 89.5
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": true,
+          "rect": {
+            "x": 289,
+            "y": 59,
+            "width": 30,
+            "height": 30,
+            "bottom": 89
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 63,
+        "y": 47,
+        "width": 264,
+        "height": 54,
+        "bottom": 101
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Customer Acquisition",
+        "projectFlowCta": {
+          "x": 31,
+          "y": 1754.8,
+          "width": 328,
+          "height": 46,
+          "bottom": 1800.8
+        },
+        "dock": {
+          "x": 12,
+          "y": 752,
+          "width": 366,
+          "height": 58,
+          "bottom": 810
+        }
+      }
+    },
+    {
+      "profile": "phone-320x640",
+      "pageName": "home",
+      "route": "/home",
+      "viewport": {
+        "width": 320,
+        "height": 640,
+        "documentWidth": 320,
+        "bodyWidth": 320
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "",
+          "route": "me",
+          "visible": true,
+          "rect": {
+            "x": 152,
+            "y": 19.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 50.5
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "",
+          "route": "projects",
+          "visible": true,
+          "rect": {
+            "x": 184,
+            "y": 19.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 50.5
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "",
+          "route": "contact",
+          "visible": true,
+          "rect": {
+            "x": 216,
+            "y": 19.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 50.5
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": true,
+          "rect": {
+            "x": 254,
+            "y": 20,
+            "width": 30,
+            "height": 30,
+            "bottom": 50
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 28,
+        "y": 8,
+        "width": 264,
+        "height": 54,
+        "bottom": 62
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Safiy-Agent",
+        "projectFlowCta": {
+          "x": 31,
+          "y": 1808.7,
+          "width": 258,
+          "height": 46,
+          "bottom": 1854.7
+        },
+        "dock": {
+          "x": 12,
+          "y": 566,
+          "width": 296,
+          "height": 58,
+          "bottom": 624
+        }
+      }
+    },
+    {
+      "profile": "phone-320x640",
+      "pageName": "me",
+      "route": "/me",
+      "viewport": {
+        "width": 320,
+        "height": 640,
+        "documentWidth": 320,
+        "bodyWidth": 320
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "",
+          "route": "me",
+          "visible": false,
+          "rect": {
+            "x": 152,
+            "y": 19.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 50.5
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "",
+          "route": "projects",
+          "visible": false,
+          "rect": {
+            "x": 184,
+            "y": 19.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 50.5
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "",
+          "route": "contact",
+          "visible": false,
+          "rect": {
+            "x": 216,
+            "y": 19.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 50.5
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": false,
+          "rect": {
+            "x": 254,
+            "y": 20,
+            "width": 30,
+            "height": 30,
+            "bottom": 50
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 28,
+        "y": 8,
+        "width": 264,
+        "height": 54,
+        "bottom": 62
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Safiy-Agent",
+        "projectFlowCta": {
+          "x": 31,
+          "y": 1692.7,
+          "width": 258,
+          "height": 46,
+          "bottom": 1738.7
+        },
+        "dock": {
+          "x": 12,
+          "y": 566,
+          "width": 296,
+          "height": 58,
+          "bottom": 624
+        }
+      }
+    },
+    {
+      "profile": "phone-320x640",
+      "pageName": "brain",
+      "route": "/me/brain",
+      "viewport": {
+        "width": 320,
+        "height": 640,
+        "documentWidth": 320,
+        "bodyWidth": 320
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "",
+          "route": "me",
+          "visible": false,
+          "rect": {
+            "x": 152,
+            "y": 19.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 50.5
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "",
+          "route": "projects",
+          "visible": false,
+          "rect": {
+            "x": 184,
+            "y": 19.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 50.5
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "",
+          "route": "contact",
+          "visible": false,
+          "rect": {
+            "x": 216,
+            "y": 19.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 50.5
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": false,
+          "rect": {
+            "x": 254,
+            "y": 20,
+            "width": 30,
+            "height": 30,
+            "bottom": 50
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 28,
+        "y": 8,
+        "width": 264,
+        "height": 54,
+        "bottom": 62
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Safiy-Agent",
+        "projectFlowCta": {
+          "x": 31,
+          "y": 1692.7,
+          "width": 258,
+          "height": 46,
+          "bottom": 1738.7
+        },
+        "dock": {
+          "x": 12,
+          "y": 566,
+          "width": 296,
+          "height": 58,
+          "bottom": 624
+        }
+      }
+    },
+    {
+      "profile": "phone-320x640",
+      "pageName": "journey",
+      "route": "/journey/sales",
+      "viewport": {
+        "width": 320,
+        "height": 640,
+        "documentWidth": 320,
+        "bodyWidth": 320
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "",
+          "route": "me",
+          "visible": false,
+          "rect": {
+            "x": 152,
+            "y": 19.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 50.5
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "",
+          "route": "projects",
+          "visible": false,
+          "rect": {
+            "x": 184,
+            "y": 19.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 50.5
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "",
+          "route": "contact",
+          "visible": false,
+          "rect": {
+            "x": 216,
+            "y": 19.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 50.5
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": false,
+          "rect": {
+            "x": 254,
+            "y": 20,
+            "width": 30,
+            "height": 30,
+            "bottom": 50
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 28,
+        "y": 8,
+        "width": 264,
+        "height": 54,
+        "bottom": 62
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Safiy-Agent",
+        "projectFlowCta": {
+          "x": 31,
+          "y": 1692.7,
+          "width": 258,
+          "height": 46,
+          "bottom": 1738.7
+        },
+        "dock": {
+          "x": 12,
+          "y": 566,
+          "width": 296,
+          "height": 58,
+          "bottom": 624
+        }
+      }
+    },
+    {
+      "profile": "phone-320x640",
+      "pageName": "projects",
+      "route": "/projects",
+      "viewport": {
+        "width": 320,
+        "height": 640,
+        "documentWidth": 320,
+        "bodyWidth": 320
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "",
+          "route": "me",
+          "visible": true,
+          "rect": {
+            "x": 152,
+            "y": 19.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 50.5
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "",
+          "route": "projects",
+          "visible": true,
+          "rect": {
+            "x": 184,
+            "y": 19.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 50.5
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "",
+          "route": "contact",
+          "visible": true,
+          "rect": {
+            "x": 216,
+            "y": 19.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 50.5
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": true,
+          "rect": {
+            "x": 254,
+            "y": 20,
+            "width": 30,
+            "height": 30,
+            "bottom": 50
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 28,
+        "y": 8,
+        "width": 264,
+        "height": 54,
+        "bottom": 62
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Safiy-Agent",
+        "projectFlowCta": {
+          "x": 31,
+          "y": 1692.7,
+          "width": 258,
+          "height": 46,
+          "bottom": 1738.7
+        },
+        "dock": {
+          "x": 12,
+          "y": 566,
+          "width": 296,
+          "height": 58,
+          "bottom": 624
+        }
+      }
+    },
+    {
+      "profile": "phone-320x640",
+      "pageName": "contact",
+      "route": "/contact",
+      "viewport": {
+        "width": 320,
+        "height": 640,
+        "documentWidth": 320,
+        "bodyWidth": 320
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "",
+          "route": "me",
+          "visible": true,
+          "rect": {
+            "x": 152,
+            "y": 19.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 50.5
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "",
+          "route": "projects",
+          "visible": true,
+          "rect": {
+            "x": 184,
+            "y": 19.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 50.5
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "",
+          "route": "contact",
+          "visible": true,
+          "rect": {
+            "x": 216,
+            "y": 19.5,
+            "width": 31,
+            "height": 31,
+            "bottom": 50.5
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": true,
+          "rect": {
+            "x": 254,
+            "y": 20,
+            "width": 30,
+            "height": 30,
+            "bottom": 50
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 28,
+        "y": 8,
+        "width": 264,
+        "height": 54,
+        "bottom": 62
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Safiy-Agent",
+        "projectFlowCta": {
+          "x": 31,
+          "y": 1692.7,
+          "width": 258,
+          "height": 46,
+          "bottom": 1738.7
+        },
+        "dock": {
+          "x": 12,
+          "y": 566,
+          "width": 296,
+          "height": 58,
+          "bottom": 624
+        }
+      }
+    },
+    {
+      "profile": "short-landscape-844x390",
+      "pageName": "home",
+      "route": "/home",
+      "viewport": {
+        "width": 844,
+        "height": 390,
+        "documentWidth": 844,
+        "bodyWidth": 844
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "About",
+          "route": "me",
+          "visible": true,
+          "rect": {
+            "x": 341.4,
+            "y": 11,
+            "width": 77.1,
+            "height": 34,
+            "bottom": 45
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "Projects",
+          "route": "projects",
+          "visible": true,
+          "rect": {
+            "x": 420.5,
+            "y": 11,
+            "width": 91.3,
+            "height": 34,
+            "bottom": 45
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "Contact",
+          "route": "contact",
+          "visible": true,
+          "rect": {
+            "x": 513.8,
+            "y": 11,
+            "width": 89.1,
+            "height": 34,
+            "bottom": 45
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": true,
+          "rect": {
+            "x": 613.9,
+            "y": 11,
+            "width": 32,
+            "height": 34,
+            "bottom": 45
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 188.1,
+        "y": 6,
+        "width": 467.8,
+        "height": 44,
+        "bottom": 50
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Safiy-Agent",
+        "projectFlowCta": {
+          "x": 63,
+          "y": 1855.1,
+          "width": 207.3,
+          "height": 46,
+          "bottom": 1901.1
+        },
+        "dock": {
+          "x": 184,
+          "y": 316,
+          "width": 476,
+          "height": 58,
+          "bottom": 374
+        }
+      }
+    },
+    {
+      "profile": "short-landscape-844x390",
+      "pageName": "me",
+      "route": "/me",
+      "viewport": {
+        "width": 844,
+        "height": 390,
+        "documentWidth": 844,
+        "bodyWidth": 844
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "",
+          "route": "me",
+          "visible": false,
+          "rect": {
+            "x": 341.4,
+            "y": 11,
+            "width": 77.1,
+            "height": 34,
+            "bottom": 45
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "",
+          "route": "projects",
+          "visible": false,
+          "rect": {
+            "x": 420.5,
+            "y": 11,
+            "width": 91.3,
+            "height": 34,
+            "bottom": 45
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "",
+          "route": "contact",
+          "visible": false,
+          "rect": {
+            "x": 513.8,
+            "y": 11,
+            "width": 89.1,
+            "height": 34,
+            "bottom": 45
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": false,
+          "rect": {
+            "x": 613.9,
+            "y": 11,
+            "width": 32,
+            "height": 34,
+            "bottom": 45
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 188.1,
+        "y": 6,
+        "width": 467.8,
+        "height": 44,
+        "bottom": 50
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Safiy-Agent",
+        "projectFlowCta": {
+          "x": 63,
+          "y": 1719.1,
+          "width": 207.3,
+          "height": 46,
+          "bottom": 1765.1
+        },
+        "dock": {
+          "x": 184,
+          "y": 316,
+          "width": 476,
+          "height": 58,
+          "bottom": 374
+        }
+      }
+    },
+    {
+      "profile": "short-landscape-844x390",
+      "pageName": "brain",
+      "route": "/me/brain",
+      "viewport": {
+        "width": 844,
+        "height": 390,
+        "documentWidth": 844,
+        "bodyWidth": 844
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "",
+          "route": "me",
+          "visible": false,
+          "rect": {
+            "x": 341.4,
+            "y": 11,
+            "width": 77.1,
+            "height": 34,
+            "bottom": 45
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "",
+          "route": "projects",
+          "visible": false,
+          "rect": {
+            "x": 420.5,
+            "y": 11,
+            "width": 91.3,
+            "height": 34,
+            "bottom": 45
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "",
+          "route": "contact",
+          "visible": false,
+          "rect": {
+            "x": 513.8,
+            "y": 11,
+            "width": 89.1,
+            "height": 34,
+            "bottom": 45
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": false,
+          "rect": {
+            "x": 613.9,
+            "y": 11,
+            "width": 32,
+            "height": 34,
+            "bottom": 45
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 188.1,
+        "y": 6,
+        "width": 467.8,
+        "height": 44,
+        "bottom": 50
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Safiy-Agent",
+        "projectFlowCta": {
+          "x": 63,
+          "y": 1719.1,
+          "width": 207.3,
+          "height": 46,
+          "bottom": 1765.1
+        },
+        "dock": {
+          "x": 184,
+          "y": 316,
+          "width": 476,
+          "height": 58,
+          "bottom": 374
+        }
+      }
+    },
+    {
+      "profile": "short-landscape-844x390",
+      "pageName": "journey",
+      "route": "/journey/sales",
+      "viewport": {
+        "width": 844,
+        "height": 390,
+        "documentWidth": 844,
+        "bodyWidth": 844
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "",
+          "route": "me",
+          "visible": false,
+          "rect": {
+            "x": 341.4,
+            "y": 11,
+            "width": 77.1,
+            "height": 34,
+            "bottom": 45
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "",
+          "route": "projects",
+          "visible": false,
+          "rect": {
+            "x": 420.5,
+            "y": 11,
+            "width": 91.3,
+            "height": 34,
+            "bottom": 45
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "",
+          "route": "contact",
+          "visible": false,
+          "rect": {
+            "x": 513.8,
+            "y": 11,
+            "width": 89.1,
+            "height": 34,
+            "bottom": 45
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": false,
+          "rect": {
+            "x": 613.9,
+            "y": 11,
+            "width": 32,
+            "height": 34,
+            "bottom": 45
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 188.1,
+        "y": 6,
+        "width": 467.8,
+        "height": 44,
+        "bottom": 50
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Safiy-Agent",
+        "projectFlowCta": {
+          "x": 63,
+          "y": 1719.1,
+          "width": 207.3,
+          "height": 46,
+          "bottom": 1765.1
+        },
+        "dock": {
+          "x": 184,
+          "y": 316,
+          "width": 476,
+          "height": 58,
+          "bottom": 374
+        }
+      }
+    },
+    {
+      "profile": "short-landscape-844x390",
+      "pageName": "projects",
+      "route": "/projects",
+      "viewport": {
+        "width": 844,
+        "height": 390,
+        "documentWidth": 844,
+        "bodyWidth": 844
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "About",
+          "route": "me",
+          "visible": true,
+          "rect": {
+            "x": 341.4,
+            "y": 11,
+            "width": 77.1,
+            "height": 34,
+            "bottom": 45
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "Projects",
+          "route": "projects",
+          "visible": true,
+          "rect": {
+            "x": 420.5,
+            "y": 11,
+            "width": 91.3,
+            "height": 34,
+            "bottom": 45
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "Contact",
+          "route": "contact",
+          "visible": true,
+          "rect": {
+            "x": 513.8,
+            "y": 11,
+            "width": 89.1,
+            "height": 34,
+            "bottom": 45
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": true,
+          "rect": {
+            "x": 613.9,
+            "y": 11,
+            "width": 32,
+            "height": 34,
+            "bottom": 45
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 188.1,
+        "y": 6,
+        "width": 467.8,
+        "height": 44,
+        "bottom": 50
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Safiy-Agent",
+        "projectFlowCta": {
+          "x": 63,
+          "y": 1719.1,
+          "width": 207.3,
+          "height": 46,
+          "bottom": 1765.1
+        },
+        "dock": {
+          "x": 184,
+          "y": 316,
+          "width": 476,
+          "height": 58,
+          "bottom": 374
+        }
+      }
+    },
+    {
+      "profile": "short-landscape-844x390",
+      "pageName": "contact",
+      "route": "/contact",
+      "viewport": {
+        "width": 844,
+        "height": 390,
+        "documentWidth": 844,
+        "bodyWidth": 844
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "About",
+          "route": "me",
+          "visible": true,
+          "rect": {
+            "x": 341.4,
+            "y": 11,
+            "width": 77.1,
+            "height": 34,
+            "bottom": 45
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "Projects",
+          "route": "projects",
+          "visible": true,
+          "rect": {
+            "x": 420.5,
+            "y": 11,
+            "width": 91.3,
+            "height": 34,
+            "bottom": 45
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "Contact",
+          "route": "contact",
+          "visible": true,
+          "rect": {
+            "x": 513.8,
+            "y": 11,
+            "width": 89.1,
+            "height": 34,
+            "bottom": 45
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": true,
+          "rect": {
+            "x": 613.9,
+            "y": 11,
+            "width": 32,
+            "height": 34,
+            "bottom": 45
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 188.1,
+        "y": 6,
+        "width": 467.8,
+        "height": 44,
+        "bottom": 50
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Safiy-Agent",
+        "projectFlowCta": {
+          "x": 63,
+          "y": 1719.1,
+          "width": 207.3,
+          "height": 46,
+          "bottom": 1765.1
+        },
+        "dock": {
+          "x": 184,
+          "y": 316,
+          "width": 476,
+          "height": 58,
+          "bottom": 374
+        }
+      }
+    },
+    {
+      "profile": "tablet-820x1180",
+      "pageName": "home",
+      "route": "/home",
+      "viewport": {
+        "width": 820,
+        "height": 1180,
+        "documentWidth": 820,
+        "bodyWidth": 820
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "About",
+          "route": "me",
+          "visible": true,
+          "rect": {
+            "x": 329.4,
+            "y": 35,
+            "width": 77.1,
+            "height": 34,
+            "bottom": 69
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "Projects",
+          "route": "projects",
+          "visible": true,
+          "rect": {
+            "x": 408.5,
+            "y": 35,
+            "width": 91.3,
+            "height": 34,
+            "bottom": 69
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "Contact",
+          "route": "contact",
+          "visible": true,
+          "rect": {
+            "x": 501.8,
+            "y": 35,
+            "width": 89.1,
+            "height": 34,
+            "bottom": 69
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": true,
+          "rect": {
+            "x": 601.9,
+            "y": 35,
+            "width": 32,
+            "height": 34,
+            "bottom": 69
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 176.1,
+        "y": 24,
+        "width": 467.8,
+        "height": 56,
+        "bottom": 80
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Safiy-Agent",
+        "projectFlowCta": {
+          "x": 31,
+          "y": 1319.3,
+          "width": 758,
+          "height": 46,
+          "bottom": 1365.3
+        },
+        "dock": {
+          "x": 172,
+          "y": 1102,
+          "width": 476,
+          "height": 58,
+          "bottom": 1160
+        }
+      }
+    },
+    {
+      "profile": "tablet-820x1180",
+      "pageName": "me",
+      "route": "/me",
+      "viewport": {
+        "width": 820,
+        "height": 1180,
+        "documentWidth": 820,
+        "bodyWidth": 820
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "",
+          "route": "me",
+          "visible": false,
+          "rect": {
+            "x": 329.4,
+            "y": 35,
+            "width": 77.1,
+            "height": 34,
+            "bottom": 69
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "",
+          "route": "projects",
+          "visible": false,
+          "rect": {
+            "x": 408.5,
+            "y": 35,
+            "width": 91.3,
+            "height": 34,
+            "bottom": 69
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "",
+          "route": "contact",
+          "visible": false,
+          "rect": {
+            "x": 501.8,
+            "y": 35,
+            "width": 89.1,
+            "height": 34,
+            "bottom": 69
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": false,
+          "rect": {
+            "x": 601.9,
+            "y": 35,
+            "width": 32,
+            "height": 34,
+            "bottom": 69
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 176.1,
+        "y": 24,
+        "width": 467.8,
+        "height": 56,
+        "bottom": 80
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Safiy-Agent",
+        "projectFlowCta": {
+          "x": 31,
+          "y": 1563.3,
+          "width": 758,
+          "height": 46,
+          "bottom": 1609.3
+        },
+        "dock": {
+          "x": 172,
+          "y": 1102,
+          "width": 476,
+          "height": 58,
+          "bottom": 1160
+        }
+      }
+    },
+    {
+      "profile": "tablet-820x1180",
+      "pageName": "brain",
+      "route": "/me/brain",
+      "viewport": {
+        "width": 820,
+        "height": 1180,
+        "documentWidth": 820,
+        "bodyWidth": 820
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "",
+          "route": "me",
+          "visible": false,
+          "rect": {
+            "x": 329.4,
+            "y": 35,
+            "width": 77.1,
+            "height": 34,
+            "bottom": 69
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "",
+          "route": "projects",
+          "visible": false,
+          "rect": {
+            "x": 408.5,
+            "y": 35,
+            "width": 91.3,
+            "height": 34,
+            "bottom": 69
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "",
+          "route": "contact",
+          "visible": false,
+          "rect": {
+            "x": 501.8,
+            "y": 35,
+            "width": 89.1,
+            "height": 34,
+            "bottom": 69
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": false,
+          "rect": {
+            "x": 601.9,
+            "y": 35,
+            "width": 32,
+            "height": 34,
+            "bottom": 69
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 176.1,
+        "y": 24,
+        "width": 467.8,
+        "height": 56,
+        "bottom": 80
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Safiy-Agent",
+        "projectFlowCta": {
+          "x": 31,
+          "y": 1563.3,
+          "width": 758,
+          "height": 46,
+          "bottom": 1609.3
+        },
+        "dock": {
+          "x": 172,
+          "y": 1102,
+          "width": 476,
+          "height": 58,
+          "bottom": 1160
+        }
+      }
+    },
+    {
+      "profile": "tablet-820x1180",
+      "pageName": "journey",
+      "route": "/journey/sales",
+      "viewport": {
+        "width": 820,
+        "height": 1180,
+        "documentWidth": 820,
+        "bodyWidth": 820
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "",
+          "route": "me",
+          "visible": false,
+          "rect": {
+            "x": 329.4,
+            "y": 35,
+            "width": 77.1,
+            "height": 34,
+            "bottom": 69
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "",
+          "route": "projects",
+          "visible": false,
+          "rect": {
+            "x": 408.5,
+            "y": 35,
+            "width": 91.3,
+            "height": 34,
+            "bottom": 69
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "",
+          "route": "contact",
+          "visible": false,
+          "rect": {
+            "x": 501.8,
+            "y": 35,
+            "width": 89.1,
+            "height": 34,
+            "bottom": 69
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": false,
+          "rect": {
+            "x": 601.9,
+            "y": 35,
+            "width": 32,
+            "height": 34,
+            "bottom": 69
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 176.1,
+        "y": 24,
+        "width": 467.8,
+        "height": 56,
+        "bottom": 80
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Safiy-Agent",
+        "projectFlowCta": {
+          "x": 31,
+          "y": 1563.3,
+          "width": 758,
+          "height": 46,
+          "bottom": 1609.3
+        },
+        "dock": {
+          "x": 172,
+          "y": 1102,
+          "width": 476,
+          "height": 58,
+          "bottom": 1160
+        }
+      }
+    },
+    {
+      "profile": "tablet-820x1180",
+      "pageName": "projects",
+      "route": "/projects",
+      "viewport": {
+        "width": 820,
+        "height": 1180,
+        "documentWidth": 820,
+        "bodyWidth": 820
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "About",
+          "route": "me",
+          "visible": true,
+          "rect": {
+            "x": 329.4,
+            "y": 35,
+            "width": 77.1,
+            "height": 34,
+            "bottom": 69
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "Projects",
+          "route": "projects",
+          "visible": true,
+          "rect": {
+            "x": 408.5,
+            "y": 35,
+            "width": 91.3,
+            "height": 34,
+            "bottom": 69
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "Contact",
+          "route": "contact",
+          "visible": true,
+          "rect": {
+            "x": 501.8,
+            "y": 35,
+            "width": 89.1,
+            "height": 34,
+            "bottom": 69
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": true,
+          "rect": {
+            "x": 601.9,
+            "y": 35,
+            "width": 32,
+            "height": 34,
+            "bottom": 69
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 176.1,
+        "y": 24,
+        "width": 467.8,
+        "height": 56,
+        "bottom": 80
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Safiy-Agent",
+        "projectFlowCta": {
+          "x": 31,
+          "y": 1563.3,
+          "width": 758,
+          "height": 46,
+          "bottom": 1609.3
+        },
+        "dock": {
+          "x": 172,
+          "y": 1102,
+          "width": 476,
+          "height": 58,
+          "bottom": 1160
+        }
+      }
+    },
+    {
+      "profile": "tablet-820x1180",
+      "pageName": "contact",
+      "route": "/contact",
+      "viewport": {
+        "width": 820,
+        "height": 1180,
+        "documentWidth": 820,
+        "bodyWidth": 820
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "About",
+          "route": "me",
+          "visible": true,
+          "rect": {
+            "x": 329.4,
+            "y": 35,
+            "width": 77.1,
+            "height": 34,
+            "bottom": 69
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "Projects",
+          "route": "projects",
+          "visible": true,
+          "rect": {
+            "x": 408.5,
+            "y": 35,
+            "width": 91.3,
+            "height": 34,
+            "bottom": 69
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "Contact",
+          "route": "contact",
+          "visible": true,
+          "rect": {
+            "x": 501.8,
+            "y": 35,
+            "width": 89.1,
+            "height": 34,
+            "bottom": 69
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": true,
+          "rect": {
+            "x": 601.9,
+            "y": 35,
+            "width": 32,
+            "height": 34,
+            "bottom": 69
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 176.1,
+        "y": 24,
+        "width": 467.8,
+        "height": 56,
+        "bottom": 80
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Safiy-Agent",
+        "projectFlowCta": {
+          "x": 31,
+          "y": 1563.3,
+          "width": 758,
+          "height": 46,
+          "bottom": 1609.3
+        },
+        "dock": {
+          "x": 172,
+          "y": 1102,
+          "width": 476,
+          "height": 58,
+          "bottom": 1160
+        }
+      }
+    },
+    {
+      "profile": "tablet-landscape-1180x820",
+      "pageName": "home",
+      "route": "/home",
+      "viewport": {
+        "width": 1180,
+        "height": 820,
+        "documentWidth": 1180,
+        "bodyWidth": 1180
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "About",
+          "route": "me",
+          "visible": true,
+          "rect": {
+            "x": 500.9,
+            "y": 19.5,
+            "width": 84.1,
+            "height": 37,
+            "bottom": 56.5
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "Projects",
+          "route": "projects",
+          "visible": true,
+          "rect": {
+            "x": 587,
+            "y": 19.5,
+            "width": 98.3,
+            "height": 37,
+            "bottom": 56.5
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "Contact",
+          "route": "contact",
+          "visible": true,
+          "rect": {
+            "x": 687.3,
+            "y": 19.5,
+            "width": 96.1,
+            "height": 37,
+            "bottom": 56.5
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": true,
+          "rect": {
+            "x": 794.4,
+            "y": 21,
+            "width": 32,
+            "height": 34,
+            "bottom": 55
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 343.6,
+        "y": 8,
+        "width": 492.8,
+        "height": 60,
+        "bottom": 68
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Safiy-Agent",
+        "projectFlowCta": {
+          "x": 787.6,
+          "y": 831.6,
+          "width": 349.4,
+          "height": 46,
+          "bottom": 877.6
+        },
+        "dock": {
+          "x": 352,
+          "y": 746,
+          "width": 476,
+          "height": 58,
+          "bottom": 804
+        }
+      }
+    },
+    {
+      "profile": "tablet-landscape-1180x820",
+      "pageName": "me",
+      "route": "/me",
+      "viewport": {
+        "width": 1180,
+        "height": 820,
+        "documentWidth": 1180,
+        "bodyWidth": 1180
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "",
+          "route": "me",
+          "visible": false,
+          "rect": {
+            "x": 500.9,
+            "y": 19.5,
+            "width": 84.1,
+            "height": 37,
+            "bottom": 56.5
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "",
+          "route": "projects",
+          "visible": false,
+          "rect": {
+            "x": 587,
+            "y": 19.5,
+            "width": 98.3,
+            "height": 37,
+            "bottom": 56.5
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "",
+          "route": "contact",
+          "visible": false,
+          "rect": {
+            "x": 687.3,
+            "y": 19.5,
+            "width": 96.1,
+            "height": 37,
+            "bottom": 56.5
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": false,
+          "rect": {
+            "x": 794.4,
+            "y": 21,
+            "width": 32,
+            "height": 34,
+            "bottom": 55
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 343.6,
+        "y": 8,
+        "width": 492.8,
+        "height": 60,
+        "bottom": 68
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Safiy-Agent",
+        "projectFlowCta": {
+          "x": 787.6,
+          "y": 831.6,
+          "width": 349.4,
+          "height": 46,
+          "bottom": 877.6
+        },
+        "dock": {
+          "x": 352,
+          "y": 746,
+          "width": 476,
+          "height": 58,
+          "bottom": 804
+        }
+      }
+    },
+    {
+      "profile": "tablet-landscape-1180x820",
+      "pageName": "brain",
+      "route": "/me/brain",
+      "viewport": {
+        "width": 1180,
+        "height": 820,
+        "documentWidth": 1180,
+        "bodyWidth": 1180
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "",
+          "route": "me",
+          "visible": false,
+          "rect": {
+            "x": 500.9,
+            "y": 19.5,
+            "width": 84.1,
+            "height": 37,
+            "bottom": 56.5
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "",
+          "route": "projects",
+          "visible": false,
+          "rect": {
+            "x": 587,
+            "y": 19.5,
+            "width": 98.3,
+            "height": 37,
+            "bottom": 56.5
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "",
+          "route": "contact",
+          "visible": false,
+          "rect": {
+            "x": 687.3,
+            "y": 19.5,
+            "width": 96.1,
+            "height": 37,
+            "bottom": 56.5
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": false,
+          "rect": {
+            "x": 794.4,
+            "y": 21,
+            "width": 32,
+            "height": 34,
+            "bottom": 55
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 343.6,
+        "y": 8,
+        "width": 492.8,
+        "height": 60,
+        "bottom": 68
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Safiy-Agent",
+        "projectFlowCta": {
+          "x": 787.6,
+          "y": 831.6,
+          "width": 349.4,
+          "height": 46,
+          "bottom": 877.6
+        },
+        "dock": {
+          "x": 352,
+          "y": 746,
+          "width": 476,
+          "height": 58,
+          "bottom": 804
+        }
+      }
+    },
+    {
+      "profile": "tablet-landscape-1180x820",
+      "pageName": "journey",
+      "route": "/journey/sales",
+      "viewport": {
+        "width": 1180,
+        "height": 820,
+        "documentWidth": 1180,
+        "bodyWidth": 1180
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "",
+          "route": "me",
+          "visible": false,
+          "rect": {
+            "x": 500.9,
+            "y": 19.5,
+            "width": 84.1,
+            "height": 37,
+            "bottom": 56.5
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "",
+          "route": "projects",
+          "visible": false,
+          "rect": {
+            "x": 587,
+            "y": 19.5,
+            "width": 98.3,
+            "height": 37,
+            "bottom": 56.5
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "",
+          "route": "contact",
+          "visible": false,
+          "rect": {
+            "x": 687.3,
+            "y": 19.5,
+            "width": 96.1,
+            "height": 37,
+            "bottom": 56.5
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": false,
+          "rect": {
+            "x": 794.4,
+            "y": 21,
+            "width": 32,
+            "height": 34,
+            "bottom": 55
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 343.6,
+        "y": 8,
+        "width": 492.8,
+        "height": 60,
+        "bottom": 68
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Safiy-Agent",
+        "projectFlowCta": {
+          "x": 787.6,
+          "y": 831.6,
+          "width": 349.4,
+          "height": 46,
+          "bottom": 877.6
+        },
+        "dock": {
+          "x": 352,
+          "y": 746,
+          "width": 476,
+          "height": 58,
+          "bottom": 804
+        }
+      }
+    },
+    {
+      "profile": "tablet-landscape-1180x820",
+      "pageName": "projects",
+      "route": "/projects",
+      "viewport": {
+        "width": 1180,
+        "height": 820,
+        "documentWidth": 1180,
+        "bodyWidth": 1180
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "About",
+          "route": "me",
+          "visible": true,
+          "rect": {
+            "x": 500.9,
+            "y": 19.5,
+            "width": 84.1,
+            "height": 37,
+            "bottom": 56.5
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "Projects",
+          "route": "projects",
+          "visible": true,
+          "rect": {
+            "x": 587,
+            "y": 19.5,
+            "width": 98.3,
+            "height": 37,
+            "bottom": 56.5
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "Contact",
+          "route": "contact",
+          "visible": true,
+          "rect": {
+            "x": 687.3,
+            "y": 19.5,
+            "width": 96.1,
+            "height": 37,
+            "bottom": 56.5
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": true,
+          "rect": {
+            "x": 794.4,
+            "y": 21,
+            "width": 32,
+            "height": 34,
+            "bottom": 55
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 343.6,
+        "y": 8,
+        "width": 492.8,
+        "height": 60,
+        "bottom": 68
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Safiy-Agent",
+        "projectFlowCta": {
+          "x": 787.6,
+          "y": 831.6,
+          "width": 349.4,
+          "height": 46,
+          "bottom": 877.6
+        },
+        "dock": {
+          "x": 352,
+          "y": 746,
+          "width": 476,
+          "height": 58,
+          "bottom": 804
+        }
+      }
+    },
+    {
+      "profile": "tablet-landscape-1180x820",
+      "pageName": "contact",
+      "route": "/contact",
+      "viewport": {
+        "width": 1180,
+        "height": 820,
+        "documentWidth": 1180,
+        "bodyWidth": 1180
+      },
+      "nav": [
+        {
+          "label": "About",
+          "text": "About",
+          "route": "me",
+          "visible": true,
+          "rect": {
+            "x": 500.9,
+            "y": 19.5,
+            "width": 84.1,
+            "height": 37,
+            "bottom": 56.5
+          }
+        },
+        {
+          "label": "Projects",
+          "text": "Projects",
+          "route": "projects",
+          "visible": true,
+          "rect": {
+            "x": 587,
+            "y": 19.5,
+            "width": 98.3,
+            "height": 37,
+            "bottom": 56.5
+          }
+        },
+        {
+          "label": "Contact",
+          "text": "Contact",
+          "route": "contact",
+          "visible": true,
+          "rect": {
+            "x": 687.3,
+            "y": 19.5,
+            "width": 96.1,
+            "height": 37,
+            "bottom": 56.5
+          }
+        },
+        {
+          "label": "Open reading view",
+          "text": "",
+          "route": "reading",
+          "visible": true,
+          "rect": {
+            "x": 794.4,
+            "y": 21,
+            "width": 32,
+            "height": 34,
+            "bottom": 55
+          }
+        }
+      ],
+      "toolbar": {
+        "x": 343.6,
+        "y": 8,
+        "width": 492.8,
+        "height": 60,
+        "bottom": 68
+      },
+      "mobilePortfolio": null,
+      "content": {
+        "title": "Safiy-Agent",
+        "projectFlowCta": {
+          "x": 787.6,
+          "y": 831.6,
+          "width": 349.4,
+          "height": 46,
+          "bottom": 877.6
+        },
+        "dock": {
+          "x": 352,
+          "y": 746,
+          "width": 476,
+          "height": 58,
+          "bottom": 804
+        }
+      }
+    }
+  ],
+  "projects": [
+    {
+      "profile": "phone-390x844",
+      "id": "acquisition",
+      "route": "/projects/acquisition",
+      "title": "Customer Acquisition",
+      "description": "AI-powered sales intelligence and customer acquisition automation.",
+      "challenges": "Sales teams waste time researching unsuitable prospects.\nGeneric outreach struggles to communicate relevant value.\nManual prospecting limits sales capacity.\nInconsistent follow-ups result in missed opportunities.\nFragmented customer information reduces pipeline visibility.",
+      "value": "Better allocation of sales resources.\nMore relevant and personalized customer engagement.\nReduced repetitive prospecting work.\nMore consistent follow-up and opportunity management.\nA more scalable customer acquisition process.",
+      "contribution": "My Contribution\n\nI worked across the commercial logic and the demo/follow-up layer, from defining who to target to connecting demo engagement with the next sales action.\n\nPROBLEM\n\nGeneric outreach made it difficult for a prospect to see how the offer applied to their business, while the team needed replies and bookings to drive the next step.\n\nWHAT I DID\n\nDefined the target segments, qualification criteria and follow-up rules used to prioritize prospects. Built parts of the H2Ops demo follow-up engine, including inbox sync and booking detection, and set up the contractor demo interface.\n\nSCOPE\n\nI worked across strategy and implementation within a wider H2Ops acquisition workflow that also included lead sourcing, enrichment and outreach.",
+      "flowCtaCount": 1,
+      "documentWidth": 390,
+      "viewportWidth": 390,
+      "pageScrollHeight": 2640,
+      "dockBottom": 810
+    },
+    {
+      "profile": "phone-390x844",
+      "id": "h2ops",
+      "route": "/projects/h2ops",
+      "title": "Service Dispatch & Contractor Operations",
+      "description": "A service operations platform connecting customer demand with contractor supply through coordinated matching, communication and booking management.",
+      "challenges": "Time-consuming manual coordination between customers and contractors.\nDifficulty identifying suitable and available service providers.\nFragmented communication and inconsistent follow-ups.\nLimited visibility into contractor readiness and service coverage.\nCustomer requests becoming delayed or unresolved.\nDifficulty scaling operations without increasing administrative workload.",
+      "value": "More efficient coordination of supply and demand.\nReduced administrative and operational workload.\nBetter utilization of contractor networks.\nGreater visibility into service requests and their progression.\nMore consistent customer and contractor experiences.\nA more scalable service delivery model.",
+      "contribution": "My Contribution\n\nI worked on the front door of the dispatch process: how a service request enters the system and how the customer receives a reference.\n\nPROBLEM\n\nA request creates an expectation, but dispatch can only fulfil it when coverage, contractor readiness and availability line up.\n\nWHAT I DID\n\nBuilt and refined the public intake flow: which request details dispatch receives, how the request is validated, and how the customer receives a confirmation reference.\n\nSCOPE\n\nI worked on the intake-to-queue handoff; coverage, contractor activation and offer/confirmation sat within the wider Dispatch system.",
+      "flowCtaCount": 1,
+      "documentWidth": 390,
+      "viewportWidth": 390,
+      "pageScrollHeight": 2899,
+      "dockBottom": 810
+    },
+    {
+      "profile": "phone-390x844",
+      "id": "communications",
+      "route": "/projects/communications",
+      "title": "AI Customer Communications",
+      "description": "An AI-powered communication system that manages customer inquiries, conversational interactions, appointment scheduling and customer reactivation.",
+      "challenges": "Missed calls and unanswered customer inquiries.\nSlow response times resulting in missed opportunities.\nRepetitive conversations consuming employee time.\nLimited customer service availability outside business hours.\nTime-consuming manual appointment management.\nUnderutilized customer databases.\nFragmented communication across multiple channels.",
+      "value": "Faster and more consistent customer responses.\nExtended customer communication availability.\nReduced administrative workload.\nBetter utilization of existing customer databases.\nMore efficient appointment management.\nIncreased communication capacity without proportional staffing increases.",
+      "contribution": "My Contribution\n\nI led the project end-to-end, from the initial communication problem through planning, implementation, testing and release.\n\nPROBLEM\n\nSlow or inconsistent responses were losing inquiries, while booking commitments needed to respect service duration and calendar availability.\n\nWHAT I DID\n\nDefined the inquiry triage and appointment rules: how inquiries were captured, prioritized and routed, and when a voice or SMS response could offer or change a time. Built and tested the AI voice and SMS workflows, including booking, rescheduling and cancellation paths, then prepared the system for release.\n\nSCOPE\n\nThe voice, SMS and reactivation examples were separate workflows within one communication system; I owned the project from idea through shipping.",
+      "flowCtaCount": 1,
+      "documentWidth": 390,
+      "viewportWidth": 390,
+      "pageScrollHeight": 2882,
+      "dockBottom": 810
+    },
+    {
+      "profile": "phone-390x844",
+      "id": "knowledge",
+      "route": "/projects/knowledge",
+      "title": "B.R.A.I.N.",
+      "description": "An organizational knowledge system that transforms business documentation, operating procedures and institutional knowledge into accessible, AI-powered business intelligence.",
+      "challenges": "Business knowledge scattered across multiple documents and platforms.\nEmployees spending excessive time searching for information.\nRepeated questions consuming management time.\nInconsistent execution of business procedures.\nLoss of institutional knowledge when employees leave.\nTime-consuming employee onboarding.\nGeneric AI assistants lacking company-specific context.",
+      "value": "Centralized organizational intelligence.\nFaster access to relevant business information.\nMore consistent execution of company procedures.\nReduced dependence on individual employees’ knowledge.\nMore efficient employee training and onboarding.\nCompany-specific AI assistance.\nBetter preservation of institutional knowledge.",
+      "contribution": "My Contribution\n\nI worked across the knowledge structure and the assistant experience, from defining how guidance was organized to building onboarding, chat, playbooks and organizational memory.\n\nPROBLEM\n\nKnowledge was scattered across documents and platforms, slowing onboarding and making routine answers depend on whoever was available.\n\nWHAT I DID\n\nDefined the operating-library structure and document-access boundaries for procedures, decisions and playbooks. Implemented the assistant’s onboarding and chat experience, including the organization-scoped path that retrieved available documents and memory, and added playbook and organizational-memory features.\n\nSCOPE\n\nThe operating library and retrieval prototype remained separate systems; I worked across their knowledge structure and the assistant experience.",
+      "flowCtaCount": 1,
+      "documentWidth": 390,
+      "viewportWidth": 390,
+      "pageScrollHeight": 3024,
+      "dockBottom": 810
+    },
+    {
+      "profile": "phone-390x844",
+      "id": "safiy",
+      "route": "/projects/safiy",
+      "title": "Safiy-Agent",
+      "description": "A local-first AI workplace assistant that transforms conversations, professional context and knowledge into intelligent assistance and business actions.",
+      "challenges": "Valuable information lost after meetings.\nExcessive time spent taking notes and preparing summaries.\nDifficulty retrieving information from previous conversations.\nFrequent switching between business applications.\nManual execution of post-meeting administrative tasks.\nGeneric AI assistants lacking relevant workplace context.\nPrivacy concerns surrounding sensitive business conversations.",
+      "value": "Improved meeting productivity.\nBetter retention and accessibility of business knowledge.\nReduced post-meeting administrative workload.\nMore informed professional conversations.\nGreater continuity between discussions and business actions.\nReduced application switching.\nGreater control over sensitive information.",
+      "contribution": "My Contribution\n\nI worked on the knowledge and release layer of Safiy-Agent, building on the open-source Meeting Transcriber project.\n\nPROBLEM\n\nMeeting context is easy to lose, but uploading recordings can create privacy and adoption barriers.\n\nWHAT I DID\n\nAdded Knowledge Bank imports, improved retrieval indexing and prepared beta releases.\n\nSCOPE\n\nI worked within a local-first direction — recording and transcription on the Mac by default, with connected services treated as explicit choices. The broader assistant, connected actions and suggested tasks extend beyond the features I built.",
+      "flowCtaCount": 1,
+      "documentWidth": 390,
+      "viewportWidth": 390,
+      "pageScrollHeight": 2986,
+      "dockBottom": 810
+    },
+    {
+      "profile": "phone-320x640",
+      "id": "acquisition",
+      "route": "/projects/acquisition",
+      "title": "Customer Acquisition",
+      "description": "AI-powered sales intelligence and customer acquisition automation.",
+      "challenges": "Sales teams waste time researching unsuitable prospects.\nGeneric outreach struggles to communicate relevant value.\nManual prospecting limits sales capacity.\nInconsistent follow-ups result in missed opportunities.\nFragmented customer information reduces pipeline visibility.",
+      "value": "Better allocation of sales resources.\nMore relevant and personalized customer engagement.\nReduced repetitive prospecting work.\nMore consistent follow-up and opportunity management.\nA more scalable customer acquisition process.",
+      "contribution": "My Contribution\n\nI worked across the commercial logic and the demo/follow-up layer, from defining who to target to connecting demo engagement with the next sales action.\n\nPROBLEM\n\nGeneric outreach made it difficult for a prospect to see how the offer applied to their business, while the team needed replies and bookings to drive the next step.\n\nWHAT I DID\n\nDefined the target segments, qualification criteria and follow-up rules used to prioritize prospects. Built parts of the H2Ops demo follow-up engine, including inbox sync and booking detection, and set up the contractor demo interface.\n\nSCOPE\n\nI worked across strategy and implementation within a wider H2Ops acquisition workflow that also included lead sourcing, enrichment and outreach.",
+      "flowCtaCount": 1,
+      "documentWidth": 320,
+      "viewportWidth": 320,
+      "pageScrollHeight": 2546,
+      "dockBottom": 624
+    },
+    {
+      "profile": "phone-320x640",
+      "id": "h2ops",
+      "route": "/projects/h2ops",
+      "title": "Service Dispatch & Contractor Operations",
+      "description": "A service operations platform connecting customer demand with contractor supply through coordinated matching, communication and booking management.",
+      "challenges": "Time-consuming manual coordination between customers and contractors.\nDifficulty identifying suitable and available service providers.\nFragmented communication and inconsistent follow-ups.\nLimited visibility into contractor readiness and service coverage.\nCustomer requests becoming delayed or unresolved.\nDifficulty scaling operations without increasing administrative workload.",
+      "value": "More efficient coordination of supply and demand.\nReduced administrative and operational workload.\nBetter utilization of contractor networks.\nGreater visibility into service requests and their progression.\nMore consistent customer and contractor experiences.\nA more scalable service delivery model.",
+      "contribution": "My Contribution\n\nI worked on the front door of the dispatch process: how a service request enters the system and how the customer receives a reference.\n\nPROBLEM\n\nA request creates an expectation, but dispatch can only fulfil it when coverage, contractor readiness and availability line up.\n\nWHAT I DID\n\nBuilt and refined the public intake flow: which request details dispatch receives, how the request is validated, and how the customer receives a confirmation reference.\n\nSCOPE\n\nI worked on the intake-to-queue handoff; coverage, contractor activation and offer/confirmation sat within the wider Dispatch system.",
+      "flowCtaCount": 1,
+      "documentWidth": 320,
+      "viewportWidth": 320,
+      "pageScrollHeight": 2831,
+      "dockBottom": 624
+    },
+    {
+      "profile": "phone-320x640",
+      "id": "communications",
+      "route": "/projects/communications",
+      "title": "AI Customer Communications",
+      "description": "An AI-powered communication system that manages customer inquiries, conversational interactions, appointment scheduling and customer reactivation.",
+      "challenges": "Missed calls and unanswered customer inquiries.\nSlow response times resulting in missed opportunities.\nRepetitive conversations consuming employee time.\nLimited customer service availability outside business hours.\nTime-consuming manual appointment management.\nUnderutilized customer databases.\nFragmented communication across multiple channels.",
+      "value": "Faster and more consistent customer responses.\nExtended customer communication availability.\nReduced administrative workload.\nBetter utilization of existing customer databases.\nMore efficient appointment management.\nIncreased communication capacity without proportional staffing increases.",
+      "contribution": "My Contribution\n\nI led the project end-to-end, from the initial communication problem through planning, implementation, testing and release.\n\nPROBLEM\n\nSlow or inconsistent responses were losing inquiries, while booking commitments needed to respect service duration and calendar availability.\n\nWHAT I DID\n\nDefined the inquiry triage and appointment rules: how inquiries were captured, prioritized and routed, and when a voice or SMS response could offer or change a time. Built and tested the AI voice and SMS workflows, including booking, rescheduling and cancellation paths, then prepared the system for release.\n\nSCOPE\n\nThe voice, SMS and reactivation examples were separate workflows within one communication system; I owned the project from idea through shipping.",
+      "flowCtaCount": 1,
+      "documentWidth": 320,
+      "viewportWidth": 320,
+      "pageScrollHeight": 2835,
+      "dockBottom": 624
+    },
+    {
+      "profile": "phone-320x640",
+      "id": "knowledge",
+      "route": "/projects/knowledge",
+      "title": "B.R.A.I.N.",
+      "description": "An organizational knowledge system that transforms business documentation, operating procedures and institutional knowledge into accessible, AI-powered business intelligence.",
+      "challenges": "Business knowledge scattered across multiple documents and platforms.\nEmployees spending excessive time searching for information.\nRepeated questions consuming management time.\nInconsistent execution of business procedures.\nLoss of institutional knowledge when employees leave.\nTime-consuming employee onboarding.\nGeneric AI assistants lacking company-specific context.",
+      "value": "Centralized organizational intelligence.\nFaster access to relevant business information.\nMore consistent execution of company procedures.\nReduced dependence on individual employees’ knowledge.\nMore efficient employee training and onboarding.\nCompany-specific AI assistance.\nBetter preservation of institutional knowledge.",
+      "contribution": "My Contribution\n\nI worked across the knowledge structure and the assistant experience, from defining how guidance was organized to building onboarding, chat, playbooks and organizational memory.\n\nPROBLEM\n\nKnowledge was scattered across documents and platforms, slowing onboarding and making routine answers depend on whoever was available.\n\nWHAT I DID\n\nDefined the operating-library structure and document-access boundaries for procedures, decisions and playbooks. Implemented the assistant’s onboarding and chat experience, including the organization-scoped path that retrieved available documents and memory, and added playbook and organizational-memory features.\n\nSCOPE\n\nThe operating library and retrieval prototype remained separate systems; I worked across their knowledge structure and the assistant experience.",
+      "flowCtaCount": 1,
+      "documentWidth": 320,
+      "viewportWidth": 320,
+      "pageScrollHeight": 3015,
+      "dockBottom": 624
+    },
+    {
+      "profile": "phone-320x640",
+      "id": "safiy",
+      "route": "/projects/safiy",
+      "title": "Safiy-Agent",
+      "description": "A local-first AI workplace assistant that transforms conversations, professional context and knowledge into intelligent assistance and business actions.",
+      "challenges": "Valuable information lost after meetings.\nExcessive time spent taking notes and preparing summaries.\nDifficulty retrieving information from previous conversations.\nFrequent switching between business applications.\nManual execution of post-meeting administrative tasks.\nGeneric AI assistants lacking relevant workplace context.\nPrivacy concerns surrounding sensitive business conversations.",
+      "value": "Improved meeting productivity.\nBetter retention and accessibility of business knowledge.\nReduced post-meeting administrative workload.\nMore informed professional conversations.\nGreater continuity between discussions and business actions.\nReduced application switching.\nGreater control over sensitive information.",
+      "contribution": "My Contribution\n\nI worked on the knowledge and release layer of Safiy-Agent, building on the open-source Meeting Transcriber project.\n\nPROBLEM\n\nMeeting context is easy to lose, but uploading recordings can create privacy and adoption barriers.\n\nWHAT I DID\n\nAdded Knowledge Bank imports, improved retrieval indexing and prepared beta releases.\n\nSCOPE\n\nI worked within a local-first direction — recording and transcription on the Mac by default, with connected services treated as explicit choices. The broader assistant, connected actions and suggested tasks extend beyond the features I built.",
+      "flowCtaCount": 1,
+      "documentWidth": 320,
+      "viewportWidth": 320,
+      "pageScrollHeight": 3022,
+      "dockBottom": 624
+    },
+    {
+      "profile": "short-landscape-844x390",
+      "id": "acquisition",
+      "route": "/projects/acquisition",
+      "title": "Customer Acquisition",
+      "description": "AI-powered sales intelligence and customer acquisition automation.",
+      "challenges": "Sales teams waste time researching unsuitable prospects.\nGeneric outreach struggles to communicate relevant value.\nManual prospecting limits sales capacity.\nInconsistent follow-ups result in missed opportunities.\nFragmented customer information reduces pipeline visibility.",
+      "value": "Better allocation of sales resources.\nMore relevant and personalized customer engagement.\nReduced repetitive prospecting work.\nMore consistent follow-up and opportunity management.\nA more scalable customer acquisition process.",
+      "contribution": "My Contribution\n\nI worked across the commercial logic and the demo/follow-up layer, from defining who to target to connecting demo engagement with the next sales action.\n\nPROBLEM\n\nGeneric outreach made it difficult for a prospect to see how the offer applied to their business, while the team needed replies and bookings to drive the next step.\n\nWHAT I DID\n\nDefined the target segments, qualification criteria and follow-up rules used to prioritize prospects. Built parts of the H2Ops demo follow-up engine, including inbox sync and booking detection, and set up the contractor demo interface.\n\nSCOPE\n\nI worked across strategy and implementation within a wider H2Ops acquisition workflow that also included lead sourcing, enrichment and outreach.",
+      "flowCtaCount": 1,
+      "documentWidth": 844,
+      "viewportWidth": 844,
+      "pageScrollHeight": 1892,
+      "dockBottom": 374
+    },
+    {
+      "profile": "short-landscape-844x390",
+      "id": "h2ops",
+      "route": "/projects/h2ops",
+      "title": "Service Dispatch & Contractor Operations",
+      "description": "A service operations platform connecting customer demand with contractor supply through coordinated matching, communication and booking management.",
+      "challenges": "Time-consuming manual coordination between customers and contractors.\nDifficulty identifying suitable and available service providers.\nFragmented communication and inconsistent follow-ups.\nLimited visibility into contractor readiness and service coverage.\nCustomer requests becoming delayed or unresolved.\nDifficulty scaling operations without increasing administrative workload.",
+      "value": "More efficient coordination of supply and demand.\nReduced administrative and operational workload.\nBetter utilization of contractor networks.\nGreater visibility into service requests and their progression.\nMore consistent customer and contractor experiences.\nA more scalable service delivery model.",
+      "contribution": "My Contribution\n\nI worked on the front door of the dispatch process: how a service request enters the system and how the customer receives a reference.\n\nPROBLEM\n\nA request creates an expectation, but dispatch can only fulfil it when coverage, contractor readiness and availability line up.\n\nWHAT I DID\n\nBuilt and refined the public intake flow: which request details dispatch receives, how the request is validated, and how the customer receives a confirmation reference.\n\nSCOPE\n\nI worked on the intake-to-queue handoff; coverage, contractor activation and offer/confirmation sat within the wider Dispatch system.",
+      "flowCtaCount": 1,
+      "documentWidth": 844,
+      "viewportWidth": 844,
+      "pageScrollHeight": 2052,
+      "dockBottom": 374
+    },
+    {
+      "profile": "short-landscape-844x390",
+      "id": "communications",
+      "route": "/projects/communications",
+      "title": "AI Customer Communications",
+      "description": "An AI-powered communication system that manages customer inquiries, conversational interactions, appointment scheduling and customer reactivation.",
+      "challenges": "Missed calls and unanswered customer inquiries.\nSlow response times resulting in missed opportunities.\nRepetitive conversations consuming employee time.\nLimited customer service availability outside business hours.\nTime-consuming manual appointment management.\nUnderutilized customer databases.\nFragmented communication across multiple channels.",
+      "value": "Faster and more consistent customer responses.\nExtended customer communication availability.\nReduced administrative workload.\nBetter utilization of existing customer databases.\nMore efficient appointment management.\nIncreased communication capacity without proportional staffing increases.",
+      "contribution": "My Contribution\n\nI led the project end-to-end, from the initial communication problem through planning, implementation, testing and release.\n\nPROBLEM\n\nSlow or inconsistent responses were losing inquiries, while booking commitments needed to respect service duration and calendar availability.\n\nWHAT I DID\n\nDefined the inquiry triage and appointment rules: how inquiries were captured, prioritized and routed, and when a voice or SMS response could offer or change a time. Built and tested the AI voice and SMS workflows, including booking, rescheduling and cancellation paths, then prepared the system for release.\n\nSCOPE\n\nThe voice, SMS and reactivation examples were separate workflows within one communication system; I owned the project from idea through shipping.",
+      "flowCtaCount": 1,
+      "documentWidth": 844,
+      "viewportWidth": 844,
+      "pageScrollHeight": 2068,
+      "dockBottom": 374
+    },
+    {
+      "profile": "short-landscape-844x390",
+      "id": "knowledge",
+      "route": "/projects/knowledge",
+      "title": "B.R.A.I.N.",
+      "description": "An organizational knowledge system that transforms business documentation, operating procedures and institutional knowledge into accessible, AI-powered business intelligence.",
+      "challenges": "Business knowledge scattered across multiple documents and platforms.\nEmployees spending excessive time searching for information.\nRepeated questions consuming management time.\nInconsistent execution of business procedures.\nLoss of institutional knowledge when employees leave.\nTime-consuming employee onboarding.\nGeneric AI assistants lacking company-specific context.",
+      "value": "Centralized organizational intelligence.\nFaster access to relevant business information.\nMore consistent execution of company procedures.\nReduced dependence on individual employees’ knowledge.\nMore efficient employee training and onboarding.\nCompany-specific AI assistance.\nBetter preservation of institutional knowledge.",
+      "contribution": "My Contribution\n\nI worked across the knowledge structure and the assistant experience, from defining how guidance was organized to building onboarding, chat, playbooks and organizational memory.\n\nPROBLEM\n\nKnowledge was scattered across documents and platforms, slowing onboarding and making routine answers depend on whoever was available.\n\nWHAT I DID\n\nDefined the operating-library structure and document-access boundaries for procedures, decisions and playbooks. Implemented the assistant’s onboarding and chat experience, including the organization-scoped path that retrieved available documents and memory, and added playbook and organizational-memory features.\n\nSCOPE\n\nThe operating library and retrieval prototype remained separate systems; I worked across their knowledge structure and the assistant experience.",
+      "flowCtaCount": 1,
+      "documentWidth": 844,
+      "viewportWidth": 844,
+      "pageScrollHeight": 2136,
+      "dockBottom": 374
+    },
+    {
+      "profile": "short-landscape-844x390",
+      "id": "safiy",
+      "route": "/projects/safiy",
+      "title": "Safiy-Agent",
+      "description": "A local-first AI workplace assistant that transforms conversations, professional context and knowledge into intelligent assistance and business actions.",
+      "challenges": "Valuable information lost after meetings.\nExcessive time spent taking notes and preparing summaries.\nDifficulty retrieving information from previous conversations.\nFrequent switching between business applications.\nManual execution of post-meeting administrative tasks.\nGeneric AI assistants lacking relevant workplace context.\nPrivacy concerns surrounding sensitive business conversations.",
+      "value": "Improved meeting productivity.\nBetter retention and accessibility of business knowledge.\nReduced post-meeting administrative workload.\nMore informed professional conversations.\nGreater continuity between discussions and business actions.\nReduced application switching.\nGreater control over sensitive information.",
+      "contribution": "My Contribution\n\nI worked on the knowledge and release layer of Safiy-Agent, building on the open-source Meeting Transcriber project.\n\nPROBLEM\n\nMeeting context is easy to lose, but uploading recordings can create privacy and adoption barriers.\n\nWHAT I DID\n\nAdded Knowledge Bank imports, improved retrieval indexing and prepared beta releases.\n\nSCOPE\n\nI worked within a local-first direction — recording and transcription on the Mac by default, with connected services treated as explicit choices. The broader assistant, connected actions and suggested tasks extend beyond the features I built.",
+      "flowCtaCount": 1,
+      "documentWidth": 844,
+      "viewportWidth": 844,
+      "pageScrollHeight": 2158,
+      "dockBottom": 374
+    },
+    {
+      "profile": "tablet-820x1180",
+      "id": "acquisition",
+      "route": "/projects/acquisition",
+      "title": "Customer Acquisition",
+      "description": "AI-powered sales intelligence and customer acquisition automation.",
+      "challenges": "Sales teams waste time researching unsuitable prospects.\nGeneric outreach struggles to communicate relevant value.\nManual prospecting limits sales capacity.\nInconsistent follow-ups result in missed opportunities.\nFragmented customer information reduces pipeline visibility.",
+      "value": "Better allocation of sales resources.\nMore relevant and personalized customer engagement.\nReduced repetitive prospecting work.\nMore consistent follow-up and opportunity management.\nA more scalable customer acquisition process.",
+      "contribution": "My Contribution\n\nI worked across the commercial logic and the demo/follow-up layer, from defining who to target to connecting demo engagement with the next sales action.\n\nPROBLEM\n\nGeneric outreach made it difficult for a prospect to see how the offer applied to their business, while the team needed replies and bookings to drive the next step.\n\nWHAT I DID\n\nDefined the target segments, qualification criteria and follow-up rules used to prioritize prospects. Built parts of the H2Ops demo follow-up engine, including inbox sync and booking detection, and set up the contractor demo interface.\n\nSCOPE\n\nI worked across strategy and implementation within a wider H2Ops acquisition workflow that also included lead sourcing, enrichment and outreach.",
+      "flowCtaCount": 1,
+      "documentWidth": 820,
+      "viewportWidth": 820,
+      "pageScrollHeight": 2200,
+      "dockBottom": 1160
+    },
+    {
+      "profile": "tablet-820x1180",
+      "id": "h2ops",
+      "route": "/projects/h2ops",
+      "title": "Service Dispatch & Contractor Operations",
+      "description": "A service operations platform connecting customer demand with contractor supply through coordinated matching, communication and booking management.",
+      "challenges": "Time-consuming manual coordination between customers and contractors.\nDifficulty identifying suitable and available service providers.\nFragmented communication and inconsistent follow-ups.\nLimited visibility into contractor readiness and service coverage.\nCustomer requests becoming delayed or unresolved.\nDifficulty scaling operations without increasing administrative workload.",
+      "value": "More efficient coordination of supply and demand.\nReduced administrative and operational workload.\nBetter utilization of contractor networks.\nGreater visibility into service requests and their progression.\nMore consistent customer and contractor experiences.\nA more scalable service delivery model.",
+      "contribution": "My Contribution\n\nI worked on the front door of the dispatch process: how a service request enters the system and how the customer receives a reference.\n\nPROBLEM\n\nA request creates an expectation, but dispatch can only fulfil it when coverage, contractor readiness and availability line up.\n\nWHAT I DID\n\nBuilt and refined the public intake flow: which request details dispatch receives, how the request is validated, and how the customer receives a confirmation reference.\n\nSCOPE\n\nI worked on the intake-to-queue handoff; coverage, contractor activation and offer/confirmation sat within the wider Dispatch system.",
+      "flowCtaCount": 1,
+      "documentWidth": 820,
+      "viewportWidth": 820,
+      "pageScrollHeight": 2340,
+      "dockBottom": 1160
+    },
+    {
+      "profile": "tablet-820x1180",
+      "id": "communications",
+      "route": "/projects/communications",
+      "title": "AI Customer Communications",
+      "description": "An AI-powered communication system that manages customer inquiries, conversational interactions, appointment scheduling and customer reactivation.",
+      "challenges": "Missed calls and unanswered customer inquiries.\nSlow response times resulting in missed opportunities.\nRepetitive conversations consuming employee time.\nLimited customer service availability outside business hours.\nTime-consuming manual appointment management.\nUnderutilized customer databases.\nFragmented communication across multiple channels.",
+      "value": "Faster and more consistent customer responses.\nExtended customer communication availability.\nReduced administrative workload.\nBetter utilization of existing customer databases.\nMore efficient appointment management.\nIncreased communication capacity without proportional staffing increases.",
+      "contribution": "My Contribution\n\nI led the project end-to-end, from the initial communication problem through planning, implementation, testing and release.\n\nPROBLEM\n\nSlow or inconsistent responses were losing inquiries, while booking commitments needed to respect service duration and calendar availability.\n\nWHAT I DID\n\nDefined the inquiry triage and appointment rules: how inquiries were captured, prioritized and routed, and when a voice or SMS response could offer or change a time. Built and tested the AI voice and SMS workflows, including booking, rescheduling and cancellation paths, then prepared the system for release.\n\nSCOPE\n\nThe voice, SMS and reactivation examples were separate workflows within one communication system; I owned the project from idea through shipping.",
+      "flowCtaCount": 1,
+      "documentWidth": 820,
+      "viewportWidth": 820,
+      "pageScrollHeight": 2376,
+      "dockBottom": 1160
+    },
+    {
+      "profile": "tablet-820x1180",
+      "id": "knowledge",
+      "route": "/projects/knowledge",
+      "title": "B.R.A.I.N.",
+      "description": "An organizational knowledge system that transforms business documentation, operating procedures and institutional knowledge into accessible, AI-powered business intelligence.",
+      "challenges": "Business knowledge scattered across multiple documents and platforms.\nEmployees spending excessive time searching for information.\nRepeated questions consuming management time.\nInconsistent execution of business procedures.\nLoss of institutional knowledge when employees leave.\nTime-consuming employee onboarding.\nGeneric AI assistants lacking company-specific context.",
+      "value": "Centralized organizational intelligence.\nFaster access to relevant business information.\nMore consistent execution of company procedures.\nReduced dependence on individual employees’ knowledge.\nMore efficient employee training and onboarding.\nCompany-specific AI assistance.\nBetter preservation of institutional knowledge.",
+      "contribution": "My Contribution\n\nI worked across the knowledge structure and the assistant experience, from defining how guidance was organized to building onboarding, chat, playbooks and organizational memory.\n\nPROBLEM\n\nKnowledge was scattered across documents and platforms, slowing onboarding and making routine answers depend on whoever was available.\n\nWHAT I DID\n\nDefined the operating-library structure and document-access boundaries for procedures, decisions and playbooks. Implemented the assistant’s onboarding and chat experience, including the organization-scoped path that retrieved available documents and memory, and added playbook and organizational-memory features.\n\nSCOPE\n\nThe operating library and retrieval prototype remained separate systems; I worked across their knowledge structure and the assistant experience.",
+      "flowCtaCount": 1,
+      "documentWidth": 820,
+      "viewportWidth": 820,
+      "pageScrollHeight": 2444,
+      "dockBottom": 1160
+    },
+    {
+      "profile": "tablet-820x1180",
+      "id": "safiy",
+      "route": "/projects/safiy",
+      "title": "Safiy-Agent",
+      "description": "A local-first AI workplace assistant that transforms conversations, professional context and knowledge into intelligent assistance and business actions.",
+      "challenges": "Valuable information lost after meetings.\nExcessive time spent taking notes and preparing summaries.\nDifficulty retrieving information from previous conversations.\nFrequent switching between business applications.\nManual execution of post-meeting administrative tasks.\nGeneric AI assistants lacking relevant workplace context.\nPrivacy concerns surrounding sensitive business conversations.",
+      "value": "Improved meeting productivity.\nBetter retention and accessibility of business knowledge.\nReduced post-meeting administrative workload.\nMore informed professional conversations.\nGreater continuity between discussions and business actions.\nReduced application switching.\nGreater control over sensitive information.",
+      "contribution": "My Contribution\n\nI worked on the knowledge and release layer of Safiy-Agent, building on the open-source Meeting Transcriber project.\n\nPROBLEM\n\nMeeting context is easy to lose, but uploading recordings can create privacy and adoption barriers.\n\nWHAT I DID\n\nAdded Knowledge Bank imports, improved retrieval indexing and prepared beta releases.\n\nSCOPE\n\nI worked within a local-first direction — recording and transcription on the Mac by default, with connected services treated as explicit choices. The broader assistant, connected actions and suggested tasks extend beyond the features I built.",
+      "flowCtaCount": 1,
+      "documentWidth": 820,
+      "viewportWidth": 820,
+      "pageScrollHeight": 2426,
+      "dockBottom": 1160
+    },
+    {
+      "profile": "tablet-landscape-1180x820",
+      "id": "acquisition",
+      "route": "/projects/acquisition",
+      "title": "Customer Acquisition",
+      "description": "AI-powered sales intelligence and customer acquisition automation.",
+      "challenges": "Sales teams waste time researching unsuitable prospects.\nGeneric outreach struggles to communicate relevant value.\nManual prospecting limits sales capacity.\nInconsistent follow-ups result in missed opportunities.\nFragmented customer information reduces pipeline visibility.",
+      "value": "Better allocation of sales resources.\nMore relevant and personalized customer engagement.\nReduced repetitive prospecting work.\nMore consistent follow-up and opportunity management.\nA more scalable customer acquisition process.",
+      "contribution": "My Contribution\n\nI worked across the commercial logic and the demo/follow-up layer, from defining who to target to connecting demo engagement with the next sales action.\n\nPROBLEM\n\nGeneric outreach made it difficult for a prospect to see how the offer applied to their business, while the team needed replies and bookings to drive the next step.\n\nWHAT I DID\n\nDefined the target segments, qualification criteria and follow-up rules used to prioritize prospects. Built parts of the H2Ops demo follow-up engine, including inbox sync and booking detection, and set up the contractor demo interface.\n\nSCOPE\n\nI worked across strategy and implementation within a wider H2Ops acquisition workflow that also included lead sourcing, enrichment and outreach.",
+      "flowCtaCount": 1,
+      "documentWidth": 1180,
+      "viewportWidth": 1180,
+      "pageScrollHeight": 953,
+      "dockBottom": 804
+    },
+    {
+      "profile": "tablet-landscape-1180x820",
+      "id": "h2ops",
+      "route": "/projects/h2ops",
+      "title": "Service Dispatch & Contractor Operations",
+      "description": "A service operations platform connecting customer demand with contractor supply through coordinated matching, communication and booking management.",
+      "challenges": "Time-consuming manual coordination between customers and contractors.\nDifficulty identifying suitable and available service providers.\nFragmented communication and inconsistent follow-ups.\nLimited visibility into contractor readiness and service coverage.\nCustomer requests becoming delayed or unresolved.\nDifficulty scaling operations without increasing administrative workload.",
+      "value": "More efficient coordination of supply and demand.\nReduced administrative and operational workload.\nBetter utilization of contractor networks.\nGreater visibility into service requests and their progression.\nMore consistent customer and contractor experiences.\nA more scalable service delivery model.",
+      "contribution": "My Contribution\n\nI worked on the front door of the dispatch process: how a service request enters the system and how the customer receives a reference.\n\nPROBLEM\n\nA request creates an expectation, but dispatch can only fulfil it when coverage, contractor readiness and availability line up.\n\nWHAT I DID\n\nBuilt and refined the public intake flow: which request details dispatch receives, how the request is validated, and how the customer receives a confirmation reference.\n\nSCOPE\n\nI worked on the intake-to-queue handoff; coverage, contractor activation and offer/confirmation sat within the wider Dispatch system.",
+      "flowCtaCount": 1,
+      "documentWidth": 1180,
+      "viewportWidth": 1180,
+      "pageScrollHeight": 953,
+      "dockBottom": 804
+    },
+    {
+      "profile": "tablet-landscape-1180x820",
+      "id": "communications",
+      "route": "/projects/communications",
+      "title": "AI Customer Communications",
+      "description": "An AI-powered communication system that manages customer inquiries, conversational interactions, appointment scheduling and customer reactivation.",
+      "challenges": "Missed calls and unanswered customer inquiries.\nSlow response times resulting in missed opportunities.\nRepetitive conversations consuming employee time.\nLimited customer service availability outside business hours.\nTime-consuming manual appointment management.\nUnderutilized customer databases.\nFragmented communication across multiple channels.",
+      "value": "Faster and more consistent customer responses.\nExtended customer communication availability.\nReduced administrative workload.\nBetter utilization of existing customer databases.\nMore efficient appointment management.\nIncreased communication capacity without proportional staffing increases.",
+      "contribution": "My Contribution\n\nI led the project end-to-end, from the initial communication problem through planning, implementation, testing and release.\n\nPROBLEM\n\nSlow or inconsistent responses were losing inquiries, while booking commitments needed to respect service duration and calendar availability.\n\nWHAT I DID\n\nDefined the inquiry triage and appointment rules: how inquiries were captured, prioritized and routed, and when a voice or SMS response could offer or change a time. Built and tested the AI voice and SMS workflows, including booking, rescheduling and cancellation paths, then prepared the system for release.\n\nSCOPE\n\nThe voice, SMS and reactivation examples were separate workflows within one communication system; I owned the project from idea through shipping.",
+      "flowCtaCount": 1,
+      "documentWidth": 1180,
+      "viewportWidth": 1180,
+      "pageScrollHeight": 953,
+      "dockBottom": 804
+    },
+    {
+      "profile": "tablet-landscape-1180x820",
+      "id": "knowledge",
+      "route": "/projects/knowledge",
+      "title": "B.R.A.I.N.",
+      "description": "An organizational knowledge system that transforms business documentation, operating procedures and institutional knowledge into accessible, AI-powered business intelligence.",
+      "challenges": "Business knowledge scattered across multiple documents and platforms.\nEmployees spending excessive time searching for information.\nRepeated questions consuming management time.\nInconsistent execution of business procedures.\nLoss of institutional knowledge when employees leave.\nTime-consuming employee onboarding.\nGeneric AI assistants lacking company-specific context.",
+      "value": "Centralized organizational intelligence.\nFaster access to relevant business information.\nMore consistent execution of company procedures.\nReduced dependence on individual employees’ knowledge.\nMore efficient employee training and onboarding.\nCompany-specific AI assistance.\nBetter preservation of institutional knowledge.",
+      "contribution": "My Contribution\n\nI worked across the knowledge structure and the assistant experience, from defining how guidance was organized to building onboarding, chat, playbooks and organizational memory.\n\nPROBLEM\n\nKnowledge was scattered across documents and platforms, slowing onboarding and making routine answers depend on whoever was available.\n\nWHAT I DID\n\nDefined the operating-library structure and document-access boundaries for procedures, decisions and playbooks. Implemented the assistant’s onboarding and chat experience, including the organization-scoped path that retrieved available documents and memory, and added playbook and organizational-memory features.\n\nSCOPE\n\nThe operating library and retrieval prototype remained separate systems; I worked across their knowledge structure and the assistant experience.",
+      "flowCtaCount": 1,
+      "documentWidth": 1180,
+      "viewportWidth": 1180,
+      "pageScrollHeight": 953,
+      "dockBottom": 804
+    },
+    {
+      "profile": "tablet-landscape-1180x820",
+      "id": "safiy",
+      "route": "/projects/safiy",
+      "title": "Safiy-Agent",
+      "description": "A local-first AI workplace assistant that transforms conversations, professional context and knowledge into intelligent assistance and business actions.",
+      "challenges": "Valuable information lost after meetings.\nExcessive time spent taking notes and preparing summaries.\nDifficulty retrieving information from previous conversations.\nFrequent switching between business applications.\nManual execution of post-meeting administrative tasks.\nGeneric AI assistants lacking relevant workplace context.\nPrivacy concerns surrounding sensitive business conversations.",
+      "value": "Improved meeting productivity.\nBetter retention and accessibility of business knowledge.\nReduced post-meeting administrative workload.\nMore informed professional conversations.\nGreater continuity between discussions and business actions.\nReduced application switching.\nGreater control over sensitive information.",
+      "contribution": "My Contribution\n\nI worked on the knowledge and release layer of Safiy-Agent, building on the open-source Meeting Transcriber project.\n\nPROBLEM\n\nMeeting context is easy to lose, but uploading recordings can create privacy and adoption barriers.\n\nWHAT I DID\n\nAdded Knowledge Bank imports, improved retrieval indexing and prepared beta releases.\n\nSCOPE\n\nI worked within a local-first direction — recording and transcription on the Mac by default, with connected services treated as explicit choices. The broader assistant, connected actions and suggested tasks extend beyond the features I built.",
+      "flowCtaCount": 1,
+      "documentWidth": 1180,
+      "viewportWidth": 1180,
+      "pageScrollHeight": 953,
+      "dockBottom": 804
+    }
+  ],
+  "pageErrors": [],
+  "unexpectedRequests": [],
+  "reading": {
+    "viewport": [
+      1180,
+      820
+    ],
+    "documentWidth": 1180,
+    "nav": [
+      {
+        "text": "N\nNour Chkair\nBusiness strategy, sales & applied AI",
+        "href": "index.html#/home",
+        "rect": {
+          "x": 47.1875,
+          "y": 17,
+          "width": 226.046875,
+          "height": 30
+        }
+      },
+      {
+        "text": "ABOUT",
+        "href": "#about",
+        "rect": {
+          "x": 447.828125,
+          "y": 17.5,
+          "width": 61.296875,
+          "height": 29
+        }
+      },
+      {
+        "text": "MY JOURNEY",
+        "href": "#experience",
+        "rect": {
+          "x": 511.125,
+          "y": 17.5,
+          "width": 99.625,
+          "height": 29
+        }
+      },
+      {
+        "text": "PROJECTS",
+        "href": "#projects",
+        "rect": {
+          "x": 612.75,
+          "y": 17.5,
+          "width": 83.109375,
+          "height": 29
+        }
+      },
+      {
+        "text": "CONTACT",
+        "href": "#contact",
+        "rect": {
+          "x": 697.859375,
+          "y": 17.5,
+          "width": 77.3125,
+          "height": 29
+        }
+      },
+      {
+        "text": "Open immersive portfolio ↗",
+        "href": "index.html#/home",
+        "rect": {
+          "x": 949.765625,
+          "y": 14,
+          "width": 183.046875,
+          "height": 36
+        }
+      }
+    ]
+  }
+}

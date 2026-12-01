@@ -178,12 +178,13 @@ function bodyHTML(item){
   }
   if(item.type==='profile'){
     return `<h2 id="greetingText">${greetingFor(new Date().getHours())}</h2>
-      <p class="card-position">I’m Nour Chkair. Here, you’ll get to know a little about me, the experiences that have shaped me, and the way I see things.</p>
-      <details class="me-french-details card-french-copy" lang="fr">
-        <summary>Lire en français</summary>
-        <p><strong id="greetingTextFr">${greetingFor(new Date().getHours(),'fr')}</strong><br>
-          Je suis Nour Chkair. Ici, vous apprendrez à me connaître un peu, à découvrir les expériences qui m’ont façonné et à comprendre ma façon de voir les choses.</p>
-      </details>`;
+        <p class="card-position">I’m Nour Chkair. Here, you’ll get to know a little about me, the experiences that have shaped me, and the way I see things.</p>
+        <details class="me-french-details card-french-copy" lang="fr">
+          <summary>Lire en français</summary>
+          <p><strong id="greetingTextFr">${greetingFor(new Date().getHours(),'fr')}</strong><br>
+            Je suis Nour Chkair. Ici, vous apprendrez à me connaître un peu, à découvrir les expériences qui m’ont façonné et à comprendre ma façon de voir les choses.</p>
+        </details>
+        <div class="card-actions home-mobile-actions"><button class="cta home-mobile-cta" data-open-about>Explore About <span aria-hidden="true">↗</span></button></div>`;
   }
   if(item.type==='projects'){
     return `<h2>${escHTML(SELECTED_WORK_TITLE)}</h2>
@@ -244,6 +245,7 @@ function buildCards(){
   });
   $('cardStage').addEventListener('click',e=>{
     if(suppressClick){ e.preventDefault(); e.stopPropagation(); suppressClick=false; return; }
+    if(e.target.closest('[data-open-about]')){ e.stopPropagation(); goMe(); return; }
     const open=e.target.closest('[data-open]');
     if(open){ e.stopPropagation(); openProject(open.dataset.open); return; }
     if(e.target.closest('[data-open-deck]')){ e.stopPropagation(); openProjectDeck(); return; }
@@ -306,7 +308,7 @@ function navCard(dir){
 }
 function renderDots(){
   const cards=currentCards();
-  $('cardDots').innerHTML=cards.map((c,i)=>`<button class="card-dot" data-dot-index="${i}" aria-label="${cardLabel(c)}" aria-current="${i===activeIndex()}"></button>`).join('');
+  $('cardDots').innerHTML=cards.map((c,i)=>`<button class="card-dot" data-dot-index="${i}" aria-label="${cardLabel(c)}" aria-current="${i===activeIndex()}"><span>${escHTML(cardLabel(c))}</span></button>`).join('');
   $('cardDots').querySelectorAll('[data-dot-index]').forEach(el=>{
     el.addEventListener('click',()=>goCard(+el.dataset.dotIndex));
   });
@@ -1184,7 +1186,8 @@ function projectIndexFor(id){ return Math.max(0,PROJECTS.findIndex(p=>p.id===id)
 function projectOverviewBriefHTML(p){
   const o=p.overview;
   const what=Array.isArray(o.whatItIs)?o.whatItIs:[o.whatItIs];
-  return `<section class="pw-window pw-overview-window pw-overview-what" aria-labelledby="pwOverviewWhatTitle">
+  return `<div class="pw-overview-cta-slot" data-mobile-flow-slot></div>
+  <section class="pw-window pw-overview-window pw-overview-what" aria-labelledby="pwOverviewWhatTitle">
     <div class="pw-overview-body">
       <h2 id="pwOverviewWhatTitle">What it is</h2>
       ${what.map(t=>`<p class="pw-overview-lead">${escHTML(t)}</p>`).join('')}
@@ -1556,6 +1559,7 @@ function sizeProjectHero(){
   if(!card||!slot) return;
   const slotW=slot.clientWidth||frame.clientWidth||hero.clientWidth;
   if(!slotW) return;
+  if($('project').classList.contains('project-has-overview')) card.style.removeProperty('height');
   const cs=getComputedStyle(card);
   const dw=parseFloat(cs.width)||388.8;
   const dh=parseFloat(cs.height)||540;
@@ -1620,6 +1624,7 @@ function primeProjectTemplates(){
 }
 function mountProject(id,hideCta=false){
   const t=PROJECT_TEMPLATES[id];
+  $('projectMobileFlowSlot')?.replaceChildren();
   if(t){
     const heroFrag=t.hero.content.cloneNode(true);
     if(hideCta){
@@ -1645,6 +1650,20 @@ function mountProject(id,hideCta=false){
   applyTooltips($('projectHero'));
   applyTooltips($('projectBrief'));
   applyTooltips($('projectGallery'));
+}
+function positionProjectFlowCta(){
+  const project=$('project');
+  const footer=project?.querySelector('.pw-overview-foot');
+  if(!footer) return;
+  const slot=$('projectBrief')?.querySelector('[data-mobile-flow-slot]');
+  const landscapeSlot=$('projectMobileFlowSlot');
+  const value=$('projectGallery')?.querySelector('.pw-overview-value');
+  const compactLandscape=matchMedia('(orientation:landscape) and (min-width:560px) and (max-width:1020px) and (max-height:540px)').matches;
+  const touchTabletLandscape=matchMedia('(orientation:landscape) and (pointer:coarse) and (min-width:1021px) and (max-width:1280px) and (max-height:900px)').matches;
+  const target=(compactLandscape||touchTabletLandscape)&&landscapeSlot
+    ?landscapeSlot
+    :window.innerWidth<=1020&&slot?slot:value;
+  if(target&&footer.parentElement!==target) target.append(footer);
 }
 function resetProjectWorkspace(p){
   document.querySelectorAll('.pw-overview-body').forEach(el=>{ el.scrollTop=0; });
@@ -1732,6 +1751,7 @@ function openProject(id,opts={}){
   resetProjectWorkspace(p);
   $('project').classList.toggle('project-has-overview',!!p.overview);
   $('project').dataset.project=p.id;
+  positionProjectFlowCta();
   $('project').classList.toggle('entering',willAnimate);
   $('project').classList.add('open');
   $('project').setAttribute('aria-hidden','false');
@@ -2231,6 +2251,7 @@ let projectFitTimer=null;
 window.addEventListener('resize',()=>{
   if(projectFitTimer) clearTimeout(projectFitTimer);
   projectFitTimer=setTimeout(()=>{
+    if($('project').classList.contains('open')) positionProjectFlowCta();
     if($('project').classList.contains('open')&&!document.body.classList.contains('project-closing')) fitProjectStage();
     if(aboutOpen&&!aboutClosing){
       sizeAboutCard();

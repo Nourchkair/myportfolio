@@ -137,6 +137,13 @@ img{max-width:100%;display:block}
   html{scroll-behavior:auto}
 }
 
+@media (pointer:coarse), (max-width:760px){
+  .reading-nav a{
+    display:inline-flex;align-items:center;min-height:44px;padding:0 9px
+  }
+  .reading-exit{min-height:44px;height:auto}
+}
+
 /* ============================================================
    READABILITY PASS — one clear reading hierarchy
    ============================================================ */

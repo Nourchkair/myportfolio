@@ -1,0 +1,314 @@
+// Local responsive portfolio regression. All API requests are mocked.
+import assert from 'node:assert/strict';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join, resolve, sep } from 'node:path';
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+
+const output = resolve(process.env.MOBILE_PORTFOLIO_RESULTS || 'results/mobile-portfolio');
+const dist = resolve('dist');
+const portfolio = 'https://portfolio.test';
+const apiOrigin = 'https://api.nourchkair.com';
+const report = { profiles: [], pages: [], projects: [], pageErrors: [], unexpectedRequests: [] };
+const profiles = [
+  { name: 'phone-390x844', width: 390, height: 844, insets: { top: 47, right: 0, bottom: 34, left: 0 } },
+  { name: 'phone-320x640', width: 320, height: 640, insets: { top: 0, right: 0, bottom: 0, left: 0 } },
+  { name: 'short-landscape-844x390', width: 844, height: 390, insets: { top: 0, right: 44, bottom: 0, left: 44 } },
+  { name: 'tablet-820x1180', width: 820, height: 1180, insets: { top: 24, right: 0, bottom: 20, left: 0 } },
+  { name: 'tablet-landscape-1180x820', width: 1180, height: 820, insets: { top: 0, right: 24, bottom: 0, left: 24 } }
+];
+const projects = ['acquisition', 'h2ops', 'communications', 'knowledge', 'safiy'];
+
+async function main() {
+  await mkdir(output, { recursive: true });
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
+  try {
+    const context = await browser.newContext({
+      viewport: { width: profiles[0].width, height: profiles[0].height },
+      screen: { width: profiles[0].width, height: profiles[0].height },
+      isMobile: true,
+      hasTouch: true,
+      deviceScaleFactor: 1,
+      reducedMotion: 'reduce'
+    });
+    await context.addInitScript(() => localStorage.setItem('nour-os-scene', '3'));
+    await context.route('**/*', async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (url.origin === portfolio) {
+        const file = resolve(dist, `.${url.pathname === '/' ? '/index.html' : url.pathname}`);
+        assert.ok(file.startsWith(`${dist}${sep}`));
+        return route.fulfill({ path: file }).catch(() => route.fulfill({ status: 404 }));
+      }
+      if (url.origin !== apiOrigin) {
+        report.unexpectedRequests.push(request.url());
+        return route.abort();
+      }
+      const headers = {
+        'access-control-allow-origin': portfolio,
+        'access-control-allow-methods': 'GET, POST, OPTIONS',
+        'access-control-allow-headers': 'content-type, x-owner-token, x-prototype-key'
+      };
+      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+      const json = (body, status = 200) => route.fulfill({ status, headers, json: body });
+      const pathname = url.pathname;
+      if (pathname === '/api/owner') return json({ ownerToken: 'mock-mobile-portfolio-owner' });
+      if (pathname === '/api/meta') return json({
+        flags: { assistant_enabled: true, text_enabled: true, live_enabled: true },
+        voiceGateway: false,
+        voiceAllowance: { remainingMs: 600_000, resetsAt: Date.now() + 3_600_000 }
+      });
+      return json({});
+    });
+
+    const page = await context.newPage();
+    page.setDefaultTimeout(8_000);
+    page.on('pageerror', (error) => report.pageErrors.push(error.message));
+    const cdp = await context.newCDPSession(page);
+    await page.goto(`${portfolio}/`);
+    await page.locator('[data-explore="independent"]').click();
+    await page.waitForFunction(() => document.body.classList.contains('ready'));
+
+    const routeTo = async (path) => {
+      await page.evaluate((next) => { location.hash = next; }, path);
+      await page.waitForFunction((next) => window.NourOS?.getStatus().route === next, path);
+      await page.waitForTimeout(240);
+    };
+    const measure = async (profile, pageName) => page.evaluate(({ profile, pageName }) => {
+      const rect = (selector) => {
+        const element = document.querySelector(selector);
+        if (!element) return null;
+        const box = element.getBoundingClientRect();
+        return {
+          x: Math.round(box.x * 10) / 10,
+          y: Math.round(box.y * 10) / 10,
+          width: Math.round(box.width * 10) / 10,
+          height: Math.round(box.height * 10) / 10,
+          bottom: Math.round(box.bottom * 10) / 10
+        };
+      };
+      const nav = [...document.querySelectorAll('.mobile-navigation [data-nav]')].map((button) => {
+        const box = button.getBoundingClientRect();
+        return {
+          label: button.getAttribute('aria-label') || button.textContent.trim(),
+          text: button.innerText.trim(),
+          route: button.dataset.nav,
+          current: button.getAttribute('aria-current'),
+          visible: Boolean(button.getClientRects().length && getComputedStyle(button).visibility !== 'hidden'),
+          rect: {
+            x: Math.round(box.x * 10) / 10,
+            y: Math.round(box.y * 10) / 10,
+            width: Math.round(box.width * 10) / 10,
+            height: Math.round(box.height * 10) / 10,
+            bottom: Math.round(box.bottom * 10) / 10
+          }
+        };
+      });
+      const viewport = {
+        width: innerWidth,
+        height: innerHeight,
+        documentWidth: document.documentElement.scrollWidth,
+        bodyWidth: document.body.scrollWidth
+      };
+      return {
+        profile,
+        pageName,
+        route: window.NourOS?.getStatus().route || location.hash,
+        viewport,
+        nav,
+        mobileNavigation: rect('.mobile-navigation'),
+        overlayBar: rect('#project .pw-bar, #aboutView .pw-bar'),
+        toolbar: rect('#toolbar'),
+        content: {
+          title: document.querySelector('#projectHero .card-body h2, #aboutMeContent h1, #proChapter h2')?.textContent.trim() || null,
+          homeAboutCta: rect('.home-mobile-cta'),
+          homeSectionLinks: [...document.querySelectorAll('body[data-deck="main"] .card-dot')].map((button) => ({
+            label: button.innerText.trim(),
+            height: Math.round(button.getBoundingClientRect().height * 10) / 10
+          })),
+          projectFlowCta: rect('[data-project-flow]'),
+          dock: rect('#ainourPill')
+        }
+      };
+    }, { profile: profile.name, pageName });
+
+    for (const profile of profiles) {
+      await page.setViewportSize({ width: profile.width, height: profile.height });
+      await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: profile.insets });
+      await page.evaluate(() => window.dispatchEvent(new Event('orientationchange')));
+      await page.waitForTimeout(80);
+      const profileResult = { name: profile.name, insets: profile.insets, pages: [] };
+
+      for (const [name, route] of [
+        ['home', '/home'],
+        ['me', '/me'],
+        ['brain', '/me/brain'],
+        ['journey', '/journey/sales'],
+        ['projects', '/projects'],
+        ['contact', '/contact']
+      ]) {
+        await routeTo(route);
+        const geometry = await measure(profile, name);
+        profileResult.pages.push(geometry);
+        report.pages.push(geometry);
+        await page.screenshot({
+          path: join(output, `${profile.name}-${name}.jpg`),
+          quality: 86,
+          animations: 'disabled'
+        });
+        if (name === 'me') {
+          const french = page.locator('#aboutMeContent details[lang="fr"]').first();
+          await french.locator('summary').click();
+          assert.equal(await french.getAttribute('open'), '');
+          await french.locator('summary').click();
+        }
+      }
+
+      for (const id of projects) {
+        await routeTo(`/projects/${id}`);
+        const overview = await page.evaluate(({ profile, id }) => {
+          const text = (selector) => document.querySelector(selector)?.innerText.trim() || '';
+          const project = document.querySelector('#project');
+          const flowCta = document.querySelector('[data-project-flow]');
+          const flowFooter = flowCta?.closest('.pw-overview-foot');
+          const flowSlot = flowCta?.closest('.pw-overview-cta-slot');
+          const challengesPanel = document.querySelector('.pw-overview-challenges');
+          const flowRect = flowCta?.getBoundingClientRect();
+          const flowHit = flowRect && document.elementFromPoint(flowRect.left + flowRect.width / 2, flowRect.top + flowRect.height / 2);
+          return {
+            profile,
+            id,
+            route: window.NourOS?.getStatus().route,
+            title: text('#projectHero .card-body h2'),
+            description: text('#projectHero .card-body .card-desc'),
+            challenges: text('#pwOverviewChallengesTitle') && text('.pw-overview-challenges .pw-overview-list'),
+            value: text('#pwOverviewValueTitle') && text('.pw-overview-list--value'),
+            contribution: text('#pwContributionTitle') && text('.pw-overview-contribution'),
+            flowCtaCount: document.querySelectorAll('[data-project-flow]').length,
+            flowCta: (() => {
+              if (!flowCta) return null;
+              return { x: Math.round(flowRect.x), y: Math.round(flowRect.y), width: Math.round(flowRect.width), height: Math.round(flowRect.height), bottom: Math.round(flowRect.bottom) };
+            })(),
+            flowCtaPosition: flowSlot ? getComputedStyle(flowSlot).position : null,
+            flowCtaHit: Boolean(flowCta && flowHit && (flowHit === flowCta || flowCta.contains(flowHit))),
+            flowCtaBeforeChallenges: Boolean(flowCta && challengesPanel &&
+              (flowCta.compareDocumentPosition(challengesPanel) & Node.DOCUMENT_POSITION_FOLLOWING)),
+            flowFooterParent: flowFooter?.parentElement?.className || null,
+            whatTop: Math.round(document.querySelector('.pw-overview-what')?.getBoundingClientRect().top || 0),
+            whatBottom: Math.round(document.querySelector('.pw-overview-what')?.getBoundingClientRect().bottom || 0),
+            challengeTop: Math.round(document.querySelector('.pw-overview-challenges')?.getBoundingClientRect().top || 0),
+            challengeBottom: Math.round(document.querySelector('.pw-overview-challenges')?.getBoundingClientRect().bottom || 0),
+            valueTop: Math.round(document.querySelector('.pw-overview-value')?.getBoundingClientRect().top || 0),
+            valueBottom: Math.round(document.querySelector('.pw-overview-value')?.getBoundingClientRect().bottom || 0),
+            globalNavDisplay: getComputedStyle(document.querySelector('#project .pw-global-nav') || document.body).display,
+            documentWidth: document.documentElement.scrollWidth,
+            viewportWidth: innerWidth,
+            pageScrollHeight: project?.scrollHeight || 0,
+            dockTop: document.querySelector('#ainourPill')?.getBoundingClientRect().top || 0,
+            dockBottom: document.querySelector('#ainourPill')?.getBoundingClientRect().bottom || 0
+          };
+        }, { profile: profile.name, id });
+        report.projects.push(overview);
+        if (id === 'acquisition') {
+          await page.screenshot({
+            path: join(output, `${profile.name}-project-overview.jpg`),
+            quality: 86,
+            animations: 'disabled'
+          });
+        }
+      }
+      report.profiles.push(profileResult);
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: profiles[0].insets });
+    await routeTo('/home');
+    const expectedNavigation = ['Home', 'About', 'Projects', 'Contact', 'Read'];
+    const mobileNavigation = page.locator('.mobile-navigation');
+    assert.deepEqual(await mobileNavigation.locator('a span').allInnerTexts(), expectedNavigation);
+    const navigationTargets = await mobileNavigation.locator('a').evaluateAll((links) => links.map((link) => {
+      const box = link.getBoundingClientRect();
+      return { width: box.width, height: box.height, href: link.getAttribute('href') };
+    }));
+    assert.ok(navigationTargets.every((target) => target.width >= 44 && target.height >= 44));
+    await mobileNavigation.locator('a[data-nav="contact"]').click();
+    await page.waitForFunction(() => window.NourOS?.getStatus().route === '/contact');
+    await mobileNavigation.locator('a[data-nav="home"]').click();
+    await page.waitForFunction(() => window.NourOS?.getStatus().route === '/home');
+    await page.goBack();
+    await page.waitForFunction(() => window.NourOS?.getStatus().route === '/contact');
+    const backRoute = await page.evaluate(() => window.NourOS?.getStatus().route);
+    await routeTo('/home');
+    await page.locator('.home-mobile-cta').click();
+    await page.waitForFunction(() => window.NourOS?.getStatus().route === '/me');
+    await mobileNavigation.locator('a[data-nav="home"]').click();
+    await page.waitForFunction(() => window.NourOS?.getStatus().route === '/home');
+    await routeTo('/home');
+    report.navigation = {
+      labels: await mobileNavigation.locator('a span').allInnerTexts(),
+      targets: navigationTargets,
+      backRoute
+    };
+
+    await routeTo('/projects/acquisition');
+    await page.locator('[data-project-flow]').click();
+    await page.waitForFunction(() => window.NourOS?.getStatus().route === '/projects/acquisition/flow');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => window.NourOS?.getStatus().route === '/projects/acquisition');
+
+    await mobileNavigation.locator('a[data-nav="reading"]').click();
+    await page.waitForURL('**/read.html*');
+    await page.waitForLoadState('domcontentloaded');
+    const reading = await page.evaluate(() => ({
+      viewport: [innerWidth, innerHeight],
+      documentWidth: document.documentElement.scrollWidth,
+      nav: [...document.querySelectorAll('.reading-head a')].map((link) => {
+        const box = link.getBoundingClientRect();
+        return {
+          text: link.innerText.trim(),
+          href: link.getAttribute('href'),
+          rect: { x: Math.round(box.x), y: Math.round(box.y), width: Math.round(box.width), height: Math.round(box.height) }
+        };
+      })
+    }));
+    report.reading = reading;
+    await page.screenshot({ path: join(output, 'phone-390x844-reading.jpg'), quality: 86, animations: 'disabled' });
+    await page.locator('.reading-french summary').first().click();
+    assert.equal(await page.locator('.reading-french').first().getAttribute('open'), '');
+    await page.locator('.reading-exit').click();
+    await page.waitForURL('**/index.html#/home');
+    await page.waitForFunction(() => window.NourOS?.getStatus().route === '/home');
+
+    report.pageErrors = [...new Set(report.pageErrors)];
+    report.unexpectedRequests = [...new Set(report.unexpectedRequests)];
+    await writeFile(join(output, 'measurements.json'), `${JSON.stringify(report, null, 2)}\n`);
+    assert.deepEqual(report.pageErrors, []);
+    assert.deepEqual(report.unexpectedRequests, []);
+    assert.ok(report.pages.every((geometry) => geometry.nav.length === 5 && geometry.nav.every((item) => item.visible)));
+    assert.ok(report.pages.every((geometry) => geometry.nav.every((item) => item.rect.width >= 44 && item.rect.height >= 44)));
+    assert.ok(report.pages.every((geometry) => {
+      const dock = geometry.content.dock;
+      return !dock || geometry.mobileNavigation.bottom < dock.y;
+    }));
+    assert.ok(report.pages.every((geometry) => geometry.viewport.documentWidth <= geometry.viewport.width));
+    assert.ok(report.projects.every((overview) => overview.flowCtaCount === 1 && overview.title && overview.description));
+    assert.ok(report.projects.filter((overview) => overview.viewportWidth <= 1020).every((overview) => overview.flowFooterParent?.includes('pw-overview-cta-slot')));
+    assert.ok(report.projects.filter((overview) => overview.viewportWidth <= 1020).every((overview) =>
+      overview.flowCtaBeforeChallenges && overview.flowCta.bottom <= overview.dockTop && overview.flowCtaHit));
+    assert.ok(report.projects.filter((overview) => overview.profile === 'short-landscape-844x390').every((overview) =>
+      overview.flowCtaPosition === 'fixed'));
+    assert.ok(report.projects.filter((overview) => overview.profile === 'tablet-landscape-1180x820').every((overview) =>
+      overview.flowFooterParent?.includes('pw-overview-cta-slot') &&
+      overview.flowCtaPosition === 'fixed' &&
+      overview.flowCta.y >= Math.max(overview.challengeBottom, overview.valueBottom) &&
+      overview.flowCta.bottom <= overview.dockTop &&
+      overview.flowCtaHit));
+    assert.ok(report.projects.filter((overview) => overview.viewportWidth <= 1020).every((overview) => overview.globalNavDisplay === 'none'));
+    assert.equal(report.navigation.backRoute, '/contact');
+    assert.ok(report.reading.nav.filter((link) => ['#about', '#experience', '#projects', '#contact'].includes(link.href)).every((link) => link.rect.height >= 44));
+    console.log(`Mobile portfolio mock run completed across ${profiles.length} viewport profiles; report: ${join(output, 'measurements.json')}`);
+  } finally {
+    await browser.close();
+  }
+}
+
+await main();
