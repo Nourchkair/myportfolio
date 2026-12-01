@@ -35,7 +35,7 @@ function onlyKeys(value, keys) {
     && Object.keys(value).length > 0 && Object.keys(value).every((key) => keys.includes(key));
 }
 
-export function browserFrame(raw, tools) {
+export function browserFrame(raw, tools, retiredTools) {
   if (typeof raw !== 'string' || raw.length > MAX_BROWSER_FRAME) return null;
   let frame;
   try { frame = JSON.parse(raw); } catch { return null; }
@@ -64,7 +64,8 @@ export function browserFrame(raw, tools) {
     if (Array.isArray(functionResponses) && functionResponses.length > 0 && functionResponses.length <= 8
       && new Set(functionResponses.map((item) => item?.id)).size === functionResponses.length
       && functionResponses.every((item) => onlyKeys(item, ['id', 'name', 'response'])
-        && typeof item.id === 'string' && tools.get(item.id) === item.name && typeof item.name === 'string'
+        && typeof item.id === 'string' && typeof item.name === 'string'
+        && (tools.get(item.id) ?? retiredTools?.get(item.id)) === item.name
         && item.response && typeof item.response === 'object' && !Array.isArray(item.response))) return frame;
   }
   return null;

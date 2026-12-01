@@ -54,6 +54,9 @@ try {
   let remainingMs = 600_000;
   let releaseChat;
   let failChat = false;
+  let lateTool;
+  let completeLateTool;
+  const toolStarted = Promise.withResolvers();
   let gateway;
   let ends = 0;
   let allowVoice = true;
@@ -136,11 +139,19 @@ try {
       ticketSessions.push(body.sessionId);
       return json({ sessionId: body.sessionId, gatewayId: 'mock-gateway', ticket: 'mock-ticket', remainingMs, resetsAt });
     }
-    if (pathname === '/api/tools/execute') return json({
-      ok: true,
-      result: { summary: 'Mock presentation' },
-      actions: [{ type: 'presentationStart', projectId: 'safiy', totalSteps: 3 }]
-    });
+    if (pathname === '/api/tools/execute') {
+      if (body.name === 'getCurrentView') {
+        await new Promise((resolve) => { lateTool = resolve; toolStarted.resolve(); });
+        await json({ ok: true, modelResponse: {} });
+        completeLateTool.resolve();
+        return;
+      }
+      return json({
+        ok: true,
+        result: { summary: 'Mock presentation' },
+        actions: [{ type: 'presentationStart', projectId: 'safiy', totalSteps: 3 }]
+      });
+    }
     if (pathname === '/api/live/diagnostic') return json({ ok: true });
     unexpectedRequests.push(pathname);
     return json({}, 404);
@@ -150,6 +161,9 @@ try {
   page.setDefaultTimeout(10_000);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (/WebSocket is already in CLOSING or CLOSED/.test(message.text())) errors.push(message.text());
+  });
   const dock = page.locator('#ainourPill');
   const panel = page.locator('#ainourPanel');
   const thread = page.locator('#ainourThread');
@@ -203,8 +217,14 @@ try {
   await page.locator('#ainourConsentDismiss').click();
   assert.equal(await input.inputValue(), 'Tell me about Safiy.');
   await input.press('Enter');
+  const originalComposer = await input.elementHandle();
   await page.locator('#ainourConsentBtn').click();
   await visible(thread.locator('.ainour-thinking'));
+  assert.equal(await originalComposer.evaluate((element) =>
+    element === document.querySelector('#ainourInput') && element.closest('#ainourPill').contains(document.querySelector('#ainourPanel'))), true);
+  assert.equal(await panel.locator('[data-ainour="expand"], [data-ainour="locale"], .ainour-orb').count(), 0);
+  await visible(panel.getByText('Viewing', { exact: false }));
+  assert.equal(await panel.locator('#ainourReset + [data-ainour="minimize"]').count(), 1);
   await capture('02-text-thinking');
   releaseChat();
   await visible(thread.getByText('The conversation stays available as you explore the portfolio.'));
@@ -217,36 +237,34 @@ try {
   await visible(thread.getByText('Tell me about Safiy.'));
   assert.equal(await input.inputValue(), 'Unfinished follow-up');
 
-  await panel.locator('[data-ainour="expand"]').click();
-  assert.equal(await panel.getAttribute('data-size'), 'expanded');
-  await panel.locator('[data-ainour="expand"]').click();
-  await wait(() => !document.querySelector('#ainourPanel').getAnimations().length);
-  const standard = await panel.boundingBox();
+  await wait(() => !document.querySelector('#ainourPill').getAnimations().length);
+  const standard = await dock.boundingBox();
   await drag(panel.locator('[data-move-handle]'), 0, 0);
-  let box = await panel.boundingBox();
+  let box = await dock.boundingBox();
   assert.ok(box.x >= 11 && box.x < standard.x && box.y >= 11 && box.y < standard.y);
   const moved = { ...box };
   await panel.locator('[data-move-handle]').press('ArrowRight');
-  box = await panel.boundingBox();
+  box = await dock.boundingBox();
   assert.ok(box.x > moved.x);
   await drag(panel.locator('[data-resize-handle]'), 1439, 899);
-  box = await panel.boundingBox();
+  box = await dock.boundingBox();
   assert.ok(box.width > standard.width && box.width <= 721);
   assert.ok(box.x >= 11 && box.y >= 11 && box.x + box.width <= 1429 && box.y + box.height <= 886);
   await panel.locator('[data-resize-handle]').press('ArrowLeft');
-  assert.ok((await panel.boundingBox()).width < box.width);
+  assert.ok((await dock.boundingBox()).width < box.width);
   await page.locator('#NavContact').click();
   assert.equal(await input.inputValue(), 'Unfinished follow-up');
   await visible(thread.getByText('Tell me about Safiy.'));
   await capture('02b-moved-conversation');
   await page.setViewportSize({ width: 1024, height: 700 });
   await wait(() => {
-    const bounds = document.querySelector('#ainourPanel').getBoundingClientRect();
+    const bounds = document.querySelector('#ainourPill').getBoundingClientRect();
     return bounds.left >= 11 && bounds.top >= 11 && bounds.right <= 1013 && bounds.bottom <= 689;
   });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await panel.locator('[data-ainour="close"]').click();
+  await panel.locator('[data-ainour="minimize"]').click();
   await hidden(panel);
+  await wait(() => !document.querySelector('#ainourPill').getAnimations().length);
   const contactDock = await dock.boundingBox();
   assert.ok(Math.abs(contactDock.x + contactDock.width / 2 - 720) < 1);
   await page.locator('#contactClose').click();
@@ -285,7 +303,7 @@ try {
   await visible(thread.getByText('Can I type while you listen?'));
   await visible(thread.getByText('Yes. Text and voice share this conversation.'));
   assert.equal(chatSessions[1], ticketSessions[0]);
-  await toggle.click();
+  await panel.locator('[data-ainour="minimize"]').click();
   await hidden(panel);
 
   sendFrame({ toolCall: { functionCalls: [{ id: 'mock-tool', name: 'presentProject', args: { projectId: 'safiy' } }] } });
@@ -335,8 +353,15 @@ try {
   sendFrame({ setupComplete: {} });
   await dockState('state', 'listening');
   assert.deepEqual(ticketSessions, Array(3).fill(chatSessions[0]));
+  completeLateTool = Promise.withResolvers();
+  sendFrame({ toolCall: { functionCalls: [{ id: 'late-tool', name: 'getCurrentView' }] } });
+  await withTimeout(toolStarted.promise, 'Mock late tool did not start');
+  sendFrame({ toolCallCancellation: { ids: ['late-tool'] } });
   remainingMs = 0;
   sendAllowance({ ended: true, code: 'VOICE_ALLOWANCE_EXHAUSTED' });
+  await dockState('allowance', 'exhausted');
+  lateTool();
+  await completeLateTool.promise;
   gateway.close({ code: 1000, reason: 'allowance exhausted' });
   await dockState('allowance', 'exhausted');
   await hidden(end);
@@ -371,7 +396,7 @@ try {
   assert.equal(await page.evaluate(() => window.testMicTracks.length), 0);
   await toggle.click();
   await visible(panel);
-  assert.equal(await panel.evaluate((element) => element.getAnimations().length), 0);
+  assert.equal(await dock.evaluate((element) => element.getAnimations().length), 0);
   await input.press('Escape');
   await hidden(panel);
   assert.deepEqual(errors, []);

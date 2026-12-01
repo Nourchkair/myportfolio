@@ -14,6 +14,9 @@ export function openVoiceGateway(apiBase, ticket, callbacks) {
   const count = (key, amount = 1) => { trace[key] = (trace[key] ?? 0) + amount; };
   const closed = new Promise((resolve) => { resolveClosed = resolve; });
   const send = (message) => {
+    if (socket.readyState !== WebSocket.OPEN || terminal || (closing && !message.end)) {
+      throw new Error('Voice connection is closed');
+    }
     if (socket.bufferedAmount > 262_144) {
       socket.close(4000, 'Voice transport overloaded');
       throw new Error('Voice transport overloaded');
@@ -33,6 +36,7 @@ export function openVoiceGateway(apiBase, ticket, callbacks) {
     if (message.toolResponse) count('toolReplies');
   };
   const session = {
+    isWritable: () => socket.readyState === WebSocket.OPEN && !closing && !terminal,
     noteMicGraph: () => mark('micGraphMs'),
     noteMicFrame: () => mark('micFirstFrameMs'),
     notePlaybackScheduled: () => mark('audioScheduledMs'),
@@ -70,7 +74,10 @@ export function openVoiceGateway(apiBase, ticket, callbacks) {
       try { message = JSON.parse(data); } catch { socket.close(4000, 'Invalid response'); return; }
       if (message.gateway) {
         if (message.gateway.traceId) trace.traceId = message.gateway.traceId;
-        if (message.gateway.ended) terminal = message.gateway;
+        if (message.gateway.ended) {
+          terminal = message.gateway;
+          clearInterval(heartbeat);
+        }
         callbacks.onstatus(message.gateway);
         return;
       }
@@ -92,7 +99,7 @@ export function openVoiceGateway(apiBase, ticket, callbacks) {
         callbacks.onopen();
         return;
       }
-      if (ready && !closing) void callbacks.onmessage(message);
+      if (ready && !closing && !terminal) void callbacks.onmessage(message);
     };
     socket.onclose = (event) => {
       clearInterval(heartbeat);

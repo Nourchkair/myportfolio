@@ -16,6 +16,7 @@ await once(mock, 'listening');
 const setups = [];
 const comparisonPcm = process.env.LIVE_COMPARISON_PCM ? readFileSync(process.env.LIVE_COMPARISON_PCM) : null;
 let replayedPcm;
+let staleToolForwarded = false;
 const pcmOutput = Buffer.alloc(4800);
 for (let sample = 0; sample < pcmOutput.length / 2; sample++) {
   pcmOutput.writeInt16LE(Math.round(4096 * Math.sin(sample * 2 * Math.PI * 440 / 24_000)), sample * 2);
@@ -59,9 +60,19 @@ mock.on('connection', (socket) => {
         inlineData: { mimeType: 'audio/pcm;rate=24000', data: pcmOutput.toString('base64') }
       }] } } })));
       reply();
+    } else if (request.toolResponse) {
+      staleToolForwarded ||= request.toolResponse.functionResponses.some(({ id }) => id.startsWith('stale-'));
     } else if (request.clientContent?.turnComplete) {
       const message = structuredClone(transcript);
-      if (request.clientContent.turns[0].parts[0].text === 'missing metadata') delete message.usageMetadata;
+      const text = request.clientContent.turns[0].parts[0].text;
+      if (text === 'missing metadata') delete message.usageMetadata;
+      if (text === 'retire tools') {
+        socket.send(JSON.stringify({ toolCall: { functionCalls: [
+          { id: 'stale-cancelled', name: 'getCurrentView' },
+          { id: 'stale-completed', name: 'getCurrentView' }
+        ] } }));
+        socket.send(JSON.stringify({ toolCallCancellation: { ids: ['stale-cancelled'] } }));
+      }
       reply(message);
     }
   });
@@ -183,6 +194,15 @@ async function check() {
   await repeat.until((message) => message.setupComplete);
   const resumedSetupMs = performance.now() - repeat.start;
   assert.ok(setups.some((setup) => setup.sessionResumption?.handle === 'mock-provider-handle'));
+  repeat.send(turn('retire tools'));
+  await repeat.until((message) => message.toolCallCancellation);
+  await repeat.until((message) => message.serverContent?.turnComplete);
+  repeat.send({ toolResponse: { functionResponses: ['stale-cancelled', 'stale-completed'].map(
+    (id) => ({ id, name: 'getCurrentView', response: { ok: true } })
+  ) } });
+  repeat.send(turn('follow-up after late tool replies'));
+  await repeat.until(() => repeat.messages.filter((message) => message.serverContent?.turnComplete).length === 2);
+  assert.equal(staleToolForwarded, false);
   repeat.send({ setup: { model: 'forged' }, elapsedMs: 0, usageMetadata: { promptTokenCount: 0 } });
   assert.equal((await repeat.until((message) => message.gateway?.ended)).gateway.code, 'INVALID_FRAME');
   await repeat.closed;

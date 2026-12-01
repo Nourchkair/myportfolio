@@ -52,7 +52,6 @@ const state = {
   messages: [],
   notice: null,
   meta: null,
-  size: 'standard',
   busy: false,
   submitting: false,
   resetting: false,
@@ -301,13 +300,14 @@ function mountCss() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=32', import.meta.url).href;
+  link.href = new URL('./companion.css?v=33', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
 
-function pillMarkup() {
+function dockMarkup() {
   return `
+    <div class="ainour-dock-row">
     <div class="ainour-dock-identity">
       <span class="ainour-orb" aria-hidden="true"></span>
       <div><b>Nupa</b><small id="ainourPillLabel" role="status" hidden></small></div>
@@ -329,6 +329,7 @@ function pillMarkup() {
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>
       <span aria-hidden="true">End</span>
     </button>
+    </div>
   `;
 }
 
@@ -350,27 +351,17 @@ function composerMarkup() {
 function panelMarkup() {
   return `
     <header class="ainour-head" data-drag-handle>
-      <div class="ainour-id" tabindex="0" role="group" data-move-handle aria-label="Move conversation with arrow keys" title="Drag to move"><span class="ainour-orb" aria-hidden="true"></span><div><b>Nupa</b><small id="ainourTagline">Portfolio companion</small></div></div>
+      <div class="ainour-context-label" tabindex="0" role="group" data-move-handle id="ainourContextLabel" aria-label="Move conversation with arrow keys" title="Drag to move">Viewing <b>portfolio</b></div>
       <div class="ainour-head-actions">
+        <button type="button" class="ainour-availability" id="ainourAvailability" hidden></button>
+        <button class="ainour-icon" type="button" data-ainour="reset" id="ainourReset" aria-label="New conversation" title="New conversation">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3H3v10h10V9M8 8l1.5-.3L14 3.2 12.8 2 8.3 6.5 8 8Z"/></svg>
+        </button>
         <button class="ainour-icon" type="button" data-ainour="minimize" aria-label="Collapse chat" title="Collapse chat">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M3 8h10"/></svg>
         </button>
-        <button class="ainour-icon" type="button" data-ainour="expand" aria-label="Expand panel" title="Expand">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2H2v4M10 14h4v-4M14 6V2h-4M2 10v4h4"/></svg>
-        </button>
-        <button class="ainour-icon" type="button" data-ainour="close" aria-label="Close Nupa panel" title="Close panel (voice keeps running)">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg>
-        </button>
       </div>
     </header>
-    <div class="ainour-context" id="ainourContext">
-      <span class="ainour-context-label" id="ainourContextLabel">Viewing <b>portfolio</b></span>
-      <div class="ainour-context-actions">
-        <button type="button" class="ainour-availability" id="ainourAvailability" hidden></button>
-        <button type="button" data-ainour="locale" id="ainourLocale">EN</button>
-        <button type="button" data-ainour="reset" id="ainourReset">New</button>
-      </div>
-    </div>
     <div class="ainour-gate" id="ainourGate">
       <p id="ainourGateCopy">Enter your private-beta access key to talk with Nupa. The key is validated by Nupa and stays in this tab; the permanent Gemini key never reaches the browser.</p>
       <form id="ainourGateForm">
@@ -382,8 +373,6 @@ function panelMarkup() {
     <div class="ainour-body" id="ainourBody" hidden>
       <div class="ainour-thread" id="ainourThread" aria-live="polite"></div>
       <p class="ainour-voice-error" id="ainourVoiceError" role="status" aria-live="polite" hidden></p>
-      <div id="ainourPanelEntry"></div>
-      <p class="ainour-disclaimer" id="ainourDisclaimer">Nupa can make mistakes. Do not share sensitive information. <a href="/privacy/" target="_blank" rel="noopener">Privacy</a> · <a href="/terms/" target="_blank" rel="noopener">Terms</a></p>
     </div>
     <div class="ainour-resize" data-resize-handle tabindex="0" role="group" aria-label="Resize conversation with arrow keys" title="Drag to resize"></div>
   `;
@@ -454,23 +443,15 @@ function mount() {
   pill.dataset.state = 'idle';
   pill.setAttribute('role', 'group');
   pill.setAttribute('aria-label', 'Nupa');
-  pill.innerHTML = pillMarkup();
+  pill.innerHTML = `<section class="ainour-panel" id="ainourPanel" aria-label="Nupa conversation" hidden>${panelMarkup()}</section>
+    ${dockMarkup()}
+    <p class="ainour-disclaimer" id="ainourDisclaimer" hidden>Nupa can make mistakes. Do not share sensitive information. <a href="/privacy/" target="_blank" rel="noopener">Privacy</a> · <a href="/terms/" target="_blank" rel="noopener">Terms</a></p>`;
   document.body.appendChild(pill);
 
   const exploreButton = document.querySelector('#introChoices [data-explore="ai"]');
   if (exploreButton) exploreButton.hidden = false;
 
-  const panel = document.createElement('section');
-  panel.className = 'ainour-panel';
-  panel.id = 'ainourPanel';
-  panel.dataset.size = 'standard';
-  panel.dataset.state = 'idle';
-  panel.setAttribute('role', 'dialog');
-  panel.setAttribute('aria-modal', 'false');
-  panel.setAttribute('aria-label', 'Nupa companion');
-  panel.hidden = true;
-  panel.innerHTML = panelMarkup();
-  document.body.appendChild(panel);
+  const panel = pill.querySelector('#ainourPanel');
 
   const consent = document.createElement('div');
   consent.className = 'ainour-consent-overlay';
@@ -497,16 +478,12 @@ function mount() {
     pill,
     pillText: pill.querySelector('[data-ainour="mode-text"]'),
     pillVoice: pill.querySelector('[data-ainour="mode-voice"]'),
-    dockEntry: pill.querySelector('#ainourDockEntry'),
     dockNotice: pill.querySelector('#ainourDockNotice'),
-    panelEntry: panel.querySelector('#ainourPanelEntry'),
     pillPause: pill.querySelector('[data-ainour="presentation-pause"]'),
     pillResume: pill.querySelector('[data-ainour="presentation-resume"]'),
     pillEnd: pill.querySelector('[data-ainour="end-live"]'),
     pillLabel: pill.querySelector('#ainourPillLabel'),
     panel,
-    tagline: panel.querySelector('#ainourTagline'),
-    context: panel.querySelector('#ainourContext'),
     contextLabel: panel.querySelector('#ainourContextLabel'),
     reset: panel.querySelector('#ainourReset'),
     gate: panel.querySelector('#ainourGate'),
@@ -544,14 +521,12 @@ function mount() {
     voiceError: panel.querySelector('#ainourVoiceError'),
     availability: panel.querySelector('#ainourAvailability'),
     voiceAllowance: pill.querySelector('#ainourVoiceAllowance'),
-    disclaimer: panel.querySelector('#ainourDisclaimer'),
+    disclaimer: pill.querySelector('#ainourDisclaimer'),
     body: panel.querySelector('#ainourBody'),
     thread: panel.querySelector('#ainourThread'),
     form: pill.querySelector('#ainourForm'),
     input: pill.querySelector('#ainourInput'),
-    send: pill.querySelector('#ainourSend'),
-    locale: panel.querySelector('#ainourLocale'),
-    expand: panel.querySelector('[data-ainour="expand"]')
+    send: pill.querySelector('#ainourSend')
   };
 
   pill.addEventListener('click', (event) => {
@@ -574,10 +549,7 @@ function mount() {
   panel.addEventListener('click', (event) => {
     const action = event.target.closest('[data-ainour]')?.dataset.ainour;
     if (!action) return;
-    if (action === 'close') closePanel();
-    else if (action === 'minimize') closePanel();
-    else if (action === 'expand') setSize(state.size === 'expanded' ? 'standard' : 'expanded');
-    else if (action === 'locale') toggleLocale();
+    if (action === 'minimize') closePanel();
     else if (action === 'reset') resetSession();
   });
   els.gateForm.addEventListener('submit', async (event) => {
@@ -651,8 +623,8 @@ function mount() {
     resizeComposer();
     updatePill();
   });
-  panel.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
+  pill.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !panel.hidden) {
       event.preventDefault();
       event.stopPropagation();
       closePanel();
@@ -663,7 +635,6 @@ function mount() {
   initPanelGeometry();
 
   applyLocale();
-  setSize('standard');
   updateContext();
   updatePill();
   if (!PUBLIC_ACCESS) {
@@ -675,8 +646,8 @@ function mount() {
     window.AINourPrototype = {
       open: () => openPanel(),
       close: closePanel,
-      expand: () => setSize('expanded'),
-      compact: () => setSize('standard'),
+      expand: () => openPanel(),
+      compact: closePanel,
       minimize: closePanel,
       collapse: closePanel,
       voiceView: () => openPanel(),
@@ -699,35 +670,32 @@ function mount() {
 }
 
 function clampPanel() {
-  if (!els.panel || els.panel.hidden) return;
   const { panel, pill } = els;
-  const dockTop = pill.getBoundingClientRect().top;
-  panel.style.setProperty('--panel-bottom', `${Math.ceil(window.innerHeight - dockTop + 10)}px`);
-  if (!panel.style.left || window.innerWidth <= 760) return;
-  placePanel(panel.offsetLeft, panel.offsetTop);
+  if (panel.hidden || !pill.style.left || window.innerWidth <= 760) return;
+  placePanel(pill.offsetLeft, pill.offsetTop);
 }
 
 function placePanel(left, top) {
-  const { panel, pill } = els;
-  const maxLeft = window.innerWidth - panel.offsetWidth - 12;
-  const maxTop = pill.getBoundingClientRect().top - panel.offsetHeight - 10;
-  panel.dataset.positioned = 'true';
-  panel.style.left = `${Math.max(12, Math.min(left, maxLeft))}px`;
-  panel.style.top = `${Math.max(12, Math.min(top, maxTop))}px`;
+  const { pill } = els;
+  const maxLeft = window.innerWidth - pill.offsetWidth - 12;
+  const maxTop = window.innerHeight - pill.offsetHeight - 12;
+  pill.dataset.positioned = 'true';
+  pill.style.left = `${Math.max(12, Math.min(left, maxLeft))}px`;
+  pill.style.top = `${Math.max(12, Math.min(top, maxTop))}px`;
 }
 
 function initPanelGeometry() {
-  const { panel } = els;
+  const { panel, pill } = els;
   const move = panel.querySelector('[data-drag-handle]');
   const resize = panel.querySelector('[data-resize-handle]');
   const geometry = () => ({
-    left: panel.offsetLeft, top: panel.offsetTop,
-    width: panel.offsetWidth, height: panel.offsetHeight
+    left: pill.offsetLeft, top: pill.offsetTop,
+    width: pill.offsetWidth, height: pill.offsetHeight
   });
   const change = (handle, start, dx, dy) => {
     if (handle === resize) {
-      panel.style.setProperty('--panel-width', `${Math.max(330, Math.min(start.width + dx, 720))}px`);
-      panel.style.setProperty('--panel-height', `${Math.max(260, Math.min(start.height + dy, 640))}px`);
+      pill.style.setProperty('--panel-width', `${Math.max(400, Math.min(start.width + dx, 720))}px`);
+      pill.style.setProperty('--panel-height', `${Math.max(260, Math.min(start.height + dy, 640))}px`);
     }
     placePanel(start.left + (handle === move ? dx : 0), start.top + (handle === move ? dy : 0));
   };
@@ -735,7 +703,8 @@ function initPanelGeometry() {
     handle.addEventListener('pointerdown', (event) => {
       if (event.button !== 0 || event.target.closest('button') || window.innerWidth <= 760) return;
       drag = { ...geometry(), x: event.clientX, y: event.clientY, pointerId: event.pointerId };
-      panel.classList.add('is-dragging');
+      dockAnimation?.cancel();
+      pill.classList.add('is-dragging');
       handle.setPointerCapture(event.pointerId);
       event.preventDefault();
     });
@@ -745,7 +714,7 @@ function initPanelGeometry() {
     });
     handle.addEventListener('lostpointercapture', () => {
       drag = null;
-      panel.classList.remove('is-dragging');
+      pill.classList.remove('is-dragging');
     });
     handle.addEventListener('keydown', (event) => {
       if (event.target.closest('button') || window.innerWidth <= 760) return;
@@ -786,7 +755,7 @@ function updatePill() {
     processing: fr ? 'Réflexion…' : 'Thinking…',
     speaking: fr ? 'Parle' : 'Speaking',
     error: fr ? 'Voix indisponible' : 'Voice unavailable'
-  }[phase]) || (state.busy ? (fr ? 'Réponse…' : 'Replying…') : '');
+  }[phase]) || (state.busy && !expanded ? (fr ? 'Réponse…' : 'Replying…') : '');
   state.conversation = expanded ? 'expanded' : 'minimized';
   els.pill.dataset.state = phase;
   els.pill.dataset.compose = state.busy ? 'generating' : typing ? 'typing' : 'idle';
@@ -805,13 +774,12 @@ function updatePill() {
   els.pillText.setAttribute('aria-label', conversationLabel);
   els.pillText.setAttribute('aria-expanded', String(expanded));
   els.pillText.title = conversationLabel;
-  els.pillText.classList.toggle('is-active', expanded);
-  const entry = expanded && !active && !voice.stopping ? els.panelEntry : els.dockEntry;
-  if (els.form.parentElement !== entry) {
-    const focused = document.activeElement === els.input;
-    entry.append(els.form);
-    resizeComposer();
-    if (focused) els.input.focus({ preventScroll: true });
+  els.pillText.hidden = expanded;
+  els.disclaimer.hidden = !expanded;
+  if (!expanded) {
+    delete els.pill.dataset.positioned;
+    els.pill.style.removeProperty('left');
+    els.pill.style.removeProperty('top');
   }
   els.pillVoice.classList.toggle('is-active', active);
   els.pillVoice.hidden = !active && (typing || state.meta?.flags?.live_enabled === false);
@@ -1227,6 +1195,11 @@ function voiceErrorMessage(error) {
       ? 'Trop de tentatives vocales. Attendez quelques minutes et réessayez.'
       : 'Too many voice attempts. Wait a few minutes and try again.';
   }
+  if (['INVALID_FRAME', 'DISCONNECTED', 'PROVIDER_CLOSE', 'GATEWAY_TIMEOUT'].includes(code)) {
+    return fr
+      ? 'La connexion vocale a été interrompue. Relancez la voix pour continuer dans la même conversation.'
+      : 'The voice connection was interrupted. Start voice again to continue in the same conversation.';
+  }
   if (code === 'UNAVAILABLE') {
     return fr
       ? 'La voix est temporairement désactivée. Le clavardage texte reste disponible.'
@@ -1280,37 +1253,20 @@ function voiceErrorMessage(error) {
   return fr ? 'La voix n’a pas pu démarrer. Réessayez.' : 'Voice could not start. Try again.';
 }
 
-function animatePanelFromPill() {
-  if (els.panel.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const pillRect = els.pill.getBoundingClientRect();
-  const panelRect = els.panel.getBoundingClientRect();
-  if (!pillRect.width || !panelRect.width) {
-    els.panel.classList.remove('is-morphing');
-    return;
-  }
-  const dx = (pillRect.left + pillRect.width / 2) - (panelRect.left + panelRect.width / 2);
-  const dy = (pillRect.top + pillRect.height / 2) - (panelRect.top + panelRect.height / 2);
-  const scaleX = Math.min(1.15, pillRect.width / panelRect.width);
-  const scaleY = Math.max(0.08, pillRect.height / panelRect.height);
-  els.panel.getAnimations().forEach((animation) => animation.cancel());
-  els.panel.classList.add('is-morphing');
-  els.panel.animate([
-    {
-      transformOrigin: 'center center',
-      transform: `translate(${dx}px, ${dy}px) scale(${scaleX}, ${scaleY})`,
-      opacity: .25,
-      borderRadius: '999px'
-    },
-    {
-      transformOrigin: 'center center',
-      transform: 'translate(0, 0) scale(1, 1)',
-      opacity: 1,
-      borderRadius: '22px'
-    }
+let dockAnimation;
+function animateDock(from) {
+  dockAnimation?.cancel();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const to = els.pill.getBoundingClientRect();
+  const positioned = els.pill.dataset.positioned === 'true' && window.innerWidth > 760;
+  const dx = from.left - to.left + (positioned ? 0 : (from.width - to.width) / 2);
+  const dy = from.top - to.top + (positioned ? 0 : from.height - to.height);
+  dockAnimation = els.pill.animate([
+    { width: `${from.width}px`, height: `${from.height}px`, transform: `translate(${dx}px, ${dy}px)` },
+    { width: `${to.width}px`, height: `${to.height}px`, transform: 'none' }
   ], {
-    duration: 280,
-    easing: 'cubic-bezier(.2,.9,.25,1)'
-  }).finished.catch(() => {}).finally(() => els.panel.classList.remove('is-morphing'));
+    duration: 280, easing: 'cubic-bezier(.2,.9,.25,1)'
+  });
 }
 
 async function openPanel({ focus = true } = {}) {
@@ -1319,12 +1275,15 @@ async function openPanel({ focus = true } = {}) {
     return;
   }
   state.unread = false;
-  const wasHidden = els.panel.hidden;
+  const from = els.panel.hidden ? els.pill.getBoundingClientRect() : null;
   els.panel.hidden = false;
   if (state.ready) showBody();
   updatePill();
   clampPanel();
-  if (wasHidden) animatePanelFromPill();
+  if (from) {
+    animateDock(from);
+    renderThread({ forceScroll: true });
+  }
   if (!PUBLIC_ACCESS && !state.key) showGate();
   else if (!state.ready) await init();
   if (state.ready && !els.panel.hidden) {
@@ -1338,26 +1297,13 @@ async function openPanel({ focus = true } = {}) {
 }
 
 function closePanel() {
-  // Closing the UI deliberately does NOT stop the voice session or the D1 session.
+  if (els.panel.hidden) return;
+  const from = els.pill.getBoundingClientRect();
   els.panel.hidden = true;
-  els.panel.getAnimations().forEach((animation) => animation.cancel());
-  els.panel.classList.remove('is-morphing');
   state.unread = false;
   updatePill();
+  animateDock(from);
   els.pillText.focus({ preventScroll: true });
-}
-
-function setSize(size) {
-  state.size = size;
-  els.panel.dataset.size = size;
-  els.panel.style.removeProperty('--panel-width');
-  els.panel.style.removeProperty('--panel-height');
-  updateStaticCopy();
-  renderThread({ forceScroll: true });
-  requestAnimationFrame(() => {
-    renderThread({ forceScroll: true });
-    clampPanel();
-  });
 }
 
 let voiceErrorTimer;
@@ -1366,13 +1312,12 @@ function setState(value) {
   state.voice = value;
   if (value === 'idle' && !voiceAllowanceExhausted()) clearVoiceError();
   if (value === 'error') voiceErrorTimer = setTimeout(() => setState('idle'), 7000);
-  els.panel.dataset.state = value;
   updateVoiceAllowance();
   updatePill();
 }
 
 function updateContext() {
-  if (!els.context) return;
+  if (!els.contextLabel) return;
   const status = window.NourOS?.getStatus?.();
   if (interfaceContext.selection?.targetId) {
     const selectedTarget = window.NourOS?.getPresentationTarget?.(interfaceContext.selection.targetId);
@@ -1621,7 +1566,8 @@ function consumeAiRoute(route) {
 }
 
 function canSendLive() {
-  return Boolean(voice.active && voice.session && voice.socketOpen && !voice.stopping);
+  return Boolean(voice.active && voice.session && voice.socketOpen && !voice.stopping &&
+    (voice.session.isWritable?.() ?? true));
 }
 
 function sendLive(method, payload) {
@@ -1650,18 +1596,22 @@ function cancelVoiceRecovery() {
 }
 
 function scheduleVoiceRecovery() {
-  if (voice.recoveryTimer || voice.active || voice.starting) return;
-  voice.stopping = false;
-  if (document.hidden || Date.now() < voice.recoveryBlockedUntil) return;
+  if (voice.recoveryTimer || voice.active || voice.starting || voice.stopping ||
+      document.hidden || Date.now() < voice.recoveryBlockedUntil) return false;
   voice.recoveryBlockedUntil = Date.now() + 60_000;
   liveDiagnostic('recovery_scheduled');
   voice.recoveryTimer = setTimeout(async () => {
     voice.recoveryTimer = null;
-    if (voice.active || voice.starting || voice.stopping || document.hidden) return;
+    if (voice.active || voice.starting || voice.stopping) return;
+    if (document.hidden) {
+      showVoiceError(voiceErrorMessage({ code: 'DISCONNECTED' }));
+      return;
+    }
     liveDiagnostic('recovery_started');
     const started = await startVoice({ openPanel: false, skipMicConsent: true, recovery: true });
     if (!started) liveDiagnostic('recovery_failed');
   }, 1200);
+  return true;
 }
 
 function liveDiagnostic(event, detail = {}) {
@@ -2350,7 +2300,6 @@ function toggleLocale() {
 
 function applyLocale() {
   const fr = state.locale === 'fr';
-  setLocaleButton();
   updateLegalCopy();
   updateStaticCopy();
   if (els.input) els.input.placeholder = fr ? 'Posez une question à Nupa…' : 'Ask Nupa anything…';
@@ -2372,25 +2321,15 @@ function updateStaticCopy() {
   move.title = fr ? 'Glisser pour déplacer' : 'Drag to move';
   resize.setAttribute('aria-label', fr ? 'Redimensionner la conversation avec les flèches' : 'Resize conversation with arrow keys');
   resize.title = fr ? 'Glisser pour redimensionner' : 'Drag to resize';
-  if (els.tagline) els.tagline.textContent = fr ? 'Compagnon de portfolio' : 'Portfolio companion';
   const minimize = els.panel?.querySelector('[data-ainour="minimize"]');
-  const close = els.panel?.querySelector('[data-ainour="close"]');
   if (minimize) {
     minimize.setAttribute('aria-label', fr ? 'Réduire le clavardage' : 'Collapse chat');
     minimize.setAttribute('title', fr ? 'Réduire le clavardage' : 'Collapse chat');
   }
-  const sizeLabel = state.size === 'expanded'
-    ? (fr ? 'Rétablir la taille du panneau' : 'Restore panel size')
-    : (fr ? 'Agrandir le panneau' : 'Expand panel');
-  els.expand.setAttribute('aria-label', sizeLabel);
-  els.expand.title = sizeLabel;
-  if (close) {
-    close.setAttribute('aria-label', fr ? 'Fermer le panneau Nupa' : 'Close Nupa panel');
-    close.setAttribute('title', fr ? 'Fermer le panneau (la voix continue)' : 'Close panel (voice keeps running)');
-  }
   if (els.reset) {
-    els.reset.textContent = fr ? 'Nouveau' : 'New';
-    els.reset.setAttribute('aria-label', fr ? 'Nouvelle conversation' : 'New conversation');
+    const label = fr ? 'Nouvelle conversation' : 'New conversation';
+    els.reset.setAttribute('aria-label', label);
+    els.reset.title = label;
   }
   if (els.gateCopy) els.gateCopy.textContent = fr
     ? 'Entrez votre clé d’accès à la bêta privée pour parler avec Nupa. La clé est validée par Nupa et reste dans cet onglet; la clé Gemini permanente ne parvient jamais au navigateur.'
@@ -2405,10 +2344,6 @@ function updateStaticCopy() {
   els.send?.setAttribute('title', fr ? 'Envoyer' : 'Send');
   els.panel?.querySelectorAll('.ainour-legal-links a[href="/terms/"]').forEach((link) => { link.textContent = fr ? 'Conditions d’utilisation' : 'Terms of Use'; });
   els.panel?.querySelectorAll('.ainour-legal-links a[href="/privacy/"]').forEach((link) => { link.textContent = fr ? 'Politique de confidentialité' : 'Privacy Policy'; });
-}
-
-function setLocaleButton() {
-  if (els.locale) els.locale.textContent = state.locale === 'fr' ? 'FR' : 'EN';
 }
 
 async function resetSession() {
@@ -3610,16 +3545,22 @@ function pausePresentationForVoiceEnd() {
 }
 
 function handleLiveTool(toolCall) {
-  const run = () => handleLiveToolNow(toolCall);
+  const entries = (toolCall?.functionCalls || []).map((call) => {
+    const entry = { call };
+    voice.pendingTools.set(call.id, entry);
+    return entry;
+  });
+  const run = () => handleLiveToolNow(entries);
   voice.toolQueue = voice.toolQueue.then(run, run);
   return voice.toolQueue;
 }
 
-async function handleLiveToolNow(toolCall) {
-  const calls = toolCall?.functionCalls || [];
-  if (!calls.length) return;
+async function handleLiveToolNow(entries) {
+  const pending = (entry) => voice.pendingTools.get(entry.call.id) === entry && canSendLive();
   const responses = [];
-  for (const call of calls) {
+  for (const entry of entries) {
+    if (!pending(entry)) continue;
+    const { call } = entry;
     try {
       const midSpeech = voice.autoPresentation && (state.voice === 'speaking' || state.voice === 'processing');
       const boundaryQuery = voice.autoPresentation && AUTO_QUERY_TOOLS.has(call.name);
@@ -3639,6 +3580,7 @@ async function handleLiveToolNow(toolCall) {
         method: 'POST',
         body: JSON.stringify({ sessionId: state.sessionId, name: call.name, args: call.args || {}, mode: 'live', portfolioContext: portfolioContext() })
       });
+      if (!pending(entry)) continue;
       let actions = result.ok ? result.actions || (result.action ? [result.action] : []) : [];
       const prematureEnd = result.ok
         && call.name === 'endPresentation'
@@ -3648,6 +3590,7 @@ async function handleLiveToolNow(toolCall) {
       if (prematureEnd) actions = actions.filter((item) => item?.type !== 'presentationEnd');
       const gated = voice.tourActive && !voice.tourVisitorSpoke && actions.length > 0;
       const applied = result.ok && !gated ? await runActions(actions) : null;
+      if (!pending(entry)) continue;
       const presentationAction = actions.some((item) => item && (String(item.type || '').startsWith('presentation') || VISUAL_ACTIONS.has(item.type)));
       if ((applied && presentationAction) || prematureEnd) {
         if (applied && actions.some((item) => item?.type === 'presentationStart')) {
@@ -3684,7 +3627,10 @@ async function handleLiveToolNow(toolCall) {
       responses.push({ id: call.id, name: call.name, response: { ok: false, error: 'TOOL_FAILED' } });
     }
   }
-  sendLive('sendToolResponse', { functionResponses: responses });
+  const functionResponses = responses.filter(({ id }) =>
+    entries.some((entry) => entry.call.id === id && pending(entry)));
+  if (functionResponses.length) sendLive('sendToolResponse', { functionResponses });
+  for (const entry of entries) if (pending(entry)) voice.pendingTools.delete(entry.call.id);
 }
 
 let pendingVoiceStart;
@@ -3780,6 +3726,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
   voice.lastContextRevision = -1;
   voice.continuationCount = 0;
   voice.toolQueue = Promise.resolve();
+  voice.pendingTools = new Map();
   voice.autonomousTurn = false;
   voice.resumeGraceUntil = 0;
   cancelPresentationContinuation();
@@ -3814,7 +3761,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
     voice.startPhase = 'token';
     const token = await api(gateway ? '/api/live/gateway-ticket' : '/api/live/token', {
       method: 'POST',
-      body: JSON.stringify({ sessionId: state.sessionId, locale: state.locale, portfolioContext: portfolioContext() })
+      body: JSON.stringify({ sessionId: state.sessionId, locale: conversationLocale(), portfolioContext: portfolioContext() })
     });
     if (generation !== voice.generation) {
       if (gateway) return false;
@@ -3841,7 +3788,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
       channelCount: micSettings.channelCount ?? null,
       worklet: Boolean(voice.micNode)
     });
-    const transport = gateway ? await import('./voice-gateway.js?v=2') : await import('./vendor/genai.js');
+    const transport = gateway ? await import('./voice-gateway.js?v=3') : await import('./vendor/genai.js');
     if (generation !== voice.generation) return false;
     voice.active = true;
     voice.startPhase = 'connect';
@@ -3856,6 +3803,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
         },
         onmessage: async (message) => {
           if (generation !== voice.generation || !voice.active) return;
+          for (const id of message.toolCallCancellation?.ids || []) voice.pendingTools.delete(id);
           if (message.serverContent || message.toolCall || message.voiceActivity || message.voiceActivityDetectionSignal) touchVoiceActivity();
           if (message.setupComplete) { setState('listening'); lastLiveContext = ''; sendLiveContextUpdate(true, { kind: 'initial' }); void sendTourPromptIfNeeded(); }
           const activity = normalizeVoiceActivity(message);
@@ -3895,6 +3843,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
           }
           if (message.usageMetadata) { voice.usage = message.usageMetadata; noteLiveUsage(message.usageMetadata); }
           if (message.serverContent?.turnComplete) {
+            voice.pendingTools.clear();
             voice.awaitingReply = false;
             processNarrationCues(true);
             const finalText = voice.assistantText;
@@ -3947,10 +3896,11 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
           } else if (quotaClose) {
             showVoiceError(voiceErrorMessage({ code: 'PROVIDER_QUOTA', message: closeReason }));
           } else {
-            showVoiceError(state.locale === 'fr'
+            const retrying = !state.meta?.voiceGatewayPilot && (closeCode === 1006 || closeCode === 1011) && scheduleVoiceRecovery();
+            showVoiceError(retrying ? (state.locale === 'fr'
               ? 'La connexion vocale a été interrompue. Nouvelle tentative…'
-              : 'The voice connection was interrupted. Reconnecting…');
-            if (!state.meta?.voiceGatewayPilot && (closeCode === 1006 || closeCode === 1011)) scheduleVoiceRecovery();
+              : 'The voice connection was interrupted. Reconnecting…')
+              : voiceErrorMessage({ code: 'PROVIDER_CLOSE' }));
           }
         },
         onstatus: setVoiceAllowance,

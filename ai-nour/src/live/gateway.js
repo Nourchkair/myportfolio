@@ -99,7 +99,7 @@ export class VoiceGateway {
       relay.accept();
       const active = {
         ...admission, owner: ticket.owner, relay, session, setup, admittedAt: now,
-        lastTraffic: now, lastActivity: now, tools: new Map(), user: '', assistant: '',
+        lastTraffic: now, lastActivity: now, tools: new Map(), retiredTools: new Map(), user: '', assistant: '',
         frames: 0, audioBytes: 0, windowStartedAt: now, bytesIn: 0, bytesOut: 0, path: {},
         usage: { usdMicros: 0, inputTokens: 0, outputTokens: 0 }, missingUsage: false
       };
@@ -251,7 +251,7 @@ export class VoiceGateway {
     if (active.ended) return;
     const now = Date.now();
     count(active, 'browserFrames');
-    const frame = browserFrame(raw, active.tools);
+    const frame = browserFrame(raw, active.tools, active.retiredTools);
     if (!frame) {
       count(active, 'invalidBrowserFrames');
       return void this.end(active, 'INVALID_FRAME');
@@ -280,8 +280,15 @@ export class VoiceGateway {
       if (active.textChars > 48_000) return void this.end(active, 'RATE_LIMITED');
       active.lastActivity = now;
     }
+    if (frame.toolResponse) {
+      // Tool execution can finish after the provider completes or cancels its turn.
+      const replies = frame.toolResponse.functionResponses.filter(({ id }) => active.tools.has(id));
+      if (replies.length !== frame.toolResponse.functionResponses.length) count(active, 'staleToolReplies');
+      if (!replies.length) return;
+      frame.toolResponse.functionResponses = replies;
+      for (const { id } of replies) this.retireTool(active, id);
+    }
     if (frame.clientContent?.turnComplete) active.turnRequested = true;
-    for (const item of frame.toolResponse?.functionResponses || []) active.tools.delete(item.id);
     if (frame.clientContent?.turnComplete || frame.realtimeInput?.audioStreamEnd) active.turnSentAt = now;
     active.bytesIn += raw.length;
     if (audioBytes) {
@@ -380,7 +387,7 @@ export class VoiceGateway {
     if (content?.turnComplete) {
       count(active, 'providerTurnCompletes');
       active.turnRequested = false;
-      active.tools.clear();
+      for (const id of active.tools.keys()) this.retireTool(active, id);
       if (active.turnUsage) {
         active.minuteInput += active.turnUsage.inputTokens;
         this.addUsage(active);
@@ -393,6 +400,7 @@ export class VoiceGateway {
       active.audioTailBytes = 0;
       await this.persist(active);
     }
+    for (const id of message.toolCallCancellation?.ids || []) this.retireTool(active, id);
     for (const call of message.toolCall?.functionCalls || []) {
       if (active.tools.size >= 16) return this.end(active, 'PROVIDER_ERROR');
       if (typeof call.id === 'string') active.tools.set(call.id, call.name);
@@ -409,6 +417,14 @@ export class VoiceGateway {
       }
     }
     if (active.unmeteredTurns >= 2) return this.end(active, 'USAGE_UNAVAILABLE');
+  }
+
+  retireTool(active, id) {
+    const name = active.tools.get(id);
+    if (name === undefined) return;
+    active.tools.delete(id);
+    active.retiredTools.set(id, name);
+    if (active.retiredTools.size > 64) active.retiredTools.delete(active.retiredTools.keys().next().value);
   }
 
   addUsage(active) {
