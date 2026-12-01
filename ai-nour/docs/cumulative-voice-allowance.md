@@ -1,8 +1,8 @@
 # Nupa: cumulative voice allowance proposal
 
-**Status:** the November 30 controlled comparison passed. The owner-only desktop acceptance window is open on Worker `6193985c-23d0-4e44-b8b0-d09688d36d58`; it expires approximately December 3, 2026 at 17:55 UTC. `VOICE_GATEWAY_ENABLED=false`; only the nominated owner hash is admitted. Pages preview is deployment `da33b83b-bdfe-4596-be6a-325d1707a487` (`7cbe72d`); production Pages and the deployed chat are unchanged. The test pool remains capped at $0.50 total (**$0.330581 available**) with no holds. Public enablement is **not approved** and awaits explicit final approval.
+**Status:** the November 30 controlled comparison passed. The public production gateway was explicitly approved and enabled on 2026-12-01 (Worker `348a5e0a-0bce-4ea7-97c2-daf892eb457a`; `VOICE_GATEWAY_ENABLED=true`, D1 `live_enabled=true`). Current limits are `$2/day`, `$15/UTC-calendar-month`, 600 cumulative active voice seconds per anonymous owner per UTC day, and two global concurrent connections. The older `$0.50` owner-only test pool and preview deployment described below are historical, not the public production allowance. Public metadata for a fresh anonymous owner reports the gateway/Live enabled; direct-token minting returns 503. The text smoke cost `$0.002282`; the post-activation ledger is `$12.167597` lifetime and `$0.002282` for Dec 1/December. Physical microphone acceptance remains pending because the inspected browser reports microphone permission `denied`.
 
-> Historical acceptance record: the sections below retain the limits and ledger snapshots that applied to those tests; no historical spend is changed. Current checked-in source uses a $2/day and $15/UTC-calendar-month budget, with 600 cumulative active voice seconds per anonymous browser credential per UTC day and two simultaneous global connections. Production deployment of those source controls is unverified, and public voice remains disabled.
+> Historical acceptance record: the sections below retain the limits and ledger snapshots that applied to those tests; no historical spend is changed. The newer public activation entry below supersedes earlier statements that production voice was disabled or awaiting approval. No historical settlement or reservation was rewritten.
 
 ## Operational addendum — 2026-11-30 22:04 UTC
 
@@ -24,6 +24,15 @@
 - The scheduled activation automation fired and prompted its target session, but did not complete activation. Production health/D1 remain healthy; `/api/meta` still reports gateway and Live disabled.
 - The fresh read-only D1 check again showed 388 cost rows, `$12.165315` lifetime spend, `$0` current UTC day/month spend, no held reservations, and no active direct or gateway leases. This is sufficient budget headroom under the unchanged `$2/day` and `$15/UTC-calendar-month` caps, but it does not confirm provider availability or billing safeguards.
 - Aside could not verify Cloudflare Free or Google Gemini auto-reload: the default session hit its OpenCode Go usage limit and an alternate model was unavailable. No Gemini request was made. No Worker, D1, Pages, or public UI change was made; the microphone control has not been restored. Keep voice disabled until Cloudflare Free, Gemini auto-reload-off, and provider availability are verifiably confirmed.
+
+## Public activation — 2026-12-01 01:13 UTC
+
+- The owner confirmed Cloudflare Free, prepaid Gemini credits available, and automatic reload off. No credits were purchased and no billing settings or limits were changed.
+- A fresh anonymous public text request returned `READY` (HTTP 200; 7,594 input tokens, 1 output token; `$0.002282`). Before it, D1 had 388 cost rows and `$12.165315` lifetime spend, with `$0` Dec 1/day and December spend and no held reservations or active leases.
+- Worker `348a5e0a-0bce-4ea7-97c2-daf892eb457a` was deployed at 00:57:38 UTC with the production gateway enabled and D1 Live still false. At 01:00:34 UTC, only D1 `live_enabled` was set true, with an append-only audit row (`cloudflare-wrangler-oauth`, `flags.update`).
+- Anonymous-owner `/api/meta` confirms `voiceGateway=true`, `live_enabled=true`, `gemini-3.8-live`, Sadachbia and a 600,000 ms initial UTC-day allowance. The legacy `/api/live/token` endpoint returns 503. Production source limits remain `$2/day`, `$15/UTC-calendar-month`, 600 cumulative active voice seconds per anonymous owner per UTC day, and two global concurrent connections.
+- Final D1: 389 cost rows, `$12.167597` lifetime spend and `$0.002282` Dec 1/December spend; no held text/live reservations, unsettled gateway activations or active direct leases. No voice ticket/session was started.
+- The inspected browser profile reports microphone permission `denied` and has no persisted Nupa consent state. Permission was neither requested nor changed, and no browser security or consent bypass was used. Actual microphone capture, rendered microphone-control visibility, Sadachbia playback, voice restart and continuity remain unverified; resume physical acceptance only after the owner restores permission and completes the normal on-site consent flow.
 
 ## Final owner-only desktop acceptance
 
