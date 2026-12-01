@@ -77,6 +77,14 @@ function targetIsVisible(element) {
 function inViewport(element) {
   if (!targetIsVisible(element)) return false;
   const rect = element.getBoundingClientRect();
+  const step = element.closest('.pw-flow-steps-view');
+  if (step) {
+    const headerBottom = document.querySelector('#projectFlow .pw-flow-bar')?.getBoundingClientRect().bottom;
+    const dockTop = document.getElementById('ainourPill')?.getBoundingClientRect().top;
+    const safeTop = Number.isFinite(headerBottom) ? headerBottom + 8 : 0;
+    const safeBottom = Number.isFinite(dockTop) && dockTop > 0 ? dockTop - 8 : innerHeight;
+    return rect.top >= safeTop && rect.top < safeBottom && rect.bottom > safeTop;
+  }
   return rect.top >= 0 && rect.bottom <= innerHeight && rect.left >= 0 && rect.right <= innerWidth;
 }
 
@@ -90,6 +98,36 @@ function flowNode(projectId, nodeId) {
 
 function flowConnections(projectId) {
   return projectById(projectId)?.flow?.connections || [];
+}
+
+function activeFlowSurface() {
+  return document.querySelector('#projectFlow [data-flow-surface]:not([hidden])');
+}
+
+function flowNodeElement(projectId, nodeId) {
+  if (!flowOpen(projectId)) return null;
+  return activeFlowSurface()?.querySelector(`[data-flow-node="${nodeId}"]`) || null;
+}
+
+function flowLinkElement(projectId, connection) {
+  if (!flowOpen(projectId)) return null;
+  const surface = activeFlowSurface();
+  if (surface?.dataset.flowSurface === 'map') {
+    return surface.querySelector(`.pw-flow-link[data-from="${connection.from}"][data-to="${connection.to}"]`) || null;
+  }
+  return surface?.querySelector(`[data-flow-link-from="${connection.from}"][data-flow-link-to="${connection.to}"]`) || null;
+}
+
+function flowDetailElement(projectId, nodeId) {
+  if (!flowOpen(projectId)) return null;
+  const surface = activeFlowSurface();
+  if (surface?.dataset.flowSurface === 'steps') {
+    const trigger = surface.querySelector(`.pw-flow-step-toggle.is-active[aria-expanded="true"][data-flow-node="${nodeId}"]`);
+    return trigger ? document.getElementById(trigger.getAttribute('aria-controls')) : null;
+  }
+  const active = surface?.querySelector(`.pw-flow-node.is-active[data-flow-node="${nodeId}"]`);
+  const tip = document.getElementById('projectFlowTip');
+  return surface?.dataset.flowSurface === 'map' && active && tip && !tip.hidden ? tip : null;
 }
 
 function cardElement(deck, index) {
@@ -315,7 +353,7 @@ function buildTargets() {
       actions: ['navigate', 'highlight', 'spotlight', 'hover', 'expand', 'collapse', 'point', 'trace', 'zoom', 'scroll'],
       relationships: flowConnections(project.id).filter((connection) => connection.from === node.id || connection.to === node.id).map((connection) => `flow-link:${project.id}:${connection.from}->${connection.to}`),
       knowledgeRef: `project:${project.id}:flow:${node.id}`,
-      element: () => flowOpen(project.id) ? document.querySelector(`#projectFlow [data-flow-node="${node.id}"]`) : null
+      element: () => flowNodeElement(project.id, node.id)
     }));
     (project.flow?.nodes || []).forEach((node) => add({
       id: `flow-detail:${project.id}:${node.id}`,
@@ -329,8 +367,7 @@ function buildTargets() {
       knowledgeRef: `project:${project.id}:flow:${node.id}`,
       element: () => {
         if (!flowOpen(project.id)) return null;
-        const active = document.querySelector(`#projectFlow .pw-flow-node.is-active[data-flow-node="${node.id}"]`);
-        return active ? document.getElementById('projectFlowTip') : null;
+        return flowDetailElement(project.id, node.id);
       }
     }));
     flowConnections(project.id).forEach((connection) => add({
@@ -344,7 +381,7 @@ function buildTargets() {
       actions: ['highlight', 'spotlight', 'point', 'trace', 'zoom', 'scroll'],
       relationships: [`flow-node:${project.id}:${connection.from}`, `flow-node:${project.id}:${connection.to}`],
       knowledgeRef: `project:${project.id}:flow:${connection.from}`,
-      element: () => flowOpen(project.id) ? document.querySelector(`#projectFlow .pw-flow-link[data-from="${connection.from}"][data-to="${connection.to}"]`) : null
+      element: () => flowLinkElement(project.id, connection)
     }));
     if (project.flow) add({
       id: `flow:${project.id}`,
@@ -438,7 +475,7 @@ function getTargets({ visibleOnly = false, limit = 120 } = {}) {
 }
 
 function getTarget(id) {
-  return targetIndex().find((target) => target.id === id) || null;
+  return buildTargets().find((target) => target.id === id) || null;
 }
 
 function getTargetForElement(element) {
@@ -528,6 +565,12 @@ async function ensureVisible(id) {
 }
 
 async function scrollElement(element) {
+  const stepCard = element.closest('.pw-flow-step-card');
+  if (stepCard && app?.scrollFlowStep) {
+    app.scrollFlowStep(stepCard.dataset.stepCard);
+    await nextFrame();
+    return;
+  }
   element.scrollIntoView({ behavior: isReducedMotion() ? 'auto' : 'smooth', block: 'nearest', inline: 'nearest' });
   await nextFrame();
 }
@@ -610,7 +653,9 @@ function removePulse() {
 
 function clearZoom() {
   const canvas = document.querySelector('#projectFlow .pw-flow-canvas');
-  if (canvas) {
+  if (app?.resetFlowZoom) {
+    app.resetFlowZoom();
+  } else if (canvas) {
     canvas.style.transform = '';
     canvas.style.transformOrigin = '';
     canvas.classList.remove('ai-zoomed');
@@ -930,7 +975,7 @@ async function applyCompare(action) {
 }
 
 function findFlowPath(projectId, from, to) {
-  return document.querySelector(`#projectFlow .pw-flow-link[data-from="${from}"][data-to="${to}"]`);
+  return flowLinkElement(projectId, { from, to });
 }
 
 function animatePathPulse(path) {
@@ -956,6 +1001,8 @@ function animatePathPulse(path) {
 
 async function applyTraceConnection(action) {
   if (!(await ensureVisible(`flow-node:${action.projectId}:${action.from}`))) return { ok: false, error: 'TARGET_NOT_RENDERED' };
+  app?.setFlowView?.('map');
+  await nextFrame();
   clearFlowTraceClasses();
   const linkId = `flow-link:${action.projectId}:${action.from}->${action.to}`;
   await waitForTarget(linkId, 900);
@@ -977,6 +1024,8 @@ async function applyTraceWorkflow(action) {
   clearFlowTraceClasses();
   const first = action.nodeIds?.[0] || project.flow.nodes[0]?.id;
   if (!action.preserveViewport && first && !(await ensureVisible(`flow-node:${project.id}:${first}`))) return { ok: false, error: 'TARGET_NOT_RENDERED' };
+  app?.setFlowView?.('map');
+  await nextFrame();
   clearHighlights();
   clearSpotlight();
   const nodeIds = new Set(action.nodeIds?.length ? action.nodeIds : project.flow.nodes.map((node) => node.id));
@@ -1001,19 +1050,24 @@ async function applyZoom(action) {
   const target = buildTargets().find((item) => item.id === action.targetId);
   if (!target || !['flow', 'flow-node', 'flow-link'].includes(target.kind)) return { ok: false, error: 'ZOOM_UNSUPPORTED' };
   if (!(await ensureVisible(action.targetId))) return { ok: false, error: 'TARGET_NOT_RENDERED' };
-  const canvas = document.querySelector('#projectFlow .pw-flow-canvas');
+  app?.setFlowView?.('map');
+  await nextFrame();
+  const canvas = document.querySelector('#projectFlow .pw-flow-map-view .pw-flow-canvas');
   const element = resolveElement(effectiveId(action.targetId));
   if (!canvas || !element) return { ok: false, error: 'ZOOM_UNSUPPORTED' };
-  const canvasRect = canvas.getBoundingClientRect();
-  const rect = element.getBoundingClientRect();
-  const originX = target.kind === 'flow' ? 0 : clamp(rect.left + rect.width / 2 - canvasRect.left, 0, canvasRect.width);
-  const originY = target.kind === 'flow' ? 0 : clamp(rect.top + rect.height / 2 - canvasRect.top, 0, canvasRect.height);
-  const minimum = target.kind === 'flow' ? 0.55 : 1.1;
-  const scale = clamp(Number(action.scale) || 1.35, minimum, 2);
-  canvas.style.transformOrigin = `${originX}px ${originY}px`;
-  canvas.style.transform = `scale(${scale})`;
-  canvas.classList.add('ai-zoomed');
-  zoomState = { scale, originX, originY };
+  const scale = clamp(Number(action.scale) || 1.35, 0.12, 2.5);
+  if (app?.setFlowZoom) {
+    if (!app.setFlowZoom(scale, action.targetId)) return { ok: false, error: 'ZOOM_UNSUPPORTED' };
+  } else {
+    const canvasRect = canvas.getBoundingClientRect();
+    const rect = element.getBoundingClientRect();
+    const originX = target.kind === 'flow' ? 0 : clamp(rect.left + rect.width / 2 - canvasRect.left, 0, canvasRect.width);
+    const originY = target.kind === 'flow' ? 0 : clamp(rect.top + rect.height / 2 - canvasRect.top, 0, canvasRect.height);
+    canvas.style.transformOrigin = `${originX}px ${originY}px`;
+    canvas.style.transform = `scale(${scale})`;
+    canvas.classList.add('ai-zoomed');
+  }
+  zoomState = { scale, targetId: action.targetId };
   setCursor(action.targetId);
   scheduleSync();
   return { ok: true, targetId: action.targetId, scale };

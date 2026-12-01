@@ -559,6 +559,10 @@ async function main() {
     await setProfile(profile);
     for (const surface of surfaces) {
       await routeTo(page, surface.route);
+      if (surface.route === '/projects/safiy/flow') {
+        await page.locator('#projectFlow [data-flow-view-toggle="map"]').tap();
+        await page.waitForFunction(() => document.querySelector('#projectFlow')?.dataset.view === 'map');
+      }
       const geometry = await page.evaluate(({ profile, route, selector }) => {
         const target = document.querySelector(selector);
         if (target && route !== '/projects/safiy/flow') {

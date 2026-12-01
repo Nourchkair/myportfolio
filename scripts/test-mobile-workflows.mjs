@@ -1,0 +1,329 @@
+// Phase 2.5 touch-first workflow regression. All API and network requests are mocked.
+import assert from 'node:assert/strict';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { resolve, sep } from 'node:path';
+import { PROJECTS } from '../src/data/projects.js';
+
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const output = resolve(process.env.MOBILE_WORKFLOW_RESULTS || 'results/mobile-phase25');
+const dist = resolve('dist');
+const portfolio = 'https://portfolio.test';
+const apiOrigin = 'https://api.nourchkair.com';
+const profiles = [
+  { name: 'phone-320x640', width: 320, height: 640, insets: { top: 0, right: 0, bottom: 0, left: 0 } },
+  { name: 'phone-390x844', width: 390, height: 844, insets: { top: 47, right: 0, bottom: 34, left: 0 } },
+  { name: 'short-landscape-844x390', width: 844, height: 390, insets: { top: 0, right: 44, bottom: 0, left: 44 } },
+  { name: 'tablet-820x1180', width: 820, height: 1180, insets: { top: 24, right: 0, bottom: 20, left: 0 } },
+  { name: 'tablet-landscape-1180x820', width: 1180, height: 820, insets: { top: 0, right: 24, bottom: 0, left: 24 } }
+];
+const report = { profiles: [], workflowChecks: [], pageErrors: [], unexpectedRequests: [] };
+let browser;
+
+async function main() {
+  await mkdir(output, { recursive: true });
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
+  try {
+    for (const profile of profiles) {
+      const context = await browser.newContext({
+        viewport: { width: profile.width, height: profile.height },
+        screen: { width: profile.width, height: profile.height },
+        isMobile: true,
+        hasTouch: true,
+        deviceScaleFactor: 1,
+        reducedMotion: 'reduce'
+      });
+      await context.addInitScript(() => localStorage.setItem('nour-os-scene', '3'));
+      await context.route('**/*', async (route) => {
+        const request = route.request();
+        const url = new URL(request.url());
+        if (url.origin === portfolio) {
+          const file = resolve(dist, `.${url.pathname === '/' ? '/index.html' : url.pathname}`);
+          assert.ok(file.startsWith(`${dist}${sep}`), `Unexpected local path ${url.pathname}`);
+          return route.fulfill({ path: file }).catch(() => route.fulfill({ status: 404 }));
+        }
+        if (url.origin !== apiOrigin) {
+          report.unexpectedRequests.push(request.url());
+          return route.abort();
+        }
+        const headers = {
+          'access-control-allow-origin': portfolio,
+          'access-control-allow-methods': 'GET, POST, OPTIONS',
+          'access-control-allow-headers': 'content-type, x-owner-token, x-prototype-key'
+        };
+        if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+        const json = (body, status = 200) => route.fulfill({ status, headers, json: body });
+        if (url.pathname === '/api/owner') return json({ ownerToken: 'mock-phase25-owner' });
+        if (url.pathname === '/api/meta') return json({
+          flags: { assistant_enabled: true, text_enabled: true, live_enabled: true },
+          voiceGateway: false,
+          voiceAllowance: { remainingMs: 600_000, resetsAt: Date.now() + 3_600_000 }
+        });
+        return json({});
+      });
+
+      const page = await context.newPage();
+      page.setDefaultTimeout(8_000);
+      page.on('pageerror', error => report.pageErrors.push(`${profile.name}: ${error.message}`));
+      const cdp = await context.newCDPSession(page);
+      await page.goto(`${portfolio}/`);
+      await page.locator('[data-explore="independent"]').click();
+      await page.waitForFunction(() => document.body.classList.contains('ready'));
+      await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: profile.insets });
+      await page.waitForTimeout(120);
+
+      const revealInsideSteps = async selector => page.evaluate((query) => {
+        const target = document.querySelector(query);
+        const steps = target?.closest('.pw-flow-steps-view');
+        if (!target || !steps) return false;
+        const stepsRect = steps.getBoundingClientRect();
+        const barBottom = document.querySelector('#projectFlow .pw-flow-bar')?.getBoundingClientRect().bottom || stepsRect.top;
+        const dockTop = document.getElementById('ainourPill')?.getBoundingClientRect().top || innerHeight;
+        const top = Math.max(stepsRect.top + 8, barBottom + 8);
+        const bottom = Math.min(stepsRect.bottom - 8, dockTop - 8);
+        const rect = target.getBoundingClientRect();
+        let delta = 0;
+        if (rect.top < top) delta = rect.top - top;
+        else if (rect.bottom > bottom) delta = rect.bottom - bottom;
+        if (delta) steps.scrollTop = Math.max(0, Math.min(steps.scrollHeight - steps.clientHeight, steps.scrollTop + delta));
+        return true;
+      }, selector);
+      const tapVisible = async locator => {
+        const box = await locator.boundingBox();
+        assert.ok(box && box.width > 1 && box.height > 1, 'Expected a visible touch target');
+        await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      };
+
+      const profileReport = { name: profile.name, viewport: { width: profile.width, height: profile.height }, projects: [] };
+      for (const project of PROJECTS) {
+        const flow = project.flow;
+        assert.ok(flow, `${project.id} is missing workflow data`);
+        const route = `/projects/${project.id}/flow`;
+        await page.evaluate(next => { location.hash = next; }, route);
+        await page.waitForFunction(next => window.NourOS?.getStatus().route === next, route);
+        await page.locator('#projectFlow').waitFor({ state: 'visible' });
+        await page.waitForFunction(() => document.querySelector('#projectFlow')?.dataset.view === 'steps');
+
+        const graph = await page.evaluate(() => {
+          const root = document.querySelector('#projectFlow');
+          const steps = root.querySelector('[data-flow-surface="steps"]');
+          const links = [...steps.querySelectorAll('[data-flow-link-from][data-flow-link-to]')]
+            .map(link => `${link.dataset.flowLinkFrom}->${link.dataset.flowLinkTo}`);
+          const rect = element => {
+            const box = element.getBoundingClientRect();
+            return { x: box.x, y: box.y, width: box.width, height: box.height };
+          };
+          const view = document.querySelector('[data-flow-view-toggle="steps"]');
+          return {
+            view: root.dataset.view,
+            nodeIds: [...steps.querySelectorAll('.pw-flow-step-toggle')].map(node => node.dataset.flowNode),
+            links: [...new Set(links)].sort(),
+            viewButton: rect(view),
+            stepScrollWidth: steps.scrollWidth,
+            stepClientWidth: steps.clientWidth,
+            stepPaddingBottom: parseFloat(getComputedStyle(steps).paddingBottom),
+            projectBar: rect(document.querySelector('#project .pw-bar')),
+            flowBar: rect(root.querySelector('.pw-flow-bar')),
+            flowStage: rect(root.querySelector('#projectFlowStage')),
+            stepsRect: rect(steps),
+            scrollY,
+            intro: steps.querySelector('.pw-flow-steps-intro')?.innerText || ''
+          };
+        });
+        assert.equal(graph.view, 'steps', `${profile.name}/${project.id}: touch entry should use Steps view`);
+        assert.deepEqual(graph.nodeIds, flow.nodes.map(node => node.id), `${profile.name}/${project.id}: workflow node coverage/order changed`);
+        const expectedLinks = [...new Set(flow.connections.map(connection => `${connection.from}->${connection.to}`))].sort();
+        assert.deepEqual(graph.links, expectedLinks, `${profile.name}/${project.id}: Steps view must expose only declared graph connections`);
+        assert.match(graph.intro, /neighboring cards are not implied to be connected/i);
+        assert.ok(graph.stepScrollWidth <= graph.stepClientWidth + 1, `${profile.name}/${project.id}: Steps view overflows horizontally`);
+        assert.ok(graph.stepPaddingBottom >= 110, `${profile.name}/${project.id}: Steps view does not reserve space above the Nupa dock`);
+
+        const edge = flow.connections[0];
+        const nodeTargetId = `flow-node:${project.id}:${edge.from}`;
+        const nodeTarget = await page.evaluate(id => {
+          const target = window.NourOS.getPresentationTarget(id);
+          const trigger = document.querySelector(`#projectFlow .pw-flow-steps-view [data-flow-node="${id.split(':').slice(2).join(':')}"]`);
+          const selected = window.NourOS.getTargetForElement(trigger);
+          return { target: target && { id: target.id, kind: target.kind }, selected };
+        }, nodeTargetId);
+        assert.equal(nodeTarget.target?.id, nodeTargetId, `${profile.name}/${project.id}: Nupa semantic node target missing`);
+        assert.equal(nodeTarget.target?.kind, 'flow-node');
+        assert.equal(nodeTarget.selected?.id, nodeTargetId, `${profile.name}/${project.id}: selected step lost its semantic target`);
+        const nupaSource = await page.evaluate(async id => {
+          const result = await window.NourOS.applyPresentationAction({ type: 'highlightElement', targetId: id });
+          await window.NourOS.applyPresentationAction({ type: 'clearVisualEffects' });
+          return result;
+        }, nodeTargetId);
+        assert.equal(nupaSource.ok, true, `${profile.name}/${project.id}: Nupa could not navigate to an offscreen Steps node`);
+
+        const source = page.locator(`#projectFlow .pw-flow-steps-view .pw-flow-step-toggle[data-flow-node="${edge.from}"]`);
+        await revealInsideSteps(`#projectFlow .pw-flow-steps-view .pw-flow-step-toggle[data-flow-node="${edge.from}"]`);
+        await source.tap();
+        await page.locator(`#projectFlow .pw-flow-step-toggle[data-flow-node="${edge.from}"][aria-expanded="true"]`).waitFor();
+        const linkSelector = `#projectFlow .pw-flow-step-link[data-flow-link-from="${edge.from}"][data-flow-link-to="${edge.to}"]`;
+        await revealInsideSteps(linkSelector);
+        await page.waitForTimeout(250);
+        await page.locator(linkSelector).first().tap();
+        const selectedAfterLink = await page.evaluate(() => ({
+          active: document.querySelector('#projectFlow .pw-flow-steps-view .pw-flow-step-toggle.is-active')?.dataset.flowNode || null,
+          route: window.NourOS?.getStatus().route || null,
+          projectScroll: document.getElementById('project')?.scrollTop,
+          canvasScroll: document.querySelector('#project .pw-canvas')?.scrollTop,
+          link: (() => {
+            const element = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+            return { tag: element?.tagName, className: String(element?.className || '') };
+          })()
+        }));
+        assert.equal(selectedAfterLink.active, edge.to, `${profile.name}/${project.id}: touch link tap did not select ${edge.to} (${JSON.stringify(selectedAfterLink)})`);
+        await page.waitForFunction(next => window.NourOS?.getStatus().route === next, `${route}/${edge.to}`);
+        const selectedLayout = await page.evaluate(() => {
+          const box = selector => {
+            const element = document.querySelector(selector);
+            if (!element) return null;
+            const rect = element.getBoundingClientRect();
+            return { x: rect.x, y: rect.y, width: rect.width, height: rect.height, bottom: rect.bottom };
+          };
+          return {
+            scrollY,
+            projectBar: box('#project .pw-bar'),
+            flowBar: box('#projectFlow .pw-flow-bar'),
+            project: box('#project'),
+            shell: box('#project .pw-shell'),
+            canvas: box('#project .pw-canvas'),
+            stage: box('#projectFlowStage'),
+            steps: box('#projectFlow .pw-flow-steps-view'),
+            selectedStep: box('#projectFlow .pw-flow-step-toggle.is-active'),
+            scrolls: {
+              project: document.getElementById('project').scrollTop,
+              canvas: document.querySelector('#project .pw-canvas').scrollTop,
+              steps: document.querySelector('#projectFlow .pw-flow-steps-view').scrollTop
+            }
+          };
+        });
+        await page.screenshot({ path: resolve(output, `${profile.name}-${project.id}-steps.png`) });
+
+        const nupaHighlight = await page.evaluate(async id => {
+          const result = await window.NourOS.applyPresentationAction({ type: 'highlightElement', targetId: id });
+          await window.NourOS.applyPresentationAction({ type: 'clearVisualEffects' });
+          return result;
+        }, `flow-node:${project.id}:${edge.to}`);
+        assert.equal(nupaHighlight.ok, true, `${profile.name}/${project.id}: Nupa could not target a Steps node`);
+
+        await tapVisible(page.locator('#projectFlow [data-flow-view-toggle="map"]'));
+        await page.waitForFunction(() => document.querySelector('#projectFlow')?.dataset.view === 'map');
+        await page.waitForFunction(nodeId => {
+          return document.querySelector('#projectFlow .pw-flow-map-view .pw-flow-node.is-active')?.dataset.flowNode === nodeId;
+        }, edge.to);
+        await tapVisible(page.locator('#projectFlow [data-flow-zoom="fit"]'));
+        await page.waitForTimeout(40);
+        const mapBefore = await page.evaluate(() => {
+          const viewport = document.getElementById('projectFlowViewport');
+          const space = document.querySelector('#projectFlow .pw-flow-map-space');
+          const zoom = document.querySelector('#projectFlow [data-flow-zoom="in"]');
+          return {
+            touchAction: getComputedStyle(viewport).touchAction,
+            width: parseFloat(space.style.width),
+            height: parseFloat(space.style.height),
+            zoomButtonHeight: zoom.getBoundingClientRect().height,
+            fitVisible: getComputedStyle(document.querySelector('#projectFlow [data-flow-zoom="fit"]')).display !== 'none'
+          };
+        });
+        assert.equal(mapBefore.touchAction, 'none', `${profile.name}/${project.id}: touch gestures are not enabled on the map`);
+        assert.ok(mapBefore.zoomButtonHeight >= 44, `${profile.name}/${project.id}: map zoom target is too small`);
+        assert.equal(mapBefore.fitVisible, true, `${profile.name}/${project.id}: accessible Fit control is missing`);
+        await page.screenshot({ path: resolve(output, `${profile.name}-${project.id}-map.png`) });
+        await tapVisible(page.locator('#projectFlow [data-flow-zoom="in"]'));
+
+        const touchGestures = await page.evaluate(() => {
+          const viewport = document.getElementById('projectFlowViewport');
+          const canvas = document.querySelector('#projectFlow .pw-flow-canvas');
+          const space = document.querySelector('#projectFlow .pw-flow-map-space');
+          const pointer = (type, pointerId, x, y) => viewport.dispatchEvent(new PointerEvent(type, {
+            bubbles: true, cancelable: true, pointerId, pointerType: 'touch', isPrimary: pointerId === 101,
+            clientX: x, clientY: y, button: 0, buttons: type === 'pointerup' ? 0 : 1
+          }));
+          const rect = viewport.getBoundingClientRect();
+          const startX = rect.left + rect.width * .55;
+          const startY = rect.top + rect.height * .48;
+          const beforePan = viewport.scrollLeft;
+          const beforePanTop = viewport.scrollTop;
+          pointer('pointerdown', 101, startX, startY);
+          pointer('pointermove', 101, startX - 8, startY - 8);
+          pointer('pointermove', 101, startX - 90, startY - 90);
+          pointer('pointerup', 101, startX - 90, startY - 90);
+          const afterPan = viewport.scrollLeft;
+          const afterPanTop = viewport.scrollTop;
+          const beforePinch = canvas.style.transform;
+          const pinchX = rect.left + rect.width * .5;
+          const pinchY = rect.top + rect.height * .45;
+          pointer('pointerdown', 201, pinchX - 35, pinchY);
+          pointer('pointerdown', 202, pinchX + 35, pinchY);
+          pointer('pointermove', 201, pinchX - 75, pinchY);
+          pointer('pointermove', 202, pinchX + 75, pinchY);
+          pointer('pointerup', 201, pinchX - 75, pinchY);
+          pointer('pointerup', 202, pinchX + 75, pinchY);
+          return { beforePan, afterPan, beforePanTop, afterPanTop, beforePinch, afterPinch: canvas.style.transform, widthAfterPinch: parseFloat(space.style.width) };
+        });
+        assert.ok(
+          touchGestures.afterPan !== touchGestures.beforePan || touchGestures.afterPanTop !== touchGestures.beforePanTop,
+          `${profile.name}/${project.id}: one-finger map pan did not move the viewport (${JSON.stringify(touchGestures)})`
+        );
+        assert.notEqual(touchGestures.afterPinch, touchGestures.beforePinch, `${profile.name}/${project.id}: two-finger pinch did not zoom the map`);
+        assert.ok(touchGestures.widthAfterPinch > mapBefore.width, `${profile.name}/${project.id}: pinch did not update map extent`);
+
+        await tapVisible(page.locator('#projectFlow [data-flow-view-toggle="steps"]'));
+        await page.waitForFunction(() => document.querySelector('#projectFlow')?.dataset.view === 'steps');
+        const retained = await page.evaluate(nodeId => {
+          const node = document.querySelector(`#projectFlow .pw-flow-steps-view .pw-flow-step-toggle[data-flow-node="${nodeId}"]`);
+          return {
+            view: document.querySelector('#projectFlow')?.dataset.view,
+            active: node?.classList.contains('is-active'),
+            expanded: node?.getAttribute('aria-expanded') === 'true',
+            selected: [...document.querySelectorAll('#projectFlow [data-flow-node].is-active')].map(item => item.dataset.flowNode),
+            open: [...document.querySelectorAll('#projectFlow .pw-flow-step-toggle[aria-expanded="true"]')].map(item => item.dataset.flowNode)
+          };
+        }, edge.to);
+        assert.equal(retained.active, true, `${profile.name}/${project.id}: selection was lost after Map → Steps (${JSON.stringify(retained)})`);
+        assert.equal(retained.expanded, true, `${profile.name}/${project.id}: expanded explanation was lost after Map → Steps`);
+
+        const finalMeasure = await page.evaluate(() => ({
+          documentWidth: document.documentElement.scrollWidth,
+          viewportWidth: innerWidth,
+          stepsWidth: document.querySelector('.pw-flow-steps-view').scrollWidth,
+          stepClientWidth: document.querySelector('.pw-flow-steps-view').clientWidth,
+          nupaDock: (() => {
+            const dock = document.getElementById('ainourPill');
+            if (!dock) return null;
+            const box = dock.getBoundingClientRect();
+            return { x: box.x, y: box.y, width: box.width, height: box.height, visible: Boolean(box.width && box.height) };
+          })()
+        }));
+        assert.ok(finalMeasure.documentWidth <= finalMeasure.viewportWidth + 1, `${profile.name}/${project.id}: page has horizontal overflow`);
+        assert.ok(finalMeasure.stepsWidth <= finalMeasure.stepClientWidth + 1, `${profile.name}/${project.id}: Steps view has horizontal overflow`);
+        profileReport.projects.push({
+          project: project.id,
+          nodes: graph.nodeIds.length,
+          connections: expectedLinks.length,
+          selectedNode: edge.to,
+          steps: graph,
+          selectedLayout,
+          map: mapBefore,
+          gestures: touchGestures,
+          final: finalMeasure
+        });
+      }
+      report.profiles.push(profileReport);
+      await context.close();
+    }
+  } finally {
+    if (browser) await browser.close();
+  }
+  assert.deepEqual(report.pageErrors, [], 'Browser page errors were reported');
+  assert.deepEqual(report.unexpectedRequests, [], 'Unexpected network requests were made');
+  await writeFile(resolve(output, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
+  console.log(`Phase 2.5 workflow checks passed: ${report.profiles.length} profiles, ${report.workflowChecks.length || report.profiles.reduce((n, p) => n + p.projects.length, 0)} project-profile cases, ${report.pageErrors.length} page errors, ${report.unexpectedRequests.length} unexpected requests.`);
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
