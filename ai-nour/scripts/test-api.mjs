@@ -142,8 +142,11 @@ async function main() {
       total: results.length,
       results
     };
-    fs.mkdirSync(path.join(root, 'results'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'results/api-tests.json'), JSON.stringify(output, null, 2));
+    const resultFile = process.env.PHASE1_TEST_RESULTS
+      ? path.resolve(process.env.PHASE1_TEST_RESULTS)
+      : path.join(root, 'results/api-tests.json');
+    fs.mkdirSync(path.dirname(resultFile), { recursive: true });
+    fs.writeFileSync(resultFile, JSON.stringify(output, null, 2));
     console.log(JSON.stringify(output, null, 2));
     if (output.failed) process.exitCode = 1;
   } finally {

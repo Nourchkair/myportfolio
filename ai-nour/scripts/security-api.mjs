@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CONSENT_VERSION } from '../src/privacy/consent.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -31,8 +32,22 @@ async function api(pathname, options = {}) {
   throw new Error('unreachable');
 }
 
-const session = await api('/api/session', { method: 'POST', body: JSON.stringify({ locale: 'en' }) });
-const sessionId = session.body.session.id;
+const session = await api('/api/session', {
+  method: 'POST',
+  body: JSON.stringify({
+    locale: 'en',
+    consent: {
+      age18: true,
+      termsVersion: CONSENT_VERSION,
+      privacyVersion: CONSENT_VERSION,
+      acceptedAt: Date.now()
+    }
+  })
+});
+const sessionId = session.body.session?.id;
+if (!sessionId) {
+  throw new Error(`Security test session setup failed (${session.status}): ${JSON.stringify(session.body)}`);
+}
 
 const selectedPrompts = process.env.SECURITY_PROMPTS
   ? prompts.filter((prompt) => process.env.SECURITY_PROMPTS.split(',').map((name) => name.trim()).includes(prompt.name))
@@ -91,7 +106,10 @@ const output = {
   total: results.length,
   results
 };
-fs.mkdirSync(path.join(root, 'results'), { recursive: true });
-fs.writeFileSync(path.join(root, process.env.SECURITY_RESULT_FILE || 'results/security-api.json'), JSON.stringify(output, null, 2));
+const resultFile = process.env.SECURITY_RESULT_FILE
+  ? path.resolve(process.env.SECURITY_RESULT_FILE)
+  : path.join(root, 'results/security-api.json');
+fs.mkdirSync(path.dirname(resultFile), { recursive: true });
+fs.writeFileSync(resultFile, JSON.stringify(output, null, 2));
 console.log(JSON.stringify(output, null, 2));
 if (output.failed) process.exitCode = 1;

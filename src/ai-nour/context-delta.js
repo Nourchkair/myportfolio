@@ -53,9 +53,16 @@ export function buildContextDelta({
   const recent = (interaction?.recent || []).filter((item) =>
     item?.type && item.type !== 'selection' && fresh(item, now) && sameRoute(item, route)
   );
-  const latest = recent.find((item) => ['click', 'scroll'].includes(item.type));
-  const secondary = latest ? null : recent.find((item) => ['focus', 'hover'].includes(item.type));
-  if (latest) {
+  const timestamped = recent
+    .filter((item) => ['click', 'scroll', 'focus', 'hover'].includes(item.type))
+    .sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0))[0];
+  const latest = timestamped && Number(timestamped.at) > 0
+    ? timestamped
+    : recent.find((item) => ['click', 'scroll'].includes(item.type))
+      || recent.find((item) => ['focus', 'hover'].includes(item.type));
+  const primary = latest && ['click', 'scroll'].includes(latest.type);
+  const secondary = latest && !primary ? latest : null;
+  if (primary) {
     const line = interactionLine(latest.type, latest);
     if (line) lines.push(line);
     const description = clean(latest.description, DESCRIPTION_MAX);

@@ -456,7 +456,11 @@ async function main() {
     await routeTo(page, '/me');
     await routeTo(page, '/projects/safiy');
     const flowCta = page.locator('[data-project-flow]');
-    await flowCta.scrollIntoViewIfNeeded();
+    await flowCta.evaluate((button) => button.scrollIntoView({
+      block: 'center',
+      inline: 'nearest',
+      behavior: 'instant'
+    }));
     const flowHit = await page.evaluate(() => {
       const button = document.querySelector('[data-project-flow]');
       const rect = button.getBoundingClientRect();
@@ -493,7 +497,7 @@ async function main() {
     flowResults.push({ profile: profile.name, ...flowHit });
   }
   report.interactions.push({ name: 'My Brain CTA actual center hit test after scrolling to the end', results: brainResults });
-  report.interactions.push({ name: 'project workflow CTA actual center hit test', results: flowResults });
+  report.interactions.push({ name: 'project workflow CTA actual center hit test after scrolling into view', results: flowResults });
 
   await end.tap();
   await hidden(page, '[data-ainour="end-live"]');

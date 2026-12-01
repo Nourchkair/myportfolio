@@ -15,7 +15,7 @@
     "test:api": "node scripts/test-api.mjs",
     "admin": "node scripts/admin-server.mjs",
     "admin:production": "ADMIN_ENV_FILE=.dev.vars.production ADMIN_PORT=8791 node scripts/admin-server.mjs",
-    "deploy:production": "wrangler deploy --config wrangler.production.toml",
+    "deploy:production": "node ../scripts/assert-main-deploy.mjs && wrangler deploy --config wrangler.production.toml",
     "retrieval": "node tests/retrieval-benchmark.mjs",
     "test:security": "node scripts/security-api.mjs",
     "test:real": "node scripts/real-smoke.mjs",
@@ -40,5 +40,10 @@
   "devDependencies": {
     "esbuild": "^0.25.0",
     "wrangler": "^4.168.0"
+  },
+  "overrides": {
+    "miniflare": {
+      "ws": "8.23.0"
+    }
   }
 }

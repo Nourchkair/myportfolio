@@ -59,23 +59,35 @@ function start() {
 async function main() {
   fs.rmSync(path.join(root, persist), { recursive: true, force: true });
   execFileSync('npx', ['wrangler', 'd1', 'migrations', 'apply', 'ai-nour-phase1-dev', '--local', '--persist-to', persist], { cwd: root, stdio: 'pipe' });
+  // The migrated control is authoritative over LIVE_SESSION_SECONDS; seed the
+  // isolated test DB so this scenario exercises the intended five-minute case.
+  execFileSync('npx', [
+    'wrangler', 'd1', 'execute', 'ai-nour-phase1-dev', '--local', '--persist-to', persist,
+    '--command', "INSERT INTO controls (key, value, updated_at) VALUES ('live_session_seconds', '300', CAST(strftime('%s','now') AS INTEGER)*1000) ON CONFLICT(key) DO UPDATE SET value='300', updated_at=excluded.updated_at"
+  ], { cwd: root, stdio: 'pipe' });
   const child = await start();
   try {
     const session = await call('/api/session', { method: 'POST', body: { locale: 'en' } });
     const sessionId = session.body.session?.id;
     const first = await call('/api/live/token', { method: 'POST', body: { sessionId, locale: 'en' } });
-    check('first Live token reserves the five-minute budget', first.status === 200 && Boolean(first.body.reservationId) && first.body.reservationUsdMicros === 125_000, { status: first.status, reservationUsdMicros: first.body.reservationUsdMicros });
+    check('first Live token reserves the five-minute budget', first.status === 200 && Boolean(first.body.reservationId) && first.body.reservationUsdMicros === 150_000, {
+      status: first.status, reservationUsdMicros: first.body.reservationUsdMicros, error: first.body.error
+    });
     check('Live token carries the configured five-minute session duration', first.status === 200 && first.body.sessionSeconds === 300 && Date.parse(first.body.expiresAt) - Date.now() > 290_000, { sessionSeconds: first.body.sessionSeconds, expiresAt: first.body.expiresAt });
-    check('Live config uses Iapetus', first.status === 200 && first.body.config?.speechConfig?.voiceConfig?.prebuiltVoiceConfig?.voiceName === 'Iapetus', { voice: first.body.config?.speechConfig?.voiceConfig?.prebuiltVoiceConfig?.voiceName });
+    check('Live config uses Sadachbia', first.status === 200 && first.body.config?.speechConfig?.voiceConfig?.prebuiltVoiceConfig?.voiceName === 'Sadachbia', { voice: first.body.config?.speechConfig?.voiceConfig?.prebuiltVoiceConfig?.voiceName });
     const declarations = first.body.config?.tools?.[0]?.functionDeclarations?.map((tool) => tool.name) || [];
-    check('Live config includes knowledge and presentation tools', ['searchPortfolio', 'getProjectDossier', 'getProjectStep', 'getCurrentView', 'presentProject', 'presentProjectStep'].every((name) => declarations.includes(name)), { declarations });
+    check('Live config includes knowledge and presentation tools', [
+      'searchPortfolio', 'getProjectDossier', 'getProjectStep', 'getCurrentView',
+      'presentProject', 'pausePresentation', 'resumePresentation', 'endPresentation'
+    ].every((name) => declarations.includes(name)), { declarations });
     check('Live instruction includes verified portfolio grounding', /VERIFIED PORTFOLIO FACTS/i.test(first.body.config?.systemInstruction || '') && /Customer Acquisition/i.test(first.body.config?.systemInstruction || '') && /mergers and acquisitions/i.test(first.body.config?.systemInstruction || ''), { instructionLength: first.body.config?.systemInstruction?.length || 0 });
     check('Live config omits web research', !declarations.includes('webResearch'), { declarations });
 
     const budgetAfterFirst = await call('/api/admin/cost', { admin: true });
-    check('held Live reservation counts toward budget', budgetAfterFirst.status === 200 && budgetAfterFirst.body.budget.heldLiveReservationsUsdMicros === 125_000, { held: budgetAfterFirst.body.budget?.heldLiveReservationsUsdMicros });
+    check('held Live reservation counts toward budget', budgetAfterFirst.status === 200 && budgetAfterFirst.body.budget.heldLiveReservationsUsdMicros === 150_000, { held: budgetAfterFirst.body.budget?.heldLiveReservationsUsdMicros });
 
-    const second = await call('/api/live/token', { method: 'POST', body: { sessionId, locale: 'en' } });
+    const secondSession = await call('/api/session', { method: 'POST', body: { locale: 'en' } });
+    const second = await call('/api/live/token', { method: 'POST', body: { sessionId: secondSession.body.session?.id, locale: 'en' } });
     check('second Live token blocked before unreported usage can bypass cap', second.status === 402 && second.body.error?.code === 'DAILY_BUDGET_EXHAUSTED', { status: second.status, error: second.body.error?.code });
     check('daily budget error includes the local-reset timestamp', second.body.error?.details?.scope === 'daily' && Number(second.body.error?.details?.resetsAt) > Date.now(), { details: second.body.error?.details });
 
@@ -87,8 +99,11 @@ async function main() {
       total: results.length,
       results
     };
-    fs.mkdirSync(path.join(root, 'results'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'results/live-budget-tests.json'), JSON.stringify(output, null, 2));
+    const resultFile = process.env.LIVE_BUDGET_TEST_RESULTS
+      ? path.resolve(process.env.LIVE_BUDGET_TEST_RESULTS)
+      : path.join(root, 'results/live-budget-tests.json');
+    fs.mkdirSync(path.dirname(resultFile), { recursive: true });
+    fs.writeFileSync(resultFile, JSON.stringify(output, null, 2));
     console.log(JSON.stringify(output, null, 2));
     if (output.failed) process.exitCode = 1;
   } finally {
