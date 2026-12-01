@@ -7,6 +7,7 @@ import { detectLocale, getOwnedSession, requireCurrentConsent } from '../session
 import { buildLiveSetup } from '../services/conversation.js';
 import { createGatewayLedger, voicePeriodEnd, VOICE_SLICE_MS } from './gateway-ledger.js';
 import { browserFrame, gatewaySetup, gatewayUsage, GATEWAY_PROTOCOL, GEMINI_LIVE_RPC, pcm16ByteLength } from './gateway-protocol.js';
+import { consumeGatewayInputBudget, createGatewayInputBudget } from './gateway-input-limit.js';
 import { gatewayOwnerAllowed, gatewayUpgradeAllowed } from './gateway-access.js';
 
 const SETUP_MS = 12_000;
@@ -100,7 +101,7 @@ export class VoiceGateway {
       const active = {
         ...admission, owner: ticket.owner, relay, session, setup, admittedAt: now,
         lastTraffic: now, lastActivity: now, tools: new Map(), retiredTools: new Map(), user: '', assistant: '',
-        frames: 0, audioBytes: 0, windowStartedAt: now, bytesIn: 0, bytesOut: 0, path: {},
+        inputBudget: createGatewayInputBudget(now), bytesIn: 0, bytesOut: 0, path: {},
         usage: { usdMicros: 0, inputTokens: 0, outputTokens: 0 }, missingUsage: false
       };
       this.active = active;
@@ -258,16 +259,15 @@ export class VoiceGateway {
     }
     active.lastTraffic = now;
     if (frame.end) return void this.end(active, 'ENDED');
-    if (now - active.windowStartedAt >= 1000) {
-      active.windowStartedAt = now;
-      active.frames = 0;
-      active.audioBytes = 0;
-    }
-    active.frames++;
     const audioBytes = pcm16ByteLength(frame.realtimeInput?.audio?.data);
-    active.audioBytes += audioBytes;
     if (audioBytes) count(active, 'browserAudioFrames');
-    if (active.frames > 100 || active.audioBytes > 55_000) return void this.end(active, 'RATE_LIMITED');
+    const inputBudget = consumeGatewayInputBudget(active.inputBudget, { now, audioBytes });
+    if (!inputBudget.allowed) {
+      active.path.rateLimitScope = inputBudget.scope;
+      active.path.rateLimitFrames = Math.round(active.inputBudget.frames);
+      active.path.rateLimitAudioBytes = Math.round(active.inputBudget.audioBytes);
+      return void this.end(active, 'VOICE_STREAM_RATE_LIMITED', { scope: inputBudget.scope });
+    }
     if (frame.ping) return;
     if (!active.coveredUntil || now >= active.coveredUntil) {
       return void this.end(active, now >= active.deadline ? active.deadlineCode : 'GATEWAY_TIMEOUT');
@@ -276,7 +276,14 @@ export class VoiceGateway {
       const textWindow = Math.floor(now / 60_000);
       if (active.textWindow !== textWindow) { active.textWindow = textWindow; active.textChars = 0; }
       active.textChars += raw.length;
-      if (active.textChars > 48_000) return void this.end(active, 'RATE_LIMITED');
+      if (active.textChars > 48_000) {
+        const resetsAt = (textWindow + 1) * 60_000;
+        active.path.rateLimitScope = 'text_per_minute';
+        active.path.rateLimitTextChars = active.textChars;
+        return void this.end(active, 'VOICE_STREAM_RATE_LIMITED', {
+          scope: 'text_per_minute', resetsAt, retryAfterMs: Math.max(0, resetsAt - now)
+        });
+      }
       active.lastActivity = now;
     }
     const resumeId = frame.clientContent?.resumeId;
@@ -362,8 +369,15 @@ export class VoiceGateway {
       active.turnUsage = observed;
       const minute = Math.floor(now / 60_000);
       if (active.usageMinute !== minute) { active.usageMinute = minute; active.minuteInput = 0; }
-      if (active.minuteInput + observed.inputTokens > Math.floor(this.config.limits.liveInputTpmHardLimit / this.config.limits.maxConcurrentLiveSessions)) {
-        return this.end(active, 'RATE_LIMITED');
+      const inputLimit = Math.floor(this.config.limits.liveInputTpmHardLimit / this.config.limits.maxConcurrentLiveSessions);
+      if (active.minuteInput + observed.inputTokens > inputLimit) {
+        const resetsAt = (minute + 1) * 60_000;
+        active.path.rateLimitScope = 'input_tokens_per_minute';
+        active.path.rateLimitInputTokens = active.minuteInput + observed.inputTokens;
+        active.path.rateLimitInputTokenLimit = inputLimit;
+        return this.end(active, 'VOICE_INPUT_RATE_LIMITED', {
+          scope: 'input_tokens_per_minute', resetsAt, retryAfterMs: Math.max(0, resetsAt - now)
+        });
       }
     }
     const resume = message.sessionResumptionUpdate;
@@ -466,11 +480,12 @@ export class VoiceGateway {
     }
   }
 
-  async end(active, reason) {
+  async end(active, reason, reasonDetails = {}) {
     if (active.ended) return;
     active.ended = Date.now();
     mark(active, 'stopMs', active.ended);
     active.reason = reason;
+    active.reasonDetails = reasonDetails;
     clearTimeout(active.timer);
     clearInterval(active.watchdog);
     active.abort?.abort();
@@ -531,12 +546,13 @@ export class VoiceGateway {
         firstAudioMs: active.firstAudioAt ? active.firstAudioAt - active.startedAt : null,
         responseMs: active.responseMs ?? null,
         activeMs: active.startedAt ? active.ended - active.startedAt : 0, bytesIn: active.bytesIn, bytesOut: active.bytesOut,
-        resumed: active.resuming, incomplete, audioTailBytes: active.audioTailBytes || 0, ...usage
+        resumed: active.resuming, incomplete, audioTailBytes: active.audioTailBytes || 0,
+        rateLimitScope: active.reasonDetails?.scope ?? null, ...usage
       } }).catch(() => {});
       const resetsAt = voicePeriodEnd(active.ended, this.config.voiceGateway.resetMinuteUtc);
       this.send(active, { gateway: {
         ended: true, code: active.reason, resetsAt,
-        remainingMs: await this.ledger.remaining(active.owner, resetsAt)
+        remainingMs: await this.ledger.remaining(active.owner, resetsAt), ...active.reasonDetails
       } });
     } catch {
       this.send(active, { gateway: { ended: true, code: 'UNAVAILABLE' } });
