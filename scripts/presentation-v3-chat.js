@@ -13,7 +13,7 @@ await p.locator('[data-explore="independent"]').click();
 await p.waitForFunction(() => document.body.classList.contains('ready'), { timeout: 20000 });
 await p.waitForSelector('#ainourPill', { timeout: 30000 });
 await p.waitForTimeout(500);
-await p.locator('.ainour-pill-main').click();
+await p.locator('#ainourPill [data-ainour="mode-text"]').click();
 await p.waitForSelector('#ainourBody:not([hidden])', { timeout: 30000 });
 await p.waitForTimeout(500);
 

@@ -120,8 +120,8 @@ check('reading page has description',readHTML.includes('name="description"'));
 check('reading page has social preview',readHTML.includes('property="og:image"'));
 check('reading view includes French Me and Selected Work equivalents',readHTML.includes('Lire en français')&&readHTML.includes('Je transforme les besoins des clients')&&readHTML.includes('Cinq projets en acquisition de clients'));
 check('immersive Me and Selected Work expose French equivalents',read('src/app/immersive.js').includes('ABOUT_ME_INTRO_FR')&&read('src/app/immersive.js').includes('SELECTED_WORK_DESCRIPTION_FR'));
-check('voice control is hidden unless production live is enabled or already active',read('src/ai-nour/companion.js').includes('els.pillVoice.hidden = !active && state.meta?.flags?.live_enabled !== true;'));
-check('voice control starts hidden and hidden styling overrides its flex display',read('src/ai-nour/companion.js').includes('data-ainour="mode-voice" aria-label="Start voice with Nupa" title="Voice" hidden>')&&read('src/ai-nour/companion.css').includes('.ainour-pill-mic[hidden],\n.ainour-pill-action[hidden] { display: none !important; }'));
+check('voice capture requires enabled metadata after anonymous session initialization',/await init\(\{ silent: true, consentIntent: tour \? 'explore' : 'voice' \}\)[\s\S]+flags\?\.live_enabled !== true[\s\S]+getUserMedia\(micConstraints\(\)\)/.test(read('src/ai-nour/companion.js')));
+check('dock uses one contextual send action and hides controls with the hidden attribute',read('src/ai-nour/companion.js').includes('els.send.hidden = !typing;')&&read('src/ai-nour/companion.css').includes('.ainour-compose-btn[hidden],\n.ainour-pill-action[hidden] { display: none; }'));
 
 /* ---------- CSS cleanup ---------- */
 const appCSS=read('src/styles/app.css');

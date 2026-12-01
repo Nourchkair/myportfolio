@@ -1,13 +1,12 @@
 import { PROJECTS, PROJECT_BY_ID } from '../data/projects.js?v=2';
 import { PROFESSIONAL_TAGLINE, PROFESSIONAL_CHAPTERS } from '../data/journey.js?v=2';
 import {
-  PROFILE_POSITIONING, PROFILE_POSITIONING_FR, PROFILE_PROOF, PROFILE_PROOF_FR,
+  PROFILE_POSITIONING, PROFILE_POSITIONING_FR,
   ABOUT_ME_INTRO, ABOUT_ME_INTRO_FR, ABOUT_ME_THINK, ABOUT_ME_THINK_FR, ABOUT_ME_WORK,
   ABOUT_ME_WORK_FR, ABOUT_ME_DIRECTION, ABOUT_ME_DIRECTION_FR,
   SELECTED_WORK_TITLE, SELECTED_WORK_TITLE_FR, SELECTED_WORK_DESCRIPTION,
   SELECTED_WORK_DESCRIPTION_FR
 } from '../data/profile.js?v=2';
-import { SCENES } from '../data/environments.js';
 import { parseRoute, normalizePath } from './routes.js?v=2';
 import { createStore, initialState } from './store.js';
 import { installCommandApi } from './commands.js?v=2';
@@ -32,7 +31,6 @@ let deck='main';
 let mainIndex=HOME_MAIN;
 let projectIndex=0;
 let mode='home';
-let sceneIndex=0;
 let entered=false;
 let introStarted=false;
 let suppressClick=false;
@@ -45,26 +43,22 @@ let presentationController=null;
 
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
-const tint=(hex,a)=>{
-  const h=hex.replace('#','');
-  const n=parseInt(h,16);
-  return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`;
-};
 function announce(text){ const el=$('live'); if(el) el.textContent=text; }
 
 /* ---------- local time ---------- */
 function formatClock(date=new Date()){
   return `${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
 }
-function greetingFor(hour){
-  return hour<12?'Good morning.':hour<17?'Good afternoon.':'Good evening.';
+function greetingFor(hour, locale='en'){
+  if(locale==='fr') return hour<17?'Bonjour,':'Bonsoir,';
+  return hour<12?'Good morning,':hour<17?'Good afternoon,':'Good evening,';
 }
 function renderLocalClock(){
   const now=new Date();
   const time=formatClock(now);
   ['tbTime','nowTime','ccTime'].forEach(id=>{ const el=$(id); if(el) el.textContent=time; });
-  const greet=$('greetingText');
-  if(greet) greet.textContent=greetingFor(now.getHours());
+  $('greetingText').textContent=greetingFor(now.getHours());
+  $('greetingTextFr').textContent=greetingFor(now.getHours(),'fr');
   const widget=document.querySelector('.now-widget');
   if(widget){
     const scene=$('nowScene')?$('nowScene').textContent:'';
@@ -93,12 +87,8 @@ function cardSub(item){
   if(item.type==='projects') return 'Selected work';
   return PROJECT_BY_ID[item.id].category;
 }
-/* ---------- scenes ---------- */
-function buildScenes(){
-  $('sceneParallax').innerHTML=SCENES.map((s,i)=>`
-    <div class="scene${i===0?' is-active':''}" data-scene="${i}">
-      <img src="${s.img}" alt="" decoding="async">
-    </div>`).join('');
+/* ---------- Alpine Dawn ---------- */
+function buildMotes(){
   $('motes').innerHTML=Array.from({length:16},(_,i)=>{
     const left=(i*47+11)%100;
     const top=16+((i*31)%74);
@@ -107,34 +97,6 @@ function buildScenes(){
     const size=i%4===0?2.4:1.4;
     return `<i style="left:${left}%;top:${top}%;animation-delay:${delay}s;animation-duration:${dur}s;width:${size}px;height:${size}px"></i>`;
   }).join('');
-  $('sceneDots').innerHTML=SCENES.map((s,i)=>`<button class="scene-dot" data-scene-dot="${i}" aria-label="Show ${s.name}" aria-current="${i===0}"></button>`).join('');
-  $('sceneDots').querySelectorAll('[data-scene-dot]').forEach(el=>{
-    el.addEventListener('click',()=>setScene(+el.dataset.sceneDot));
-  });
-}
-function setScene(i,remember=true){
-  sceneIndex=((i%SCENES.length)+SCENES.length)%SCENES.length;
-  const s=SCENES[sceneIndex];
-  document.querySelectorAll('.scene').forEach((el,idx)=>el.classList.toggle('is-active',idx===sceneIndex));
-  document.documentElement.style.setProperty('--accent',s.accent);
-  document.documentElement.style.setProperty('--accent-soft',tint(s.accent,.16));
-  document.body.dataset.scene=String(sceneIndex);
-  const utilitySceneName=$('utilitySceneName');
-  if(utilitySceneName){ utilitySceneName.textContent=s.name; utilitySceneName.title=s.name; }
-  const utilitySceneThumb=$('utilitySceneThumb');
-  if(utilitySceneThumb) utilitySceneThumb.src=s.img;
-  $('tbScene').textContent=s.name;
-  $('nowScene').textContent=s.name;
-  $('sceneDots').querySelectorAll('[data-scene-dot]').forEach((el,idx)=>el.setAttribute('aria-current',idx===sceneIndex?'true':'false'));
-  if(remember){
-    announce(`Environment ${sceneIndex+1} of 4: ${s.name}`);
-    try{ localStorage.setItem('nour-os-scene',String(sceneIndex)); }catch(e){}
-  }
-}
-function initScene(){
-  let saved=0;
-  try{ const v=localStorage.getItem('nour-os-scene'); if(v!==null) saved=Math.max(0,Math.min(3,+v||0)); }catch(e){}
-  setScene(saved,false);
 }
 
 /* ---------- cards ---------- */
@@ -178,15 +140,13 @@ function bodyHTML(item){
       <div class="card-actions"><button class="cta" data-journey>Explore my journey <span aria-hidden="true">↗</span></button></div>`;
   }
   if(item.type==='profile'){
-    return `<div class="card-kicker">Business strategy / Sales / Applied AI</div>
-      <h2 id="greetingText">Good evening.</h2>
-      <p class="card-position">${escHTML(PROFILE_POSITIONING)}</p>
-      <p class="card-proof">${escHTML(PROFILE_PROOF)}</p>
-      ${meFrenchDetails([PROFILE_POSITIONING_FR,PROFILE_PROOF_FR],{className:'card-french-copy'})}
-      <div class="card-actions">
-        <button class="cta" data-open-deck>View projects <span aria-hidden="true">↗</span></button>
-        <button class="ghost-btn" data-contact>Contact</button>
-      </div>`;
+    return `<h2 id="greetingText">${greetingFor(new Date().getHours())}</h2>
+      <p class="card-position">I’m Nour Chkair. Here, you’ll get to know a little about me, the experiences that have shaped me, and the way I see things.</p>
+      <details class="me-french-details card-french-copy" lang="fr">
+        <summary>Lire en français</summary>
+        <p><strong id="greetingTextFr">${greetingFor(new Date().getHours(),'fr')}</strong><br>
+          Je suis Nour Chkair. Ici, vous apprendrez à me connaître un peu, à découvrir les expériences qui m’ont façonné et à comprendre ma façon de voir les choses.</p>
+      </details>`;
   }
   if(item.type==='projects'){
     return `<h2>${escHTML(SELECTED_WORK_TITLE)}</h2>
@@ -338,12 +298,6 @@ function setActiveNav(name){
     btn.classList.toggle('is-active',active);
     if(active) btn.setAttribute('aria-current','page'); else btn.removeAttribute('aria-current');
   });
-  const brand=$('brandHome');
-  if(brand){
-    const home=name==='home';
-    brand.classList.toggle('is-active',home);
-    if(home) brand.setAttribute('aria-current','page'); else brand.removeAttribute('aria-current');
-  }
 }
 function mainNavForCard(){
   const card=activeCard();
@@ -353,9 +307,7 @@ function deckNavName(){
   return deck==='projects'?'projects':mainNavForCard();
 }
 function syncUtilityToggleLabel(){}
-function setUtilityOpen(){}
 function resetToHomeChrome(){
-  setUtilityOpen(false);
   if($('aboutView').classList.contains('open')) closeAbout({restoreFocus:false,immediate:true,keepRoute:true});
   if($('project').classList.contains('open')) closeProject({restoreFocus:false,silent:true,immediate:true,keepRoute:true});
   if(document.body.classList.contains('minimal')){
@@ -836,7 +788,6 @@ function openAbout(sourceEl,opts={}){
   const live=sourceEl||aboutLiveProfileCard();
   if(!live) return;
   aboutSourceCard=live;
-  setUtilityOpen(false);
   const fromRect=live.getBoundingClientRect();
   aboutOpen=true;
   aboutClosing=false;
@@ -1105,7 +1056,6 @@ function goContact(opts={}){
   },620);
 }
 function openProjectDeck(projectId,opts={}){
-  setUtilityOpen(false);
   if(mode!=='home'){ mode='home'; document.body.dataset.mode='home'; }
   deck='projects';
   projectIndex=projectId?projectIndexFor(projectId):0;
@@ -1119,7 +1069,6 @@ function openProjectDeck(projectId,opts={}){
   announce(projectId?`${projectById(projectId).title}, project deck`:`${projectById(PROJECT_CARDS[projectIndex].id).title}, project deck`);
 }
 function openMainDeck(){
-  setUtilityOpen(false);
   if(mode!=='home'){ mode='home'; document.body.dataset.mode='home'; }
   deck='main';
   mainIndex=HOME_MAIN;
@@ -1134,7 +1083,6 @@ function openMainDeck(){
 /* ---------- modes / minimal ---------- */
 function setMode(next){
   if(next!=='home'&&next!=='contact') next='home';
-  setUtilityOpen(false);
   document.body.classList.remove('minimal');
   updateMinimalToggle();
   mode=next;
@@ -1153,7 +1101,6 @@ function updateMinimalToggle(){
   });
 }
 function enterMinimal(){
-  setUtilityOpen(false);
   if($('project').classList.contains('open')) closeProject({restoreFocus:false,silent:true,immediate:true});
   if(mode!=='home'){ mode='home'; document.body.dataset.mode='home'; }
   document.body.classList.add('minimal');
@@ -1743,7 +1690,6 @@ function openProject(id,opts={}){
   currentProjectId=id;
   projectIndex=projectIndexFor(id);
   const prewarmHit=!wasOpen&&prewarmedId===id&&prewarmKey===`${window.innerWidth}x${window.innerHeight}`;
-  setUtilityOpen(false);
   if(!prewarmHit) mountProject(id, wasOpen);
   resetProjectFlow();
   resetProjectWorkspace(p);
@@ -2027,7 +1973,7 @@ function buildAppState(){
     about:{open:aboutIsOpen,view:aboutIsOpen?mePanelView:'intro',chapterId:aboutIsOpen?professionalChapterId:null,closing:aboutClosing},
     project:{open:projectOpen,id:projectOpen?currentProjectId:null,view:flowOpen?'flow':'overview',nodeId:projectOpen?activeFlowNodeId:null,closing:projectClosing},
     contact:{open:mode==='contact'},
-    environment:{index:sceneIndex,name:SCENES[sceneIndex]?.name||null},
+    environment:{index:0,name:'Alpine Dawn'},
     motion:{reduced:matchMedia('(prefers-reduced-motion: reduce)').matches},
     transition:{active:transitionActive,type:transitionType},
     notFound:routeNotFound
@@ -2080,18 +2026,16 @@ function finishIntro(){
 
 /* ---------- boot ---------- */
 document.body.classList.add('intro-frozen');
-buildScenes();
+buildMotes();
 buildCards();
 renderDots();
 updateDeckChrome();
-initScene();
 initLocalConditions();
 updateCards();
 updateMinimalToggle();
 updateProjectNav();
 setActiveNav('home');
 applyTooltips(document);
-setUtilityOpen(false);
 renderAboutMePanel('intro',{animate:false});
 bindAboutMeWorkspace();
 const rawInitial=rawHashPath();
@@ -2136,7 +2080,7 @@ if(initialRoute&&initialRoute.name==='reading'){
   showIntroGreeting();
 }
 function warmProjectArt(){
-  const urls=[...new Set([...PROJECTS.map(p=>p.cover),...SCENES.map(s=>s.img)])];
+  const urls=[...new Set(PROJECTS.map(p=>p.cover))];
   urls.forEach(src=>{
     const img=new Image();
     img.decoding='async';
@@ -2151,7 +2095,6 @@ schedulePrewarm(PROJECT_CARDS[0].id);
 
 $('readViewBtn').addEventListener('click',()=>{location.href='read.html';});
 
-$('brandHome').addEventListener('click',goHome);
 $('NavMe').addEventListener('click',()=>goHome());
 $('NavProjects').addEventListener('click',goProjects);
 $('NavContact').addEventListener('click',goContact);
@@ -2167,8 +2110,6 @@ $('deckNext').addEventListener('click',()=>navCard(1));
 $('quickMinimalToggle').addEventListener('click',()=>{
   if(document.body.classList.contains('minimal')) exitMinimal(); else enterMinimal();
 });
-$('quickScenePrev').addEventListener('click',()=>setScene(sceneIndex-1));
-$('quickSceneNext').addEventListener('click',()=>setScene(sceneIndex+1));
 $('contactClose').addEventListener('click',closeContact);
 $('projectBack').addEventListener('click',closeProject);
 $('projectPrev').addEventListener('click',()=>navigateProject(-1));

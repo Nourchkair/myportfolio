@@ -54,6 +54,9 @@ const state = {
   meta: null,
   size: 'standard',
   busy: false,
+  submitting: false,
+  resetting: false,
+  conversation: 'minimized',
   unread: false,
   ready: false,
   mounted: false,
@@ -298,38 +301,56 @@ function mountCss() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=31', import.meta.url).href;
+  link.href = new URL('./companion.css?v=32', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
 
 function pillMarkup() {
   return `
-    <button class="ainour-pill-main" type="button" data-ainour="mode-text" aria-label="Nupa — open text chat">
-      <svg class="ainour-pill-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.2h12v8.2H8.8L5.4 16v-2.6H4z"/><path d="M7 8h6M7 10.6h4"/></svg>
-      <span class="ainour-orb" id="ainourOrb" aria-hidden="true"></span>
-      <span id="ainourPillLabel">Nupa</span>
-    </button>
-    <span class="ainour-pill-sep" aria-hidden="true"></span>
-    <button class="ainour-pill-mic" type="button" data-ainour="mode-voice" aria-label="Start voice with Nupa" title="Voice" hidden>
-      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7.1" y="3.1" width="5.8" height="9.2" rx="2.9"/><path d="M4.8 9.6a5.2 5.2 0 0 0 10.4 0M10 15v2.2M7.8 17.2h4.4"/></svg>
-    </button>
+    <div class="ainour-dock-identity">
+      <span class="ainour-orb" aria-hidden="true"></span>
+      <div><b>Nupa</b><small id="ainourPillLabel" role="status" hidden></small></div>
+    </div>
+    <div class="ainour-dock-entry" id="ainourDockEntry">${composerMarkup()}</div>
+    <p class="ainour-dock-notice" id="ainourDockNotice" role="status" hidden></p>
+    <span class="ainour-dock-time" id="ainourVoiceAllowance" hidden></span>
     <button class="ainour-pill-action" type="button" data-ainour="presentation-pause" aria-label="Pause presentation" title="Pause presentation" hidden>
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5.5 4v8M10.5 4v8"/></svg>
     </button>
     <button class="ainour-pill-action" type="button" data-ainour="presentation-resume" aria-label="Resume presentation" title="Resume presentation" hidden>
       <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3.8v8.4L12 8z"/></svg>
+      <span aria-hidden="true">Paused</span>
+    </button>
+    <button class="ainour-pill-action" type="button" data-ainour="mode-text" aria-controls="ainourPanel" aria-expanded="false" aria-label="Open conversation" title="Open conversation">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.2h12v8.2H8.8L5.4 16v-2.6H4z"/><path d="M7 8h6M7 10.6h4"/></svg>
     </button>
     <button class="ainour-pill-action ainour-pill-end" type="button" data-ainour="end-live" aria-label="End live session" title="End live session" hidden>
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>
+      <span aria-hidden="true">End</span>
     </button>
   `;
 }
 
+function composerMarkup() {
+  return `
+    <form class="ainour-compose" id="ainourForm">
+      <div class="ainour-compose-bar">
+        <textarea id="ainourInput" rows="1" maxlength="2000" placeholder="Ask Nupa anything…" aria-label="Message Nupa"></textarea>
+        <button class="ainour-compose-btn ainour-pill-mic" type="button" data-ainour="mode-voice" aria-label="Start voice with Nupa" title="Voice">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7.1" y="3.1" width="5.8" height="9.2" rx="2.9"/><path d="M4.8 9.6a5.2 5.2 0 0 0 10.4 0M10 15v2.2M7.8 17.2h4.4"/><path class="ainour-mic-slash" d="M3 3l14 14"/></svg>
+        </button>
+        <button class="ainour-compose-btn ainour-send" id="ainourSend" type="submit" aria-label="Send message" title="Send" hidden>
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16.5v-13M4.5 9 10 3.5 15.5 9"/></svg>
+        </button>
+      </div>
+    </form>`;
+}
+
 function panelMarkup() {
   return `
-    <header class="ainour-head" data-drag-handle title="Drag to move">
-      <div class="ainour-id"><b>Nupa</b><small id="ainourTagline">Your intelligent portfolio companion.</small></div>
+    <header class="ainour-head" data-drag-handle>
+      <div class="ainour-id" tabindex="0" role="group" data-move-handle aria-label="Move conversation with arrow keys" title="Drag to move"><span class="ainour-orb" aria-hidden="true"></span><div><b>Nupa</b><small id="ainourTagline">Portfolio companion</small></div></div>
       <div class="ainour-head-actions">
         <button class="ainour-icon" type="button" data-ainour="minimize" aria-label="Collapse chat" title="Collapse chat">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M3 8h10"/></svg>
@@ -361,17 +382,10 @@ function panelMarkup() {
     <div class="ainour-body" id="ainourBody" hidden>
       <div class="ainour-thread" id="ainourThread" aria-live="polite"></div>
       <p class="ainour-voice-error" id="ainourVoiceError" role="status" aria-live="polite" hidden></p>
-      <form class="ainour-compose" id="ainourForm">
-        <div class="ainour-compose-bar">
-          <textarea id="ainourInput" rows="1" maxlength="2000" placeholder="Ask about Nour's work, or say “open Safiy-Agent”…" aria-label="Message Nupa"></textarea>
-          <button class="ainour-compose-btn ainour-send" id="ainourSend" type="submit" aria-label="Send message" title="Send">
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10h13M11 4.5l5.5 5.5-5.5 5.5"/></svg>
-          </button>
-        </div>
-      </form>
-      <p class="ainour-disclaimer" id="ainourVoiceAllowance" hidden></p>
+      <div id="ainourPanelEntry"></div>
       <p class="ainour-disclaimer" id="ainourDisclaimer">Nupa can make mistakes. Do not share sensitive information. <a href="/privacy/" target="_blank" rel="noopener">Privacy</a> · <a href="/terms/" target="_blank" rel="noopener">Terms</a></p>
     </div>
+    <div class="ainour-resize" data-resize-handle tabindex="0" role="group" aria-label="Resize conversation with arrow keys" title="Drag to resize"></div>
   `;
 }
 
@@ -483,6 +497,9 @@ function mount() {
     pill,
     pillText: pill.querySelector('[data-ainour="mode-text"]'),
     pillVoice: pill.querySelector('[data-ainour="mode-voice"]'),
+    dockEntry: pill.querySelector('#ainourDockEntry'),
+    dockNotice: pill.querySelector('#ainourDockNotice'),
+    panelEntry: panel.querySelector('#ainourPanelEntry'),
     pillPause: pill.querySelector('[data-ainour="presentation-pause"]'),
     pillResume: pill.querySelector('[data-ainour="presentation-resume"]'),
     pillEnd: pill.querySelector('[data-ainour="end-live"]'),
@@ -526,25 +543,22 @@ function mount() {
     micCancel: micGate.querySelector('#ainourMicCancel'),
     voiceError: panel.querySelector('#ainourVoiceError'),
     availability: panel.querySelector('#ainourAvailability'),
-    voiceAllowance: panel.querySelector('#ainourVoiceAllowance'),
+    voiceAllowance: pill.querySelector('#ainourVoiceAllowance'),
     disclaimer: panel.querySelector('#ainourDisclaimer'),
     body: panel.querySelector('#ainourBody'),
     thread: panel.querySelector('#ainourThread'),
-    form: panel.querySelector('#ainourForm'),
-    input: panel.querySelector('#ainourInput'),
-    send: panel.querySelector('#ainourSend'),
+    form: pill.querySelector('#ainourForm'),
+    input: pill.querySelector('#ainourInput'),
+    send: pill.querySelector('#ainourSend'),
     locale: panel.querySelector('#ainourLocale'),
-    expand: panel.querySelector('[data-ainour="expand"]'),
-    minimize: panel.querySelector('[data-ainour="minimize"]')
+    expand: panel.querySelector('[data-ainour="expand"]')
   };
 
   pill.addEventListener('click', (event) => {
     const action = event.target.closest('[data-ainour]')?.dataset.ainour;
     if (action === 'mode-text') {
-      openPanel();
-    } else if (action === 'mode-voice') {
-      if (voiceIsActive()) toggleMicMute();
-      else startVoice({ openPanel: false });
+      if (els.panel.hidden) void openPanel();
+      else closePanel();
     } else if (action === 'presentation-pause') {
       void handlePresentationControl('pause');
     } else if (action === 'presentation-resume') {
@@ -553,11 +567,15 @@ function mount() {
       void endLiveSession();
     }
   });
+  els.pillVoice.addEventListener('click', () => {
+    if (voice.active && state.voice !== 'connecting') toggleMicMute();
+    else if (!voiceIsActive()) void startVoice();
+  });
   panel.addEventListener('click', (event) => {
     const action = event.target.closest('[data-ainour]')?.dataset.ainour;
     if (!action) return;
     if (action === 'close') closePanel();
-    else if (action === 'minimize') setSize(state.size === 'collapsed' ? 'standard' : 'collapsed');
+    else if (action === 'minimize') closePanel();
     else if (action === 'expand') setSize(state.size === 'expanded' ? 'standard' : 'expanded');
     else if (action === 'locale') toggleLocale();
     else if (action === 'reset') resetSession();
@@ -599,6 +617,7 @@ function mount() {
     }
     if (intent === 'explore') await prepareExploreTour();
     else if (intent === 'voice') await startVoice({ openPanel: false });
+    else if (intent === 'message') await submitDraft();
     else await openPanel();
   });
   els.tourLocale.addEventListener('click', () => toggleLocale());
@@ -620,54 +639,33 @@ function mount() {
     state.exploreRequested = false;
     if (!els.panel.hidden) closePanel();
   });
-  els.form.addEventListener('submit', sendMessage);
+  els.form.addEventListener('submit', submitDraft);
   els.availability.addEventListener('click', () => showChatNotice(friendlyAiMessage(chatAvailabilityError())));
   els.input.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' && !event.shiftKey) {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
       els.form.requestSubmit();
     }
   });
   els.input.addEventListener('input', () => {
-    els.input.style.height = 'auto';
-    els.input.style.height = `${Math.min(els.input.scrollHeight, 110)}px`;
+    resizeComposer();
+    updatePill();
   });
   panel.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
       event.preventDefault();
+      event.stopPropagation();
       closePanel();
     }
   });
-  window.addEventListener('resize', () => {
-    positionPill();
-    if (els.panel.hidden) return;
-    if (window.innerWidth <= 760) {
-      els.panel.style.removeProperty('left');
-      els.panel.style.removeProperty('top');
-      els.panel.style.removeProperty('right');
-      return;
-    }
-    clampPanel();
-  });
-  initDrag();
+  window.addEventListener('resize', clampPanel);
+  if ('ResizeObserver' in window) new ResizeObserver(clampPanel).observe(pill);
+  initPanelGeometry();
 
-  localStorage.removeItem('ainour:panelpos');
   applyLocale();
   setSize('standard');
   updateContext();
   updatePill();
-  positionPill();
-  const toolbar = document.getElementById('toolbar');
-  if (toolbar && 'ResizeObserver' in window) {
-    new ResizeObserver(() => positionPill()).observe(toolbar);
-  }
-  if (toolbar) toolbar.addEventListener('transitionend', positionPill);
-  if ('MutationObserver' in window) {
-    new MutationObserver(() => schedulePillPosition()).observe(document.body, {
-      attributes: true,
-      attributeFilter: ['class', 'data-mode']
-    });
-  }
   if (!PUBLIC_ACCESS) {
     if (state.key) init();
     else showGate();
@@ -679,8 +677,8 @@ function mount() {
       close: closePanel,
       expand: () => setSize('expanded'),
       compact: () => setSize('standard'),
-      minimize: () => setSize('collapsed'),
-      collapse: () => setSize('collapsed'),
+      minimize: closePanel,
+      collapse: closePanel,
       voiceView: () => openPanel(),
       startVoice,
       stopVoice,
@@ -701,179 +699,134 @@ function mount() {
 }
 
 function clampPanel() {
-  if (!els.panel || els.panel.hidden || window.innerWidth <= 760) return;
-  const rect = els.panel.getBoundingClientRect();
-  const maxLeft = Math.max(8, window.innerWidth - rect.width - 8);
-  const maxTop = Math.max(8, window.innerHeight - rect.height - 8);
-  const left = Math.min(Math.max(8, rect.left), maxLeft);
-  const top = Math.min(Math.max(8, rect.top), maxTop);
-  els.panel.style.left = `${left}px`;
-  els.panel.style.top = `${top}px`;
-  els.panel.style.right = 'auto';
+  if (!els.panel || els.panel.hidden) return;
+  const { panel, pill } = els;
+  const dockTop = pill.getBoundingClientRect().top;
+  panel.style.setProperty('--panel-bottom', `${Math.ceil(window.innerHeight - dockTop + 10)}px`);
+  if (!panel.style.left || window.innerWidth <= 760) return;
+  placePanel(panel.offsetLeft, panel.offsetTop);
 }
 
-function initDrag() {
-  const handle = els.panel.querySelector('[data-drag-handle]');
-  if (!handle) return;
-  handle.addEventListener('pointerdown', (event) => {
-    if (event.target.closest('button') || window.innerWidth <= 760) return;
-    const rect = els.panel.getBoundingClientRect();
-    drag = { dx: event.clientX - rect.left, dy: event.clientY - rect.top, pointerId: event.pointerId };
-    els.panel.style.left = `${rect.left}px`;
-    els.panel.style.top = `${rect.top}px`;
-    els.panel.style.right = 'auto';
-    els.panel.classList.add('is-dragging');
-    try { handle.setPointerCapture(event.pointerId); } catch {}
-    event.preventDefault();
+function placePanel(left, top) {
+  const { panel, pill } = els;
+  const maxLeft = window.innerWidth - panel.offsetWidth - 12;
+  const maxTop = pill.getBoundingClientRect().top - panel.offsetHeight - 10;
+  panel.dataset.positioned = 'true';
+  panel.style.left = `${Math.max(12, Math.min(left, maxLeft))}px`;
+  panel.style.top = `${Math.max(12, Math.min(top, maxTop))}px`;
+}
+
+function initPanelGeometry() {
+  const { panel } = els;
+  const move = panel.querySelector('[data-drag-handle]');
+  const resize = panel.querySelector('[data-resize-handle]');
+  const geometry = () => ({
+    left: panel.offsetLeft, top: panel.offsetTop,
+    width: panel.offsetWidth, height: panel.offsetHeight
   });
-  handle.addEventListener('pointermove', (event) => {
-    if (!drag || event.pointerId !== drag.pointerId) return;
-    const rect = els.panel.getBoundingClientRect();
-    const left = Math.min(Math.max(8, event.clientX - drag.dx), Math.max(8, window.innerWidth - rect.width - 8));
-    const top = Math.min(Math.max(8, event.clientY - drag.dy), Math.max(8, window.innerHeight - rect.height - 8));
-    els.panel.style.left = `${left}px`;
-    els.panel.style.top = `${top}px`;
-  });
-  const end = (event) => {
-    if (!drag || (event.pointerId !== undefined && event.pointerId !== drag.pointerId)) return;
-    drag = null;
-    els.panel.classList.remove('is-dragging');
+  const change = (handle, start, dx, dy) => {
+    if (handle === resize) {
+      panel.style.setProperty('--panel-width', `${Math.max(330, Math.min(start.width + dx, 720))}px`);
+      panel.style.setProperty('--panel-height', `${Math.max(260, Math.min(start.height + dy, 640))}px`);
+    }
+    placePanel(start.left + (handle === move ? dx : 0), start.top + (handle === move ? dy : 0));
   };
-  handle.addEventListener('pointerup', end);
-  handle.addEventListener('pointercancel', end);
+  for (const handle of [move, resize]) {
+    handle.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0 || event.target.closest('button') || window.innerWidth <= 760) return;
+      drag = { ...geometry(), x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+      panel.classList.add('is-dragging');
+      handle.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    handle.addEventListener('pointermove', (event) => {
+      if (drag?.pointerId !== event.pointerId) return;
+      change(handle, drag, event.clientX - drag.x, event.clientY - drag.y);
+    });
+    handle.addEventListener('lostpointercapture', () => {
+      drag = null;
+      panel.classList.remove('is-dragging');
+    });
+    handle.addEventListener('keydown', (event) => {
+      if (event.target.closest('button') || window.innerWidth <= 760) return;
+      const delta = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[event.key];
+      if (!delta) return;
+      event.preventDefault();
+      event.stopPropagation();
+      change(handle, geometry(), ...delta);
+    });
+  }
 }
 
 function voiceIsActive() {
-  return voice.active || voice.starting || ['connecting', 'listening', 'processing', 'speaking'].includes(state.voice);
+  return voice.active || voice.starting;
 }
 
-function hasElementBox(el) {
-  if (!el) return false;
-  const style = getComputedStyle(el);
-  const rect = el.getBoundingClientRect();
-  return style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0;
-}
-
-function isElementVisible(el) {
-  if (!hasElementBox(el)) return false;
-  return Number(getComputedStyle(el).opacity || 1) > 0.05;
-}
-
-function pillAnchor() {
-  const body = document.body;
-  if (body.classList.contains('project-open')) {
-    const bar = document.querySelector('#project .pw-bar');
-    const right = document.querySelector('#project .pw-bar-right');
-    if (hasElementBox(right)) return { el: right, placement: 'left', nav: document.querySelector('#project .pw-global-nav') };
-    if (hasElementBox(bar)) return { el: bar, placement: 'below-right' };
-  }
-  if (body.classList.contains('about-open')) {
-    const bar = document.querySelector('#aboutView .about-bar');
-    const right = document.querySelector('#aboutView .about-bar .pw-bar-right');
-    if (hasElementBox(right)) return { el: right, placement: 'left', nav: document.querySelector('#aboutView .pw-global-nav') };
-    if (hasElementBox(bar)) return { el: bar, placement: 'below-right' };
-  }
-  if (body.dataset.mode === 'contact') {
-    const close = document.querySelector('#contactPanel .panel-close');
-    if (hasElementBox(close)) return { el: close, placement: 'left' };
-  }
-  const toolbar = document.getElementById('toolbar');
-  if (isElementVisible(toolbar)) return { el: toolbar, placement: 'right' };
-  return null;
-}
-
-function positionPill() {
-  if (!els.pill) return;
-  const width = els.pill.offsetWidth || 148;
-  const height = els.pill.offsetHeight || 34;
-  const margin = 12;
-  const gap = 8;
-  const viewportW = window.innerWidth;
-  const viewportH = window.innerHeight;
-
-  if (viewportW <= 760) {
-    const anchor = pillAnchor();
-    if (anchor) {
-      const rect = anchor.el.getBoundingClientRect();
-      const left = Math.min(Math.max(margin, rect.right - width), viewportW - width - margin);
-      const top = Math.min(rect.bottom + gap, viewportH - height - margin);
-      els.pill.style.left = `${Math.round(left)}px`;
-      els.pill.style.top = `${Math.round(top)}px`;
-      els.pill.style.right = 'auto';
-      return;
-    }
-    els.pill.style.left = `${Math.max(margin, viewportW - width - margin)}px`;
-    els.pill.style.top = `${margin}px`;
-    els.pill.style.right = 'auto';
-    return;
-  }
-
-  const anchor = pillAnchor();
-  if (!anchor) {
-    els.pill.style.left = `${Math.max(margin, viewportW - width - margin)}px`;
-    els.pill.style.top = `${margin + 6}px`;
-    els.pill.style.right = 'auto';
-    return;
-  }
-  const rect = anchor.el.getBoundingClientRect();
-  let left;
-  let top;
-  if (anchor.placement === 'left') {
-    left = rect.left - width - gap;
-    top = rect.top + (rect.height - height) / 2;
-    const navRect = anchor.nav?.getBoundingClientRect();
-    const collidesWithNav = navRect && navRect.width > 0 && left < navRect.right + gap;
-    if (left < margin || collidesWithNav) {
-      left = Math.min(Math.max(margin, rect.right - width), viewportW - width - margin);
-      top = rect.bottom + gap;
-    }
-  } else if (anchor.placement === 'below-right') {
-    left = Math.min(Math.max(margin, rect.right - width), viewportW - width - margin);
-    top = rect.bottom + gap;
-  } else {
-    left = rect.right + gap;
-    top = rect.top + (rect.height - height) / 2;
-    if (left + width > viewportW - margin) {
-      left = Math.min(Math.max(margin, rect.right - width), viewportW - width - margin);
-      top = rect.bottom + gap;
-    }
-  }
-  els.pill.style.left = `${Math.round(left)}px`;
-  els.pill.style.top = `${Math.round(Math.min(top, viewportH - height - margin))}px`;
-  els.pill.style.right = 'auto';
-}
-
-let pillRepositionTimer = null;
-function schedulePillPosition() {
-  requestAnimationFrame(positionPill);
-  if (pillRepositionTimer) clearTimeout(pillRepositionTimer);
-  pillRepositionTimer = setTimeout(() => {
-    pillRepositionTimer = null;
-    positionPill();
-  }, 320);
+function resizeComposer() {
+  els.input.style.height = 'auto';
+  els.input.style.height = `${Math.min(els.input.scrollHeight, 90)}px`;
 }
 
 function updatePill() {
   if (!els.pill) return;
-  els.pill.dataset.state = state.voice;
-  els.pill.dataset.live = voice.active ? 'true' : 'false';
-  els.pill.dataset.unread = state.unread ? 'true' : 'false';
-  els.pill.setAttribute('aria-expanded', String(!els.panel.hidden));
   const fr = state.locale === 'fr';
   const active = voiceIsActive();
+  const expanded = !els.panel.hidden;
   const muted = active && voice.muted;
-  const label = state.voice === 'error' ? (fr ? 'Voix indisponible' : 'Voice unavailable') : active ? (muted ? (fr ? 'Micro coupé' : 'Muted') : (fr ? 'Écoute' : 'Listening')) : 'Nupa';
-  els.pillLabel.textContent = label;
-  els.pill.dataset.muted = muted ? 'true' : 'false';
-  els.pillText.setAttribute('aria-label', `${label} — ${fr ? 'ouvrir le clavardage' : 'open text chat'}`);
-  els.pillText.classList.toggle('is-active', !els.panel.hidden);
+  const typing = Boolean(els.input.value.trim());
+  const exhausted = voiceAllowanceExhausted();
+  const phase = active && state.voice !== 'connecting'
+    ? (voice.sources.length && !voice.userSpeaking ? 'speaking' : voice.awaitingReply ? 'processing' : 'listening')
+    : state.voice;
+  const notice = !expanded && (state.notice?.message || (!exhausted && state.voiceError)) || '';
+  const label = !active && !voice.stopping && exhausted ? (fr ? 'Temps de voix écoulé' : 'Voice time used') :
+    (voice.stopping ? (fr ? 'Fermeture…' : 'Ending…') : {
+    connecting: fr ? 'Connexion…' : 'Connecting…',
+    listening: muted ? (fr ? 'Micro coupé' : 'Mic muted') : (fr ? 'À l’écoute' : 'Listening'),
+    processing: fr ? 'Réflexion…' : 'Thinking…',
+    speaking: fr ? 'Parle' : 'Speaking',
+    error: fr ? 'Voix indisponible' : 'Voice unavailable'
+  }[phase]) || (state.busy ? (fr ? 'Réponse…' : 'Replying…') : '');
+  state.conversation = expanded ? 'expanded' : 'minimized';
+  els.pill.dataset.state = phase;
+  els.pill.dataset.compose = state.busy ? 'generating' : typing ? 'typing' : 'idle';
+  els.pill.dataset.conversation = state.conversation;
+  els.pill.dataset.feedback = state.notice || state.voiceError ? 'error' : 'none';
+  els.pill.dataset.allowance = exhausted ? 'exhausted' : 'available';
+  els.pill.dataset.live = String(active || voice.stopping);
+  els.pill.dataset.unread = String(state.unread);
+  els.pill.dataset.muted = String(muted);
+  els.pill.dataset.presentation = !state.presentation.active ? 'inactive' : state.presentation.paused ? 'paused' : 'running';
+  els.pillLabel.hidden = !label;
+  if (els.pillLabel.textContent !== label) els.pillLabel.textContent = label;
+  els.dockNotice.hidden = !notice;
+  if (els.dockNotice.textContent !== notice) els.dockNotice.textContent = notice;
+  const conversationLabel = expanded ? (fr ? 'Réduire la conversation' : 'Collapse conversation') : (fr ? 'Ouvrir la conversation' : 'Open conversation');
+  els.pillText.setAttribute('aria-label', conversationLabel);
+  els.pillText.setAttribute('aria-expanded', String(expanded));
+  els.pillText.title = conversationLabel;
+  els.pillText.classList.toggle('is-active', expanded);
+  const entry = expanded && !active && !voice.stopping ? els.panelEntry : els.dockEntry;
+  if (els.form.parentElement !== entry) {
+    const focused = document.activeElement === els.input;
+    entry.append(els.form);
+    resizeComposer();
+    if (focused) els.input.focus({ preventScroll: true });
+  }
   els.pillVoice.classList.toggle('is-active', active);
-  els.pillVoice.hidden = !active && state.meta?.flags?.live_enabled !== true;
-  els.pillVoice.setAttribute('aria-label', fr
+  els.pillVoice.hidden = !active && (typing || state.meta?.flags?.live_enabled === false);
+  els.pillVoice.disabled = state.voice === 'connecting' || voice.stopping || state.resetting || (!active && exhausted);
+  if (active) els.pillVoice.setAttribute('aria-pressed', String(muted));
+  else els.pillVoice.removeAttribute('aria-pressed');
+  const micLabel = fr
     ? (active ? (muted ? 'Activer le microphone' : 'Couper le microphone') : 'Démarrer la voix avec Nupa')
-    : (active ? (muted ? 'Unmute microphone' : 'Mute microphone') : 'Start voice with Nupa'));
-  els.pillVoice.title = active ? (muted ? (fr ? 'Activer le micro' : 'Unmute microphone') : (fr ? 'Couper le micro' : 'Mute microphone')) : (fr ? 'Voix' : 'Voice');
-  const presentation = active && state.presentation.active;
+    : (active ? (muted ? 'Unmute microphone' : 'Mute microphone') : 'Start voice with Nupa');
+  els.pillVoice.setAttribute('aria-label', micLabel);
+  els.pillVoice.title = exhausted ? els.voiceAllowance.title : micLabel;
+  els.send.hidden = !typing;
+  els.send.disabled = state.busy || state.submitting || state.resetting;
+  els.reset.disabled = state.busy || state.submitting || state.resetting || voice.stopping;
+  const presentation = voice.active && !voice.stopping && state.voice !== 'connecting' && state.presentation.active;
   if (els.pillPause) {
     els.pillPause.hidden = !presentation || state.presentation.paused;
     const text = fr ? 'Mettre la présentation en pause' : 'Pause presentation';
@@ -887,22 +840,45 @@ function updatePill() {
     els.pillResume.title = text;
   }
   if (els.pillEnd) {
-    els.pillEnd.hidden = !active;
+    els.pillEnd.hidden = !active && !voice.stopping;
+    els.pillEnd.disabled = voice.stopping;
     const text = fr ? 'Terminer la session vocale' : 'End live session';
     els.pillEnd.setAttribute('aria-label', text);
     els.pillEnd.title = text;
   }
-  requestAnimationFrame(positionPill);
+}
+
+let allowanceExpiresAt = 0;
+let allowanceTick;
+let exhaustedNotice = '';
+
+function voiceAllowanceExhausted() {
+  return voice.allowance?.remainingMs === 0 && voice.allowance.resetsAt > Date.now();
 }
 
 function updateVoiceAllowance() {
+  clearTimeout(allowanceTick);
   const allowance = voice.allowance;
-  els.voiceAllowance.hidden = !state.meta?.voiceGateway || !allowance;
+  const exhausted = voiceAllowanceExhausted();
+  const notice = exhausted ? voiceErrorMessage({ code: 'VOICE_ALLOWANCE_EXHAUSTED', details: allowance }) : '';
+  if (notice && notice !== exhaustedNotice) showVoiceError(notice);
+  else if (!notice && exhaustedNotice && state.voiceError === exhaustedNotice) clearVoiceError();
+  exhaustedNotice = notice;
+  els.voiceAllowance.hidden = !state.meta?.voiceGateway || !allowance ||
+    allowance.resetsAt <= Date.now() || (!voiceIsActive() && !exhausted);
   if (els.voiceAllowance.hidden) return;
-  const seconds = Math.ceil(allowance.remainingMs / 1000);
+  const remaining = voice.active && state.voice !== 'connecting' && allowanceExpiresAt
+    ? Math.max(0, Math.min(allowance.remainingMs, allowanceExpiresAt - performance.now()))
+    : allowance.remainingMs;
+  const seconds = Math.ceil(remaining / 1000);
   const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-  els.voiceAllowance.textContent = state.locale === 'fr' ? `Voix : ${time} restantes` : `Voice: ${time} remaining`;
-  els.voiceAllowance.title = formatVoiceReset(allowance.resetsAt);
+  els.voiceAllowance.textContent = time;
+  els.voiceAllowance.setAttribute('aria-label', state.locale === 'fr' ? `Voix : ${time} restantes` : `Voice: ${time} remaining`);
+  els.voiceAllowance.title = notice || formatVoiceReset(allowance.resetsAt);
+  allowanceTick = setTimeout(() => {
+    updateVoiceAllowance();
+    updatePill();
+  }, exhausted ? Math.max(1, allowance.resetsAt - Date.now()) : 1000);
 }
 
 function updateLegalCopy() {
@@ -1036,6 +1012,7 @@ function showVoiceError(message) {
   if (!els.voiceError) return;
   els.voiceError.textContent = state.voiceError;
   els.voiceError.hidden = !state.voiceError;
+  updatePill();
 }
 
 function clearVoiceError() {
@@ -1044,6 +1021,7 @@ function clearVoiceError() {
     els.voiceError.hidden = true;
     els.voiceError.textContent = '';
   }
+  updatePill();
 }
 
 function nextUtcMidnight(now = Date.now()) {
@@ -1164,9 +1142,11 @@ function showChatNotice(message) {
   clearChatNotice();
   state.notice = { message, locale: conversationLocale() };
   renderThread({ forceScroll: true });
+  updatePill();
   chatNoticeTimer = setTimeout(() => {
     clearChatNotice();
     renderThread();
+    updatePill();
   }, CHAT_NOTICE_MS);
 }
 
@@ -1300,24 +1280,8 @@ function voiceErrorMessage(error) {
   return fr ? 'La voix n’a pas pu démarrer. Réessayez.' : 'Voice could not start. Try again.';
 }
 
-function positionPanelFromPill() {
-  if (!els.pill || !els.panel || window.innerWidth <= 760) return;
-  const pillRect = els.pill.getBoundingClientRect();
-  const panelRect = els.panel.getBoundingClientRect();
-  if (!pillRect.width || !panelRect.width) return;
-  const margin = 12;
-  const gap = 10;
-  let left = pillRect.right - panelRect.width;
-  let top = pillRect.bottom + gap;
-  left = Math.min(Math.max(margin, left), Math.max(margin, window.innerWidth - panelRect.width - margin));
-  top = Math.min(Math.max(margin, top), Math.max(margin, window.innerHeight - panelRect.height - margin));
-  els.panel.style.left = `${Math.round(left)}px`;
-  els.panel.style.top = `${Math.round(top)}px`;
-  els.panel.style.right = 'auto';
-}
-
 function animatePanelFromPill() {
-  if (!els.pill || !els.panel) return;
+  if (els.panel.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const pillRect = els.pill.getBoundingClientRect();
   const panelRect = els.panel.getBoundingClientRect();
   if (!pillRect.width || !panelRect.width) {
@@ -1326,15 +1290,15 @@ function animatePanelFromPill() {
   }
   const dx = (pillRect.left + pillRect.width / 2) - (panelRect.left + panelRect.width / 2);
   const dy = (pillRect.top + pillRect.height / 2) - (panelRect.top + panelRect.height / 2);
-  const scaleX = Math.max(0.08, pillRect.width / panelRect.width);
+  const scaleX = Math.min(1.15, pillRect.width / panelRect.width);
   const scaleY = Math.max(0.08, pillRect.height / panelRect.height);
   els.panel.getAnimations().forEach((animation) => animation.cancel());
   els.panel.classList.add('is-morphing');
-  const animation = els.panel.animate([
+  els.panel.animate([
     {
       transformOrigin: 'center center',
       transform: `translate(${dx}px, ${dy}px) scale(${scaleX}, ${scaleY})`,
-      opacity: 0,
+      opacity: .25,
       borderRadius: '999px'
     },
     {
@@ -1344,41 +1308,29 @@ function animatePanelFromPill() {
       borderRadius: '22px'
     }
   ], {
-    duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 320,
-    easing: 'cubic-bezier(.2,.9,.25,1)',
-    fill: 'both'
-  });
-  animation.finished.finally(() => {
-    els.panel.classList.remove('is-morphing');
-    try { animation.cancel(); } catch {}
-  });
+    duration: 280,
+    easing: 'cubic-bezier(.2,.9,.25,1)'
+  }).finished.catch(() => {}).finally(() => els.panel.classList.remove('is-morphing'));
 }
 
-async function openPanel() {
+async function openPanel({ focus = true } = {}) {
   if (!state.consent) {
     showConsent();
     return;
   }
   state.unread = false;
   const wasHidden = els.panel.hidden;
-  if (wasHidden) {
-    els.panel.hidden = false;
-    els.panel.style.animation = 'none';
-    els.panel.classList.add('is-morphing');
-    setSize(state.size);
-    requestAnimationFrame(() => {
-      positionPanelFromPill();
-      animatePanelFromPill();
-    });
-  } else {
-    setSize(state.size);
-  }
+  els.panel.hidden = false;
+  if (state.ready) showBody();
   updatePill();
+  clampPanel();
+  if (wasHidden) animatePanelFromPill();
   if (!PUBLIC_ACCESS && !state.key) showGate();
   else if (!state.ready) await init();
-  if (state.ready) {
+  if (state.ready && !els.panel.hidden) {
     showBody();
-    setTimeout(() => els.input?.focus({ preventScroll: true }), 60);
+    resizeComposer();
+    if (focus) els.input.focus({ preventScroll: true });
   }
   updateContext();
   clampPanel();
@@ -1388,6 +1340,8 @@ async function openPanel() {
 function closePanel() {
   // Closing the UI deliberately does NOT stop the voice session or the D1 session.
   els.panel.hidden = true;
+  els.panel.getAnimations().forEach((animation) => animation.cancel());
+  els.panel.classList.remove('is-morphing');
   state.unread = false;
   updatePill();
   els.pillText.focus({ preventScroll: true });
@@ -1396,16 +1350,9 @@ function closePanel() {
 function setSize(size) {
   state.size = size;
   els.panel.dataset.size = size;
-  const isCollapsed = size === 'collapsed';
-  const isExpanded = size === 'expanded';
-  if (els.expand) {
-    els.expand.setAttribute('aria-label', isExpanded ? 'Restore panel size' : 'Expand panel');
-    els.expand.title = isExpanded ? 'Restore panel size' : 'Expand';
-  }
-  if (els.minimize) {
-    els.minimize.setAttribute('aria-label', isCollapsed ? 'Expand chat' : 'Collapse chat');
-    els.minimize.title = isCollapsed ? 'Expand chat' : 'Collapse chat';
-  }
+  els.panel.style.removeProperty('--panel-width');
+  els.panel.style.removeProperty('--panel-height');
+  updateStaticCopy();
   renderThread({ forceScroll: true });
   requestAnimationFrame(() => {
     renderThread({ forceScroll: true });
@@ -1413,9 +1360,14 @@ function setSize(size) {
   });
 }
 
+let voiceErrorTimer;
 function setState(value) {
+  clearTimeout(voiceErrorTimer);
   state.voice = value;
+  if (value === 'idle' && !voiceAllowanceExhausted()) clearVoiceError();
+  if (value === 'error') voiceErrorTimer = setTimeout(() => setState('idle'), 7000);
   els.panel.dataset.state = value;
+  updateVoiceAllowance();
   updatePill();
 }
 
@@ -1676,6 +1628,10 @@ function sendLive(method, payload) {
   if (!canSendLive() || typeof voice.session?.[method] !== 'function') return false;
   try {
     voice.session[method](payload);
+    if (payload.turnComplete === true || payload.audioStreamEnd === true) {
+      voice.awaitingReply = true;
+      updatePill();
+    }
     return true;
   } catch (error) {
     voice.socketOpen = false;
@@ -1833,15 +1789,12 @@ function renderThread({ forceScroll = false } = {}) {
   const previousTop = els.thread.scrollTop;
   const nearBottom = els.thread.scrollHeight - els.thread.scrollTop - els.thread.clientHeight < 28;
   els.thread.textContent = '';
-  const collapsed = state.size === 'collapsed';
   const visibleMessages = state.messages;
   if (!visibleMessages.length) {
     const hint = document.createElement('div');
     hint.className = 'ainour-msg system';
     const fr = state.locale === 'fr';
-    hint.textContent = collapsed
-      ? (fr ? 'Demandez n’importe quoi à Nupa.' : 'Ask Nupa anything.')
-      : (fr ? 'Posez une question sur le travail de Nour, sa réflexion ou cette section. Nupa peut aussi ouvrir un projet sur demande.' : 'Ask about Nour’s work, thinking, or this section. Nupa can also open a project when you ask.');
+    hint.textContent = fr ? 'Posez une question sur le travail de Nour, sa réflexion ou cette section. Nupa peut aussi ouvrir un projet sur demande.' : 'Ask about Nour’s work, thinking, or this section. Nupa can also open a project when you ask.';
     els.thread.appendChild(hint);
   } else {
     for (const message of visibleMessages) {
@@ -1975,7 +1928,13 @@ async function loadSession({ consentIntent = 'panel' } = {}) {
   }
 }
 
-async function init({ silent = false } = {}) {
+let pendingInit;
+function init(options) {
+  pendingInit ??= initializeSession(options).finally(() => { pendingInit = null; });
+  return pendingInit;
+}
+
+async function initializeSession({ silent = false, consentIntent = silent ? 'explore' : 'panel' } = {}) {
   if (!state.consent) {
     showConsent('panel');
     return false;
@@ -1987,12 +1946,11 @@ async function init({ silent = false } = {}) {
   try {
     await ensureOwner();
     state.meta = await api('/api/meta');
-    const loaded = await loadSession({ consentIntent: silent ? 'explore' : 'panel' });
+    const loaded = await loadSession({ consentIntent });
     if (loaded === false) return false;
     showBody();
     state.ready = true;
     voice.allowance = state.meta.voiceAllowance;
-    updateVoiceAllowance();
     state.initError = null;
     updateAvailability();
     setState('idle');
@@ -2016,7 +1974,6 @@ function showServiceError(error) {
   els.gate.hidden = true;
   els.consent.hidden = true;
   els.body.hidden = false;
-  els.panel.hidden = false;
   showChatNotice(friendlyAiMessage(error));
   setState('idle');
   updatePill();
@@ -2050,6 +2007,7 @@ function showTourPanel() {
   els.body.hidden = true;
   els.tour.hidden = false;
   els.tourError.textContent = '';
+  updatePill();
   setTimeout(() => els.tourStart?.focus({ preventScroll: true }), 40);
 }
 
@@ -2085,7 +2043,7 @@ async function startVoiceTour() {
 }
 
 function startExploreIntroIfNeeded() {
-  if (!state.exploreRequested || state.exploreIntroStarted || !state.ready || state.busy) return;
+  if (!state.exploreRequested || state.exploreIntroStarted || !state.ready || state.busy || state.submitting) return;
   state.exploreRequested = false;
   state.exploreIntroStarted = true;
   if (state.messages.length) return;
@@ -2097,6 +2055,24 @@ async function startExploreIntro() {
     ? "Commence comme une personne, pas comme un présentateur. Présente-toi en une phrase, puis pose une vraie question sur ce qui amène la personne dans le portfolio de Nour. N’énumère pas les fonctionnalités, n’explique pas l’interface et ne mentionne pas que l’expérience est en direct, interactive ou personnalisée. Ne commence pas encore à présenter."
     : "Start like a person, not a presenter. Introduce yourself in one sentence, then ask one genuine question about what brought the person to Nour's portfolio. Do not list features, explain the interface, or mention that the experience is live, interactive or personalized. Do not start presenting yet.";
   await sendMessage(null, { message: prompt, showUser: false, pausePresentation: false });
+}
+
+async function submitDraft(event) {
+  event?.preventDefault();
+  if (!els.input.value.trim() || state.busy || state.submitting || state.resetting) return;
+  if (!state.consent) {
+    showConsent('message');
+    return;
+  }
+  state.submitting = true;
+  updatePill();
+  try {
+    if (!voiceIsActive() && !voice.stopping) await openPanel({ focus: false });
+    if (state.ready) await sendMessage();
+  } finally {
+    state.submitting = false;
+    updatePill();
+  }
 }
 
 async function sendMessage(event, options = {}) {
@@ -2119,11 +2095,11 @@ async function sendMessage(event, options = {}) {
     window.NourOS?.applyPresentationAction?.({ type: 'presentationPause' });
   }
   state.busy = true;
-  els.send.disabled = true;
   if (options.message === undefined) {
     els.input.value = '';
-    els.input.style.height = '';
+    resizeComposer();
   }
+  updatePill();
   if (showUser) state.messages.push({ role: 'user', content: message });
   const pendingReply = { role: 'assistant', pending: true };
   state.messages.push(pendingReply);
@@ -2180,9 +2156,8 @@ async function sendMessage(event, options = {}) {
     pauseAi(error);
     showChatNotice(friendlyAiMessage(error));
   } finally {
-    if (!voice.active && !voice.starting && state.voice === 'processing') setState('idle');
     state.busy = false;
-    els.send.disabled = false;
+    updatePill();
   }
 }
 
@@ -2196,7 +2171,6 @@ const VISUAL_ACTIONS = new Set([
 async function runActions(actions) {
   const list = (actions || []).filter(Boolean);
   if (!list.length) return { ok: true, applied: [] };
-  if (!voice.active) setState('processing');
   const applied = [];
   let failed = false;
   let cancelled = false;
@@ -2287,7 +2261,7 @@ async function runActions(actions) {
   aiNavUntil = Date.now() + 3000;
   updateContext();
   sendLiveContextUpdate(false, { kind: 'route' });
-  if (!voice.active) setState('idle');
+  if (!voiceIsActive() && !voice.stopping) setState('idle');
   updatePill();
   return { ok: !failed && !cancelled, cancelled, applied, failed };
 }
@@ -2316,7 +2290,6 @@ function onNourState(status) {
     }
   }
   updateContext();
-  schedulePillPosition();
   if (routeChanged) sendLiveContextUpdate(true, { kind: 'route' });
   lastRoute = nextRoute;
 }
@@ -2380,11 +2353,7 @@ function applyLocale() {
   setLocaleButton();
   updateLegalCopy();
   updateStaticCopy();
-  if (els.input) {
-    els.input.placeholder = fr
-      ? 'Posez une question sur Nour, ou dites « ouvre Safiy-Agent »…'
-      : 'Ask about Nour\'s work, or say “open Safiy-Agent”…';
-  }
+  if (els.input) els.input.placeholder = fr ? 'Posez une question à Nupa…' : 'Ask Nupa anything…';
   document.documentElement.dataset.ainourLocale = state.locale;
   updateAvailability();
   updateVoiceAllowance();
@@ -2393,28 +2362,36 @@ function applyLocale() {
 
 function updateStaticCopy() {
   const fr = state.locale === 'fr';
-  els.pillText?.setAttribute('aria-label', fr ? 'Nupa — ouvrir le clavardage' : 'Nupa — open text chat');
-  els.pillVoice?.setAttribute('title', fr ? 'Voix' : 'Voice');
   els.pill?.setAttribute('aria-label', fr ? 'Assistant Nupa' : 'Nupa');
   els.panel?.setAttribute('aria-label', fr ? 'Assistant Nupa' : 'Nupa companion');
-  els.panel?.querySelector('[data-drag-handle]')?.setAttribute('title', fr ? 'Déplacer' : 'Drag to move');
-  if (els.tagline) els.tagline.textContent = fr ? 'Votre compagnon de portfolio intelligent.' : 'Your intelligent portfolio companion.';
+  els.pillResume.querySelector('span').textContent = fr ? 'En pause' : 'Paused';
+  els.pillEnd.querySelector('span').textContent = fr ? 'Terminer' : 'End';
+  const move = els.panel.querySelector('[data-move-handle]');
+  const resize = els.panel.querySelector('[data-resize-handle]');
+  move.setAttribute('aria-label', fr ? 'Déplacer la conversation avec les flèches' : 'Move conversation with arrow keys');
+  move.title = fr ? 'Glisser pour déplacer' : 'Drag to move';
+  resize.setAttribute('aria-label', fr ? 'Redimensionner la conversation avec les flèches' : 'Resize conversation with arrow keys');
+  resize.title = fr ? 'Glisser pour redimensionner' : 'Drag to resize';
+  if (els.tagline) els.tagline.textContent = fr ? 'Compagnon de portfolio' : 'Portfolio companion';
   const minimize = els.panel?.querySelector('[data-ainour="minimize"]');
-  const expand = els.panel?.querySelector('[data-ainour="expand"]');
   const close = els.panel?.querySelector('[data-ainour="close"]');
   if (minimize) {
     minimize.setAttribute('aria-label', fr ? 'Réduire le clavardage' : 'Collapse chat');
     minimize.setAttribute('title', fr ? 'Réduire le clavardage' : 'Collapse chat');
   }
-  if (expand) {
-    expand.setAttribute('aria-label', fr ? 'Agrandir le panneau' : 'Expand panel');
-    expand.setAttribute('title', fr ? 'Agrandir' : 'Expand');
-  }
+  const sizeLabel = state.size === 'expanded'
+    ? (fr ? 'Rétablir la taille du panneau' : 'Restore panel size')
+    : (fr ? 'Agrandir le panneau' : 'Expand panel');
+  els.expand.setAttribute('aria-label', sizeLabel);
+  els.expand.title = sizeLabel;
   if (close) {
     close.setAttribute('aria-label', fr ? 'Fermer le panneau Nupa' : 'Close Nupa panel');
     close.setAttribute('title', fr ? 'Fermer le panneau (la voix continue)' : 'Close panel (voice keeps running)');
   }
-  if (els.reset) els.reset.textContent = fr ? 'Nouveau' : 'New';
+  if (els.reset) {
+    els.reset.textContent = fr ? 'Nouveau' : 'New';
+    els.reset.setAttribute('aria-label', fr ? 'Nouvelle conversation' : 'New conversation');
+  }
   if (els.gateCopy) els.gateCopy.textContent = fr
     ? 'Entrez votre clé d’accès à la bêta privée pour parler avec Nupa. La clé est validée par Nupa et reste dans cet onglet; la clé Gemini permanente ne parvient jamais au navigateur.'
     : 'Enter your private-beta access key to talk with Nupa. The key is validated by Nupa and stays in this tab; the permanent Gemini key never reaches the browser.';
@@ -2435,18 +2412,28 @@ function setLocaleButton() {
 }
 
 async function resetSession() {
-  if (state.busy) return;
-  if (voice.active) await stopVoice();
-  localStorage.removeItem(STORE.session);
-  state.sessionId = null;
-  state.sessionConsentRequired = false;
-  state.messages = [];
-  state.conversationLocale = null;
-  state.unread = false;
-  clearChatNotice();
-  renderThread();
-  if (state.ready) {
-    try { await createSession(); } catch (error) { showChatNotice(friendlyAiMessage(error)); }
+  if (state.busy || state.submitting || state.resetting || voice.stopping) return;
+  state.resetting = true;
+  updatePill();
+  try {
+    if (voiceIsActive()) await endLiveSession();
+    localStorage.removeItem(STORE.session);
+    state.sessionId = null;
+    state.sessionConsentRequired = false;
+    state.messages = [];
+    state.conversationLocale = null;
+    state.unread = false;
+    els.input.value = '';
+    resizeComposer();
+    clearChatNotice();
+    renderThread();
+    if (state.ready) await createSession();
+  } catch (error) {
+    state.ready = false;
+    showChatNotice(friendlyAiMessage(error));
+  } finally {
+    state.resetting = false;
+    updatePill();
   }
 }
 
@@ -2532,6 +2519,7 @@ function stopPlayback(fadeMs = 30, reason = 'unspecified') {
   voice.playbackStarted = false;
   voice.playbackLead = PLAYBACK_MIN_LEAD;
   voice.chunksSinceUnderrun = 0;
+  updatePill();
 }
 
 function playAudio(base64, mimeType) {
@@ -2620,6 +2608,7 @@ function playAudio(base64, mimeType) {
       });
       voice.playbackStartedAt = 0;
     }
+    updatePill();
     try { gain.disconnect(); } catch {}
   };
 }
@@ -3098,7 +3087,6 @@ async function endForInactivity() {
   showVoiceError(state.locale === 'fr'
     ? 'La session vocale a pris fin après une longue période d’inactivité. Relancez la voix pour continuer.'
     : 'The voice session ended after a period of inactivity. Start voice again to continue.');
-  setTimeout(() => { if (state.voice === 'error') setState('idle'); }, 7000);
 }
 
 function readMicSettings(stream) {
@@ -3138,6 +3126,7 @@ function confirmInterruption(source, decision = {}) {
   const presentationPaused = state.presentation.paused;
   voice.lastInterruptionAt = now;
   voice.interruptionSource = source;
+  voice.awaitingReply = false;
   voice.autonomousTurn = false;
   voice.tourVisitorSpoke = true;
   voice.autoPresentation = false;
@@ -3177,6 +3166,10 @@ function finishConfirmedSpeech(source, decision = {}) {
   const shouldSendEnd = source === 'local' && !voice.audioStreamEndSent;
   if (shouldSendEnd && sendLive('sendRealtimeInput', { audioStreamEnd: true })) {
     voice.audioStreamEndSent = true;
+  }
+  if (voice.active && !voice.sources.length) {
+    voice.awaitingReply = true;
+    updatePill();
   }
   liveDiagnostic('local_speech_end', {
     source,
@@ -3446,7 +3439,6 @@ async function refreshMicrophone() {
       : 'The microphone changed or is no longer available. Restart voice.');
     await stopVoice();
     setState('error');
-    setTimeout(() => { if (state.voice === 'error') setState('idle'); }, 7000);
   }
 }
 
@@ -3695,8 +3687,14 @@ async function handleLiveToolNow(toolCall) {
   sendLive('sendToolResponse', { functionResponses: responses });
 }
 
-async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent = false, tour = false, recovery = false } = {}) {
-  if (voice.stopping) return false;
+let pendingVoiceStart;
+function startVoice(options) {
+  pendingVoiceStart ??= connectVoice(options).finally(() => { pendingVoiceStart = null; });
+  return pendingVoiceStart;
+}
+
+async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent = false, tour = false, recovery = false } = {}) {
+  if (voice.stopping || state.resetting) return false;
   if (voiceIsActive()) {
     if (shouldOpenPanel) openPanel();
     return true;
@@ -3716,10 +3714,18 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
     if (shouldOpenPanel) {
       await openPanel();
     } else {
-      const ready = await init({ silent: true });
+      const ready = await init({ silent: true, consentIntent: tour ? 'explore' : 'voice' });
       if (!ready) return false;
     }
     if (!state.ready) return false;
+  }
+  if (state.meta?.flags?.live_enabled !== true || voiceAllowanceExhausted()) {
+    const error = voiceAllowanceExhausted()
+      ? { code: 'VOICE_ALLOWANCE_EXHAUSTED', details: voice.allowance }
+      : { code: 'UNAVAILABLE' };
+    showVoiceError(voiceErrorMessage(error));
+    if (!voiceAllowanceExhausted()) setState('error');
+    return false;
   }
   if (shouldOpenPanel) openPanel();
   if (!skipMicConsent && sessionStorage.getItem(MIC_CONSENT_STORE) !== '1') {
@@ -3728,9 +3734,11 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
     sessionStorage.setItem(MIC_CONSENT_STORE, '1');
   }
   clearVoiceError();
-  setState('connecting');
   voice.starting = true;
   voice.stopping = false;
+  voice.muted = false;
+  voice.awaitingReply = false;
+  setState('connecting');
   cancelVoiceRecovery();
   if (!recovery) voice.recoveryBlockedUntil = 0;
   const generation = ++voice.generation;
@@ -3767,7 +3775,6 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
   voice.playbackLead = PLAYBACK_MIN_LEAD;
   voice.playbackUnderruns = 0;
   voice.chunksSinceUnderrun = 0;
-  voice.muted = false;
   voice.presentationActionPending = false;
   voice.contextPending = false;
   voice.lastContextRevision = -1;
@@ -3875,6 +3882,7 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
           }
           for (const part of message.serverContent?.modelTurn?.parts || []) {
             if (part.inlineData?.data) {
+              voice.awaitingReply = false;
               voice.outputObserved = true;
               if (gateway) {
                 try { playAudio(part.inlineData.data, part.inlineData.mimeType); }
@@ -3887,6 +3895,7 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
           }
           if (message.usageMetadata) { voice.usage = message.usageMetadata; noteLiveUsage(message.usageMetadata); }
           if (message.serverContent?.turnComplete) {
+            voice.awaitingReply = false;
             processNarrationCues(true);
             const finalText = voice.assistantText;
             setState('listening');
@@ -3910,10 +3919,10 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
             errorName: String(event?.name || '').slice(0, 64),
             errorCode: String(event?.code || '').slice(0, 64)
           });
+          pausePresentationForVoiceEnd();
           await stopVoice();
           setState('error');
           showVoiceError(voiceErrorMessage({ code: 'PROVIDER_ERROR' }));
-          setTimeout(() => { if (state.voice === 'error') setState('idle'); }, 7000);
         },
         onclose: async (event) => {
           if (generation !== voice.generation) {
@@ -3935,7 +3944,6 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
           setState('error');
           if (event.gateway?.code && event.gateway.code !== 'PROVIDER_CLOSE') {
             showVoiceError(voiceErrorMessage({ code: event.gateway.code, details: event.gateway }));
-            if (els.panel.hidden) notify(state.voiceError);
           } else if (quotaClose) {
             showVoiceError(voiceErrorMessage({ code: 'PROVIDER_QUOTA', message: closeReason }));
           } else {
@@ -3944,7 +3952,6 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
               : 'The voice connection was interrupted. Reconnecting…');
             if (!state.meta?.voiceGatewayPilot && (closeCode === 1006 || closeCode === 1011)) scheduleVoiceRecovery();
           }
-          setTimeout(() => { if (state.voice === 'error') setState('idle'); }, 7000);
         },
         onstatus: setVoiceAllowance,
         ondiagnostic: (trace) => liveDiagnostic('gateway_path', { ...trace, sessionId: token.sessionId })
@@ -3994,7 +4001,6 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
         showVoiceError(state.locale === 'fr'
           ? (state.presentation.active ? 'La session vocale a pris fin. La présentation est en pause; continuez en texte ou relancez la voix.' : 'La session vocale a pris fin. Relancez la voix pour continuer.')
           : (state.presentation.active ? 'The voice session ended. The presentation is paused; continue in text or restart voice.' : 'The voice session ended. Start voice again to continue.'));
-        setTimeout(() => { if (state.voice === 'error') setState('idle'); }, 7000);
       }, Math.max(1000, expiresAt - Date.now()));
     }
     voice.micSource = voice.inputContext.createMediaStreamSource(voice.mic);
@@ -4021,9 +4027,10 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
       return false;
     }
     setState('error');
+    if (error?.code === 'VOICE_ALLOWANCE_EXHAUSTED') {
+      setVoiceAllowance({ ...error.details, remainingMs: 0, ended: true });
+    }
     showVoiceError(voiceErrorMessage(error));
-    if (els.panel?.hidden) notify(state.voiceError);
-    setTimeout(() => { if (state.voice === 'error') setState('idle'); }, 7000);
     return false;
   } finally {
     if (generation === voice.generation) voice.starting = false;
@@ -4033,7 +4040,9 @@ async function startVoice({ openPanel: shouldOpenPanel = false, skipMicConsent =
 function setVoiceAllowance(status) {
   if (!Number.isFinite(status.remainingMs) || !Number.isFinite(status.resetsAt)) return;
   voice.allowance = { remainingMs: status.remainingMs, resetsAt: status.resetsAt };
+  allowanceExpiresAt = status.ended ? 0 : performance.now() + status.remainingMs;
   updateVoiceAllowance();
+  updatePill();
 }
 
 async function sendTourPromptIfNeeded() {
@@ -4126,6 +4135,7 @@ async function stopVoice() {
   voice.socketOpen = false;
   cancelVoiceRecovery();
   voice.starting = false;
+  updatePill();
   for (const track of voice.mic?.getTracks?.() || []) track.stop();
   const gatewayClose = gateway ? voice.session?.close() : null;
   if (gateway) voice.session = null;
@@ -4195,7 +4205,7 @@ async function stopVoice() {
 
 function startOrbAnimation() {
   stopOrbAnimation();
-  if (!voice.analyser || !els.pill) return;
+  if (!voice.analyser || !els.pill || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const data = new Uint8Array(voice.analyser.fftSize);
   const tick = () => {
     if (!voice.analyser || !voice.active || !els.pill) {

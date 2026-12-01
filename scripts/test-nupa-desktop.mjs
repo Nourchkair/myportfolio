@@ -1,0 +1,383 @@
+// Run after npm run build. Supply PLAYWRIGHT_MODULE for an external Playwright install.
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve, sep } from 'node:path';
+
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const output = process.env.NUPA_DESKTOP_RESULTS || 'results/nupa-desktop';
+const dist = resolve('dist');
+const portfolio = 'https://portfolio.test';
+const api = 'https://api.nourchkair.com';
+const fixtureDir = await mkdtemp(join(tmpdir(), 'nupa-desktop-'));
+let browser;
+
+try {
+  // One second of silent PCM so the fake microphone does not trigger barge-in.
+  const fixture = join(fixtureDir, 'silence.wav');
+  const wav = Buffer.alloc(44 + 48_000 * 2);
+  wav.write('RIFF', 0);
+  wav.writeUInt32LE(wav.length - 8, 4);
+  wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(48_000, 24);
+  wav.writeUInt32LE(96_000, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write('data', 36);
+  wav.writeUInt32LE(wav.length - 44, 40);
+  await writeFile(fixture, wav);
+  browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_EXECUTABLE,
+    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${fixture}`]
+  });
+  await mkdir(output, { recursive: true });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await context.addInitScript(() => {
+    const getMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    window.testMicTracks = [];
+    navigator.mediaDevices.getUserMedia = async (options) => {
+      const stream = await getMedia(options);
+      window.testMicTracks.push(...stream.getTracks());
+      return stream;
+    };
+    localStorage.setItem('nour-os-scene', '3');
+  });
+
+  const resetsAt = Date.now() + 3_600_000;
+  const sessions = new Map();
+  const chatSessions = [];
+  const ticketSessions = [];
+  const unexpectedRequests = [];
+  let remainingMs = 600_000;
+  let releaseChat;
+  let failChat = false;
+  let gateway;
+  let ends = 0;
+  let allowVoice = true;
+  let socketReady = Promise.withResolvers();
+  const toolAcknowledged = Promise.withResolvers();
+  const resumeReceived = Promise.withResolvers();
+  const withTimeout = (promise, message) => Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error(message)), 8_000).unref())
+  ]);
+  const sendFrame = (frame) => gateway.send(JSON.stringify(frame));
+  const sendAllowance = (extra = {}) => sendFrame({ gateway: { remainingMs, resetsAt, ...extra } });
+  await context.routeWebSocket('**/*', (socket) => {
+    if (socket.url() !== 'wss://api.nourchkair.com/api/live/gateway') {
+      unexpectedRequests.push(socket.url());
+      return socket.close();
+    }
+    gateway = socket;
+    socketReady.resolve(socket);
+    socket.onMessage((wire) => {
+      const frame = JSON.parse(wire);
+      if (frame.toolResponse) toolAcknowledged.resolve();
+      if (frame.clientContent?.turnComplete) resumeReceived.resolve(frame.clientContent.turns[0].parts[0].text);
+      if (!frame.end) return;
+      ends++;
+      remainingMs -= 8_000;
+      sendAllowance({ ended: true, code: 'END' });
+      socket.close({ code: 1000, reason: 'ended' });
+    });
+  });
+  await context.route('**/*', async (route) => {
+    const request = route.request();
+    const { origin, pathname } = new URL(request.url());
+    if (origin === portfolio) {
+      const file = resolve(dist, `.${pathname === '/' ? '/index.html' : pathname}`);
+      assert.ok(file.startsWith(`${dist}${sep}`));
+      return route.fulfill({ path: file }).catch(() => route.fulfill({ status: 404 }));
+    }
+    if (origin !== api) {
+      unexpectedRequests.push(request.url());
+      return route.abort();
+    }
+    const headers = {
+      'access-control-allow-origin': portfolio,
+      'access-control-allow-methods': 'GET, POST, OPTIONS',
+      'access-control-allow-headers': 'content-type, x-owner-token, x-prototype-key'
+    };
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    const json = (body, status = 200) => route.fulfill({ status, headers, json: body });
+    const body = request.postDataJSON();
+    if (pathname === '/api/owner') return json({ ownerToken: 'mock-anonymous-owner' });
+    assert.equal(request.headers()['x-prototype-key'], '');
+    assert.equal(request.headers()['x-owner-token'], 'mock-anonymous-owner');
+    if (pathname === '/api/meta') return json({
+      flags: { assistant_enabled: true, text_enabled: true, live_enabled: allowVoice },
+      voiceGateway: allowVoice, voiceAllowance: { remainingMs, resetsAt }
+    });
+    if (pathname === '/api/session') {
+      assert.deepEqual(
+        [body.consent.age18, body.consent.termsVersion, body.consent.privacyVersion],
+        [true, '2026-11-27-v1.4', '2026-11-27-v1.4']
+      );
+      const session = { id: `session-${sessions.size + 1}`, locale: body.locale, messages: [] };
+      sessions.set(session.id, session);
+      return json({ session });
+    }
+    if (pathname.startsWith('/api/session/')) return json({ session: sessions.get(pathname.split('/').at(-1)) });
+    if (pathname === '/api/chat') {
+      chatSessions.push(body.sessionId);
+      if (failChat) return json({ error: { code: 'PROVIDER_ERROR' } }, 502);
+      if (!releaseChat && chatSessions.length === 1) await new Promise((done) => { releaseChat = done; });
+      const reply = body.message.includes('present')
+        ? 'Safiy connects customer signals to a clear next action. The portfolio shows the workflow and the choices behind it.'
+        : body.message.includes('listen') ? 'Yes. Text and voice share this conversation.' :
+          'The conversation stays available as you explore the portfolio.';
+      sessions.get(body.sessionId).messages.push({ role: 'user', content: body.message }, { role: 'assistant', content: reply });
+      return json({ sessionId: body.sessionId, locale: 'en', reply, actions: [] });
+    }
+    if (pathname === '/api/live/gateway-ticket') {
+      ticketSessions.push(body.sessionId);
+      return json({ sessionId: body.sessionId, gatewayId: 'mock-gateway', ticket: 'mock-ticket', remainingMs, resetsAt });
+    }
+    if (pathname === '/api/tools/execute') return json({
+      ok: true,
+      result: { summary: 'Mock presentation' },
+      actions: [{ type: 'presentationStart', projectId: 'safiy', totalSteps: 3 }]
+    });
+    if (pathname === '/api/live/diagnostic') return json({ ok: true });
+    unexpectedRequests.push(pathname);
+    return json({}, 404);
+  });
+
+  const page = await context.newPage();
+  page.setDefaultTimeout(10_000);
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const dock = page.locator('#ainourPill');
+  const panel = page.locator('#ainourPanel');
+  const thread = page.locator('#ainourThread');
+  const input = page.locator('#ainourInput');
+  const mic = page.locator('[data-ainour="mode-voice"]');
+  const send = page.locator('#ainourSend');
+  const toggle = dock.locator('[data-ainour="mode-text"]');
+  const end = dock.locator('[data-ainour="end-live"]');
+  const visible = (locator) => locator.waitFor({ state: 'visible' });
+  const hidden = (locator) => locator.waitFor({ state: 'hidden' });
+  const dockState = (name, value) => visible(page.locator(`#ainourPill[data-${name}="${value}"]`));
+  const capture = (name) => page.screenshot({ path: `${output}/${name}.jpg`, quality: 88, animations: 'disabled' });
+  const wait = (condition) => page.waitForFunction(condition);
+  const nextSocket = () => withTimeout(socketReady.promise, 'Mock gateway did not connect');
+  const drag = async (handle, x, y) => {
+    const box = await handle.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x, y, { steps: 10 });
+    await page.mouse.up();
+  };
+
+  await page.goto(`${portfolio}/`);
+  await page.locator('[data-explore="independent"]').click();
+  await visible(input);
+  await visible(mic);
+  await hidden(send);
+  assert.equal(await input.getAttribute('placeholder'), 'Ask Nupa anything…');
+  assert.equal(await page.locator('.scene img').getAttribute('src'), 'assets/scenes/alpine.webp');
+  assert.equal(await page.locator('.tb-mark, #utilityReadout, [data-scene-dot]').count(), 0);
+  assert.match(await page.locator('#greetingText').innerText(), /^Good (morning|afternoon|evening),$/);
+  const me = page.locator('.os-card[data-type="profile"]');
+  assert.match(await me.innerText(), /I’m Nour Chkair/);
+  assert.doesNotMatch(await me.innerText(), /\$400K|coached|commercial strategy/i);
+  await me.locator('summary').click();
+  await visible(me.getByText(/les expériences qui m’ont façonné/));
+  await me.locator('summary').click();
+  await wait(() => !document.body.classList.contains('intro-reveal'));
+  await capture('01-home-idle');
+
+  await input.fill('   ');
+  await visible(mic);
+  await hidden(send);
+  await input.fill('Tell me about Safiy.');
+  await dockState('compose', 'typing');
+  await visible(send);
+  await hidden(mic);
+  await input.press('Enter');
+  await visible(page.locator('#ainourConsent'));
+  assert.equal(chatSessions.length, 0);
+  await page.locator('#ainourConsentDismiss').click();
+  assert.equal(await input.inputValue(), 'Tell me about Safiy.');
+  await input.press('Enter');
+  await page.locator('#ainourConsentBtn').click();
+  await visible(thread.locator('.ainour-thinking'));
+  await capture('02-text-thinking');
+  releaseChat();
+  await visible(thread.getByText('The conversation stays available as you explore the portfolio.'));
+  await input.fill('Unfinished follow-up');
+  await panel.locator('[data-ainour="minimize"]').click();
+  await hidden(panel);
+  assert.equal(await input.inputValue(), 'Unfinished follow-up');
+  await visible(toggle);
+  await toggle.press('Enter');
+  await visible(thread.getByText('Tell me about Safiy.'));
+  assert.equal(await input.inputValue(), 'Unfinished follow-up');
+
+  await panel.locator('[data-ainour="expand"]').click();
+  assert.equal(await panel.getAttribute('data-size'), 'expanded');
+  await panel.locator('[data-ainour="expand"]').click();
+  await wait(() => !document.querySelector('#ainourPanel').getAnimations().length);
+  const standard = await panel.boundingBox();
+  await drag(panel.locator('[data-move-handle]'), 0, 0);
+  let box = await panel.boundingBox();
+  assert.ok(box.x >= 11 && box.x < standard.x && box.y >= 11 && box.y < standard.y);
+  const moved = { ...box };
+  await panel.locator('[data-move-handle]').press('ArrowRight');
+  box = await panel.boundingBox();
+  assert.ok(box.x > moved.x);
+  await drag(panel.locator('[data-resize-handle]'), 1439, 899);
+  box = await panel.boundingBox();
+  assert.ok(box.width > standard.width && box.width <= 721);
+  assert.ok(box.x >= 11 && box.y >= 11 && box.x + box.width <= 1429 && box.y + box.height <= 886);
+  await panel.locator('[data-resize-handle]').press('ArrowLeft');
+  assert.ok((await panel.boundingBox()).width < box.width);
+  await page.locator('#NavContact').click();
+  assert.equal(await input.inputValue(), 'Unfinished follow-up');
+  await visible(thread.getByText('Tell me about Safiy.'));
+  await capture('02b-moved-conversation');
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await wait(() => {
+    const bounds = document.querySelector('#ainourPanel').getBoundingClientRect();
+    return bounds.left >= 11 && bounds.top >= 11 && bounds.right <= 1013 && bounds.bottom <= 689;
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await panel.locator('[data-ainour="close"]').click();
+  await hidden(panel);
+  const contactDock = await dock.boundingBox();
+  assert.ok(Math.abs(contactDock.x + contactDock.width / 2 - 720) < 1);
+  await page.locator('#contactClose').click();
+
+  await input.fill('');
+  await mic.click();
+  await visible(page.locator('#ainourMicGate'));
+  assert.equal(ticketSessions.length, 0);
+  await page.locator('#ainourMicCancel').click();
+  await hidden(page.locator('#ainourMicGate'));
+  assert.equal(await page.evaluate(() => window.testMicTracks.length), 0);
+  await mic.click();
+  const firstSocket = nextSocket();
+  await page.locator('#ainourMicAllow').click();
+  await dockState('state', 'connecting');
+  await hidden(panel);
+  await wait(() => window.testMicTracks.length === 1);
+  await firstSocket;
+  sendAllowance();
+  sendFrame({ setupComplete: {} });
+  await dockState('state', 'listening');
+  await hidden(panel);
+  await visible(page.locator('#ainourVoiceAllowance'));
+  assert.equal(ticketSessions[0], chatSessions[0]);
+  await mic.click();
+  await dockState('muted', 'true');
+  assert.equal(await page.evaluate(() => window.testMicTracks.at(-1).enabled), false);
+  await mic.click();
+  await dockState('muted', 'false');
+  await input.fill('Can I type while you listen?');
+  await visible(mic);
+  await visible(send);
+  await input.press('Enter');
+  await hidden(panel);
+  await toggle.click();
+  await visible(thread.getByText('Can I type while you listen?'));
+  await visible(thread.getByText('Yes. Text and voice share this conversation.'));
+  assert.equal(chatSessions[1], ticketSessions[0]);
+  await toggle.click();
+  await hidden(panel);
+
+  sendFrame({ toolCall: { functionCalls: [{ id: 'mock-tool', name: 'presentProject', args: { projectId: 'safiy' } }] } });
+  await withTimeout(toolAcknowledged.promise, 'Gateway did not receive the tool response');
+  const pause = dock.locator('[data-ainour="presentation-pause"]');
+  const resume = dock.locator('[data-ainour="presentation-resume"]');
+  await pause.click();
+  await dockState('presentation', 'paused');
+  assert.equal(await resume.innerText(), 'Paused');
+  assert.equal(await page.evaluate(() => window.testMicTracks.at(-1).readyState), 'live');
+  assert.equal(ends, 0);
+  await capture('03-voice-paused');
+  await resume.click();
+  await dockState('state', 'processing');
+  assert.match(await withTimeout(resumeReceived.promise, 'Gateway did not receive the resume prompt'), /^\[Presentation resume]/);
+  const audio = Buffer.alloc(24_000 * 2).toString('base64');
+  sendFrame({ serverContent: {
+    outputTranscription: { text: 'The presentation is ready to continue.' },
+    modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: audio } }] },
+    turnComplete: true
+  } });
+  await dockState('state', 'speaking');
+  await capture('04-voice-speaking');
+  await page.locator('#projectNavMe').click();
+  await visible(end);
+  assert.equal(ends, 0);
+  await end.click();
+  await hidden(end);
+  assert.equal(ends, 1);
+  assert.equal(await page.evaluate(() => window.testMicTracks.at(-1).readyState), 'ended');
+
+  socketReady = Promise.withResolvers();
+  await mic.click();
+  await nextSocket();
+  await dockState('state', 'connecting');
+  await end.click();
+  await hidden(end);
+  assert.equal(await page.evaluate(() => window.testMicTracks.at(-1).readyState), 'ended');
+
+  gateway = null;
+  socketReady = Promise.withResolvers();
+  const secondSocket = nextSocket();
+  await mic.click();
+  await dockState('state', 'connecting');
+  await secondSocket;
+  sendAllowance();
+  sendFrame({ setupComplete: {} });
+  await dockState('state', 'listening');
+  assert.deepEqual(ticketSessions, Array(3).fill(chatSessions[0]));
+  remainingMs = 0;
+  sendAllowance({ ended: true, code: 'VOICE_ALLOWANCE_EXHAUSTED' });
+  gateway.close({ code: 1000, reason: 'allowance exhausted' });
+  await dockState('allowance', 'exhausted');
+  await hidden(end);
+  assert.equal(await dock.locator('#ainourPillLabel').innerText(), 'Voice time used');
+  assert.equal(await mic.isDisabled(), true);
+  assert.equal(await page.evaluate(() => window.testMicTracks.at(-1).readyState), 'ended');
+  await capture('05-voice-exhausted');
+
+  failChat = true;
+  await input.fill('Is text still available?');
+  await input.press('Enter');
+  const notice = thread.locator('.ainour-notice');
+  await visible(notice);
+  await panel.locator('[data-ainour="minimize"]').click();
+  await visible(page.locator('#ainourDockNotice'));
+  await hidden(page.locator('#ainourDockNotice'));
+  await toggle.click();
+  await visible(panel);
+  await panel.locator('#ainourReset').click();
+  await hidden(thread.getByText('Tell me about Safiy.'));
+  assert.equal(sessions.size, 2);
+  assert.equal(ticketSessions.length, 3);
+
+  // Production-shaped disabled metadata still fails before microphone capture.
+  allowVoice = false;
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await page.locator('[data-explore="independent"]').click();
+  await visible(mic);
+  await mic.click();
+  await hidden(mic);
+  assert.equal(await page.evaluate(() => window.testMicTracks.length), 0);
+  await toggle.click();
+  await visible(panel);
+  assert.equal(await panel.evaluate((element) => element.getAnimations().length), 0);
+  await input.press('Escape');
+  await hidden(panel);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(unexpectedRequests, []);
+  console.log('Desktop mock checks passed; screenshots:', output);
+} finally {
+  await browser?.close();
+  await rm(fixtureDir, { recursive: true });
+}
