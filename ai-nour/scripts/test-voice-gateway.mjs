@@ -212,6 +212,7 @@ async function check() {
   await a.until((message) => message.serverContent?.turnComplete);
   assert.ok(a.messages.some((message) => message.usageMetadata?.promptTokenCount === 105));
   assert.ok(!a.messages.some((message) => message.sessionResumptionUpdate));
+  await new Promise((resolve) => setTimeout(resolve, 2000));
   const bufferedAudioFrame = Buffer.alloc(640).toString('base64');
   for (let frame = 0; frame < 150; frame++) {
     a.send({ realtimeInput: { audio: { data: bufferedAudioFrame, mimeType: 'audio/pcm;rate=16000' } } });

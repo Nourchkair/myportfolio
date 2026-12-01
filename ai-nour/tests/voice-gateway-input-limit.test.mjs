@@ -16,19 +16,37 @@ test('normal 20 ms microphone frames remain below the sustained input limits', (
 
 test('a short buffered packet burst is tolerated without raising sustained limits', () => {
   const budget = createGatewayInputBudget(epoch);
+  for (let frame = 0; frame < 100; frame++) {
+    assert.deepEqual(consumeGatewayInputBudget(budget, {
+      now: epoch + frame * 20,
+      audioBytes: 640
+    }), { allowed: true });
+  }
+
   for (let frame = 0; frame < 150; frame++) {
     assert.deepEqual(consumeGatewayInputBudget(budget, {
-      now: epoch,
+      now: epoch + 2000,
       audioBytes: 640
     }), { allowed: true });
   }
 
   for (let frame = 1; frame <= 100; frame++) {
     assert.deepEqual(consumeGatewayInputBudget(budget, {
-      now: epoch + frame * 20,
+      now: epoch + 2000 + frame * 20,
       audioBytes: 640
     }), { allowed: true });
   }
+});
+
+test('a new connection starts with no more than the original one-second burst allowance', () => {
+  const budget = createGatewayInputBudget(epoch);
+  for (let frame = 0; frame < 100; frame++) {
+    assert.deepEqual(consumeGatewayInputBudget(budget, { now: epoch, audioBytes: 0 }), { allowed: true });
+  }
+  assert.deepEqual(consumeGatewayInputBudget(budget, { now: epoch, audioBytes: 0 }), {
+    allowed: false,
+    scope: 'frames_per_second'
+  });
 });
 
 test('sustained frame flooding still exhausts the rate budget', () => {

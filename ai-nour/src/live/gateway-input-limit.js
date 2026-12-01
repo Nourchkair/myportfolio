@@ -7,8 +7,8 @@ export const GATEWAY_INPUT_LIMITS = {
 
 export function createGatewayInputBudget(now) {
   return {
-    frames: GATEWAY_INPUT_LIMITS.frameBurst,
-    audioBytes: GATEWAY_INPUT_LIMITS.audioBurstBytes,
+    frames: GATEWAY_INPUT_LIMITS.framesPerSecond,
+    audioBytes: GATEWAY_INPUT_LIMITS.audioBytesPerSecond,
     updatedAt: now
   };
 }
