@@ -45,6 +45,43 @@ const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
 function announce(text){ const el=$('live'); if(el) el.textContent=text; }
 
+/* Keep a small shared geometry contract for safe-area-aware overlays and
+   consumers (including Nupa) that must stay inside the visual viewport. */
+function initViewportGeometry(){
+  const root=document.documentElement;
+  const viewport=window.visualViewport;
+  let queued=false;
+  const set=(name,value)=>{
+    if(root.style.getPropertyValue(name)!==value) root.style.setProperty(name,value);
+  };
+  const update=()=>{
+    queued=false;
+    const layoutHeight=window.innerHeight;
+    const scale=viewport?.scale||1;
+    const visualHeight=viewport&&scale<=1.01?viewport.height:layoutHeight;
+    const visualTop=viewport&&scale<=1.01?viewport.offsetTop:0;
+    const bottomGap=Math.max(0,layoutHeight-visualTop-visualHeight);
+    set('--app-visual-height',`${Math.max(0,visualHeight)}px`);
+    set('--app-visual-top',`${Math.max(0,visualTop)}px`);
+    set('--app-visual-bottom-gap',`${bottomGap}px`);
+    const focusedEditable=document.activeElement?.matches?.('input, textarea, select, [contenteditable="true"]');
+    const keyboardVisible=Boolean(focusedEditable&&(bottomGap>120||visualHeight<layoutHeight-120));
+    root.dataset.virtualKeyboard=keyboardVisible?'open':'closed';
+  };
+  const schedule=()=>{
+    if(queued) return;
+    queued=true;
+    requestAnimationFrame(update);
+  };
+  update();
+  window.addEventListener('resize',schedule,{passive:true});
+  window.addEventListener('orientationchange',schedule,{passive:true});
+  window.visualViewport?.addEventListener('resize',schedule,{passive:true});
+  window.visualViewport?.addEventListener('scroll',schedule,{passive:true});
+  document.addEventListener('focusin',schedule,true);
+  document.addEventListener('focusout',schedule,true);
+}
+
 /* ---------- local time ---------- */
 function formatClock(date=new Date()){
   return `${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
@@ -2026,6 +2063,7 @@ function finishIntro(){
 
 /* ---------- boot ---------- */
 document.body.classList.add('intro-frozen');
+initViewportGeometry();
 buildMotes();
 buildCards();
 renderDots();

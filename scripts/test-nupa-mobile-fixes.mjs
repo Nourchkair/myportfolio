@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const output = resolve(process.env.NUPA_MOBILE_FIXES_RESULTS || 'results/mobile-fixes');
+const output = resolve(process.env.NUPA_PHASE23_RESULTS || process.env.NUPA_MOBILE_FIXES_RESULTS || 'results/mobile-fixes');
 const dist = resolve('dist');
 const portfolio = 'https://portfolio.test';
 const api = 'https://api.nourchkair.com';
@@ -400,7 +400,10 @@ async function main() {
   await toggle.tap();
   await visible(page, '#ainourPanel');
   await visible(page, '[data-ainour="mode-text"]');
-  await page.getByText('The mock response confirms text remains available during voice.', { exact: true }).waitFor({ state: 'visible' });
+  await page.locator('#ainourThread')
+    .getByText('The mock response confirms text remains available during voice.', { exact: true })
+    .first()
+    .waitFor({ state: 'visible' });
   const expanded = await liveGeometry(page, narrow, 'typing-and-expanded-chat');
   await capture(page, 'after-voice-expanded-chat-320x640');
   assert.ok(expanded.input.width > 100);
@@ -464,7 +467,8 @@ async function main() {
         hitTarget: hit?.id || hit?.className || hit?.tagName
       };
     });
-    assert.equal(flowHit.receivesHit, true, `${profile.name}: Project workflow CTA center is obstructed`);
+    assert.equal(flowHit.receivesHit, true,
+      `${profile.name}: Project workflow CTA center is obstructed: ${JSON.stringify(flowHit)}`);
     await flowCta.tap();
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/projects/safiy/flow');
     flowResults.push({ profile: profile.name, ...flowHit });
@@ -517,6 +521,272 @@ async function main() {
   await hidden(page, '#ainourSend');
   report.interactions.push({ name: 'idle mobile microphone/send switching', send: idleSendHit });
 
+  // Sending a reply can leave the transcript expanded. Start geometry and
+  // sheet checks from a known collapsed state.
+  if (await page.locator('#ainourPanel').isVisible()) {
+    await page.locator('#ainourPanel [data-ainour="minimize"]').tap();
+    await hidden(page, '#ainourPanel');
+  }
+
+  const phase23 = {
+    routeGeometry: [],
+    keyboardSimulation: [],
+    conversation: {},
+    accessibility: {}
+  };
+  const foundationProfiles = [
+    profiles[0], profiles[3], profiles[5], profiles[6],
+    profiles[8], profiles[9], profiles[10], profiles[11]
+  ];
+  const surfaces = [
+    { route: '/home', scroller: '#cardStage .os-card.pos-0 .card-body' },
+    { route: '/me', scroller: '#aboutMeContent' },
+    { route: '/me/brain', scroller: '#aboutMeContent' },
+    { route: '/journey/sales', scroller: '#aboutRight' },
+    { route: '/contact', scroller: '#contactPanel' },
+    { route: '/projects/safiy', scroller: '#project' },
+    { route: '/projects/safiy/flow', scroller: '.pw-flow-viewport' }
+  ];
+  const setProfile = async (profile) => {
+    await page.setViewportSize({ width: profile.width, height: profile.height });
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', {
+      insets: profile.insets || { top: 0, bottom: 0, left: 0, right: 0 }
+    });
+    await page.evaluate(() => window.dispatchEvent(new Event('orientationchange')));
+    await page.waitForTimeout(40);
+  };
+  for (const profile of foundationProfiles) {
+    await setProfile(profile);
+    for (const surface of surfaces) {
+      await routeTo(page, surface.route);
+      const geometry = await page.evaluate(({ profile, route, selector }) => {
+        const target = document.querySelector(selector);
+        if (target && route !== '/projects/safiy/flow') {
+          target.scrollTop = target.scrollHeight;
+        }
+        const dock = document.querySelector('#ainourPill')?.getBoundingClientRect();
+        const viewport = {
+          width: innerWidth,
+          height: innerHeight,
+          documentWidth: document.documentElement.scrollWidth,
+          bodyWidth: document.body.scrollWidth
+        };
+        return {
+          profile,
+          route,
+          viewport,
+          scroller: target ? {
+            selector,
+            clientWidth: target.clientWidth,
+            scrollWidth: target.scrollWidth,
+            clientHeight: target.clientHeight,
+            scrollHeight: target.scrollHeight,
+            scrollTop: target.scrollTop,
+            maxScrollTop: Math.max(0, target.scrollHeight - target.clientHeight),
+            overflowY: getComputedStyle(target).overflowY,
+            overflowX: getComputedStyle(target).overflowX
+          } : null,
+          dock: dock ? { top: dock.top, bottom: dock.bottom, height: dock.height } : null,
+          flowViewport: route === '/projects/safiy/flow' && target ? {
+            clientWidth: target.clientWidth,
+            scrollWidth: target.scrollWidth,
+            overflowX: getComputedStyle(target).overflowX,
+            horizontalPanIsInternal: target.scrollWidth > target.clientWidth &&
+              ['auto', 'scroll'].includes(getComputedStyle(target).overflowX)
+          } : null
+        };
+      }, { profile: profile.name, route: surface.route, selector: surface.scroller });
+      assert.ok(geometry.viewport.documentWidth <= geometry.viewport.width + 1,
+        `${profile.name} ${surface.route}: document has horizontal overflow ${JSON.stringify(geometry.viewport)}`);
+      assert.ok(geometry.viewport.bodyWidth <= geometry.viewport.width + 1,
+        `${profile.name} ${surface.route}: body has horizontal overflow ${JSON.stringify(geometry.viewport)}`);
+      assert.ok(geometry.scroller, `${profile.name} ${surface.route}: expected content scroller ${surface.scroller}`);
+      if (geometry.scroller && surface.route !== '/projects/safiy/flow') {
+        assert.ok(geometry.scroller.scrollTop >= geometry.scroller.maxScrollTop - 1,
+          `${profile.name} ${surface.route}: content scroller did not reach its end`);
+      }
+      phase23.routeGeometry.push(geometry);
+      if (surface.route === '/home' && profile.name === '320x640') await capture(page, 'phase23-home-320x640');
+      if (surface.route === '/journey/sales' && profile.name === '820x1180-tablet') {
+        await capture(page, 'phase23-journey-tablet-820x1180');
+      }
+      if (surface.route === '/projects/safiy' && profile.name === '1180x820-tablet-landscape') {
+        await capture(page, 'phase23-project-tablet-landscape-1180x820');
+      }
+      if (surface.route === '/projects/safiy/flow') {
+        assert.ok(geometry.flowViewport.horizontalPanIsInternal,
+          `${profile.name}: workflow viewport did not retain its own scroll region`);
+      }
+    }
+  }
+
+  await setProfile(profiles[0]);
+  await routeTo(page, '/home');
+  await toggle.tap();
+  await visible(page, '#ainourPanel');
+  await page.waitForFunction(() => document.activeElement === document.querySelector('#ainourInput'));
+  const openSheet = await page.evaluate(() => {
+    const pill = document.querySelector('#ainourPill');
+    const panel = document.querySelector('#ainourPanel');
+    const input = document.querySelector('#ainourInput');
+    const collapse = panel.querySelector('[data-ainour="minimize"]');
+    const thread = document.querySelector('#ainourThread');
+    const box = (element) => {
+      const rect = element.getBoundingClientRect();
+      return { x: rect.x, y: rect.y, width: rect.width, height: rect.height, bottom: rect.bottom };
+    };
+    return {
+      sheet: pill.dataset.sheet,
+      dock: box(pill),
+      panel: box(panel),
+      input: box(input),
+      inputFont: getComputedStyle(input).fontSize,
+      inputLabel: input.getAttribute('aria-label'),
+      collapseLabel: collapse.getAttribute('aria-label'),
+      collapseTarget: box(collapse),
+      expandedState: pill.querySelector('[data-ainour="mode-text"]').getAttribute('aria-expanded'),
+      threadOverflowY: getComputedStyle(thread).overflowY,
+      historyText: thread.textContent.includes('The mock response confirms text remains available during voice.')
+    };
+  });
+  assert.equal(openSheet.sheet, 'true', 'Phone conversation did not switch to sheet mode');
+  assert.ok(Number.parseFloat(openSheet.inputFont) >= 16, `Phone composer text is ${openSheet.inputFont}`);
+  assert.equal(openSheet.inputLabel, 'Message Nupa', 'Phone composer has no accessible name');
+  assert.equal(openSheet.collapseLabel, 'Collapse chat', 'Phone sheet collapse control has no accessible name');
+  assert.ok(openSheet.collapseTarget.width >= 44 && openSheet.collapseTarget.height >= 44,
+    'Phone sheet collapse control is smaller than a 44px touch target');
+  assert.equal(openSheet.expandedState, 'true');
+  assert.equal(openSheet.threadOverflowY, 'auto', 'Conversation thread is not independently scrollable');
+  assert.equal(openSheet.historyText, true, 'Conversation history did not survive the earlier collapse');
+  await capture(page, 'phase23-conversation-sheet-320x640');
+
+  await input.fill('Unfinished draft survives collapse and rotation');
+  await input.press('Tab');
+  const tabTarget = await page.evaluate(() => document.activeElement?.id || '');
+  assert.equal(tabTarget, 'ainourSend', 'Keyboard tab order skipped the visible Send button');
+  await input.focus();
+  await page.evaluate(() => {
+    const thread = document.querySelector('#ainourThread');
+    for (let index = 0; index < 24; index += 1) {
+      const message = document.createElement('div');
+      message.className = 'ainour-msg ai';
+      message.textContent = `Scrollable fixture message ${index + 1}. This local text only checks the thread scroll surface.`;
+      thread.appendChild(message);
+    }
+    thread.scrollTop = 0;
+  });
+  const threadGeometry = await page.evaluate(() => {
+    const thread = document.querySelector('#ainourThread');
+    return {
+      overflowY: getComputedStyle(thread).overflowY,
+      clientHeight: thread.clientHeight,
+      scrollHeight: thread.scrollHeight,
+      initiallyAtTop: thread.scrollTop === 0
+    };
+  });
+  assert.equal(threadGeometry.overflowY, 'auto');
+  assert.ok(threadGeometry.scrollHeight > threadGeometry.clientHeight,
+    'Conversation fixtures did not overflow the independent thread scroller');
+  await page.evaluate(() => {
+    const thread = document.querySelector('#ainourThread');
+    thread.scrollTop = thread.scrollHeight;
+  });
+  phase23.conversation.thread = threadGeometry;
+
+  const simulatedKeyboard = await page.evaluate(({ height, offsetTop }) => {
+    const viewport = window.visualViewport;
+    const originals = {};
+    for (const [name, value] of Object.entries({ height, offsetTop })) {
+      originals[name] = Object.getOwnPropertyDescriptor(viewport, name) || null;
+      Object.defineProperty(viewport, name, {
+        configurable: true,
+        get: () => value
+      });
+    }
+    window.__phase23ViewportDescriptors = originals;
+    viewport.dispatchEvent(new Event('resize'));
+    return { height: viewport.height, offsetTop: viewport.offsetTop, source: 'VisualViewport override in Chromium; no OS keyboard' };
+  }, { height: 320, offsetTop: 0 });
+  await page.waitForFunction(() => document.documentElement.dataset.virtualKeyboard === 'open');
+  const keyboardGeometry = await page.evaluate(() => {
+    const viewport = window.visualViewport;
+    const pill = document.querySelector('#ainourPill').getBoundingClientRect();
+    const composer = document.querySelector('#ainourInput').getBoundingClientRect();
+    const send = document.querySelector('#ainourSend').getBoundingClientRect();
+    const keyboardTop = viewport.offsetTop + viewport.height;
+    return {
+      visualViewport: { top: viewport.offsetTop, height: viewport.height, bottom: keyboardTop },
+      sheet: { top: pill.top, bottom: pill.bottom, height: pill.height },
+      composer: { top: composer.top, bottom: composer.bottom, font: getComputedStyle(document.querySelector('#ainourInput')).fontSize },
+      send: { top: send.top, bottom: send.bottom, width: send.width, height: send.height },
+      keyboardVisible: document.documentElement.dataset.virtualKeyboard
+    };
+  });
+  assert.ok(keyboardGeometry.sheet.bottom <= keyboardGeometry.visualViewport.bottom,
+    `Conversation sheet overlaps the simulated keyboard: ${JSON.stringify(keyboardGeometry)}`);
+  assert.ok(keyboardGeometry.composer.bottom <= keyboardGeometry.visualViewport.bottom,
+    'Composer is below the simulated keyboard');
+  assert.ok(keyboardGeometry.send.bottom <= keyboardGeometry.visualViewport.bottom,
+    'Send is below the simulated keyboard');
+  assert.ok(Number.parseFloat(keyboardGeometry.composer.font) >= 16,
+    'Composer text is below 16px during the keyboard simulation');
+  await capture(page, 'phase23-keyboard-simulated-320x640');
+
+  await page.evaluate(() => {
+    const viewport = window.visualViewport;
+    for (const [name, descriptor] of Object.entries(window.__phase23ViewportDescriptors || {})) {
+      if (descriptor) Object.defineProperty(viewport, name, descriptor);
+      else delete viewport[name];
+    }
+    viewport.dispatchEvent(new Event('resize'));
+  });
+  await page.waitForFunction(() => document.documentElement.dataset.virtualKeyboard === 'closed');
+  await input.blur();
+  phase23.keyboardSimulation.push({ ...simulatedKeyboard, ...keyboardGeometry, dismissal: 'restored VisualViewport and blurred composer' });
+
+  const rotatedProfile = profiles.find(({ name }) => name === '844x390-landscape');
+  await setProfile(rotatedProfile);
+  const rotatedDraft = await input.inputValue();
+  assert.equal(rotatedDraft, 'Unfinished draft survives collapse and rotation',
+    'Composer draft was lost during portrait-to-landscape rotation');
+  const landscapeSheet = await page.evaluate(() => {
+    const pill = document.querySelector('#ainourPill');
+    const rect = pill.getBoundingClientRect();
+    return {
+      sheet: pill.dataset.sheet,
+      viewport: [innerWidth, innerHeight],
+      rect: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom },
+      safeInsets: { left: 44, right: 44, bottom: 0 },
+      draft: document.querySelector('#ainourInput').value
+    };
+  });
+  assert.equal(landscapeSheet.sheet, 'true', 'Short landscape did not retain sheet mode');
+  assert.ok(landscapeSheet.rect.left >= landscapeSheet.safeInsets.left);
+  assert.ok(landscapeSheet.viewport[0] - landscapeSheet.rect.right >= landscapeSheet.safeInsets.right);
+  await capture(page, 'phase23-conversation-landscape-844x390');
+  await page.locator('#ainourPanel [data-ainour="minimize"]').tap();
+  await hidden(page, '#ainourPanel');
+  assert.equal(await input.inputValue(), rotatedDraft, 'Collapsing the sheet discarded the draft');
+  await toggle.tap();
+  await visible(page, '#ainourPanel');
+  assert.equal(await input.inputValue(), rotatedDraft, 'Reopening the sheet discarded the draft');
+  await page.locator('#ainourThread')
+    .getByText('The mock response confirms text remains available during voice.', { exact: true })
+    .first()
+    .waitFor({ state: 'visible' });
+  phase23.conversation.sheet = openSheet;
+  phase23.conversation.keyboard = keyboardGeometry;
+  phase23.conversation.rotation = landscapeSheet;
+  phase23.accessibility = {
+    composerLabel: openSheet.inputLabel,
+    collapseLabel: openSheet.collapseLabel,
+    collapseTarget: openSheet.collapseTarget,
+    sendReceivesTabFocus: tabTarget === 'ainourSend',
+    inputFont: openSheet.inputFont,
+    threadIndependentlyScrollable: threadGeometry.overflowY === 'auto' && threadGeometry.scrollHeight > threadGeometry.clientHeight
+  };
+
+  report.phase23 = phase23;
   assert.deepEqual(report.pageErrors, []);
   assert.deepEqual(report.unexpectedRequests, []);
   report.apiRequests = [...new Set(report.apiRequests)].sort();

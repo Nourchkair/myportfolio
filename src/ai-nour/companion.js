@@ -300,7 +300,7 @@ function mountCss() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=34', import.meta.url).href;
+  link.href = new URL('./companion.css?v=35', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
@@ -636,12 +636,22 @@ function mount() {
     }
   });
   const refreshDockGeometry = () => {
+    const sheet = String(isPhoneSheetViewport());
+    if (pill.dataset.sheet !== sheet) {
+      if (sheet === 'true') {
+        delete pill.dataset.positioned;
+        pill.style.removeProperty('left');
+        pill.style.removeProperty('top');
+      }
+      updatePill();
+    }
     clampPanel();
     updateDockReserve();
   };
   window.addEventListener('resize', refreshDockGeometry, { passive: true });
   window.addEventListener('orientationchange', refreshDockGeometry, { passive: true });
-  window.visualViewport?.addEventListener('resize', updateDockReserve, { passive: true });
+  window.visualViewport?.addEventListener('resize', refreshDockGeometry, { passive: true });
+  window.visualViewport?.addEventListener('scroll', refreshDockGeometry, { passive: true });
   if ('ResizeObserver' in window) new ResizeObserver(refreshDockGeometry).observe(pill);
   new MutationObserver(updateDockReserve).observe(document.body, {
     attributes: true,
@@ -686,12 +696,34 @@ function mount() {
 
 function clampPanel() {
   const { panel, pill } = els;
-  if (panel.hidden || !pill.style.left || window.innerWidth <= 760) return;
+  if (panel.hidden || !pill.style.left || isPhoneSheetViewport()) return;
   placePanel(pill.offsetLeft, pill.offsetTop);
+}
+
+function isPhoneSheetViewport() {
+  return matchMedia('(max-width: 760px), (max-width: 1000px) and (max-height: 500px)').matches;
+}
+
+function updatePanelInteractionMode() {
+  if (!els?.contextLabel) return;
+  const sheet = isPhoneSheetViewport();
+  const fr = state.locale === 'fr';
+  const resize = els.panel.querySelector('[data-resize-handle]');
+  els.contextLabel.tabIndex = sheet ? -1 : 0;
+  els.contextLabel.setAttribute('role', sheet ? 'status' : 'group');
+  els.contextLabel.setAttribute('aria-label', sheet
+    ? (fr ? 'Contexte actuel de la conversation' : 'Current conversation context')
+    : (fr ? 'Déplacer la conversation avec les flèches' : 'Move conversation with arrow keys'));
+  els.contextLabel.title = sheet ? '' : (fr ? 'Glisser pour déplacer' : 'Drag to move');
+  if (resize) {
+    resize.hidden = sheet;
+    resize.tabIndex = sheet ? -1 : 0;
+  }
 }
 
 function placePanel(left, top) {
   const { pill } = els;
+  if (isPhoneSheetViewport()) return;
   const maxLeft = window.innerWidth - pill.offsetWidth - 12;
   const maxTop = window.innerHeight - pill.offsetHeight - 12;
   pill.dataset.positioned = 'true';
@@ -716,7 +748,7 @@ function initPanelGeometry() {
   };
   for (const handle of [move, resize]) {
     handle.addEventListener('pointerdown', (event) => {
-      if (event.button !== 0 || event.target.closest('button') || window.innerWidth <= 760) return;
+      if (event.button !== 0 || event.target.closest('button') || isPhoneSheetViewport()) return;
       drag = { ...geometry(), x: event.clientX, y: event.clientY, pointerId: event.pointerId };
       dockAnimation?.cancel();
       pill.classList.add('is-dragging');
@@ -732,7 +764,7 @@ function initPanelGeometry() {
       pill.classList.remove('is-dragging');
     });
     handle.addEventListener('keydown', (event) => {
-      if (event.target.closest('button') || window.innerWidth <= 760) return;
+      if (event.target.closest('button') || isPhoneSheetViewport()) return;
       const delta = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[event.key];
       if (!delta) return;
       event.preventDefault();
@@ -800,6 +832,8 @@ function updatePill() {
   els.pill.dataset.unread = String(state.unread);
   els.pill.dataset.muted = String(muted);
   els.pill.dataset.presentation = !state.presentation.active ? 'inactive' : state.presentation.paused ? 'paused' : 'running';
+  els.pill.dataset.sheet = String(isPhoneSheetViewport());
+  updatePanelInteractionMode();
   const compactVoiceDock = matchMedia('(pointer: coarse), (max-width: 760px), (max-width: 1000px) and (max-height: 500px)').matches;
   if (active && compactVoiceDock) {
     els.voiceControls.insertBefore(els.pillVoice, els.voiceAllowance);
@@ -1340,6 +1374,7 @@ async function openPanel({ focus = true } = {}) {
 function closePanel() {
   if (els.panel.hidden) return;
   const from = els.pill.getBoundingClientRect();
+  if (document.activeElement === els.input) els.input.blur();
   els.panel.hidden = true;
   state.unread = false;
   updatePill();
