@@ -1,0 +1,4452 @@
+{
+  "profiles": [
+    {
+      "profile": "320x640",
+      "state": "listening",
+      "viewport": [
+        320,
+        640
+      ],
+      "dock": {
+        "x": 12,
+        "y": 450,
+        "width": 296,
+        "height": 174
+      },
+      "dockEdgeClearance": {
+        "left": 12,
+        "right": 12,
+        "bottom": 16
+      },
+      "safeInsets": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0
+      },
+      "controls": {
+        "x": 20,
+        "y": 514,
+        "width": 280,
+        "height": 44
+      },
+      "composer": {
+        "x": 20,
+        "y": 564,
+        "width": 280,
+        "height": 52
+      },
+      "input": {
+        "x": 33,
+        "y": 568,
+        "width": 262,
+        "height": 44
+      },
+      "inputReceivesHit": true,
+      "inputFont": "16px",
+      "allowance": {
+        "x": 179,
+        "y": 531.5,
+        "width": 31,
+        "height": 9
+      },
+      "timerOverlapsButton": false,
+      "overlappingControls": [],
+      "buttons": [
+        {
+          "label": "Mute microphone",
+          "box": {
+            "x": 134,
+            "y": 514,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Open conversation",
+          "box": {
+            "x": 211,
+            "y": 514,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "path"
+        },
+        {
+          "label": "End live session",
+          "box": {
+            "x": 256,
+            "y": 514,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN"
+        }
+      ],
+      "dockReserve": "206px",
+      "expectedDockReserve": "206px",
+      "compactVoiceLayout": true
+    },
+    {
+      "profile": "320x640",
+      "state": "listening-presenting",
+      "viewport": [
+        320,
+        640
+      ],
+      "dock": {
+        "x": 12,
+        "y": 506,
+        "width": 296,
+        "height": 118
+      },
+      "dockEdgeClearance": {
+        "left": 12,
+        "right": 12,
+        "bottom": 16
+      },
+      "safeInsets": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0
+      },
+      "controls": {
+        "x": 20,
+        "y": 514,
+        "width": 280,
+        "height": 44
+      },
+      "composer": {
+        "x": 20,
+        "y": 564,
+        "width": 280,
+        "height": 52
+      },
+      "input": {
+        "x": 33,
+        "y": 568,
+        "width": 262,
+        "height": 44
+      },
+      "inputReceivesHit": true,
+      "inputFont": "16px",
+      "allowance": {
+        "x": 134,
+        "y": 531.5,
+        "width": 31,
+        "height": 9
+      },
+      "timerOverlapsButton": false,
+      "overlappingControls": [],
+      "buttons": [
+        {
+          "label": "Mute microphone",
+          "box": {
+            "x": 89,
+            "y": 514,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Pause presentation",
+          "box": {
+            "x": 166,
+            "y": 514,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Open conversation",
+          "box": {
+            "x": 211,
+            "y": 514,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "path"
+        },
+        {
+          "label": "End live session",
+          "box": {
+            "x": 256,
+            "y": 514,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN"
+        }
+      ],
+      "dockReserve": "150px",
+      "expectedDockReserve": "150px",
+      "compactVoiceLayout": true
+    },
+    {
+      "profile": "360x800",
+      "state": "listening-presenting",
+      "viewport": [
+        360,
+        800
+      ],
+      "dock": {
+        "x": 12,
+        "y": 666,
+        "width": 336,
+        "height": 118
+      },
+      "dockEdgeClearance": {
+        "left": 12,
+        "right": 12,
+        "bottom": 16
+      },
+      "safeInsets": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0
+      },
+      "controls": {
+        "x": 20,
+        "y": 674,
+        "width": 320,
+        "height": 44
+      },
+      "composer": {
+        "x": 20,
+        "y": 724,
+        "width": 320,
+        "height": 52
+      },
+      "input": {
+        "x": 33,
+        "y": 728,
+        "width": 302,
+        "height": 44
+      },
+      "inputReceivesHit": true,
+      "inputFont": "16px",
+      "allowance": {
+        "x": 174,
+        "y": 691.5,
+        "width": 31,
+        "height": 9
+      },
+      "timerOverlapsButton": false,
+      "overlappingControls": [],
+      "buttons": [
+        {
+          "label": "Mute microphone",
+          "box": {
+            "x": 129,
+            "y": 674,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Pause presentation",
+          "box": {
+            "x": 206,
+            "y": 674,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Open conversation",
+          "box": {
+            "x": 251,
+            "y": 674,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "path"
+        },
+        {
+          "label": "End live session",
+          "box": {
+            "x": 296,
+            "y": 674,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN"
+        }
+      ],
+      "dockReserve": "150px",
+      "expectedDockReserve": "150px",
+      "compactVoiceLayout": true
+    },
+    {
+      "profile": "375x667",
+      "state": "listening-presenting",
+      "viewport": [
+        375,
+        667
+      ],
+      "dock": {
+        "x": 12,
+        "y": 533,
+        "width": 351,
+        "height": 118
+      },
+      "dockEdgeClearance": {
+        "left": 12,
+        "right": 12,
+        "bottom": 16
+      },
+      "safeInsets": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0
+      },
+      "controls": {
+        "x": 20,
+        "y": 541,
+        "width": 335,
+        "height": 44
+      },
+      "composer": {
+        "x": 20,
+        "y": 591,
+        "width": 335,
+        "height": 52
+      },
+      "input": {
+        "x": 33,
+        "y": 595,
+        "width": 317,
+        "height": 44
+      },
+      "inputReceivesHit": true,
+      "inputFont": "16px",
+      "allowance": {
+        "x": 189,
+        "y": 558.5,
+        "width": 31,
+        "height": 9
+      },
+      "timerOverlapsButton": false,
+      "overlappingControls": [],
+      "buttons": [
+        {
+          "label": "Mute microphone",
+          "box": {
+            "x": 144,
+            "y": 541,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Pause presentation",
+          "box": {
+            "x": 221,
+            "y": 541,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Open conversation",
+          "box": {
+            "x": 266,
+            "y": 541,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "path"
+        },
+        {
+          "label": "End live session",
+          "box": {
+            "x": 311,
+            "y": 541,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN"
+        }
+      ],
+      "dockReserve": "150px",
+      "expectedDockReserve": "150px",
+      "compactVoiceLayout": true
+    },
+    {
+      "profile": "390x844-safe-area",
+      "state": "listening-presenting",
+      "viewport": [
+        390,
+        844
+      ],
+      "dock": {
+        "x": 12,
+        "y": 692,
+        "width": 366,
+        "height": 118
+      },
+      "dockEdgeClearance": {
+        "left": 12,
+        "right": 12,
+        "bottom": 34
+      },
+      "safeInsets": {
+        "top": 47,
+        "bottom": 34,
+        "left": 0,
+        "right": 0
+      },
+      "controls": {
+        "x": 20,
+        "y": 700,
+        "width": 350,
+        "height": 44
+      },
+      "composer": {
+        "x": 20,
+        "y": 750,
+        "width": 350,
+        "height": 52
+      },
+      "input": {
+        "x": 33,
+        "y": 754,
+        "width": 332,
+        "height": 44
+      },
+      "inputReceivesHit": true,
+      "inputFont": "16px",
+      "allowance": {
+        "x": 204,
+        "y": 717.5,
+        "width": 31,
+        "height": 9
+      },
+      "timerOverlapsButton": false,
+      "overlappingControls": [],
+      "buttons": [
+        {
+          "label": "Mute microphone",
+          "box": {
+            "x": 159,
+            "y": 700,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Pause presentation",
+          "box": {
+            "x": 236,
+            "y": 700,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Open conversation",
+          "box": {
+            "x": 281,
+            "y": 700,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "path"
+        },
+        {
+          "label": "End live session",
+          "box": {
+            "x": 326,
+            "y": 700,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN"
+        }
+      ],
+      "dockReserve": "168px",
+      "expectedDockReserve": "168px",
+      "compactVoiceLayout": true
+    },
+    {
+      "profile": "430x932",
+      "state": "listening-presenting",
+      "viewport": [
+        430,
+        932
+      ],
+      "dock": {
+        "x": 12,
+        "y": 798,
+        "width": 406,
+        "height": 118
+      },
+      "dockEdgeClearance": {
+        "left": 12,
+        "right": 12,
+        "bottom": 16
+      },
+      "safeInsets": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0
+      },
+      "controls": {
+        "x": 20,
+        "y": 806,
+        "width": 390,
+        "height": 44
+      },
+      "composer": {
+        "x": 20,
+        "y": 856,
+        "width": 390,
+        "height": 52
+      },
+      "input": {
+        "x": 33,
+        "y": 860,
+        "width": 372,
+        "height": 44
+      },
+      "inputReceivesHit": true,
+      "inputFont": "16px",
+      "allowance": {
+        "x": 244,
+        "y": 823.5,
+        "width": 31,
+        "height": 9
+      },
+      "timerOverlapsButton": false,
+      "overlappingControls": [],
+      "buttons": [
+        {
+          "label": "Mute microphone",
+          "box": {
+            "x": 199,
+            "y": 806,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Pause presentation",
+          "box": {
+            "x": 276,
+            "y": 806,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Open conversation",
+          "box": {
+            "x": 321,
+            "y": 806,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "path"
+        },
+        {
+          "label": "End live session",
+          "box": {
+            "x": 366,
+            "y": 806,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN"
+        }
+      ],
+      "dockReserve": "150px",
+      "expectedDockReserve": "150px",
+      "compactVoiceLayout": true
+    },
+    {
+      "profile": "667x375",
+      "state": "listening-presenting",
+      "viewport": [
+        667,
+        375
+      ],
+      "dock": {
+        "x": 44,
+        "y": 185,
+        "width": 579,
+        "height": 174
+      },
+      "dockEdgeClearance": {
+        "left": 44,
+        "right": 44,
+        "bottom": 16
+      },
+      "safeInsets": {
+        "top": 0,
+        "bottom": 0,
+        "left": 44,
+        "right": 44
+      },
+      "controls": {
+        "x": 52,
+        "y": 249,
+        "width": 563,
+        "height": 44
+      },
+      "composer": {
+        "x": 52,
+        "y": 299,
+        "width": 563,
+        "height": 52
+      },
+      "input": {
+        "x": 65,
+        "y": 303,
+        "width": 545,
+        "height": 44
+      },
+      "inputReceivesHit": true,
+      "inputFont": "16px",
+      "allowance": {
+        "x": 449,
+        "y": 266.5,
+        "width": 31,
+        "height": 9
+      },
+      "timerOverlapsButton": false,
+      "overlappingControls": [],
+      "buttons": [
+        {
+          "label": "Mute microphone",
+          "box": {
+            "x": 404,
+            "y": 249,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Pause presentation",
+          "box": {
+            "x": 481,
+            "y": 249,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Open conversation",
+          "box": {
+            "x": 526,
+            "y": 249,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "path"
+        },
+        {
+          "label": "End live session",
+          "box": {
+            "x": 571,
+            "y": 249,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN"
+        }
+      ],
+      "dockReserve": "206px",
+      "expectedDockReserve": "206px",
+      "compactVoiceLayout": true
+    },
+    {
+      "profile": "844x390-landscape",
+      "state": "listening-presenting",
+      "viewport": [
+        844,
+        390
+      ],
+      "dock": {
+        "x": 107,
+        "y": 200,
+        "width": 630,
+        "height": 174
+      },
+      "dockEdgeClearance": {
+        "left": 107,
+        "right": 107,
+        "bottom": 16
+      },
+      "safeInsets": {
+        "top": 0,
+        "bottom": 0,
+        "left": 44,
+        "right": 44
+      },
+      "controls": {
+        "x": 115,
+        "y": 264,
+        "width": 614,
+        "height": 44
+      },
+      "composer": {
+        "x": 115,
+        "y": 314,
+        "width": 614,
+        "height": 52
+      },
+      "input": {
+        "x": 128,
+        "y": 318,
+        "width": 596,
+        "height": 44
+      },
+      "inputReceivesHit": true,
+      "inputFont": "16px",
+      "allowance": {
+        "x": 563,
+        "y": 281.5,
+        "width": 31,
+        "height": 9
+      },
+      "timerOverlapsButton": false,
+      "overlappingControls": [],
+      "buttons": [
+        {
+          "label": "Mute microphone",
+          "box": {
+            "x": 518,
+            "y": 264,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Pause presentation",
+          "box": {
+            "x": 595,
+            "y": 264,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Open conversation",
+          "box": {
+            "x": 640,
+            "y": 264,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "path"
+        },
+        {
+          "label": "End live session",
+          "box": {
+            "x": 685,
+            "y": 264,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN"
+        }
+      ],
+      "dockReserve": "206px",
+      "expectedDockReserve": "206px",
+      "compactVoiceLayout": true
+    },
+    {
+      "profile": "915x412-landscape",
+      "state": "listening-presenting",
+      "viewport": [
+        915,
+        412
+      ],
+      "dock": {
+        "x": 142.5,
+        "y": 222,
+        "width": 630,
+        "height": 174
+      },
+      "dockEdgeClearance": {
+        "left": 142.5,
+        "right": 142.5,
+        "bottom": 16
+      },
+      "safeInsets": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0
+      },
+      "controls": {
+        "x": 150.5,
+        "y": 286,
+        "width": 614,
+        "height": 44
+      },
+      "composer": {
+        "x": 150.5,
+        "y": 336,
+        "width": 614,
+        "height": 52
+      },
+      "input": {
+        "x": 163.5,
+        "y": 340,
+        "width": 596,
+        "height": 44
+      },
+      "inputReceivesHit": true,
+      "inputFont": "16px",
+      "allowance": {
+        "x": 598.5,
+        "y": 303.5,
+        "width": 31,
+        "height": 9
+      },
+      "timerOverlapsButton": false,
+      "overlappingControls": [],
+      "buttons": [
+        {
+          "label": "Mute microphone",
+          "box": {
+            "x": 553.5,
+            "y": 286,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Pause presentation",
+          "box": {
+            "x": 630.5,
+            "y": 286,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Open conversation",
+          "box": {
+            "x": 675.5,
+            "y": 286,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "path"
+        },
+        {
+          "label": "End live session",
+          "box": {
+            "x": 720.5,
+            "y": 286,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN"
+        }
+      ],
+      "dockReserve": "206px",
+      "expectedDockReserve": "206px",
+      "compactVoiceLayout": true
+    },
+    {
+      "profile": "768x1024-tablet",
+      "state": "listening-presenting",
+      "viewport": [
+        768,
+        1024
+      ],
+      "dock": {
+        "x": 69,
+        "y": 834,
+        "width": 630,
+        "height": 174
+      },
+      "dockEdgeClearance": {
+        "left": 69,
+        "right": 69,
+        "bottom": 16
+      },
+      "safeInsets": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0
+      },
+      "controls": {
+        "x": 77,
+        "y": 898,
+        "width": 614,
+        "height": 44
+      },
+      "composer": {
+        "x": 77,
+        "y": 948,
+        "width": 614,
+        "height": 52
+      },
+      "input": {
+        "x": 90,
+        "y": 952,
+        "width": 596,
+        "height": 44
+      },
+      "inputReceivesHit": true,
+      "inputFont": "12.4px",
+      "allowance": {
+        "x": 525,
+        "y": 915.5,
+        "width": 31,
+        "height": 9
+      },
+      "timerOverlapsButton": false,
+      "overlappingControls": [],
+      "buttons": [
+        {
+          "label": "Mute microphone",
+          "box": {
+            "x": 480,
+            "y": 898,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Pause presentation",
+          "box": {
+            "x": 557,
+            "y": 898,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Open conversation",
+          "box": {
+            "x": 602,
+            "y": 898,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "path"
+        },
+        {
+          "label": "End live session",
+          "box": {
+            "x": 647,
+            "y": 898,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN"
+        }
+      ],
+      "dockReserve": "206px",
+      "expectedDockReserve": "206px",
+      "compactVoiceLayout": true
+    },
+    {
+      "profile": "820x1180-tablet",
+      "state": "listening-presenting",
+      "viewport": [
+        820,
+        1180
+      ],
+      "dock": {
+        "x": 95,
+        "y": 990,
+        "width": 630,
+        "height": 174
+      },
+      "dockEdgeClearance": {
+        "left": 95,
+        "right": 95,
+        "bottom": 16
+      },
+      "safeInsets": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0
+      },
+      "controls": {
+        "x": 103,
+        "y": 1054,
+        "width": 614,
+        "height": 44
+      },
+      "composer": {
+        "x": 103,
+        "y": 1104,
+        "width": 614,
+        "height": 52
+      },
+      "input": {
+        "x": 116,
+        "y": 1108,
+        "width": 596,
+        "height": 44
+      },
+      "inputReceivesHit": true,
+      "inputFont": "12.4px",
+      "allowance": {
+        "x": 551,
+        "y": 1071.5,
+        "width": 31,
+        "height": 9
+      },
+      "timerOverlapsButton": false,
+      "overlappingControls": [],
+      "buttons": [
+        {
+          "label": "Mute microphone",
+          "box": {
+            "x": 506,
+            "y": 1054,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Pause presentation",
+          "box": {
+            "x": 583,
+            "y": 1054,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Open conversation",
+          "box": {
+            "x": 628,
+            "y": 1054,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "path"
+        },
+        {
+          "label": "End live session",
+          "box": {
+            "x": 673,
+            "y": 1054,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN"
+        }
+      ],
+      "dockReserve": "206px",
+      "expectedDockReserve": "206px",
+      "compactVoiceLayout": true
+    },
+    {
+      "profile": "1180x820-tablet-landscape",
+      "state": "listening-presenting",
+      "viewport": [
+        1180,
+        820
+      ],
+      "dock": {
+        "x": 275,
+        "y": 630,
+        "width": 630,
+        "height": 174
+      },
+      "dockEdgeClearance": {
+        "left": 275,
+        "right": 275,
+        "bottom": 16
+      },
+      "safeInsets": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0
+      },
+      "controls": {
+        "x": 283,
+        "y": 694,
+        "width": 614,
+        "height": 44
+      },
+      "composer": {
+        "x": 283,
+        "y": 744,
+        "width": 614,
+        "height": 52
+      },
+      "input": {
+        "x": 296,
+        "y": 748,
+        "width": 596,
+        "height": 44
+      },
+      "inputReceivesHit": true,
+      "inputFont": "12.4px",
+      "allowance": {
+        "x": 731,
+        "y": 711.5,
+        "width": 31,
+        "height": 9
+      },
+      "timerOverlapsButton": false,
+      "overlappingControls": [],
+      "buttons": [
+        {
+          "label": "Mute microphone",
+          "box": {
+            "x": 686,
+            "y": 694,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Pause presentation",
+          "box": {
+            "x": 763,
+            "y": 694,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Open conversation",
+          "box": {
+            "x": 808,
+            "y": 694,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "path"
+        },
+        {
+          "label": "End live session",
+          "box": {
+            "x": 853,
+            "y": 694,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN"
+        }
+      ],
+      "dockReserve": "206px",
+      "expectedDockReserve": "206px",
+      "compactVoiceLayout": true
+    },
+    {
+      "profile": "1280x800-tablet-landscape",
+      "state": "listening-presenting",
+      "viewport": [
+        1280,
+        800
+      ],
+      "dock": {
+        "x": 325,
+        "y": 610,
+        "width": 630,
+        "height": 174
+      },
+      "dockEdgeClearance": {
+        "left": 325,
+        "right": 325,
+        "bottom": 16
+      },
+      "safeInsets": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0
+      },
+      "controls": {
+        "x": 333,
+        "y": 674,
+        "width": 614,
+        "height": 44
+      },
+      "composer": {
+        "x": 333,
+        "y": 724,
+        "width": 614,
+        "height": 52
+      },
+      "input": {
+        "x": 346,
+        "y": 728,
+        "width": 596,
+        "height": 44
+      },
+      "inputReceivesHit": true,
+      "inputFont": "12.4px",
+      "allowance": {
+        "x": 781,
+        "y": 691.5,
+        "width": 31,
+        "height": 9
+      },
+      "timerOverlapsButton": false,
+      "overlappingControls": [],
+      "buttons": [
+        {
+          "label": "Mute microphone",
+          "box": {
+            "x": 736,
+            "y": 674,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Pause presentation",
+          "box": {
+            "x": 813,
+            "y": 674,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Open conversation",
+          "box": {
+            "x": 858,
+            "y": 674,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "path"
+        },
+        {
+          "label": "End live session",
+          "box": {
+            "x": 903,
+            "y": 674,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN"
+        }
+      ],
+      "dockReserve": "206px",
+      "expectedDockReserve": "206px",
+      "compactVoiceLayout": true
+    },
+    {
+      "profile": "320x640",
+      "state": "paused",
+      "viewport": [
+        320,
+        640
+      ],
+      "dock": {
+        "x": 12,
+        "y": 450,
+        "width": 296,
+        "height": 174
+      },
+      "dockEdgeClearance": {
+        "left": 12,
+        "right": 12,
+        "bottom": 16
+      },
+      "safeInsets": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0
+      },
+      "controls": {
+        "x": 20,
+        "y": 514,
+        "width": 280,
+        "height": 44
+      },
+      "composer": {
+        "x": 20,
+        "y": 564,
+        "width": 280,
+        "height": 52
+      },
+      "input": {
+        "x": 33,
+        "y": 568,
+        "width": 262,
+        "height": 44
+      },
+      "inputReceivesHit": true,
+      "inputFont": "16px",
+      "allowance": {
+        "x": 122,
+        "y": 531.5,
+        "width": 31,
+        "height": 9
+      },
+      "timerOverlapsButton": false,
+      "overlappingControls": [],
+      "buttons": [
+        {
+          "label": "Mute microphone",
+          "box": {
+            "x": 77,
+            "y": 514,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Resume presentation",
+          "box": {
+            "x": 154,
+            "y": 514,
+            "width": 56,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN"
+        },
+        {
+          "label": "Open conversation",
+          "box": {
+            "x": 211,
+            "y": 514,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "path"
+        },
+        {
+          "label": "End live session",
+          "box": {
+            "x": 256,
+            "y": 514,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN"
+        }
+      ],
+      "dockReserve": "206px",
+      "expectedDockReserve": "206px",
+      "compactVoiceLayout": true
+    },
+    {
+      "profile": "320x640",
+      "state": "muted",
+      "viewport": [
+        320,
+        640
+      ],
+      "dock": {
+        "x": 12,
+        "y": 450,
+        "width": 296,
+        "height": 174
+      },
+      "dockEdgeClearance": {
+        "left": 12,
+        "right": 12,
+        "bottom": 16
+      },
+      "safeInsets": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0
+      },
+      "controls": {
+        "x": 20,
+        "y": 514,
+        "width": 280,
+        "height": 44
+      },
+      "composer": {
+        "x": 20,
+        "y": 564,
+        "width": 280,
+        "height": 52
+      },
+      "input": {
+        "x": 33,
+        "y": 568,
+        "width": 262,
+        "height": 44
+      },
+      "inputReceivesHit": true,
+      "inputFont": "16px",
+      "allowance": {
+        "x": 134,
+        "y": 531.5,
+        "width": 31,
+        "height": 9
+      },
+      "timerOverlapsButton": false,
+      "overlappingControls": [],
+      "buttons": [
+        {
+          "label": "Unmute microphone",
+          "box": {
+            "x": 89,
+            "y": 514,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "path"
+        },
+        {
+          "label": "Pause presentation",
+          "box": {
+            "x": 166,
+            "y": 514,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Open conversation",
+          "box": {
+            "x": 211,
+            "y": 514,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "path"
+        },
+        {
+          "label": "End live session",
+          "box": {
+            "x": 256,
+            "y": 514,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN"
+        }
+      ],
+      "dockReserve": "206px",
+      "expectedDockReserve": "206px",
+      "compactVoiceLayout": true
+    },
+    {
+      "profile": "375x667",
+      "state": "speaking-presenting",
+      "viewport": [
+        375,
+        667
+      ],
+      "dock": {
+        "x": 12,
+        "y": 477,
+        "width": 351,
+        "height": 174
+      },
+      "dockEdgeClearance": {
+        "left": 12,
+        "right": 12,
+        "bottom": 16
+      },
+      "safeInsets": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0
+      },
+      "controls": {
+        "x": 20,
+        "y": 541,
+        "width": 335,
+        "height": 44
+      },
+      "composer": {
+        "x": 20,
+        "y": 591,
+        "width": 335,
+        "height": 52
+      },
+      "input": {
+        "x": 33,
+        "y": 595,
+        "width": 317,
+        "height": 44
+      },
+      "inputReceivesHit": true,
+      "inputFont": "16px",
+      "allowance": {
+        "x": 189,
+        "y": 558.5,
+        "width": 31,
+        "height": 9
+      },
+      "timerOverlapsButton": false,
+      "overlappingControls": [],
+      "buttons": [
+        {
+          "label": "Mute microphone",
+          "box": {
+            "x": 144,
+            "y": 541,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Pause presentation",
+          "box": {
+            "x": 221,
+            "y": 541,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Open conversation",
+          "box": {
+            "x": 266,
+            "y": 541,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "path"
+        },
+        {
+          "label": "End live session",
+          "box": {
+            "x": 311,
+            "y": 541,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN"
+        }
+      ],
+      "dockReserve": "206px",
+      "expectedDockReserve": "206px",
+      "compactVoiceLayout": true
+    },
+    {
+      "profile": "320x640",
+      "state": "typing-during-presentation",
+      "viewport": [
+        320,
+        640
+      ],
+      "dock": {
+        "x": 12,
+        "y": 450,
+        "width": 296,
+        "height": 174
+      },
+      "dockEdgeClearance": {
+        "left": 12,
+        "right": 12,
+        "bottom": 16
+      },
+      "safeInsets": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0
+      },
+      "controls": {
+        "x": 20,
+        "y": 514,
+        "width": 280,
+        "height": 44
+      },
+      "composer": {
+        "x": 20,
+        "y": 564,
+        "width": 280,
+        "height": 52
+      },
+      "input": {
+        "x": 33,
+        "y": 568,
+        "width": 211,
+        "height": 44
+      },
+      "inputReceivesHit": true,
+      "inputFont": "16px",
+      "allowance": {
+        "x": 134,
+        "y": 531.5,
+        "width": 31,
+        "height": 9
+      },
+      "timerOverlapsButton": false,
+      "overlappingControls": [],
+      "buttons": [
+        {
+          "label": "Mute microphone",
+          "box": {
+            "x": 89,
+            "y": 514,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Pause presentation",
+          "box": {
+            "x": 166,
+            "y": 514,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Open conversation",
+          "box": {
+            "x": 211,
+            "y": 514,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "path"
+        },
+        {
+          "label": "End live session",
+          "box": {
+            "x": 256,
+            "y": 514,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN"
+        }
+      ],
+      "dockReserve": "206px",
+      "expectedDockReserve": "206px",
+      "compactVoiceLayout": true
+    },
+    {
+      "profile": "320x640",
+      "state": "typing-and-expanded-chat",
+      "viewport": [
+        320,
+        640
+      ],
+      "dock": {
+        "x": 8,
+        "y": 112,
+        "width": 304,
+        "height": 520
+      },
+      "dockEdgeClearance": {
+        "left": 8,
+        "right": 8,
+        "bottom": 8
+      },
+      "safeInsets": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0
+      },
+      "controls": {
+        "x": 19,
+        "y": 481,
+        "width": 282,
+        "height": 44
+      },
+      "composer": {
+        "x": 19,
+        "y": 532,
+        "width": 282,
+        "height": 54
+      },
+      "input": {
+        "x": 33,
+        "y": 537,
+        "width": 262,
+        "height": 44
+      },
+      "inputReceivesHit": true,
+      "inputFont": "16px",
+      "allowance": {
+        "x": 123,
+        "y": 498.5,
+        "width": 31,
+        "height": 9
+      },
+      "timerOverlapsButton": false,
+      "overlappingControls": [],
+      "buttons": [
+        {
+          "label": "Mute microphone",
+          "box": {
+            "x": 78,
+            "y": 481,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Resume presentation",
+          "box": {
+            "x": 155,
+            "y": 481,
+            "width": 56,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN"
+        },
+        {
+          "label": "Collapse conversation",
+          "box": {
+            "x": 212,
+            "y": 481,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "path"
+        },
+        {
+          "label": "End live session",
+          "box": {
+            "x": 257,
+            "y": 481,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN"
+        }
+      ],
+      "dockReserve": "544px",
+      "expectedDockReserve": "544px",
+      "compactVoiceLayout": true
+    }
+  ],
+  "interactions": [
+    {
+      "name": "voice activation remains independent of chat expansion",
+      "chatExpanded": false
+    },
+    {
+      "name": "draft survives portrait-to-landscape resize",
+      "value": "Draft preserved through rotation"
+    },
+    {
+      "name": "pause control hit test",
+      "hit": {
+        "label": "Resume presentation",
+        "box": {
+          "x": 154,
+          "y": 514,
+          "width": 56,
+          "height": 44
+        },
+        "receivesHit": true,
+        "hitTarget": "SPAN"
+      }
+    },
+    {
+      "name": "mute control hit test",
+      "hit": {
+        "label": "Unmute microphone",
+        "box": {
+          "x": 89,
+          "y": 514,
+          "width": 44,
+          "height": 44
+        },
+        "receivesHit": true,
+        "hitTarget": "path"
+      }
+    },
+    {
+      "name": "speaking controls hit test",
+      "controls": [
+        {
+          "label": "Mute microphone",
+          "box": {
+            "x": 144,
+            "y": 541,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Pause presentation",
+          "box": {
+            "x": 221,
+            "y": 541,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "svg"
+        },
+        {
+          "label": "Open conversation",
+          "box": {
+            "x": 266,
+            "y": 541,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "path"
+        },
+        {
+          "label": "End live session",
+          "box": {
+            "x": 311,
+            "y": 541,
+            "width": 44,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN"
+        }
+      ]
+    },
+    {
+      "name": "send while voice is active",
+      "send": {
+        "width": 44,
+        "height": 44,
+        "receivesHit": true
+      },
+      "draft": "Text follow-up while Nupa presents"
+    },
+    {
+      "name": "My Brain CTA actual center hit test after scrolling to the end",
+      "results": [
+        {
+          "profile": "320x640",
+          "box": {
+            "x": 30,
+            "y": 336.71875,
+            "width": 118.671875,
+            "height": 42
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN",
+          "scrollTop": 596,
+          "maxScroll": 596,
+          "reserve": "206px"
+        },
+        {
+          "profile": "360x800",
+          "box": {
+            "x": 30,
+            "y": 497,
+            "width": 118.671875,
+            "height": 42
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN",
+          "scrollTop": 413,
+          "maxScroll": 413,
+          "reserve": "206px"
+        },
+        {
+          "profile": "375x667",
+          "box": {
+            "x": 30,
+            "y": 363.828125,
+            "width": 118.671875,
+            "height": 42
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN",
+          "scrollTop": 507,
+          "maxScroll": 507,
+          "reserve": "206px"
+        },
+        {
+          "profile": "390x844-safe-area",
+          "box": {
+            "x": 30,
+            "y": 489.203125,
+            "width": 118.671875,
+            "height": 42
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN",
+          "scrollTop": 438,
+          "maxScroll": 438,
+          "reserve": "224px"
+        },
+        {
+          "profile": "430x932",
+          "box": {
+            "x": 33,
+            "y": 626,
+            "width": 121.671875,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN",
+          "scrollTop": 283,
+          "maxScroll": 283,
+          "reserve": "206px"
+        },
+        {
+          "profile": "667x375",
+          "box": {
+            "x": 65,
+            "y": 112.890625,
+            "width": 121.671875,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN",
+          "scrollTop": 824,
+          "maxScroll": 824,
+          "reserve": "206px"
+        },
+        {
+          "profile": "844x390-landscape",
+          "box": {
+            "x": 69,
+            "y": 122.609375,
+            "width": 121.671875,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN",
+          "scrollTop": 787,
+          "maxScroll": 787,
+          "reserve": "206px"
+        },
+        {
+          "profile": "915x412-landscape",
+          "box": {
+            "x": 382.953125,
+            "y": 105.046875,
+            "width": 121.671875,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN",
+          "scrollTop": 458,
+          "maxScroll": 458,
+          "reserve": "206px"
+        },
+        {
+          "profile": "768x1024-tablet",
+          "box": {
+            "x": 37,
+            "y": 713.1875,
+            "width": 121.671875,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN",
+          "scrollTop": 197,
+          "maxScroll": 197,
+          "reserve": "206px"
+        },
+        {
+          "profile": "820x1180-tablet",
+          "box": {
+            "x": 37,
+            "y": 868.59375,
+            "width": 121.671875,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN",
+          "scrollTop": 45,
+          "maxScroll": 45,
+          "reserve": "206px"
+        },
+        {
+          "profile": "1180x820-tablet-landscape",
+          "box": {
+            "x": 468.140625,
+            "y": 494.8125,
+            "width": 121.671875,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN",
+          "scrollTop": 87,
+          "maxScroll": 87,
+          "reserve": "206px"
+        },
+        {
+          "profile": "1280x800-tablet-landscape",
+          "box": {
+            "x": 473.390625,
+            "y": 473.015625,
+            "width": 121.671875,
+            "height": 44
+          },
+          "receivesHit": true,
+          "hitTarget": "SPAN",
+          "scrollTop": 115,
+          "maxScroll": 115,
+          "reserve": "206px"
+        }
+      ]
+    },
+    {
+      "name": "project workflow CTA actual center hit test",
+      "results": [
+        {
+          "profile": "320x640",
+          "box": {
+            "x": 12,
+            "y": 429.578125,
+            "width": 296,
+            "height": 49
+          },
+          "receivesHit": true,
+          "hitTarget": "pw-overview-cta",
+          "pill": {
+            "x": 12,
+            "y": 506,
+            "width": 296,
+            "height": 118
+          },
+          "reserve": "150px",
+          "project": {
+            "overlay": {
+              "x": 0,
+              "y": 0,
+              "width": 320,
+              "height": 640,
+              "top": 0,
+              "right": 320,
+              "bottom": 640,
+              "left": 0
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 320,
+              "height": 2967.53125,
+              "top": 0,
+              "right": 320,
+              "bottom": 2967.53125,
+              "left": 0
+            },
+            "canvas": {
+              "x": 12,
+              "y": 138,
+              "width": 296,
+              "height": 2651.53125,
+              "top": 138,
+              "right": 308,
+              "bottom": 2789.53125,
+              "left": 12
+            },
+            "scrollTop": 0,
+            "scrollHeight": 3118,
+            "clientHeight": 640
+          }
+        },
+        {
+          "profile": "360x800",
+          "box": {
+            "x": 12,
+            "y": 500,
+            "width": 336,
+            "height": 49
+          },
+          "receivesHit": true,
+          "hitTarget": "pw-overview-cta",
+          "pill": {
+            "x": 12,
+            "y": 666,
+            "width": 336,
+            "height": 118
+          },
+          "reserve": "150px",
+          "project": {
+            "overlay": {
+              "x": 0,
+              "y": 0,
+              "width": 360,
+              "height": 800,
+              "top": 0,
+              "right": 360,
+              "bottom": 800,
+              "left": 0
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 360,
+              "height": 2862.390625,
+              "top": 0,
+              "right": 360,
+              "bottom": 2862.390625,
+              "left": 0
+            },
+            "canvas": {
+              "x": 12,
+              "y": 138,
+              "width": 336,
+              "height": 2546.390625,
+              "top": 138,
+              "right": 348,
+              "bottom": 2684.390625,
+              "left": 12
+            },
+            "scrollTop": 0,
+            "scrollHeight": 3012,
+            "clientHeight": 800
+          }
+        },
+        {
+          "profile": "375x667",
+          "box": {
+            "x": 12,
+            "y": 441.46875,
+            "width": 351,
+            "height": 49
+          },
+          "receivesHit": true,
+          "hitTarget": "pw-overview-cta",
+          "pill": {
+            "x": 12,
+            "y": 533,
+            "width": 351,
+            "height": 118
+          },
+          "reserve": "150px",
+          "project": {
+            "overlay": {
+              "x": 0,
+              "y": 0,
+              "width": 375,
+              "height": 667,
+              "top": 0,
+              "right": 375,
+              "bottom": 667,
+              "left": 0
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 375,
+              "height": 2803.859375,
+              "top": 0,
+              "right": 375,
+              "bottom": 2803.859375,
+              "left": 0
+            },
+            "canvas": {
+              "x": 12,
+              "y": 138,
+              "width": 351,
+              "height": 2487.859375,
+              "top": 138,
+              "right": 363,
+              "bottom": 2625.859375,
+              "left": 12
+            },
+            "scrollTop": 0,
+            "scrollHeight": 2954,
+            "clientHeight": 667
+          }
+        },
+        {
+          "profile": "390x844-safe-area",
+          "box": {
+            "x": 12,
+            "y": 566.359375,
+            "width": 366,
+            "height": 49
+          },
+          "receivesHit": true,
+          "hitTarget": "pw-overview-cta",
+          "pill": {
+            "x": 12,
+            "y": 692,
+            "width": 366,
+            "height": 118
+          },
+          "reserve": "168px",
+          "project": {
+            "overlay": {
+              "x": 0,
+              "y": 0,
+              "width": 390,
+              "height": 844,
+              "top": 0,
+              "right": 390,
+              "bottom": 844,
+              "left": 0
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 390,
+              "height": 2968.671875,
+              "top": 0,
+              "right": 390,
+              "bottom": 2968.671875,
+              "left": 0
+            },
+            "canvas": {
+              "x": 12,
+              "y": 185,
+              "width": 366,
+              "height": 2553.671875,
+              "top": 185,
+              "right": 378,
+              "bottom": 2738.671875,
+              "left": 12
+            },
+            "scrollTop": 0,
+            "scrollHeight": 3137,
+            "clientHeight": 844
+          }
+        },
+        {
+          "profile": "430x932",
+          "box": {
+            "x": 12,
+            "y": 528,
+            "width": 406,
+            "height": 49
+          },
+          "receivesHit": true,
+          "hitTarget": "pw-overview-cta",
+          "pill": {
+            "x": 12,
+            "y": 798,
+            "width": 406,
+            "height": 118
+          },
+          "reserve": "150px",
+          "project": {
+            "overlay": {
+              "x": 0,
+              "y": 0,
+              "width": 430,
+              "height": 932,
+              "top": 0,
+              "right": 430,
+              "bottom": 932,
+              "left": 0
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 430,
+              "height": 2721.59375,
+              "top": 0,
+              "right": 430,
+              "bottom": 2721.59375,
+              "left": 0
+            },
+            "canvas": {
+              "x": 12,
+              "y": 138,
+              "width": 406,
+              "height": 2405.59375,
+              "top": 138,
+              "right": 418,
+              "bottom": 2543.59375,
+              "left": 12
+            },
+            "scrollTop": 0,
+            "scrollHeight": 2872,
+            "clientHeight": 932
+          }
+        },
+        {
+          "profile": "667x375",
+          "box": {
+            "x": 103.5,
+            "y": 168,
+            "width": 460,
+            "height": 49
+          },
+          "receivesHit": true,
+          "hitTarget": "pw-overview-cta",
+          "pill": {
+            "x": 44,
+            "y": 241,
+            "width": 579,
+            "height": 118
+          },
+          "reserve": "150px",
+          "project": {
+            "overlay": {
+              "x": 0,
+              "y": 0,
+              "width": 667,
+              "height": 375,
+              "top": 0,
+              "right": 667,
+              "bottom": 375,
+              "left": 0
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 667,
+              "height": 2121.109375,
+              "top": 0,
+              "right": 667,
+              "bottom": 2121.109375,
+              "left": 0
+            },
+            "canvas": {
+              "x": 44,
+              "y": 126,
+              "width": 579,
+              "height": 1817.109375,
+              "top": 126,
+              "right": 623,
+              "bottom": 1943.109375,
+              "left": 44
+            },
+            "scrollTop": 0,
+            "scrollHeight": 2271,
+            "clientHeight": 375
+          }
+        },
+        {
+          "profile": "844x390-landscape",
+          "box": {
+            "x": 192,
+            "y": 183,
+            "width": 460,
+            "height": 49
+          },
+          "receivesHit": true,
+          "hitTarget": "pw-overview-cta",
+          "pill": {
+            "x": 107,
+            "y": 256,
+            "width": 630,
+            "height": 118
+          },
+          "reserve": "150px",
+          "project": {
+            "overlay": {
+              "x": 0,
+              "y": 0,
+              "width": 844,
+              "height": 390,
+              "top": 0,
+              "right": 844,
+              "bottom": 390,
+              "left": 0
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 844,
+              "height": 2158.46875,
+              "top": 0,
+              "right": 844,
+              "bottom": 2158.46875,
+              "left": 0
+            },
+            "canvas": {
+              "x": 44,
+              "y": 126,
+              "width": 756,
+              "height": 1854.46875,
+              "top": 126,
+              "right": 800,
+              "bottom": 1980.46875,
+              "left": 44
+            },
+            "scrollTop": 0,
+            "scrollHeight": 2308,
+            "clientHeight": 390
+          }
+        },
+        {
+          "profile": "915x412-landscape",
+          "box": {
+            "x": 227.5,
+            "y": 205,
+            "width": 460,
+            "height": 49
+          },
+          "receivesHit": true,
+          "hitTarget": "pw-overview-cta",
+          "pill": {
+            "x": 142.5,
+            "y": 278,
+            "width": 630,
+            "height": 118
+          },
+          "reserve": "150px",
+          "project": {
+            "overlay": {
+              "x": 0,
+              "y": 0,
+              "width": 915,
+              "height": 412,
+              "top": 0,
+              "right": 915,
+              "bottom": 412,
+              "left": 0
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 915,
+              "height": 2120.875,
+              "top": 0,
+              "right": 915,
+              "bottom": 2120.875,
+              "left": 0
+            },
+            "canvas": {
+              "x": 12,
+              "y": 126,
+              "width": 891,
+              "height": 1816.875,
+              "top": 126,
+              "right": 903,
+              "bottom": 1942.875,
+              "left": 12
+            },
+            "scrollTop": 0,
+            "scrollHeight": 2271,
+            "clientHeight": 412
+          }
+        },
+        {
+          "profile": "768x1024-tablet",
+          "box": {
+            "x": 12,
+            "y": 656,
+            "width": 744,
+            "height": 49
+          },
+          "receivesHit": true,
+          "hitTarget": "pw-overview-cta",
+          "pill": {
+            "x": 69,
+            "y": 890,
+            "width": 630,
+            "height": 118
+          },
+          "reserve": "150px",
+          "project": {
+            "overlay": {
+              "x": 0,
+              "y": 0,
+              "width": 768,
+              "height": 1024,
+              "top": 0,
+              "right": 768,
+              "bottom": 1024,
+              "left": 0
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 768,
+              "height": 2606.46875,
+              "top": 0,
+              "right": 768,
+              "bottom": 2606.46875,
+              "left": 0
+            },
+            "canvas": {
+              "x": 12,
+              "y": 142,
+              "width": 744,
+              "height": 2286.46875,
+              "top": 142,
+              "right": 756,
+              "bottom": 2428.46875,
+              "left": 12
+            },
+            "scrollTop": 0,
+            "scrollHeight": 2756,
+            "clientHeight": 1024
+          }
+        },
+        {
+          "profile": "820x1180-tablet",
+          "box": {
+            "x": 12,
+            "y": 656,
+            "width": 796,
+            "height": 49
+          },
+          "receivesHit": true,
+          "hitTarget": "pw-overview-cta",
+          "pill": {
+            "x": 95,
+            "y": 1046,
+            "width": 630,
+            "height": 118
+          },
+          "reserve": "150px",
+          "project": {
+            "overlay": {
+              "x": 0,
+              "y": 0,
+              "width": 820,
+              "height": 1180,
+              "top": 0,
+              "right": 820,
+              "bottom": 1180,
+              "left": 0
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 820,
+              "height": 2565.875,
+              "top": 0,
+              "right": 820,
+              "bottom": 2565.875,
+              "left": 0
+            },
+            "canvas": {
+              "x": 12,
+              "y": 142,
+              "width": 796,
+              "height": 2245.875,
+              "top": 142,
+              "right": 808,
+              "bottom": 2387.875,
+              "left": 12
+            },
+            "scrollTop": 0,
+            "scrollHeight": 2716,
+            "clientHeight": 1180
+          }
+        },
+        {
+          "profile": "1180x820-tablet-landscape",
+          "box": {
+            "x": 360,
+            "y": 613,
+            "width": 460,
+            "height": 49
+          },
+          "receivesHit": true,
+          "hitTarget": "pw-overview-cta",
+          "pill": {
+            "x": 275,
+            "y": 686,
+            "width": 630,
+            "height": 118
+          },
+          "reserve": "150px",
+          "project": {
+            "overlay": {
+              "x": 0,
+              "y": 0,
+              "width": 1180,
+              "height": 820,
+              "top": 0,
+              "right": 1180,
+              "bottom": 820,
+              "left": 0
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 1180,
+              "height": 820,
+              "top": 0,
+              "right": 1180,
+              "bottom": 820,
+              "left": 0
+            },
+            "canvas": {
+              "x": 12,
+              "y": 120,
+              "width": 1156,
+              "height": 511,
+              "top": 120,
+              "right": 1168,
+              "bottom": 631,
+              "left": 12
+            },
+            "scrollTop": 0,
+            "scrollHeight": 970,
+            "clientHeight": 820
+          }
+        },
+        {
+          "profile": "1280x800-tablet-landscape",
+          "box": {
+            "x": 410,
+            "y": 593,
+            "width": 460,
+            "height": 49
+          },
+          "receivesHit": true,
+          "hitTarget": "pw-overview-cta",
+          "pill": {
+            "x": 325,
+            "y": 666,
+            "width": 630,
+            "height": 118
+          },
+          "reserve": "150px",
+          "project": {
+            "overlay": {
+              "x": 0,
+              "y": 0,
+              "width": 1280,
+              "height": 800,
+              "top": 0,
+              "right": 1280,
+              "bottom": 800,
+              "left": 0
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 1280,
+              "height": 805,
+              "top": 0,
+              "right": 1280,
+              "bottom": 805,
+              "left": 0
+            },
+            "canvas": {
+              "x": 12,
+              "y": 120,
+              "width": 1256,
+              "height": 507,
+              "top": 120,
+              "right": 1268,
+              "bottom": 627,
+              "left": 12
+            },
+            "scrollTop": 0,
+            "scrollHeight": 955,
+            "clientHeight": 800
+          }
+        }
+      ]
+    },
+    {
+      "name": "dock reserve recalculated after voice ended",
+      "height": 114,
+      "reserve": "146px",
+      "expectedReserve": "146px"
+    },
+    {
+      "name": "idle mobile microphone/send switching",
+      "send": {
+        "width": 44,
+        "height": 44,
+        "receivesHit": true
+      }
+    }
+  ],
+  "apiRequests": [
+    "/api/chat",
+    "/api/live/diagnostic",
+    "/api/live/gateway-ticket",
+    "/api/meta",
+    "/api/owner",
+    "/api/session",
+    "/api/tools/execute"
+  ],
+  "pageErrors": [],
+  "unexpectedRequests": [],
+  "phase23": {
+    "routeGeometry": [
+      {
+        "profile": "320x640",
+        "route": "/home",
+        "viewport": {
+          "width": 320,
+          "height": 640,
+          "documentWidth": 320,
+          "bodyWidth": 320
+        },
+        "scroller": {
+          "selector": "#cardStage .os-card.pos-0 .card-body",
+          "clientWidth": 290,
+          "scrollWidth": 290,
+          "clientHeight": 264,
+          "scrollHeight": 295,
+          "scrollTop": 31,
+          "maxScrollTop": 31,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 566,
+          "bottom": 624,
+          "height": 58
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "320x640",
+        "route": "/me",
+        "viewport": {
+          "width": 320,
+          "height": 640,
+          "documentWidth": 320,
+          "bodyWidth": 320
+        },
+        "scroller": {
+          "selector": "#aboutMeContent",
+          "clientWidth": 296,
+          "scrollWidth": 296,
+          "clientHeight": 498,
+          "scrollHeight": 1034,
+          "scrollTop": 536,
+          "maxScrollTop": 536,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 510,
+          "bottom": 624,
+          "height": 114
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "320x640",
+        "route": "/me/brain",
+        "viewport": {
+          "width": 320,
+          "height": 640,
+          "documentWidth": 320,
+          "bodyWidth": 320
+        },
+        "scroller": {
+          "selector": "#aboutMeContent",
+          "clientWidth": 296,
+          "scrollWidth": 296,
+          "clientHeight": 498,
+          "scrollHeight": 1335,
+          "scrollTop": 837,
+          "maxScrollTop": 837,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 566,
+          "bottom": 624,
+          "height": 58
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "320x640",
+        "route": "/journey/sales",
+        "viewport": {
+          "width": 320,
+          "height": 640,
+          "documentWidth": 320,
+          "bodyWidth": 320
+        },
+        "scroller": {
+          "selector": "#aboutRight",
+          "clientWidth": 296,
+          "scrollWidth": 296,
+          "clientHeight": 498,
+          "scrollHeight": 2272,
+          "scrollTop": 1774,
+          "maxScrollTop": 1774,
+          "overflowY": "auto",
+          "overflowX": "hidden"
+        },
+        "dock": {
+          "top": 510,
+          "bottom": 624,
+          "height": 114
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "320x640",
+        "route": "/contact",
+        "viewport": {
+          "width": 320,
+          "height": 640,
+          "documentWidth": 320,
+          "bodyWidth": 320
+        },
+        "scroller": {
+          "selector": "#contactPanel",
+          "clientWidth": 298,
+          "scrollWidth": 298,
+          "clientHeight": 560,
+          "scrollHeight": 895,
+          "scrollTop": 335,
+          "maxScrollTop": 335,
+          "overflowY": "auto",
+          "overflowX": "hidden"
+        },
+        "dock": {
+          "top": 566,
+          "bottom": 624,
+          "height": 58
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "320x640",
+        "route": "/projects/safiy",
+        "viewport": {
+          "width": 320,
+          "height": 640,
+          "documentWidth": 320,
+          "bodyWidth": 320
+        },
+        "scroller": {
+          "selector": "#project",
+          "clientWidth": 320,
+          "scrollWidth": 320,
+          "clientHeight": 640,
+          "scrollHeight": 3098,
+          "scrollTop": 2458,
+          "maxScrollTop": 2458,
+          "overflowY": "hidden",
+          "overflowX": "hidden"
+        },
+        "dock": {
+          "top": 510,
+          "bottom": 624,
+          "height": 114
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "320x640",
+        "route": "/projects/safiy/flow",
+        "viewport": {
+          "width": 320,
+          "height": 640,
+          "documentWidth": 320,
+          "bodyWidth": 320
+        },
+        "scroller": {
+          "selector": ".pw-flow-viewport",
+          "clientWidth": 296,
+          "scrollWidth": 568,
+          "clientHeight": 500,
+          "scrollHeight": 500,
+          "scrollTop": 0,
+          "maxScrollTop": 0,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 510,
+          "bottom": 624,
+          "height": 114
+        },
+        "flowViewport": {
+          "clientWidth": 296,
+          "scrollWidth": 568,
+          "overflowX": "auto",
+          "horizontalPanIsInternal": true
+        }
+      },
+      {
+        "profile": "390x844-safe-area",
+        "route": "/home",
+        "viewport": {
+          "width": 390,
+          "height": 844,
+          "documentWidth": 390,
+          "bodyWidth": 390
+        },
+        "scroller": {
+          "selector": "#cardStage .os-card.pos-0 .card-body",
+          "clientWidth": 360,
+          "scrollWidth": 360,
+          "clientHeight": 313,
+          "scrollHeight": 340,
+          "scrollTop": 27,
+          "maxScrollTop": 27,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 752,
+          "bottom": 810,
+          "height": 58
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "390x844-safe-area",
+        "route": "/me",
+        "viewport": {
+          "width": 390,
+          "height": 844,
+          "documentWidth": 390,
+          "bodyWidth": 390
+        },
+        "scroller": {
+          "selector": "#aboutMeContent",
+          "clientWidth": 366,
+          "scrollWidth": 366,
+          "clientHeight": 621,
+          "scrollHeight": 999,
+          "scrollTop": 378,
+          "maxScrollTop": 378,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 696,
+          "bottom": 810,
+          "height": 114
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "390x844-safe-area",
+        "route": "/me/brain",
+        "viewport": {
+          "width": 390,
+          "height": 844,
+          "documentWidth": 390,
+          "bodyWidth": 390
+        },
+        "scroller": {
+          "selector": "#aboutMeContent",
+          "clientWidth": 366,
+          "scrollWidth": 366,
+          "clientHeight": 621,
+          "scrollHeight": 1240,
+          "scrollTop": 619,
+          "maxScrollTop": 619,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 752,
+          "bottom": 810,
+          "height": 58
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "390x844-safe-area",
+        "route": "/journey/sales",
+        "viewport": {
+          "width": 390,
+          "height": 844,
+          "documentWidth": 390,
+          "bodyWidth": 390
+        },
+        "scroller": {
+          "selector": "#aboutRight",
+          "clientWidth": 366,
+          "scrollWidth": 366,
+          "clientHeight": 621,
+          "scrollHeight": 2084,
+          "scrollTop": 1463,
+          "maxScrollTop": 1463,
+          "overflowY": "auto",
+          "overflowX": "hidden"
+        },
+        "dock": {
+          "top": 696,
+          "bottom": 810,
+          "height": 114
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "390x844-safe-area",
+        "route": "/contact",
+        "viewport": {
+          "width": 390,
+          "height": 844,
+          "documentWidth": 390,
+          "bodyWidth": 390
+        },
+        "scroller": {
+          "selector": "#contactPanel",
+          "clientWidth": 368,
+          "scrollWidth": 368,
+          "clientHeight": 636,
+          "scrollHeight": 875,
+          "scrollTop": 239,
+          "maxScrollTop": 239,
+          "overflowY": "auto",
+          "overflowX": "hidden"
+        },
+        "dock": {
+          "top": 752,
+          "bottom": 810,
+          "height": 58
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "390x844-safe-area",
+        "route": "/projects/safiy",
+        "viewport": {
+          "width": 390,
+          "height": 844,
+          "documentWidth": 390,
+          "bodyWidth": 390
+        },
+        "scroller": {
+          "selector": "#project",
+          "clientWidth": 390,
+          "scrollWidth": 390,
+          "clientHeight": 844,
+          "scrollHeight": 3117,
+          "scrollTop": 2273,
+          "maxScrollTop": 2273,
+          "overflowY": "hidden",
+          "overflowX": "hidden"
+        },
+        "dock": {
+          "top": 696,
+          "bottom": 810,
+          "height": 114
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "390x844-safe-area",
+        "route": "/projects/safiy/flow",
+        "viewport": {
+          "width": 390,
+          "height": 844,
+          "documentWidth": 390,
+          "bodyWidth": 390
+        },
+        "scroller": {
+          "selector": ".pw-flow-viewport",
+          "clientWidth": 366,
+          "scrollWidth": 2086,
+          "clientHeight": 549,
+          "scrollHeight": 833,
+          "scrollTop": 0,
+          "maxScrollTop": 284,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 696,
+          "bottom": 810,
+          "height": 114
+        },
+        "flowViewport": {
+          "clientWidth": 366,
+          "scrollWidth": 2086,
+          "overflowX": "auto",
+          "horizontalPanIsInternal": true
+        }
+      },
+      {
+        "profile": "667x375",
+        "route": "/home",
+        "viewport": {
+          "width": 667,
+          "height": 375,
+          "documentWidth": 667,
+          "bodyWidth": 667
+        },
+        "scroller": {
+          "selector": "#cardStage .os-card.pos-0 .card-body",
+          "clientWidth": 637,
+          "scrollWidth": 637,
+          "clientHeight": 162,
+          "scrollHeight": 351,
+          "scrollTop": 189,
+          "maxScrollTop": 189,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 245,
+          "bottom": 359,
+          "height": 114
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "667x375",
+        "route": "/me",
+        "viewport": {
+          "width": 667,
+          "height": 375,
+          "documentWidth": 667,
+          "bodyWidth": 667
+        },
+        "scroller": {
+          "selector": "#aboutMeContent",
+          "clientWidth": 579,
+          "scrollWidth": 579,
+          "clientHeight": 239,
+          "scrollHeight": 1003,
+          "scrollTop": 764,
+          "maxScrollTop": 764,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 245,
+          "bottom": 359,
+          "height": 114
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "667x375",
+        "route": "/me/brain",
+        "viewport": {
+          "width": 667,
+          "height": 375,
+          "documentWidth": 667,
+          "bodyWidth": 667
+        },
+        "scroller": {
+          "selector": "#aboutMeContent",
+          "clientWidth": 579,
+          "scrollWidth": 579,
+          "clientHeight": 239,
+          "scrollHeight": 1026,
+          "scrollTop": 787,
+          "maxScrollTop": 787,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 301,
+          "bottom": 359,
+          "height": 58
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "667x375",
+        "route": "/journey/sales",
+        "viewport": {
+          "width": 667,
+          "height": 375,
+          "documentWidth": 667,
+          "bodyWidth": 667
+        },
+        "scroller": {
+          "selector": "#aboutRight",
+          "clientWidth": 579,
+          "scrollWidth": 579,
+          "clientHeight": 239,
+          "scrollHeight": 1725,
+          "scrollTop": 1486,
+          "maxScrollTop": 1486,
+          "overflowY": "auto",
+          "overflowX": "hidden"
+        },
+        "dock": {
+          "top": 245,
+          "bottom": 359,
+          "height": 114
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "667x375",
+        "route": "/contact",
+        "viewport": {
+          "width": 667,
+          "height": 375,
+          "documentWidth": 667,
+          "bodyWidth": 667
+        },
+        "scroller": {
+          "selector": "#contactPanel",
+          "clientWidth": 553,
+          "scrollWidth": 553,
+          "clientHeight": 295,
+          "scrollHeight": 775,
+          "scrollTop": 480,
+          "maxScrollTop": 480,
+          "overflowY": "auto",
+          "overflowX": "hidden"
+        },
+        "dock": {
+          "top": 301,
+          "bottom": 359,
+          "height": 58
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "667x375",
+        "route": "/projects/safiy",
+        "viewport": {
+          "width": 667,
+          "height": 375,
+          "documentWidth": 667,
+          "bodyWidth": 667
+        },
+        "scroller": {
+          "selector": "#project",
+          "clientWidth": 667,
+          "scrollWidth": 667,
+          "clientHeight": 375,
+          "scrollHeight": 2251,
+          "scrollTop": 1876,
+          "maxScrollTop": 1876,
+          "overflowY": "hidden",
+          "overflowX": "hidden"
+        },
+        "dock": {
+          "top": 245,
+          "bottom": 359,
+          "height": 114
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "667x375",
+        "route": "/projects/safiy/flow",
+        "viewport": {
+          "width": 667,
+          "height": 375,
+          "documentWidth": 667,
+          "bodyWidth": 667
+        },
+        "scroller": {
+          "selector": ".pw-flow-viewport",
+          "clientWidth": 579,
+          "scrollWidth": 845,
+          "clientHeight": 241,
+          "scrollHeight": 282,
+          "scrollTop": 0,
+          "maxScrollTop": 41,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 245,
+          "bottom": 359,
+          "height": 114
+        },
+        "flowViewport": {
+          "clientWidth": 579,
+          "scrollWidth": 845,
+          "overflowX": "auto",
+          "horizontalPanIsInternal": true
+        }
+      },
+      {
+        "profile": "844x390-landscape",
+        "route": "/home",
+        "viewport": {
+          "width": 844,
+          "height": 390,
+          "documentWidth": 844,
+          "bodyWidth": 844
+        },
+        "scroller": {
+          "selector": "#cardStage .os-card.pos-0 .card-body",
+          "clientWidth": 358,
+          "scrollWidth": 358,
+          "clientHeight": 156,
+          "scrollHeight": 296,
+          "scrollTop": 140,
+          "maxScrollTop": 140,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 316,
+          "bottom": 374,
+          "height": 58
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "844x390-landscape",
+        "route": "/me",
+        "viewport": {
+          "width": 844,
+          "height": 390,
+          "documentWidth": 844,
+          "bodyWidth": 844
+        },
+        "scroller": {
+          "selector": "#aboutMeContent",
+          "clientWidth": 756,
+          "scrollWidth": 756,
+          "clientHeight": 254,
+          "scrollHeight": 981,
+          "scrollTop": 727,
+          "maxScrollTop": 727,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 260,
+          "bottom": 374,
+          "height": 114
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "844x390-landscape",
+        "route": "/me/brain",
+        "viewport": {
+          "width": 844,
+          "height": 390,
+          "documentWidth": 844,
+          "bodyWidth": 844
+        },
+        "scroller": {
+          "selector": "#aboutMeContent",
+          "clientWidth": 756,
+          "scrollWidth": 756,
+          "clientHeight": 254,
+          "scrollHeight": 731,
+          "scrollTop": 477,
+          "maxScrollTop": 477,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 316,
+          "bottom": 374,
+          "height": 58
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "844x390-landscape",
+        "route": "/journey/sales",
+        "viewport": {
+          "width": 844,
+          "height": 390,
+          "documentWidth": 844,
+          "bodyWidth": 844
+        },
+        "scroller": {
+          "selector": "#aboutRight",
+          "clientWidth": 756,
+          "scrollWidth": 756,
+          "clientHeight": 254,
+          "scrollHeight": 1732,
+          "scrollTop": 1478,
+          "maxScrollTop": 1478,
+          "overflowY": "auto",
+          "overflowX": "hidden"
+        },
+        "dock": {
+          "top": 260,
+          "bottom": 374,
+          "height": 114
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "844x390-landscape",
+        "route": "/contact",
+        "viewport": {
+          "width": 844,
+          "height": 390,
+          "documentWidth": 844,
+          "bodyWidth": 844
+        },
+        "scroller": {
+          "selector": "#contactPanel",
+          "clientWidth": 598,
+          "scrollWidth": 598,
+          "clientHeight": 310,
+          "scrollHeight": 821,
+          "scrollTop": 511,
+          "maxScrollTop": 511,
+          "overflowY": "auto",
+          "overflowX": "hidden"
+        },
+        "dock": {
+          "top": 260,
+          "bottom": 374,
+          "height": 114
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "844x390-landscape",
+        "route": "/projects/safiy",
+        "viewport": {
+          "width": 844,
+          "height": 390,
+          "documentWidth": 844,
+          "bodyWidth": 844
+        },
+        "scroller": {
+          "selector": "#project",
+          "clientWidth": 844,
+          "scrollWidth": 844,
+          "clientHeight": 390,
+          "scrollHeight": 2008,
+          "scrollTop": 1618,
+          "maxScrollTop": 1618,
+          "overflowY": "hidden",
+          "overflowX": "hidden"
+        },
+        "dock": {
+          "top": 316,
+          "bottom": 374,
+          "height": 58
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "844x390-landscape",
+        "route": "/projects/safiy/flow",
+        "viewport": {
+          "width": 844,
+          "height": 390,
+          "documentWidth": 844,
+          "bodyWidth": 844
+        },
+        "scroller": {
+          "selector": ".pw-flow-viewport",
+          "clientWidth": 756,
+          "scrollWidth": 1060,
+          "clientHeight": 256,
+          "scrollHeight": 282,
+          "scrollTop": 0,
+          "maxScrollTop": 26,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 260,
+          "bottom": 374,
+          "height": 114
+        },
+        "flowViewport": {
+          "clientWidth": 756,
+          "scrollWidth": 1060,
+          "overflowX": "auto",
+          "horizontalPanIsInternal": true
+        }
+      },
+      {
+        "profile": "768x1024-tablet",
+        "route": "/home",
+        "viewport": {
+          "width": 768,
+          "height": 1024,
+          "documentWidth": 768,
+          "bodyWidth": 768
+        },
+        "scroller": {
+          "selector": "#cardStage .os-card.pos-0 .card-body",
+          "clientWidth": 351,
+          "scrollWidth": 351,
+          "clientHeight": 296,
+          "scrollHeight": 296,
+          "scrollTop": 0,
+          "maxScrollTop": 0,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 950,
+          "bottom": 1008,
+          "height": 58
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "768x1024-tablet",
+        "route": "/me",
+        "viewport": {
+          "width": 768,
+          "height": 1024,
+          "documentWidth": 768,
+          "bodyWidth": 768
+        },
+        "scroller": {
+          "selector": "#aboutMeContent",
+          "clientWidth": 744,
+          "scrollWidth": 744,
+          "clientHeight": 882,
+          "scrollHeight": 1019,
+          "scrollTop": 137,
+          "maxScrollTop": 137,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 894,
+          "bottom": 1008,
+          "height": 114
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "768x1024-tablet",
+        "route": "/me/brain",
+        "viewport": {
+          "width": 768,
+          "height": 1024,
+          "documentWidth": 768,
+          "bodyWidth": 768
+        },
+        "scroller": {
+          "selector": "#aboutMeContent",
+          "clientWidth": 744,
+          "scrollWidth": 744,
+          "clientHeight": 882,
+          "scrollHeight": 972,
+          "scrollTop": 90,
+          "maxScrollTop": 90,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 950,
+          "bottom": 1008,
+          "height": 58
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "768x1024-tablet",
+        "route": "/journey/sales",
+        "viewport": {
+          "width": 768,
+          "height": 1024,
+          "documentWidth": 768,
+          "bodyWidth": 768
+        },
+        "scroller": {
+          "selector": "#aboutRight",
+          "clientWidth": 744,
+          "scrollWidth": 744,
+          "clientHeight": 882,
+          "scrollHeight": 1777,
+          "scrollTop": 895,
+          "maxScrollTop": 895,
+          "overflowY": "auto",
+          "overflowX": "hidden"
+        },
+        "dock": {
+          "top": 894,
+          "bottom": 1008,
+          "height": 114
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "768x1024-tablet",
+        "route": "/contact",
+        "viewport": {
+          "width": 768,
+          "height": 1024,
+          "documentWidth": 768,
+          "bodyWidth": 768
+        },
+        "scroller": {
+          "selector": "#contactPanel",
+          "clientWidth": 598,
+          "scrollWidth": 598,
+          "clientHeight": 708,
+          "scrollHeight": 708,
+          "scrollTop": 0,
+          "maxScrollTop": 0,
+          "overflowY": "auto",
+          "overflowX": "hidden"
+        },
+        "dock": {
+          "top": 950,
+          "bottom": 1008,
+          "height": 58
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "768x1024-tablet",
+        "route": "/projects/safiy",
+        "viewport": {
+          "width": 768,
+          "height": 1024,
+          "documentWidth": 768,
+          "bodyWidth": 768
+        },
+        "scroller": {
+          "selector": "#project",
+          "clientWidth": 768,
+          "scrollWidth": 768,
+          "clientHeight": 1024,
+          "scrollHeight": 2736,
+          "scrollTop": 1712,
+          "maxScrollTop": 1712,
+          "overflowY": "hidden",
+          "overflowX": "hidden"
+        },
+        "dock": {
+          "top": 894,
+          "bottom": 1008,
+          "height": 114
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "768x1024-tablet",
+        "route": "/projects/safiy/flow",
+        "viewport": {
+          "width": 768,
+          "height": 1024,
+          "documentWidth": 768,
+          "bodyWidth": 768
+        },
+        "scroller": {
+          "selector": ".pw-flow-viewport",
+          "clientWidth": 744,
+          "scrollWidth": 2464,
+          "clientHeight": 938,
+          "scrollHeight": 938,
+          "scrollTop": 0,
+          "maxScrollTop": 0,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 894,
+          "bottom": 1008,
+          "height": 114
+        },
+        "flowViewport": {
+          "clientWidth": 744,
+          "scrollWidth": 2464,
+          "overflowX": "auto",
+          "horizontalPanIsInternal": true
+        }
+      },
+      {
+        "profile": "820x1180-tablet",
+        "route": "/home",
+        "viewport": {
+          "width": 820,
+          "height": 1180,
+          "documentWidth": 820,
+          "bodyWidth": 820
+        },
+        "scroller": {
+          "selector": "#cardStage .os-card.pos-0 .card-body",
+          "clientWidth": 358,
+          "scrollWidth": 358,
+          "clientHeight": 296,
+          "scrollHeight": 296,
+          "scrollTop": 0,
+          "maxScrollTop": 0,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 1106,
+          "bottom": 1164,
+          "height": 58
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "820x1180-tablet",
+        "route": "/me",
+        "viewport": {
+          "width": 820,
+          "height": 1180,
+          "documentWidth": 820,
+          "bodyWidth": 820
+        },
+        "scroller": {
+          "selector": "#aboutMeContent",
+          "clientWidth": 796,
+          "scrollWidth": 796,
+          "clientHeight": 1038,
+          "scrollHeight": 1038,
+          "scrollTop": 0,
+          "maxScrollTop": 0,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 1050,
+          "bottom": 1164,
+          "height": 114
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "820x1180-tablet",
+        "route": "/me/brain",
+        "viewport": {
+          "width": 820,
+          "height": 1180,
+          "documentWidth": 820,
+          "bodyWidth": 820
+        },
+        "scroller": {
+          "selector": "#aboutMeContent",
+          "clientWidth": 796,
+          "scrollWidth": 796,
+          "clientHeight": 1038,
+          "scrollHeight": 1128,
+          "scrollTop": 90,
+          "maxScrollTop": 90,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 1106,
+          "bottom": 1164,
+          "height": 58
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "820x1180-tablet",
+        "route": "/journey/sales",
+        "viewport": {
+          "width": 820,
+          "height": 1180,
+          "documentWidth": 820,
+          "bodyWidth": 820
+        },
+        "scroller": {
+          "selector": "#aboutRight",
+          "clientWidth": 796,
+          "scrollWidth": 796,
+          "clientHeight": 1038,
+          "scrollHeight": 1777,
+          "scrollTop": 739,
+          "maxScrollTop": 739,
+          "overflowY": "auto",
+          "overflowX": "hidden"
+        },
+        "dock": {
+          "top": 1050,
+          "bottom": 1164,
+          "height": 114
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "820x1180-tablet",
+        "route": "/contact",
+        "viewport": {
+          "width": 820,
+          "height": 1180,
+          "documentWidth": 820,
+          "bodyWidth": 820
+        },
+        "scroller": {
+          "selector": "#contactPanel",
+          "clientWidth": 598,
+          "scrollWidth": 598,
+          "clientHeight": 708,
+          "scrollHeight": 708,
+          "scrollTop": 0,
+          "maxScrollTop": 0,
+          "overflowY": "auto",
+          "overflowX": "hidden"
+        },
+        "dock": {
+          "top": 1106,
+          "bottom": 1164,
+          "height": 58
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "820x1180-tablet",
+        "route": "/projects/safiy",
+        "viewport": {
+          "width": 820,
+          "height": 1180,
+          "documentWidth": 820,
+          "bodyWidth": 820
+        },
+        "scroller": {
+          "selector": "#project",
+          "clientWidth": 820,
+          "scrollWidth": 820,
+          "clientHeight": 1180,
+          "scrollHeight": 2696,
+          "scrollTop": 1516,
+          "maxScrollTop": 1516,
+          "overflowY": "hidden",
+          "overflowX": "hidden"
+        },
+        "dock": {
+          "top": 1050,
+          "bottom": 1164,
+          "height": 114
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "820x1180-tablet",
+        "route": "/projects/safiy/flow",
+        "viewport": {
+          "width": 820,
+          "height": 1180,
+          "documentWidth": 820,
+          "bodyWidth": 820
+        },
+        "scroller": {
+          "selector": ".pw-flow-viewport",
+          "clientWidth": 796,
+          "scrollWidth": 1568,
+          "clientHeight": 1040,
+          "scrollHeight": 1040,
+          "scrollTop": 0,
+          "maxScrollTop": 0,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 1050,
+          "bottom": 1164,
+          "height": 114
+        },
+        "flowViewport": {
+          "clientWidth": 796,
+          "scrollWidth": 1568,
+          "overflowX": "auto",
+          "horizontalPanIsInternal": true
+        }
+      },
+      {
+        "profile": "1180x820-tablet-landscape",
+        "route": "/home",
+        "viewport": {
+          "width": 1180,
+          "height": 820,
+          "documentWidth": 1180,
+          "bodyWidth": 1180
+        },
+        "scroller": {
+          "selector": "#cardStage .os-card.pos-0 .card-body",
+          "clientWidth": 368,
+          "scrollWidth": 368,
+          "clientHeight": 293,
+          "scrollHeight": 297,
+          "scrollTop": 4,
+          "maxScrollTop": 4,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 746,
+          "bottom": 804,
+          "height": 58
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "1180x820-tablet-landscape",
+        "route": "/me",
+        "viewport": {
+          "width": 1180,
+          "height": 820,
+          "documentWidth": 1180,
+          "bodyWidth": 1180
+        },
+        "scroller": {
+          "selector": "#aboutMeContent",
+          "clientWidth": 741,
+          "scrollWidth": 741,
+          "clientHeight": 692,
+          "scrollHeight": 719,
+          "scrollTop": 27,
+          "maxScrollTop": 27,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 690,
+          "bottom": 804,
+          "height": 114
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "1180x820-tablet-landscape",
+        "route": "/me/brain",
+        "viewport": {
+          "width": 1180,
+          "height": 820,
+          "documentWidth": 1180,
+          "bodyWidth": 1180
+        },
+        "scroller": {
+          "selector": "#aboutMeContent",
+          "clientWidth": 1156,
+          "scrollWidth": 1156,
+          "clientHeight": 692,
+          "scrollHeight": 782,
+          "scrollTop": 90,
+          "maxScrollTop": 90,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 746,
+          "bottom": 804,
+          "height": 58
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "1180x820-tablet-landscape",
+        "route": "/journey/sales",
+        "viewport": {
+          "width": 1180,
+          "height": 820,
+          "documentWidth": 1180,
+          "bodyWidth": 1180
+        },
+        "scroller": {
+          "selector": "#aboutRight",
+          "clientWidth": 801,
+          "scrollWidth": 801,
+          "clientHeight": 692,
+          "scrollHeight": 692,
+          "scrollTop": 0,
+          "maxScrollTop": 0,
+          "overflowY": "visible",
+          "overflowX": "visible"
+        },
+        "dock": {
+          "top": 690,
+          "bottom": 804,
+          "height": 114
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "1180x820-tablet-landscape",
+        "route": "/contact",
+        "viewport": {
+          "width": 1180,
+          "height": 820,
+          "documentWidth": 1180,
+          "bodyWidth": 1180
+        },
+        "scroller": {
+          "selector": "#contactPanel",
+          "clientWidth": 598,
+          "scrollWidth": 598,
+          "clientHeight": 740,
+          "scrollHeight": 792,
+          "scrollTop": 52,
+          "maxScrollTop": 52,
+          "overflowY": "auto",
+          "overflowX": "hidden"
+        },
+        "dock": {
+          "top": 746,
+          "bottom": 804,
+          "height": 58
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "1180x820-tablet-landscape",
+        "route": "/projects/safiy",
+        "viewport": {
+          "width": 1180,
+          "height": 820,
+          "documentWidth": 1180,
+          "bodyWidth": 1180
+        },
+        "scroller": {
+          "selector": "#project",
+          "clientWidth": 1180,
+          "scrollWidth": 1180,
+          "clientHeight": 820,
+          "scrollHeight": 910,
+          "scrollTop": 90,
+          "maxScrollTop": 90,
+          "overflowY": "hidden",
+          "overflowX": "hidden"
+        },
+        "dock": {
+          "top": 746,
+          "bottom": 804,
+          "height": 58
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "1180x820-tablet-landscape",
+        "route": "/projects/safiy/flow",
+        "viewport": {
+          "width": 1180,
+          "height": 820,
+          "documentWidth": 1180,
+          "bodyWidth": 1180
+        },
+        "scroller": {
+          "selector": ".pw-flow-viewport",
+          "clientWidth": 1156,
+          "scrollWidth": 2876,
+          "clientHeight": 680,
+          "scrollHeight": 877,
+          "scrollTop": 0,
+          "maxScrollTop": 197,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 690,
+          "bottom": 804,
+          "height": 114
+        },
+        "flowViewport": {
+          "clientWidth": 1156,
+          "scrollWidth": 2876,
+          "overflowX": "auto",
+          "horizontalPanIsInternal": true
+        }
+      },
+      {
+        "profile": "1280x800-tablet-landscape",
+        "route": "/home",
+        "viewport": {
+          "width": 1280,
+          "height": 800,
+          "documentWidth": 1280,
+          "bodyWidth": 1280
+        },
+        "scroller": {
+          "selector": "#cardStage .os-card.pos-0 .card-body",
+          "clientWidth": 344,
+          "scrollWidth": 344,
+          "clientHeight": 295,
+          "scrollHeight": 300,
+          "scrollTop": 5,
+          "maxScrollTop": 5,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 726,
+          "bottom": 784,
+          "height": 58
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "1280x800-tablet-landscape",
+        "route": "/me",
+        "viewport": {
+          "width": 1280,
+          "height": 800,
+          "documentWidth": 1280,
+          "bodyWidth": 1280
+        },
+        "scroller": {
+          "selector": "#aboutMeContent",
+          "clientWidth": 838,
+          "scrollWidth": 838,
+          "clientHeight": 672,
+          "scrollHeight": 727,
+          "scrollTop": 55,
+          "maxScrollTop": 55,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 670,
+          "bottom": 784,
+          "height": 114
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "1280x800-tablet-landscape",
+        "route": "/me/brain",
+        "viewport": {
+          "width": 1280,
+          "height": 800,
+          "documentWidth": 1280,
+          "bodyWidth": 1280
+        },
+        "scroller": {
+          "selector": "#aboutMeContent",
+          "clientWidth": 1256,
+          "scrollWidth": 1256,
+          "clientHeight": 672,
+          "scrollHeight": 762,
+          "scrollTop": 90,
+          "maxScrollTop": 90,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 726,
+          "bottom": 784,
+          "height": 58
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "1280x800-tablet-landscape",
+        "route": "/journey/sales",
+        "viewport": {
+          "width": 1280,
+          "height": 800,
+          "documentWidth": 1280,
+          "bodyWidth": 1280
+        },
+        "scroller": {
+          "selector": "#aboutRight",
+          "clientWidth": 898,
+          "scrollWidth": 898,
+          "clientHeight": 672,
+          "scrollHeight": 672,
+          "scrollTop": 0,
+          "maxScrollTop": 0,
+          "overflowY": "visible",
+          "overflowX": "visible"
+        },
+        "dock": {
+          "top": 670,
+          "bottom": 784,
+          "height": 114
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "1280x800-tablet-landscape",
+        "route": "/contact",
+        "viewport": {
+          "width": 1280,
+          "height": 800,
+          "documentWidth": 1280,
+          "bodyWidth": 1280
+        },
+        "scroller": {
+          "selector": "#contactPanel",
+          "clientWidth": 598,
+          "scrollWidth": 598,
+          "clientHeight": 720,
+          "scrollHeight": 796,
+          "scrollTop": 76,
+          "maxScrollTop": 76,
+          "overflowY": "auto",
+          "overflowX": "hidden"
+        },
+        "dock": {
+          "top": 726,
+          "bottom": 784,
+          "height": 58
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "1280x800-tablet-landscape",
+        "route": "/projects/safiy",
+        "viewport": {
+          "width": 1280,
+          "height": 800,
+          "documentWidth": 1280,
+          "bodyWidth": 1280
+        },
+        "scroller": {
+          "selector": "#project",
+          "clientWidth": 1280,
+          "scrollWidth": 1280,
+          "clientHeight": 800,
+          "scrollHeight": 890,
+          "scrollTop": 90,
+          "maxScrollTop": 90,
+          "overflowY": "hidden",
+          "overflowX": "hidden"
+        },
+        "dock": {
+          "top": 726,
+          "bottom": 784,
+          "height": 58
+        },
+        "flowViewport": null
+      },
+      {
+        "profile": "1280x800-tablet-landscape",
+        "route": "/projects/safiy/flow",
+        "viewport": {
+          "width": 1280,
+          "height": 800,
+          "documentWidth": 1280,
+          "bodyWidth": 1280
+        },
+        "scroller": {
+          "selector": ".pw-flow-viewport",
+          "clientWidth": 1256,
+          "scrollWidth": 2976,
+          "clientHeight": 660,
+          "scrollHeight": 877,
+          "scrollTop": 0,
+          "maxScrollTop": 217,
+          "overflowY": "auto",
+          "overflowX": "auto"
+        },
+        "dock": {
+          "top": 670,
+          "bottom": 784,
+          "height": 114
+        },
+        "flowViewport": {
+          "clientWidth": 1256,
+          "scrollWidth": 2976,
+          "overflowX": "auto",
+          "horizontalPanIsInternal": true
+        }
+      }
+    ],
+    "keyboardSimulation": [
+      {
+        "height": 320,
+        "offsetTop": 0,
+        "source": "VisualViewport override in Chromium; no OS keyboard",
+        "visualViewport": {
+          "top": 0,
+          "height": 320,
+          "bottom": 320
+        },
+        "sheet": {
+          "top": 8,
+          "bottom": 312,
+          "height": 304
+        },
+        "composer": {
+          "top": 196,
+          "bottom": 261,
+          "font": "16px"
+        },
+        "send": {
+          "top": 206.5,
+          "bottom": 250.5,
+          "width": 44,
+          "height": 44
+        },
+        "keyboardVisible": "open",
+        "dismissal": "restored VisualViewport and blurred composer"
+      }
+    ],
+    "conversation": {
+      "thread": {
+        "overflowY": "auto",
+        "clientHeight": 283,
+        "scrollHeight": 1544,
+        "initiallyAtTop": true
+      },
+      "sheet": {
+        "sheet": "true",
+        "dock": {
+          "x": 8,
+          "y": 112,
+          "width": 304,
+          "height": 520,
+          "bottom": 632
+        },
+        "panel": {
+          "x": 9,
+          "y": 113,
+          "width": 302,
+          "height": 363,
+          "bottom": 476
+        },
+        "input": {
+          "x": 33,
+          "y": 537,
+          "width": 210,
+          "height": 44,
+          "bottom": 581
+        },
+        "inputFont": "16px",
+        "inputLabel": "Message Nupa",
+        "collapseLabel": "Collapse chat",
+        "collapseTarget": {
+          "x": 257,
+          "y": 120,
+          "width": 44,
+          "height": 44,
+          "bottom": 164
+        },
+        "expandedState": "true",
+        "threadOverflowY": "auto",
+        "historyText": true
+      },
+      "keyboard": {
+        "visualViewport": {
+          "top": 0,
+          "height": 320,
+          "bottom": 320
+        },
+        "sheet": {
+          "top": 8,
+          "bottom": 312,
+          "height": 304
+        },
+        "composer": {
+          "top": 196,
+          "bottom": 261,
+          "font": "16px"
+        },
+        "send": {
+          "top": 206.5,
+          "bottom": 250.5,
+          "width": 44,
+          "height": 44
+        },
+        "keyboardVisible": "open"
+      },
+      "rotation": {
+        "sheet": "true",
+        "viewport": [
+          844,
+          390
+        ],
+        "rect": {
+          "left": 107,
+          "right": 737,
+          "top": 102,
+          "bottom": 382
+        },
+        "safeInsets": {
+          "left": 44,
+          "right": 44,
+          "bottom": 0
+        },
+        "draft": "Unfinished draft survives collapse and rotation"
+      }
+    },
+    "accessibility": {
+      "composerLabel": "Message Nupa",
+      "collapseLabel": "Collapse chat",
+      "collapseTarget": {
+        "x": 257,
+        "y": 120,
+        "width": 44,
+        "height": 44,
+        "bottom": 164
+      },
+      "sendReceivesTabFocus": true,
+      "inputFont": "16px",
+      "threadIndependentlyScrollable": true
+    }
+  }
+}

@@ -307,7 +307,7 @@ function mountCss() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=35', import.meta.url).href;
+  link.href = new URL('./companion.css?v=36', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
@@ -318,7 +318,7 @@ function dockMarkup() {
       <p role="status" aria-live="polite"><span id="ainourContextHintLead">Asking about</span> <b id="ainourContextHintTarget"></b></p>
       <div class="ainour-context-hint-actions">
         <button type="button" data-ainour="ask-context">Ask Nupa about this</button>
-        <button type="button" data-ainour="dismiss-context" aria-label="Dismiss contextual reference" title="Dismiss">×</button>
+        <button type="button" data-ainour="dismiss-context" aria-label="Dismiss contextual reference" title="Dismiss">Dismiss</button>
       </div>
     </div>
     <div class="ainour-dock-row">
@@ -387,7 +387,7 @@ function panelMarkup() {
       <p id="ainourGateError" role="status" aria-live="polite" style="color:rgba(255,180,180,.8);margin:10px 0 0;min-height:1em"></p>
     </div>
     <div class="ainour-body" id="ainourBody" hidden>
-      <div class="ainour-thread" id="ainourThread" aria-live="polite"></div>
+      <div class="ainour-thread" id="ainourThread" tabindex="0" aria-label="Conversation messages" aria-live="polite"></div>
       <p class="ainour-voice-error" id="ainourVoiceError" role="status" aria-live="polite" hidden></p>
     </div>
     <div class="ainour-resize" data-resize-handle tabindex="0" role="group" aria-label="Resize conversation with arrow keys" title="Drag to resize"></div>
@@ -457,7 +457,7 @@ function mount() {
   pill.className = 'ainour-pill';
   pill.id = 'ainourPill';
   pill.dataset.state = 'idle';
-  pill.setAttribute('role', 'group');
+  pill.setAttribute('role', 'complementary');
   pill.setAttribute('aria-label', 'Nupa');
   pill.innerHTML = `<section class="ainour-panel" id="ainourPanel" aria-label="Nupa conversation" hidden>${panelMarkup()}</section>
     ${dockMarkup()}

@@ -1,0 +1,799 @@
+{
+  "label": "phase26-baseline",
+  "generatedAt": "2026-12-01T16:15:19.898Z",
+  "methodology": {
+    "source": "local dist build served with Brotli for text assets",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "cpuSlowdown": 4,
+    "latency": 150,
+    "downloadThroughput": 200000,
+    "uploadThroughput": 93750,
+    "cache": "disabled",
+    "providerResponses": "mocked; no provider calls"
+  },
+  "runs": [
+    {
+      "name": "cold-1",
+      "introReady": 1965.0999999940395,
+      "elapsedWallClock": 7712,
+      "fcp": 1108,
+      "lcp": {
+        "startTime": 1856,
+        "size": 62010,
+        "tag": "STRONG",
+        "id": null,
+        "className": ""
+      },
+      "lcpTime": 1856,
+      "cls": 0,
+      "longTasks": [
+        131,
+        58
+      ],
+      "load": 7431.4000000059605,
+      "ttfb": 166.30000001192093,
+      "requestCount": 22,
+      "transfer": 1398022,
+      "decoded": 1759252,
+      "resources": [
+        {
+          "name": "/assets/scenes/alpine.webp",
+          "initiatorType": "link",
+          "transferSize": 315574,
+          "decodedBodySize": 315274,
+          "duration": 4416.600000023842
+        },
+        {
+          "name": "/src/styles/base.css",
+          "initiatorType": "link",
+          "transferSize": 11053,
+          "decodedBodySize": 54383,
+          "duration": 373
+        },
+        {
+          "name": "/src/styles/mobile-foundation.css",
+          "initiatorType": "link",
+          "transferSize": 1469,
+          "decodedBodySize": 4219,
+          "duration": 183.90000000596046
+        },
+        {
+          "name": "/src/styles/mobile-portfolio.css",
+          "initiatorType": "link",
+          "transferSize": 3153,
+          "decodedBodySize": 13126,
+          "duration": 267.10000002384186
+        },
+        {
+          "name": "/src/styles/app.css",
+          "initiatorType": "link",
+          "transferSize": 21851,
+          "decodedBodySize": 129042,
+          "duration": 483.80000001192093
+        },
+        {
+          "name": "/src/styles/flow-touch.css",
+          "initiatorType": "link",
+          "transferSize": 2638,
+          "decodedBodySize": 10921,
+          "duration": 236.39999997615814
+        },
+        {
+          "name": "/src/main.js",
+          "initiatorType": "script",
+          "transferSize": 580,
+          "decodedBodySize": 537,
+          "duration": 363.90000000596046
+        },
+        {
+          "name": "/src/app/immersive.js",
+          "initiatorType": "script",
+          "transferSize": 28409,
+          "decodedBodySize": 124231,
+          "duration": 438.40000000596046
+        },
+        {
+          "name": "/assets/portraits/nour-contact.jpg",
+          "initiatorType": "img",
+          "transferSize": 434469,
+          "decodedBodySize": 434169,
+          "duration": 5715.9000000059605
+        },
+        {
+          "name": "/src/data/profile.js",
+          "initiatorType": "script",
+          "transferSize": 2144,
+          "decodedBodySize": 4316,
+          "duration": 237.2000000178814
+        },
+        {
+          "name": "/src/data/journey.js",
+          "initiatorType": "script",
+          "transferSize": 3748,
+          "decodedBodySize": 11206,
+          "duration": 275
+        },
+        {
+          "name": "/src/data/projects.js",
+          "initiatorType": "script",
+          "transferSize": 10652,
+          "decodedBodySize": 48865,
+          "duration": 394.90000000596046
+        },
+        {
+          "name": "/src/app/routes.js",
+          "initiatorType": "script",
+          "transferSize": 1169,
+          "decodedBodySize": 2933,
+          "duration": 184.19999998807907
+        },
+        {
+          "name": "/src/app/store.js",
+          "initiatorType": "script",
+          "transferSize": 764,
+          "decodedBodySize": 1083,
+          "duration": 365.39999997615814
+        },
+        {
+          "name": "/src/app/commands.js",
+          "initiatorType": "script",
+          "transferSize": 1973,
+          "decodedBodySize": 6317,
+          "duration": 439.09999999403954
+        },
+        {
+          "name": "/src/app/presentation.js",
+          "initiatorType": "script",
+          "transferSize": 11668,
+          "decodedBodySize": 53722,
+          "duration": 611.3000000119209
+        },
+        {
+          "name": "/assets/portraits/nour-about.jpg",
+          "initiatorType": "img",
+          "transferSize": 504717,
+          "decodedBodySize": 504417,
+          "duration": 5618.4000000059605
+        },
+        {
+          "name": "/assets/cards/acquisition.svg",
+          "initiatorType": "img",
+          "transferSize": 4171,
+          "decodedBodySize": 3871,
+          "duration": 257
+        },
+        {
+          "name": "/assets/cards/communications.svg",
+          "initiatorType": "img",
+          "transferSize": 4176,
+          "decodedBodySize": 3876,
+          "duration": 272.40000000596046
+        },
+        {
+          "name": "/assets/cards/h2ops.svg",
+          "initiatorType": "img",
+          "transferSize": 4016,
+          "decodedBodySize": 3716,
+          "duration": 279.80000001192093
+        },
+        {
+          "name": "/assets/cards/knowledge.svg",
+          "initiatorType": "img",
+          "transferSize": 4226,
+          "decodedBodySize": 3926,
+          "duration": 533.9000000059605
+        },
+        {
+          "name": "/assets/cards/safiy.webp",
+          "initiatorType": "img",
+          "transferSize": 25402,
+          "decodedBodySize": 25102,
+          "duration": 939.1999999880791
+        }
+      ],
+      "largestResources": [
+        {
+          "name": "/assets/portraits/nour-about.jpg",
+          "initiatorType": "img",
+          "transferSize": 504717,
+          "decodedBodySize": 504417,
+          "duration": 5618.4000000059605
+        },
+        {
+          "name": "/assets/portraits/nour-contact.jpg",
+          "initiatorType": "img",
+          "transferSize": 434469,
+          "decodedBodySize": 434169,
+          "duration": 5715.9000000059605
+        },
+        {
+          "name": "/assets/scenes/alpine.webp",
+          "initiatorType": "link",
+          "transferSize": 315574,
+          "decodedBodySize": 315274,
+          "duration": 4416.600000023842
+        },
+        {
+          "name": "/src/app/immersive.js",
+          "initiatorType": "script",
+          "transferSize": 28409,
+          "decodedBodySize": 124231,
+          "duration": 438.40000000596046
+        },
+        {
+          "name": "/assets/cards/safiy.webp",
+          "initiatorType": "img",
+          "transferSize": 25402,
+          "decodedBodySize": 25102,
+          "duration": 939.1999999880791
+        },
+        {
+          "name": "/src/styles/app.css",
+          "initiatorType": "link",
+          "transferSize": 21851,
+          "decodedBodySize": 129042,
+          "duration": 483.80000001192093
+        },
+        {
+          "name": "/src/app/presentation.js",
+          "initiatorType": "script",
+          "transferSize": 11668,
+          "decodedBodySize": 53722,
+          "duration": 611.3000000119209
+        },
+        {
+          "name": "/src/styles/base.css",
+          "initiatorType": "link",
+          "transferSize": 11053,
+          "decodedBodySize": 54383,
+          "duration": 373
+        }
+      ]
+    },
+    {
+      "name": "cold-2",
+      "introReady": 1705.699999988079,
+      "elapsedWallClock": 7635,
+      "fcp": 772,
+      "lcp": {
+        "startTime": 1652,
+        "size": 62010,
+        "tag": "STRONG",
+        "id": null,
+        "className": ""
+      },
+      "lcpTime": 1652,
+      "cls": 0,
+      "longTasks": [
+        69
+      ],
+      "load": 7376.399999976158,
+      "ttfb": 152.89999997615814,
+      "requestCount": 22,
+      "transfer": 1398022,
+      "decoded": 1759252,
+      "resources": [
+        {
+          "name": "/assets/scenes/alpine.webp",
+          "initiatorType": "link",
+          "transferSize": 315574,
+          "decodedBodySize": 315274,
+          "duration": 4846.700000017881
+        },
+        {
+          "name": "/src/styles/base.css",
+          "initiatorType": "link",
+          "transferSize": 11053,
+          "decodedBodySize": 54383,
+          "duration": 360.5
+        },
+        {
+          "name": "/src/styles/mobile-foundation.css",
+          "initiatorType": "link",
+          "transferSize": 1469,
+          "decodedBodySize": 4219,
+          "duration": 165.2000000178814
+        },
+        {
+          "name": "/src/styles/flow-touch.css",
+          "initiatorType": "link",
+          "transferSize": 2638,
+          "decodedBodySize": 10921,
+          "duration": 234
+        },
+        {
+          "name": "/src/styles/mobile-portfolio.css",
+          "initiatorType": "link",
+          "transferSize": 3153,
+          "decodedBodySize": 13126,
+          "duration": 270.59999999403954
+        },
+        {
+          "name": "/src/styles/app.css",
+          "initiatorType": "link",
+          "transferSize": 21851,
+          "decodedBodySize": 129042,
+          "duration": 489.09999999403954
+        },
+        {
+          "name": "/src/main.js",
+          "initiatorType": "script",
+          "transferSize": 580,
+          "decodedBodySize": 537,
+          "duration": 339.09999999403954
+        },
+        {
+          "name": "/src/app/immersive.js",
+          "initiatorType": "script",
+          "transferSize": 28409,
+          "decodedBodySize": 124231,
+          "duration": 448.09999999403954
+        },
+        {
+          "name": "/assets/portraits/nour-contact.jpg",
+          "initiatorType": "img",
+          "transferSize": 434469,
+          "decodedBodySize": 434169,
+          "duration": 5936.899999976158
+        },
+        {
+          "name": "/src/data/projects.js",
+          "initiatorType": "script",
+          "transferSize": 10652,
+          "decodedBodySize": 48865,
+          "duration": 381.2000000178814
+        },
+        {
+          "name": "/src/data/journey.js",
+          "initiatorType": "script",
+          "transferSize": 3748,
+          "decodedBodySize": 11206,
+          "duration": 253.7999999821186
+        },
+        {
+          "name": "/src/app/routes.js",
+          "initiatorType": "script",
+          "transferSize": 1169,
+          "decodedBodySize": 2933,
+          "duration": 178.90000000596046
+        },
+        {
+          "name": "/src/data/profile.js",
+          "initiatorType": "script",
+          "transferSize": 2144,
+          "decodedBodySize": 4316,
+          "duration": 230.90000000596046
+        },
+        {
+          "name": "/src/app/store.js",
+          "initiatorType": "script",
+          "transferSize": 764,
+          "decodedBodySize": 1083,
+          "duration": 357.90000000596046
+        },
+        {
+          "name": "/src/app/commands.js",
+          "initiatorType": "script",
+          "transferSize": 1973,
+          "decodedBodySize": 6317,
+          "duration": 425.60000002384186
+        },
+        {
+          "name": "/src/app/presentation.js",
+          "initiatorType": "script",
+          "transferSize": 11668,
+          "decodedBodySize": 53722,
+          "duration": 590.4000000059605
+        },
+        {
+          "name": "/assets/portraits/nour-about.jpg",
+          "initiatorType": "img",
+          "transferSize": 504717,
+          "decodedBodySize": 504417,
+          "duration": 5755.9000000059605
+        },
+        {
+          "name": "/assets/cards/acquisition.svg",
+          "initiatorType": "img",
+          "transferSize": 4171,
+          "decodedBodySize": 3871,
+          "duration": 266.89999997615814
+        },
+        {
+          "name": "/assets/cards/h2ops.svg",
+          "initiatorType": "img",
+          "transferSize": 4016,
+          "decodedBodySize": 3716,
+          "duration": 281.5
+        },
+        {
+          "name": "/assets/cards/communications.svg",
+          "initiatorType": "img",
+          "transferSize": 4176,
+          "decodedBodySize": 3876,
+          "duration": 287.7000000178814
+        },
+        {
+          "name": "/assets/cards/knowledge.svg",
+          "initiatorType": "img",
+          "transferSize": 4226,
+          "decodedBodySize": 3926,
+          "duration": 542.6000000238419
+        },
+        {
+          "name": "/assets/cards/safiy.webp",
+          "initiatorType": "img",
+          "transferSize": 25402,
+          "decodedBodySize": 25102,
+          "duration": 949.0999999940395
+        }
+      ],
+      "largestResources": [
+        {
+          "name": "/assets/portraits/nour-about.jpg",
+          "initiatorType": "img",
+          "transferSize": 504717,
+          "decodedBodySize": 504417,
+          "duration": 5755.9000000059605
+        },
+        {
+          "name": "/assets/portraits/nour-contact.jpg",
+          "initiatorType": "img",
+          "transferSize": 434469,
+          "decodedBodySize": 434169,
+          "duration": 5936.899999976158
+        },
+        {
+          "name": "/assets/scenes/alpine.webp",
+          "initiatorType": "link",
+          "transferSize": 315574,
+          "decodedBodySize": 315274,
+          "duration": 4846.700000017881
+        },
+        {
+          "name": "/src/app/immersive.js",
+          "initiatorType": "script",
+          "transferSize": 28409,
+          "decodedBodySize": 124231,
+          "duration": 448.09999999403954
+        },
+        {
+          "name": "/assets/cards/safiy.webp",
+          "initiatorType": "img",
+          "transferSize": 25402,
+          "decodedBodySize": 25102,
+          "duration": 949.0999999940395
+        },
+        {
+          "name": "/src/styles/app.css",
+          "initiatorType": "link",
+          "transferSize": 21851,
+          "decodedBodySize": 129042,
+          "duration": 489.09999999403954
+        },
+        {
+          "name": "/src/app/presentation.js",
+          "initiatorType": "script",
+          "transferSize": 11668,
+          "decodedBodySize": 53722,
+          "duration": 590.4000000059605
+        },
+        {
+          "name": "/src/styles/base.css",
+          "initiatorType": "link",
+          "transferSize": 11053,
+          "decodedBodySize": 54383,
+          "duration": 360.5
+        }
+      ]
+    },
+    {
+      "name": "cold-3",
+      "introReady": 1730.199999988079,
+      "elapsedWallClock": 7676,
+      "fcp": 784,
+      "lcp": {
+        "startTime": 1664,
+        "size": 62010,
+        "tag": "STRONG",
+        "id": null,
+        "className": ""
+      },
+      "lcpTime": 1664,
+      "cls": 0,
+      "longTasks": [
+        67
+      ],
+      "load": 7386.899999976158,
+      "ttfb": 153.69999998807907,
+      "requestCount": 22,
+      "transfer": 1398022,
+      "decoded": 1759252,
+      "resources": [
+        {
+          "name": "/assets/scenes/alpine.webp",
+          "initiatorType": "link",
+          "transferSize": 315574,
+          "decodedBodySize": 315274,
+          "duration": 4845.299999982119
+        },
+        {
+          "name": "/src/styles/mobile-foundation.css",
+          "initiatorType": "link",
+          "transferSize": 1469,
+          "decodedBodySize": 4219,
+          "duration": 165.59999999403954
+        },
+        {
+          "name": "/src/styles/mobile-portfolio.css",
+          "initiatorType": "link",
+          "transferSize": 3153,
+          "decodedBodySize": 13126,
+          "duration": 269.59999999403954
+        },
+        {
+          "name": "/src/styles/base.css",
+          "initiatorType": "link",
+          "transferSize": 11053,
+          "decodedBodySize": 54383,
+          "duration": 367.09999999403954
+        },
+        {
+          "name": "/src/styles/app.css",
+          "initiatorType": "link",
+          "transferSize": 21851,
+          "decodedBodySize": 129042,
+          "duration": 487.89999997615814
+        },
+        {
+          "name": "/src/styles/flow-touch.css",
+          "initiatorType": "link",
+          "transferSize": 2638,
+          "decodedBodySize": 10921,
+          "duration": 240.2999999821186
+        },
+        {
+          "name": "/src/main.js",
+          "initiatorType": "script",
+          "transferSize": 580,
+          "decodedBodySize": 537,
+          "duration": 337.7999999821186
+        },
+        {
+          "name": "/src/app/immersive.js",
+          "initiatorType": "script",
+          "transferSize": 28409,
+          "decodedBodySize": 124231,
+          "duration": 448.09999999403954
+        },
+        {
+          "name": "/assets/portraits/nour-contact.jpg",
+          "initiatorType": "img",
+          "transferSize": 434469,
+          "decodedBodySize": 434169,
+          "duration": 5941.600000023842
+        },
+        {
+          "name": "/src/data/projects.js",
+          "initiatorType": "script",
+          "transferSize": 10652,
+          "decodedBodySize": 48865,
+          "duration": 381.09999999403954
+        },
+        {
+          "name": "/src/data/journey.js",
+          "initiatorType": "script",
+          "transferSize": 3748,
+          "decodedBodySize": 11206,
+          "duration": 253.40000000596046
+        },
+        {
+          "name": "/src/app/routes.js",
+          "initiatorType": "script",
+          "transferSize": 1169,
+          "decodedBodySize": 2933,
+          "duration": 170.19999998807907
+        },
+        {
+          "name": "/src/data/profile.js",
+          "initiatorType": "script",
+          "transferSize": 2144,
+          "decodedBodySize": 4316,
+          "duration": 230.09999999403954
+        },
+        {
+          "name": "/src/app/store.js",
+          "initiatorType": "script",
+          "transferSize": 764,
+          "decodedBodySize": 1083,
+          "duration": 349.40000000596046
+        },
+        {
+          "name": "/src/app/commands.js",
+          "initiatorType": "script",
+          "transferSize": 1973,
+          "decodedBodySize": 6317,
+          "duration": 424.30000001192093
+        },
+        {
+          "name": "/src/app/presentation.js",
+          "initiatorType": "script",
+          "transferSize": 11668,
+          "decodedBodySize": 53722,
+          "duration": 590.9000000059605
+        },
+        {
+          "name": "/assets/cards/acquisition.svg",
+          "initiatorType": "img",
+          "transferSize": 4171,
+          "decodedBodySize": 3871,
+          "duration": 259.2999999821186
+        },
+        {
+          "name": "/assets/portraits/nour-about.jpg",
+          "initiatorType": "img",
+          "transferSize": 504717,
+          "decodedBodySize": 504417,
+          "duration": 5756.4000000059605
+        },
+        {
+          "name": "/assets/cards/h2ops.svg",
+          "initiatorType": "img",
+          "transferSize": 4016,
+          "decodedBodySize": 3716,
+          "duration": 274.7000000178814
+        },
+        {
+          "name": "/assets/cards/communications.svg",
+          "initiatorType": "img",
+          "transferSize": 4176,
+          "decodedBodySize": 3876,
+          "duration": 266.19999998807907
+        },
+        {
+          "name": "/assets/cards/knowledge.svg",
+          "initiatorType": "img",
+          "transferSize": 4226,
+          "decodedBodySize": 3926,
+          "duration": 529.1999999880791
+        },
+        {
+          "name": "/assets/cards/safiy.webp",
+          "initiatorType": "img",
+          "transferSize": 25402,
+          "decodedBodySize": 25102,
+          "duration": 941.5999999940395
+        }
+      ],
+      "largestResources": [
+        {
+          "name": "/assets/portraits/nour-about.jpg",
+          "initiatorType": "img",
+          "transferSize": 504717,
+          "decodedBodySize": 504417,
+          "duration": 5756.4000000059605
+        },
+        {
+          "name": "/assets/portraits/nour-contact.jpg",
+          "initiatorType": "img",
+          "transferSize": 434469,
+          "decodedBodySize": 434169,
+          "duration": 5941.600000023842
+        },
+        {
+          "name": "/assets/scenes/alpine.webp",
+          "initiatorType": "link",
+          "transferSize": 315574,
+          "decodedBodySize": 315274,
+          "duration": 4845.299999982119
+        },
+        {
+          "name": "/src/app/immersive.js",
+          "initiatorType": "script",
+          "transferSize": 28409,
+          "decodedBodySize": 124231,
+          "duration": 448.09999999403954
+        },
+        {
+          "name": "/assets/cards/safiy.webp",
+          "initiatorType": "img",
+          "transferSize": 25402,
+          "decodedBodySize": 25102,
+          "duration": 941.5999999940395
+        },
+        {
+          "name": "/src/styles/app.css",
+          "initiatorType": "link",
+          "transferSize": 21851,
+          "decodedBodySize": 129042,
+          "duration": 487.89999997615814
+        },
+        {
+          "name": "/src/app/presentation.js",
+          "initiatorType": "script",
+          "transferSize": 11668,
+          "decodedBodySize": 53722,
+          "duration": 590.9000000059605
+        },
+        {
+          "name": "/src/styles/base.css",
+          "initiatorType": "link",
+          "transferSize": 11053,
+          "decodedBodySize": 54383,
+          "duration": 367.09999999403954
+        }
+      ]
+    }
+  ],
+  "pageErrors": [],
+  "unexpectedRequests": [],
+  "summary": {
+    "introReady": {
+      "median": 1730.199999988079,
+      "values": [
+        1965.0999999940395,
+        1705.699999988079,
+        1730.199999988079
+      ]
+    },
+    "fcp": {
+      "median": 784,
+      "values": [
+        1108,
+        772,
+        784
+      ]
+    },
+    "lcpTime": {
+      "median": 1664,
+      "values": [
+        1856,
+        1652,
+        1664
+      ]
+    },
+    "load": {
+      "median": 7386.899999976158,
+      "values": [
+        7431.4000000059605,
+        7376.399999976158,
+        7386.899999976158
+      ]
+    },
+    "ttfb": {
+      "median": 153.69999998807907,
+      "values": [
+        166.30000001192093,
+        152.89999997615814,
+        153.69999998807907
+      ]
+    },
+    "requestCount": {
+      "median": 22,
+      "values": [
+        22,
+        22,
+        22
+      ]
+    },
+    "transfer": {
+      "median": 1398022,
+      "values": [
+        1398022,
+        1398022,
+        1398022
+      ]
+    },
+    "decoded": {
+      "median": 1759252,
+      "values": [
+        1759252,
+        1759252,
+        1759252
+      ]
+    }
+  }
+}

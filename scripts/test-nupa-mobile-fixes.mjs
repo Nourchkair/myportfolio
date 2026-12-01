@@ -464,7 +464,26 @@ async function main() {
       return {
         box: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
         receivesHit: Boolean(hit && (hit === button || button.contains(hit))),
-        hitTarget: hit?.id || hit?.className || hit?.tagName
+        hitTarget: hit?.id || hit?.className || hit?.tagName,
+        pill: (() => {
+          const dock = document.querySelector('#ainourPill');
+          const dockRect = dock?.getBoundingClientRect();
+          return dockRect && { x: dockRect.x, y: dockRect.y, width: dockRect.width, height: dockRect.height };
+        })(),
+        reserve: getComputedStyle(document.documentElement).getPropertyValue('--ainour-dock-reserve').trim(),
+        project: (() => {
+          const overlay = document.querySelector('#project');
+          const shell = overlay?.querySelector('.pw-shell');
+          const canvas = overlay?.querySelector('.pw-canvas');
+          return {
+            overlay: overlay?.getBoundingClientRect().toJSON(),
+            shell: shell?.getBoundingClientRect().toJSON(),
+            canvas: canvas?.getBoundingClientRect().toJSON(),
+            scrollTop: overlay?.scrollTop,
+            scrollHeight: overlay?.scrollHeight,
+            clientHeight: overlay?.clientHeight
+          };
+        })()
       };
     });
     assert.equal(flowHit.receivesHit, true,

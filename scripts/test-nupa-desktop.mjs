@@ -201,11 +201,13 @@ try {
 
   await page.goto(`${portfolio}/`);
   await page.locator('[data-explore="independent"]').click();
-  await visible(input);
+  await visible(input).catch((error) => {
+    throw new Error(`${error.message}; browser diagnostics: ${errors.join(' | ')}`);
+  });
   await visible(mic);
   await hidden(send);
   assert.equal(await input.getAttribute('placeholder'), 'Ask Nupa anything…');
-  assert.equal(await page.locator('.scene img').getAttribute('src'), 'assets/scenes/alpine.webp');
+  assert.equal(await page.locator('.scene img').getAttribute('src'), 'assets/scenes/alpine-optimized.webp');
   assert.equal(await page.locator('.tb-mark, #utilityReadout, [data-scene-dot]').count(), 0);
   assert.match(await page.locator('#greetingText').innerText(), /^Good (morning|afternoon|evening),$/);
   const me = page.locator('.os-card[data-type="profile"]');

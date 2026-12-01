@@ -67,6 +67,12 @@ async function main() {
     await page.goto(`${portfolio}/`);
     await page.locator('[data-explore="independent"]').click();
     await page.waitForFunction(() => document.body.classList.contains('ready'));
+    report.contactPortraitDeferredUntilRoute = !await page.evaluate(() =>
+      performance.getEntriesByType('resource')
+        .some(entry => new URL(entry.name).pathname.includes('/portraits/nour-contact-'))
+    );
+    assert.equal(report.contactPortraitDeferredUntilRoute, true,
+      'Contact portrait downloaded before the Contact route was opened');
 
     const routeTo = async (path) => {
       await page.evaluate((next) => { location.hash = next; }, path);
@@ -147,6 +153,23 @@ async function main() {
         ['contact', '/contact']
       ]) {
         await routeTo(route);
+        if (name === 'contact') {
+          await page.waitForFunction(() => {
+            const image = document.querySelector('.contact-portrait img');
+            return image?.complete && image.naturalWidth > 0;
+          });
+          const contactImage = await page.locator('.contact-portrait img').evaluate(image => ({
+            src: image.currentSrc,
+            width: image.naturalWidth,
+            height: image.naturalHeight
+          }));
+          assert.match(contactImage.src, /nour-contact-(640|1200)\.webp$/);
+          assert.ok(contactImage.width > 0 && contactImage.height > 0);
+          assert.ok(contactImage.width / contactImage.height > 0.74 &&
+            contactImage.width / contactImage.height < 0.8,
+          `Unexpected contact portrait aspect ratio: ${JSON.stringify(contactImage)}`);
+          report.contactPortrait = contactImage;
+        }
         const geometry = await measure(profile, name);
         profileResult.pages.push(geometry);
         report.pages.push(geometry);

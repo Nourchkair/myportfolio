@@ -166,7 +166,7 @@ function artHTML(item){
     </div>`;
   }
   if(item.type==='profile'){
-    return `<div class="card-art art-profile"><img src="assets/portraits/nour-about.jpg" alt="Nour Chkair" decoding="async"><div class="art-wash"></div><div class="art-tint"></div></div>`;
+    return `<div class="card-art art-profile"><img src="assets/portraits/nour-about-640.webp" srcset="assets/portraits/nour-about-640.webp 640w, assets/portraits/nour-about-1200.webp 1200w" sizes="(max-width: 700px) 100vw, 600px" width="640" height="854" alt="Nour Chkair" decoding="async"><div class="art-wash"></div><div class="art-tint"></div></div>`;
   }
   if(item.type==='projects') return collageHTML();
   const p=PROJECT_BY_ID[item.id];
@@ -231,7 +231,7 @@ function buildCards(){
       } else goCard(idx);
     });
     el.addEventListener('keydown',e=>{
-      if(e.target.closest('details')) return;
+      if(e.target!==el||e.target.closest('details')) return;
       if(elDeck!==deck) return;
       if(idx===activeIndex()){
         if((item.type==='profile'||item.type==='journey')&&(e.key==='Enter'||e.key===' ')){
@@ -283,14 +283,12 @@ function updateCards(){
     el.classList.add(pos);
     const hidden=pos==='pos-hidden';
     const isActive=d===0;
-    const isProfile=isActive&&cards[idx].type==='profile';
-    const isJourney=isActive&&cards[idx].type==='journey';
-    const isOpener=isProfile||isJourney;
     el.inert=hidden;
     el.setAttribute('aria-hidden',hidden?'true':'false');
-    el.setAttribute('role',isOpener||!isActive?'button':'group');
-    el.setAttribute('aria-label',isProfile?'Open about Nour Chkair':isJourney?'Open my journey':isActive?`${cardLabel(cards[idx])} card`:`Focus ${cardLabel(cards[idx])} card`);
-    el.tabIndex=hidden?-1:(isActive&&!isOpener?-1:0);
+    if(isActive) el.removeAttribute('role');
+    else el.setAttribute('role','button');
+    el.removeAttribute('aria-label');
+    el.tabIndex=hidden||isActive?-1:0;
     el.classList.toggle('is-active',isActive);
     const body=el.querySelector('.card-body');
     if(body){ body.inert=!isActive; if(isActive) body.scrollTop=0; }
@@ -398,7 +396,10 @@ function meViewBarHTML(count){
 function meIntroHTML(){
   return `<article class="pw-window me-panel me-panel--intro" data-me-view="intro" aria-labelledby="meIntroTitle">
     <figure class="me-intro-portrait">
-      <img src="assets/portraits/nour-about.jpg" alt="Portrait of Nour Chkair" loading="lazy" decoding="async">
+      <img src="assets/portraits/nour-about-640.webp"
+        srcset="assets/portraits/nour-about-640.webp 640w, assets/portraits/nour-about-1200.webp 1200w"
+        sizes="(max-width: 700px) 100vw, 600px" width="640" height="854"
+        alt="Portrait of Nour Chkair" loading="lazy" decoding="async">
     </figure>
     <header class="me-intro-head">
       <span class="me-eyebrow">About me</span>
@@ -609,12 +610,12 @@ function selectProfessionalChapter(id,opts={}){
   if(prevBtn){
     prevBtn.disabled=!prev;
     prevBtn.dataset.proPrev=prev?prev.id:'';
-    prevBtn.setAttribute('aria-label',prev?`Previous chapter: ${prev.title}`:'No previous chapter');
+    prevBtn.setAttribute('aria-label',prev?`Prev: ${prev.title}`:'Prev: no previous chapter');
   }
   if(nextBtn){
     nextBtn.disabled=!next;
     nextBtn.dataset.proNext=next?next.id:'';
-    nextBtn.setAttribute('aria-label',next?`Next chapter: ${next.title}`:'No next chapter');
+    nextBtn.setAttribute('aria-label',next?`Next: ${next.title}`:'Next: no next chapter');
   }
   if(count) count.textContent=`${chapter.num} / ${String(total).padStart(2,'0')}`;
   if(opts.animate!==false&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -631,8 +632,8 @@ function selectProfessionalChapter(id,opts={}){
 function renderProfessionalView(body){
   const float=$('aboutJourneyFloat');
   if(!float) return;
-  const steps=PROFESSIONAL_CHAPTERS.map((chapter,i)=>`<button class="pro-step" type="button" role="tab" id="proTab-${chapter.id}" data-pro-chapter="${chapter.id}" aria-label="${chapter.num} ${escHTML(chapter.title)} — ${escHTML(chapter.period)}" aria-selected="${i===0?'true':'false'}" aria-controls="proChapter" tabindex="${i===0?'0':'-1'}"><span class="pro-step-dot" aria-hidden="true"></span><span class="pro-step-num">${chapter.num}</span><span class="pro-step-label">${escHTML(chapter.label)}</span><span class="pro-step-period">${escHTML(chapter.period)}</span></button>`).join('');
-  float.innerHTML=`<header class="pro-float-head">
+  const steps=PROFESSIONAL_CHAPTERS.map((chapter,i)=>`<button class="pro-step" type="button" role="tab" id="proTab-${chapter.id}" data-pro-chapter="${chapter.id}" aria-selected="${i===0?'true':'false'}" aria-controls="proChapter" tabindex="${i===0?'0':'-1'}"><span class="pro-step-dot" aria-hidden="true"></span><span class="pro-step-num">${chapter.num}</span><span class="pro-step-label">${escHTML(chapter.label)}</span><span class="pro-step-period">${escHTML(chapter.period)}</span></button>`).join('');
+  float.innerHTML=`<header class="pro-float-head" role="group">
       <span class="pro-eyebrow">My Journey / Professional experience</span>
       <h1>My Journey</h1>
       <p class="pro-tagline">${escHTML(PROFESSIONAL_TAGLINE)}</p>
@@ -641,9 +642,9 @@ function renderProfessionalView(body){
       <div class="pro-timeline-top">
         <span class="pro-timeline-kicker">My Journey / Chapters</span>
         <div class="pro-timeline-nav">
-          <button class="pro-timeline-btn" type="button" id="proTimelinePrev" disabled aria-label="No previous chapter"><span aria-hidden="true">←</span> Prev</button>
+          <button class="pro-timeline-btn" type="button" id="proTimelinePrev" disabled><span aria-hidden="true">←</span> Prev</button>
           <span class="pro-timeline-count" id="proTimelineCount">01 / 06</span>
-          <button class="pro-timeline-btn" type="button" id="proTimelineNext" aria-label="Next chapter"><span>Next</span> <span aria-hidden="true">→</span></button>
+          <button class="pro-timeline-btn" type="button" id="proTimelineNext"><span>Next</span> <span aria-hidden="true">→</span></button>
         </div>
       </div>
       <div class="pro-timeline pro-timeline--float" id="proTimeline" role="tablist" aria-label="My Journey chapters" style="--pro-progress:0%">
@@ -1089,6 +1090,7 @@ function goContact(opts={}){
     return;
   }
   resetToHomeChrome();
+  loadContactPortrait();
   setMode('contact');
   setActiveNav('contact');
   syncHash('/contact');
@@ -1096,6 +1098,16 @@ function goContact(opts={}){
   setTimeout(()=>{
     if(mode==='contact') $('contactClose')?.focus({preventScroll:true});
   },620);
+}
+function loadContactPortrait(){
+  const image=document.querySelector('.contact-portrait img[data-src]');
+  if(!image) return;
+  image.sizes=image.dataset.sizes||'';
+  image.srcset=image.dataset.srcset||'';
+  image.src=image.dataset.src;
+  delete image.dataset.src;
+  delete image.dataset.srcset;
+  delete image.dataset.sizes;
 }
 function openProjectDeck(projectId,opts={}){
   if(mode!=='home'){ mode='home'; document.body.dataset.mode='home'; }
@@ -1228,9 +1240,9 @@ function projectOverviewValueHTML(p){
       <ul class="pw-overview-list pw-overview-list--value">${o.value.map(item=>`<li>${escHTML(item)}</li>`).join('')}</ul>
       ${projectContributionHTML(o)}
     </div>
-    <footer class="pw-overview-foot">
+    <div class="pw-overview-foot" role="group" aria-label="Project workflow actions">
       <button class="pw-overview-cta" type="button" data-project-flow>${escHTML(o.cta)} <span aria-hidden="true">→</span></button>
-    </footer>
+    </div>
   </section>`;
 }
 function flowIcon(name){
@@ -1292,8 +1304,7 @@ function flowStepRelationHTML(connection,direction,nodes){
   const target=nodes[targetId];
   if(!target) return '';
   const label=connection.label||flowKindLabel(connection.kind);
-  const directionLabel=direction==='out'?'Next connected step':'Previous connected step';
-  return `<button class="pw-flow-step-link" type="button" data-flow-related-node="${escHTML(target.id)}" data-flow-link-from="${escHTML(connection.from)}" data-flow-link-to="${escHTML(connection.to)}" aria-label="${escHTML(`${directionLabel}: ${target.title}`)}">
+  return `<button class="pw-flow-step-link" type="button" data-flow-related-node="${escHTML(target.id)}" data-flow-link-from="${escHTML(connection.from)}" data-flow-link-to="${escHTML(connection.to)}">
     <span class="pw-flow-step-link-title">${escHTML(target.title)}</span>
     <span class="pw-flow-step-link-type">${escHTML(flowKindLabel(connection.kind))}${connection.label?` · ${escHTML(connection.label)}`:''}</span>
   </button>`;
@@ -1315,7 +1326,7 @@ function projectFlowStepsHTML(p){
       </div>`:`<p class="pw-flow-step-no-links">No direct connections are defined for this step.</p>`;
     const nav=previous||next?`<div class="pw-flow-step-nav">${previous}${next}</div>`:'';
     const detailsId=`projectFlowStepDetails-${p.id}-${node.id}`;
-    return `<article class="pw-flow-step-card" data-step-card="${escHTML(node.id)}"${node.tone?` data-tone="${escHTML(node.tone)}"`:''} role="listitem">
+    return `<div class="pw-flow-step-card" data-step-card="${escHTML(node.id)}"${node.tone?` data-tone="${escHTML(node.tone)}"`:''} role="listitem">
       <button class="pw-flow-step-toggle" type="button" data-flow-node="${escHTML(node.id)}" data-flow-index="${index}" aria-controls="${escHTML(detailsId)}" aria-expanded="false" aria-pressed="false">
         <span class="pw-flow-step-head"><span class="pw-flow-node-num">${escHTML(node.num)}</span><span class="pw-flow-step-label">Workflow node</span></span>
         <span class="pw-flow-step-title">${escHTML(node.title)}</span>
@@ -1327,7 +1338,7 @@ function projectFlowStepsHTML(p){
         <p class="pw-flow-step-explanation">${escHTML(node.explanation)}</p>
         ${nav}${relations}
       </div>
-    </article>`;
+    </div>`;
   }).join('');
   const shared=f.spine?`<aside class="pw-flow-shared-context"><b>Shared process context</b><span>${escHTML(f.spine.label)}</span></aside>`:'';
   const scope=f.scopeNote?`<p class="pw-flow-step-scope"><b>Scope note</b><span>${escHTML(f.scopeNote)}</span></p>`:'';

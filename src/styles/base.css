@@ -288,7 +288,7 @@
   body.ready .intro-fg{filter:blur(0) brightness(.92)}
   .intro-fg-img{
     width:100%;height:100%;transform:scale(1.075);pointer-events:none;
-    background-image:url("../../assets/scenes/alpine.webp");
+    background-image:url("../../assets/scenes/alpine-optimized.webp");
     background-size:cover;background-position:center;background-repeat:no-repeat;
     -webkit-mask-image:url("../../assets/masks/alpine-object.png");
     mask-image:url("../../assets/masks/alpine-object.png");

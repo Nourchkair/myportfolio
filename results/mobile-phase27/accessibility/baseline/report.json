@@ -1,0 +1,2054 @@
+{
+  "generatedAt": "2026-12-01T16:33:51.393Z",
+  "sourceRevision": "7a28fb2",
+  "axeVersion": "4.14.1",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "standards": "axe-core rules tagged WCAG 2.0/2.1/2.2 A/AA plus best-practice",
+  "mock": "All API/provider requests are intercepted; no provider calls.",
+  "states": [
+    {
+      "name": "home",
+      "route": "/home",
+      "violationCount": 7,
+      "ruleCount": 6,
+      "violations": [
+        {
+          "id": "aria-allowed-role",
+          "impact": "minor",
+          "help": "ARIA role should be appropriate for the element",
+          "description": "Ensure role attribute has an appropriate value for the element",
+          "nodes": [
+            {
+              "target": [
+                ".pos-0"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button is not allowed for given element"
+            }
+          ]
+        },
+        {
+          "id": "aria-required-children",
+          "impact": "critical",
+          "help": "Certain ARIA roles must contain particular children",
+          "description": "Ensure elements with an ARIA role that require child roles contain them",
+          "nodes": [
+            {
+              "target": [
+                "#cardDots"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element has children which are not allowed: button[aria-current]"
+            }
+          ]
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "help": "Elements must have their visible text as part of their accessible name",
+          "description": "Ensure that elements labelled through their content must have their visible text as part of their accessible name",
+          "nodes": [
+            {
+              "target": [
+                "a[href$=\"#/read\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "target": [
+                ".pos-0"
+              ],
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        },
+        {
+          "id": "nested-interactive",
+          "impact": "serious",
+          "help": "Interactive controls must not be nested",
+          "description": "Ensure interactive controls are not nested as they are not always announced by screen readers or can cause focus problems for assistive technologies",
+          "nodes": [
+            {
+              "target": [
+                ".pos-0"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element has focusable descendants. Move them outside of the element, or remove them."
+            }
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "help": "All page content should be contained by landmarks",
+          "description": "Ensure all page content is contained by landmarks",
+          "nodes": [
+            {
+              "target": [
+                "#ainourPill"
+              ],
+              "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks"
+            }
+          ]
+        },
+        {
+          "id": "target-size",
+          "impact": "serious",
+          "help": "All touch targets must be 24px large, or leave sufficient space",
+          "description": "Ensure touch targets have sufficient size and space",
+          "nodes": [
+            {
+              "target": [
+                "#quickMinimalToggle"
+              ],
+              "failureSummary": "Fix any of the following:\n  Target has insufficient size because it is partially obscured (smallest space is 36px by 11px, should be at least 24px by 24px)\n  Target has insufficient space to its closest neighbors. Safe clickable space has a diameter of 18px instead of at least 24px."
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "aria-allowed-role",
+          "impact": "minor",
+          "help": "ARIA role should be appropriate for the element",
+          "description": "Ensure role attribute has an appropriate value for the element",
+          "nodes": [
+            {
+              "target": [
+                ".pos--1"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                ".pos-1"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            }
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": [
+                "a[href$=\"#/home\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "a[href$=\"#/me\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "a[href$=\"#/projects\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "a[href$=\"#/contact\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "a[href$=\"#/read\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#greetingText"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".card-position"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".me-french-details > summary"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".home-mobile-cta"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "button[data-dot-index=\"0\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "button[data-dot-index=\"1\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "button[data-dot-index=\"2\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "footer > a[href$=\"privacy/\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "footer > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": [
+                "footer > a[href$=\"terms/\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#ainourContextHintLead"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": [
+                "#ainourContextHintTarget"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": [
+                "button[data-ainour=\"ask-context\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": [
+                "button[data-ainour=\"dismiss-context\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": [
+                ".ainour-dock-identity > div > b"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": [
+                "#ainourInput"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element has no value; test color contrast with a value entered"
+            }
+          ]
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "help": "Elements must have their visible text as part of their accessible name",
+          "description": "Ensure that elements labelled through their content must have their visible text as part of their accessible name",
+          "nodes": [
+            {
+              "target": [
+                "button[data-ainour=\"dismiss-context\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Unable to determine if the visible text is part of the accessible name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "me",
+      "route": "/me",
+      "violationCount": 3,
+      "ruleCount": 3,
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "help": "Elements must have their visible text as part of their accessible name",
+          "description": "Ensure that elements labelled through their content must have their visible text as part of their accessible name",
+          "nodes": [
+            {
+              "target": [
+                "a[href$=\"#/read\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        },
+        {
+          "id": "landmark-banner-is-top-level",
+          "impact": "moderate",
+          "help": "Banner landmark should not be contained in another landmark",
+          "description": "Ensure the banner landmark is at top level",
+          "nodes": [
+            {
+              "target": [
+                ".about-bar"
+              ],
+              "failureSummary": "Fix any of the following:\n  The null landmark is contained in another landmark."
+            }
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "help": "All page content should be contained by landmarks",
+          "description": "Ensure all page content is contained by landmarks",
+          "nodes": [
+            {
+              "target": [
+                "#ainourPill"
+              ],
+              "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "aria-allowed-role",
+          "impact": "minor",
+          "help": "ARIA role should be appropriate for the element",
+          "description": "Ensure role attribute has an appropriate value for the element",
+          "nodes": [
+            {
+              "target": [
+                ".pos--1"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-card=\"main-1\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                ".pos-1"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"target\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"find\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"improve\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"prioritize\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"demo\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"outreach\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"nurture\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"replies\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"crm\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem must be removed when the element is made visible, as it is not allowed for the element"
+            }
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": [
+                "a[href$=\"#/home\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "a[href$=\"#/me\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "a[href$=\"#/projects\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "a[href$=\"#/contact\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "a[href$=\"#/read\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".me-eyebrow"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#meIntroTitle"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".me-subtitle"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".me-intro-copy > p:nth-child(1)"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".me-intro-copy > p:nth-child(2)"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".me-intro-copy > p:nth-child(3)"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".me-french-copy > summary"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#ainourContextHintLead"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": [
+                "#ainourContextHintTarget"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": [
+                "button[data-ainour=\"ask-context\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": [
+                "button[data-ainour=\"dismiss-context\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": [
+                ".ainour-dock-identity > div > b"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": [
+                "#ainourInput"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element has no value; test color contrast with a value entered"
+            }
+          ]
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "help": "Elements must have their visible text as part of their accessible name",
+          "description": "Ensure that elements labelled through their content must have their visible text as part of their accessible name",
+          "nodes": [
+            {
+              "target": [
+                "button[data-ainour=\"dismiss-context\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Unable to determine if the visible text is part of the accessible name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "journey",
+      "route": "/journey/sales",
+      "violationCount": 10,
+      "ruleCount": 3,
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "help": "Elements must have their visible text as part of their accessible name",
+          "description": "Ensure that elements labelled through their content must have their visible text as part of their accessible name",
+          "nodes": [
+            {
+              "target": [
+                "a[href$=\"#/read\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "target": [
+                "#proTimelinePrev"
+              ],
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "target": [
+                "#proTab-entry"
+              ],
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "target": [
+                "#proTab-sales"
+              ],
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "target": [
+                "#proTab-commercial"
+              ],
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "target": [
+                "#proTab-education"
+              ],
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "target": [
+                "#proTab-technology"
+              ],
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        },
+        {
+          "id": "landmark-banner-is-top-level",
+          "impact": "moderate",
+          "help": "Banner landmark should not be contained in another landmark",
+          "description": "Ensure the banner landmark is at top level",
+          "nodes": [
+            {
+              "target": [
+                ".about-bar"
+              ],
+              "failureSummary": "Fix any of the following:\n  The null landmark is contained in another landmark."
+            },
+            {
+              "target": [
+                ".pro-float-head"
+              ],
+              "failureSummary": "Fix any of the following:\n  The null landmark is contained in another landmark."
+            }
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "help": "All page content should be contained by landmarks",
+          "description": "Ensure all page content is contained by landmarks",
+          "nodes": [
+            {
+              "target": [
+                "#ainourPill"
+              ],
+              "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "aria-allowed-role",
+          "impact": "minor",
+          "help": "ARIA role should be appropriate for the element",
+          "description": "Ensure role attribute has an appropriate value for the element",
+          "nodes": [
+            {
+              "target": [
+                ".pos--1"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-type=\"profile\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                ".pos-1"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"target\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"find\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"improve\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"prioritize\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"demo\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"outreach\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"nurture\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"replies\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"crm\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem must be removed when the element is made visible, as it is not allowed for the element"
+            }
+          ]
+        },
+        {
+          "id": "aria-prohibited-attr",
+          "impact": "serious",
+          "help": "Elements must only use permitted ARIA attributes",
+          "description": "Ensure ARIA attributes are not prohibited for an element's role",
+          "nodes": [
+            {
+              "target": [
+                "#aboutDetailBody"
+              ],
+              "failureSummary": "Fix all of the following:\n  aria-label attribute is not well supported on \"div\" elements with no valid role attribute."
+            }
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": [
+                "a[href$=\"#/home\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "a[href$=\"#/me\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "a[href$=\"#/projects\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "a[href$=\"#/contact\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "a[href$=\"#/read\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pro-eyebrow"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pro-float-head > h1"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pro-tagline"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pro-timeline-kicker"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#proTimelinePrev"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#proTimelinePrev > span[aria-hidden=\"true\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": [
+                "#proTimelineCount"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#proTimelineNext > span:nth-child(1)"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#proTimelineNext > span[aria-hidden=\"true\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": [
+                "#proTab-entry > .pro-step-num"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#proTab-entry > .pro-step-label"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#proTab-sales > .pro-step-num"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#proTab-sales > .pro-step-label"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#proTab-commercial > .pro-step-num"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#proTab-commercial > .pro-step-label"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#proTab-education > .pro-step-num"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#proTab-education > .pro-step-label"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#proTab-technology > .pro-step-num"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#proTab-technology > .pro-step-label"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pro-chapter-kicker"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#proChapterTitle"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pro-role-org"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pro-role-title"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pro-role-date"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pro-milestone-kicker"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".is-primary > b"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".is-primary > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pro-milestone:nth-child(2) > b"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pro-milestone:nth-child(2) > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pro-narrative > p:nth-child(1)"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#ainourContextHintLead"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": [
+                "#ainourContextHintTarget"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": [
+                "button[data-ainour=\"ask-context\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": [
+                "button[data-ainour=\"dismiss-context\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "target": [
+                ".ainour-dock-identity > div > b"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": [
+                "#ainourInput"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element has no value; test color contrast with a value entered"
+            }
+          ]
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "help": "Elements must have their visible text as part of their accessible name",
+          "description": "Ensure that elements labelled through their content must have their visible text as part of their accessible name",
+          "nodes": [
+            {
+              "target": [
+                "button[data-ainour=\"dismiss-context\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Unable to determine if the visible text is part of the accessible name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "project",
+      "route": "/projects/safiy",
+      "violationCount": 4,
+      "ruleCount": 4,
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "help": "Elements must have their visible text as part of their accessible name",
+          "description": "Ensure that elements labelled through their content must have their visible text as part of their accessible name",
+          "nodes": [
+            {
+              "target": [
+                "a[href$=\"#/read\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        },
+        {
+          "id": "landmark-banner-is-top-level",
+          "impact": "moderate",
+          "help": "Banner landmark should not be contained in another landmark",
+          "description": "Ensure the banner landmark is at top level",
+          "nodes": [
+            {
+              "target": [
+                ".pw-shell > .pw-bar"
+              ],
+              "failureSummary": "Fix any of the following:\n  The null landmark is contained in another landmark."
+            }
+          ]
+        },
+        {
+          "id": "landmark-contentinfo-is-top-level",
+          "impact": "moderate",
+          "help": "Contentinfo landmark should not be contained in another landmark",
+          "description": "Ensure the contentinfo landmark is at top level",
+          "nodes": [
+            {
+              "target": [
+                ".pw-overview-foot"
+              ],
+              "failureSummary": "Fix any of the following:\n  The null landmark is contained in another landmark."
+            }
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "help": "All page content should be contained by landmarks",
+          "description": "Ensure all page content is contained by landmarks",
+          "nodes": [
+            {
+              "target": [
+                "#ainourPill"
+              ],
+              "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "aria-allowed-role",
+          "impact": "minor",
+          "help": "ARIA role should be appropriate for the element",
+          "description": "Ensure role attribute has an appropriate value for the element",
+          "nodes": [
+            {
+              "target": [
+                "article[data-card=\"main-0\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-type=\"profile\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-type=\"projects\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                ".pos-1"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                ".pos-2"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                ".pos--2"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                ".pos--1"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-deck-index=\"4\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role group must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"capture\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"knowledge\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"context\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"assistant\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"realtime\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"actions\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"preserve\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"continuous\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem must be removed when the element is made visible, as it is not allowed for the element"
+            }
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": [
+                "a[href$=\"#/home\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "a[href$=\"#/me\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "a[href$=\"#/projects\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "a[href$=\"#/contact\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "a[href$=\"#/read\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#projectCount"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pw-project-frame > .pos-0[aria-label=\"Safiy-Agent card\"][data-type=\"project\"] > .card-body > h2"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+            },
+            {
+              "target": [
+                ".pw-project-frame > .pos-0[aria-label=\"Safiy-Agent card\"][data-type=\"project\"] > .card-body > .card-desc"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+            },
+            {
+              "target": [
+                ".pw-overview-cta"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+            },
+            {
+              "target": [
+                ".pw-overview-cta > span[aria-hidden=\"true\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": [
+                "#pwOverviewWhatTitle"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+            },
+            {
+              "target": [
+                ".pw-overview-lead:nth-child(2)"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+            },
+            {
+              "target": [
+                ".pw-overview-lead:nth-child(3)"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a pseudo element"
+            },
+            {
+              "target": [
+                ".ainour-dock-identity > div > b"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": [
+                "#ainourInput"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element has no value; test color contrast with a value entered"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "flow",
+      "route": "/projects/safiy/flow/capture",
+      "violationCount": 11,
+      "ruleCount": 3,
+      "violations": [
+        {
+          "id": "aria-allowed-role",
+          "impact": "minor",
+          "help": "ARIA role should be appropriate for the element",
+          "description": "Ensure role attribute has an appropriate value for the element",
+          "nodes": [
+            {
+              "target": [
+                "article[data-step-card=\"capture\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"knowledge\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"context\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"assistant\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"realtime\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"actions\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"preserve\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"continuous\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element"
+            }
+          ]
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "help": "Elements must have their visible text as part of their accessible name",
+          "description": "Ensure that elements labelled through their content must have their visible text as part of their accessible name",
+          "nodes": [
+            {
+              "target": [
+                "a[href$=\"#/read\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "target": [
+                ".pw-flow-step-nav > button[data-flow-link-from=\"capture\"][data-flow-related-node=\"context\"][data-flow-link-to=\"context\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "help": "All page content should be contained by landmarks",
+          "description": "Ensure all page content is contained by landmarks",
+          "nodes": [
+            {
+              "target": [
+                "#ainourPill"
+              ],
+              "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "aria-allowed-role",
+          "impact": "minor",
+          "help": "ARIA role should be appropriate for the element",
+          "description": "Ensure role attribute has an appropriate value for the element",
+          "nodes": [
+            {
+              "target": [
+                "article[data-card=\"main-0\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-type=\"profile\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-type=\"projects\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                ".pos-1"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                ".pos-2"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                ".pos--2"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                ".pos--1"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-deck-index=\"4\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role group must be removed when the element is made visible, as it is not allowed for the element"
+            }
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": [
+                "a[href$=\"#/home\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "a[href$=\"#/me\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "a[href$=\"#/projects\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "a[href$=\"#/contact\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "a[href$=\"#/read\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#projectFlowBack > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pw-flow-eyebrow"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pw-flow-heading > b"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "button[data-flow-view-toggle=\"steps\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "button[data-flow-view-toggle=\"map\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pw-flow-steps-intro > p:nth-child(1)"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pw-flow-steps-intro > p:nth-child(2)"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pw-flow-step-toggle[data-flow-node=\"capture\"][data-flow-index=\"0\"] > .pw-flow-step-head > .pw-flow-node-num"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pw-flow-step-toggle[data-flow-node=\"capture\"][data-flow-index=\"0\"] > .pw-flow-step-head > .pw-flow-step-label"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pw-flow-step-toggle[data-flow-node=\"capture\"][data-flow-index=\"0\"] > .pw-flow-step-title"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pw-flow-step-toggle[data-flow-node=\"capture\"][data-flow-index=\"0\"] > .pw-flow-step-visible"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pw-flow-step-toggle[data-flow-node=\"capture\"][data-flow-index=\"0\"] > .pw-flow-step-expand"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pw-flow-step-toggle[data-flow-node=\"capture\"][data-flow-index=\"0\"] > .pw-flow-step-expand > span[aria-hidden=\"true\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": [
+                "button[data-flow-collapse-node=\"capture\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#projectFlowStepDetails-safiy-capture > .pw-flow-step-explanation"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pw-flow-step-nav > button[data-flow-link-from=\"capture\"][data-flow-related-node=\"context\"][data-flow-link-to=\"context\"] > .pw-flow-step-link-title"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pw-flow-step-nav > button[data-flow-link-from=\"capture\"][data-flow-related-node=\"context\"][data-flow-link-to=\"context\"] > .pw-flow-step-link-type"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#projectFlowStepDetails-safiy-capture > .pw-flow-step-relations > .pw-flow-step-relation-group > h4"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pw-flow-step-relation-group > div > button[data-flow-link-from=\"capture\"][data-flow-related-node=\"context\"][data-flow-link-to=\"context\"] > .pw-flow-step-link-title"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".ainour-dock-identity > div > b"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": [
+                "#ainourInput"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element has no value; test color contrast with a value entered"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "chat",
+      "route": "/projects/safiy/flow/capture",
+      "violationCount": 12,
+      "ruleCount": 4,
+      "violations": [
+        {
+          "id": "aria-allowed-role",
+          "impact": "minor",
+          "help": "ARIA role should be appropriate for the element",
+          "description": "Ensure role attribute has an appropriate value for the element",
+          "nodes": [
+            {
+              "target": [
+                "article[data-step-card=\"capture\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"knowledge\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"context\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"assistant\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"realtime\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"actions\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"preserve\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element"
+            },
+            {
+              "target": [
+                "article[data-step-card=\"continuous\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role listitem is not allowed for given element"
+            }
+          ]
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "help": "Elements must have their visible text as part of their accessible name",
+          "description": "Ensure that elements labelled through their content must have their visible text as part of their accessible name",
+          "nodes": [
+            {
+              "target": [
+                "a[href$=\"#/read\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "target": [
+                ".pw-flow-step-nav > button[data-flow-link-from=\"capture\"][data-flow-related-node=\"context\"][data-flow-link-to=\"context\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        },
+        {
+          "id": "region",
+          "impact": "moderate",
+          "help": "All page content should be contained by landmarks",
+          "description": "Ensure all page content is contained by landmarks",
+          "nodes": [
+            {
+              "target": [
+                "#ainourPill"
+              ],
+              "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks"
+            }
+          ]
+        },
+        {
+          "id": "scrollable-region-focusable",
+          "impact": "serious",
+          "help": "Scrollable region must have keyboard access",
+          "description": "Ensure elements that have scrollable content are accessible by keyboard in Safari",
+          "nodes": [
+            {
+              "target": [
+                "#ainourThread"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element should have focusable content\n  Element should be focusable"
+            }
+          ]
+        }
+      ],
+      "incomplete": [
+        {
+          "id": "aria-allowed-role",
+          "impact": "minor",
+          "help": "ARIA role should be appropriate for the element",
+          "description": "Ensure role attribute has an appropriate value for the element",
+          "nodes": [
+            {
+              "target": [
+                "article[data-card=\"main-0\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-type=\"profile\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-type=\"projects\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                ".pos-1"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                ".pos-2"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                ".pos--2"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                ".pos--1"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role button must be removed when the element is made visible, as it is not allowed for the element"
+            },
+            {
+              "target": [
+                "article[data-deck-index=\"4\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  ARIA role group must be removed when the element is made visible, as it is not allowed for the element"
+            }
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "nodes": [
+            {
+              "target": [
+                "a[href$=\"#/home\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "a[href$=\"#/me\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "a[href$=\"#/projects\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "a[href$=\"#/contact\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "a[href$=\"#/read\"] > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#projectFlowBack > span"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pw-flow-eyebrow"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pw-flow-heading > b"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "button[data-flow-view-toggle=\"steps\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "button[data-flow-view-toggle=\"map\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pw-flow-steps-intro > p:nth-child(1)"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pw-flow-steps-intro > p:nth-child(2)"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pw-flow-step-toggle[data-flow-node=\"capture\"][data-flow-index=\"0\"] > .pw-flow-step-head > .pw-flow-node-num"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pw-flow-step-toggle[data-flow-node=\"capture\"][data-flow-index=\"0\"] > .pw-flow-step-head > .pw-flow-step-label"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pw-flow-step-toggle[data-flow-node=\"capture\"][data-flow-index=\"0\"] > .pw-flow-step-title"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pw-flow-step-toggle[data-flow-node=\"capture\"][data-flow-index=\"0\"] > .pw-flow-step-visible"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pw-flow-step-toggle[data-flow-node=\"capture\"][data-flow-index=\"0\"] > .pw-flow-step-expand"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pw-flow-step-toggle[data-flow-node=\"capture\"][data-flow-index=\"0\"] > .pw-flow-step-expand > span[aria-hidden=\"true\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+            },
+            {
+              "target": [
+                "button[data-flow-collapse-node=\"capture\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#projectFlowStepDetails-safiy-capture > .pw-flow-step-explanation"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pw-flow-step-nav > button[data-flow-link-from=\"capture\"][data-flow-related-node=\"context\"][data-flow-link-to=\"context\"] > .pw-flow-step-link-title"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pw-flow-step-nav > button[data-flow-link-from=\"capture\"][data-flow-related-node=\"context\"][data-flow-link-to=\"context\"] > .pw-flow-step-link-type"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#projectFlowStepDetails-safiy-capture > .pw-flow-step-relations > .pw-flow-step-relation-group > h4"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                ".pw-flow-step-relation-group > div > button[data-flow-link-from=\"capture\"][data-flow-related-node=\"context\"][data-flow-link-to=\"context\"] > .pw-flow-step-link-title"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#ainourContextLabel"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": [
+                "#ainourContextLabel > b"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": [
+                ".assistant > .ainour-msg-text"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "target": [
+                "#ainourInput"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element has no value; test color contrast with a value entered"
+            },
+            {
+              "target": [
+                "#ainourDisclaimer"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": [
+                "#ainourDisclaimer > a[href$=\"privacy/\"][target=\"_blank\"][rel=\"noopener\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "target": [
+                "#ainourDisclaimer > a[href$=\"terms/\"][target=\"_blank\"][rel=\"noopener\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "pageErrors": [],
+  "unexpectedRequests": [],
+  "mockRequests": [
+    {
+      "method": "POST",
+      "path": "/api/owner"
+    },
+    {
+      "method": "GET",
+      "path": "/api/meta"
+    },
+    {
+      "method": "POST",
+      "path": "/api/session"
+    },
+    {
+      "method": "POST",
+      "path": "/api/chat"
+    }
+  ],
+  "summary": {
+    "rules": 23,
+    "nodes": 47,
+    "byRule": {
+      "aria-allowed-role": {
+        "impact": "minor",
+        "occurrences": 17,
+        "states": [
+          "home",
+          "flow",
+          "chat"
+        ]
+      },
+      "aria-required-children": {
+        "impact": "critical",
+        "occurrences": 1,
+        "states": [
+          "home"
+        ]
+      },
+      "label-content-name-mismatch": {
+        "impact": "serious",
+        "occurrences": 15,
+        "states": [
+          "home",
+          "me",
+          "journey",
+          "project",
+          "flow",
+          "chat"
+        ]
+      },
+      "nested-interactive": {
+        "impact": "serious",
+        "occurrences": 1,
+        "states": [
+          "home"
+        ]
+      },
+      "region": {
+        "impact": "moderate",
+        "occurrences": 6,
+        "states": [
+          "home",
+          "me",
+          "journey",
+          "project",
+          "flow",
+          "chat"
+        ]
+      },
+      "target-size": {
+        "impact": "serious",
+        "occurrences": 1,
+        "states": [
+          "home"
+        ]
+      },
+      "landmark-banner-is-top-level": {
+        "impact": "moderate",
+        "occurrences": 4,
+        "states": [
+          "me",
+          "journey",
+          "project"
+        ]
+      },
+      "landmark-contentinfo-is-top-level": {
+        "impact": "moderate",
+        "occurrences": 1,
+        "states": [
+          "project"
+        ]
+      },
+      "scrollable-region-focusable": {
+        "impact": "serious",
+        "occurrences": 1,
+        "states": [
+          "chat"
+        ]
+      }
+    }
+  }
+}

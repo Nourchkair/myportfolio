@@ -3,7 +3,7 @@ export const SCENES = [
     "name": "Alpine Dawn",
     "short": "Alpine",
     "sub": "Mountain valley, Alaska",
-    "img": "assets/scenes/alpine.webp",
+    "img": "assets/scenes/alpine-optimized.webp",
     "accent": "#ffd2a1"
   },
   {
