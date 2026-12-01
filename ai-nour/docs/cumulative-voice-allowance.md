@@ -12,6 +12,13 @@
 - Trace reconciliation: D1 has no matching activation, cost, or ops-event trace for the cited `2ecffaee-8a4e-8a76-bf69-6d35d641ba1d`. The failed desktop attempt's canonical D1 activation is `2ecffaee-8a92-4cae-861c-448754200a55`, matching its `live.gateway.closed`, `live.gateway.browser_path`, reservation, and `$0.05` unreported settlement (8.881 active seconds). The successful controlled comparison is a separate activation, `34df22f7-bcb9-4abf-9027-9e62078d50a7`, matching its gateway close, reservation, and `$0.019419` measured settlement (16.112 active seconds; 12,455 input and 473 output tokens). The alternate cited ID has no D1 evidence and is not an additional charge. No historical rows were edited.
 - No paid provider requests were made for this verification or deployment. After the UTC reset, recheck budget/provider status, then enable and test only if the gates still pass.
 
+## Post-reset gate check — 2026-12-01 00:05 UTC
+
+- UTC reset was confirmed. Production health/D1 remained healthy; `/api/meta` reported `voiceGateway=false` and `live_enabled=false`.
+- Read-only D1 accounting: 388 cost rows and `$12.165315` lifetime spend; Dec 1 and December spend were both `$0`. No held reservations, active direct leases, or active gateway activations. Production source still specifies `$2/day`, `$15/UTC-calendar-month`, and 600 cumulative active voice seconds per anonymous credential per UTC day.
+- The `GEMINI_API_KEY` secret binding name is present; its value was not read. Cloudflare Workers Free plan and Google Gemini auto-reload status remain **unconfirmed** because the required read-only Aside check could not run after the OpenCode Go monthly usage limit was reached.
+- No provider request, deploy, config change, D1 write, or voice activation was made. The rollout is paused at the billing/provider gate. Resume only after the owner or an available authorized Aside session verifies Cloudflare Free and Gemini auto-reload off; then recheck headroom/provider availability before any bounded acceptance calls.
+
 ## Final owner-only desktop acceptance
 
 - Private-pilot preview: `https://voice-gateway-pilot.nourchkair.pages.dev/`. This is a preview, not production Pages. The gateway is verified unavailable to non-owners; `/api/meta` reports `voiceGateway=false` without the owner credential and `true` for the nominated owner. `VOICE_GATEWAY_ENABLED=false` stays in force. The pilot is time-limited and has a $0.50 lifetime pool that includes already settled owner tests. No public cap, provider credit or Cloudflare plan changes.
