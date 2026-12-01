@@ -78,8 +78,11 @@ function initViewportGeometry(){
   window.addEventListener('orientationchange',schedule,{passive:true});
   window.visualViewport?.addEventListener('resize',schedule,{passive:true});
   window.visualViewport?.addEventListener('scroll',schedule,{passive:true});
-  document.addEventListener('focusin',schedule,true);
-  document.addEventListener('focusout',schedule,true);
+  window.visualViewport?.addEventListener('resize',scheduleFlowContentInset,{passive:true});
+  window.visualViewport?.addEventListener('scroll',scheduleFlowContentInset,{passive:true});
+  window.addEventListener('ainour:dockgeometry',scheduleFlowContentInset,{passive:true});
+  document.addEventListener('focusin',()=>{ schedule(); scheduleFlowContentInset(); },true);
+  document.addEventListener('focusout',()=>{ schedule(); scheduleFlowContentInset(); },true);
 }
 
 /* ---------- local time ---------- */
@@ -1461,6 +1464,14 @@ function updateFlowContentInset(){
   flow.style.setProperty('--flow-steps-bottom',`${Math.ceil(safeBottom)}px`);
   flow.style.setProperty('--flow-safe-bottom',`${Math.ceil(safeBottom)}px`);
 }
+let flowInsetFrame=0;
+function scheduleFlowContentInset(){
+  if(flowInsetFrame) return;
+  flowInsetFrame=requestAnimationFrame(()=>{
+    flowInsetFrame=0;
+    if($('project')?.classList.contains('project-flow-mode')) updateFlowContentInset();
+  });
+}
 function scrollFlowStepIntoView(node,behavior='auto'){
   const surface=node?.closest('.pw-flow-steps-view');
   if(!surface) return false;
@@ -1882,7 +1893,9 @@ function bindProjectFlowControls(){
       const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
       if(flowView==='steps') scrollFlowStepIntoView(node,'smooth');
       else node.scrollIntoView({behavior:reduced?'auto':'smooth',block:'nearest',inline:'center'});
-      showFlowTip(id,{syncRoute:activeFlowNodeId!==id});
+      const p=currentProject();
+      const nodeRoute=p?apiNodeRoute(p.id,id):'';
+      showFlowTip(id,{syncRoute:Boolean(nodeRoute&&(currentRoute?.canonical||hashPath())!==nodeRoute)});
       return;
     }
     if(e.target.closest('#projectFlow')){
@@ -2766,6 +2779,7 @@ presentationController=createPresentationController({
   showFlowNode:apiShowFlowNode,
   setFlowView(view){ return setProjectFlowView(view,{fit:view==='map'}); },
   setFlowZoom(scale,targetId){ return zoomProjectFlow(scale,targetId); },
+  getFlowScale(){ return flowMapScale; },
   resetFlowZoom(){ return resetFlowMapZoom(); },
   scrollFlowStep(nodeId){
     const node=document.querySelector(`#projectFlow .pw-flow-steps-view [data-flow-node="${nodeId}"]`);

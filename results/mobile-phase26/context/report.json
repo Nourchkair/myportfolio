@@ -1,0 +1,930 @@
+{
+  "serverContextRouteFiltering": true,
+  "profiles": [
+    {
+      "name": "phone-320x640",
+      "viewport": [
+        320,
+        640
+      ],
+      "nodeRoute": "/projects/safiy/flow/knowledge",
+      "tapHint": "Connect knowledge",
+      "scrollHint": "Continuous intelligence",
+      "tapPayload": {
+        "message": "Can you explain this?",
+        "route": "/projects/safiy/flow/knowledge",
+        "targetId": "flow-node:safiy:knowledge"
+      },
+      "selectionHint": "Organize documents, reference materials, previous conversations and project-",
+      "selectedLength": 252,
+      "selectionTarget": "flow-detail:safiy:knowledge",
+      "selectionRoute": "/projects/safiy/flow/knowledge",
+      "afterNavigation": {
+        "hint": true,
+        "label": "",
+        "staleText": "Organize documents, refe"
+      },
+      "historySurvivedRouteAndViewSwitch": true
+    },
+    {
+      "name": "phone-landscape-844x390",
+      "viewport": [
+        844,
+        390
+      ],
+      "nodeRoute": "/projects/safiy/flow/knowledge",
+      "tapHint": "Connect knowledge",
+      "scrollHint": "Connect knowledge",
+      "tapPayload": {
+        "message": "Can you explain this?",
+        "route": "/projects/safiy/flow/knowledge",
+        "targetId": "flow-node:safiy:knowledge"
+      },
+      "selectionHint": "Organize documents, reference materials, previous conversations and project-",
+      "selectedLength": 252,
+      "selectionTarget": "flow-detail:safiy:knowledge",
+      "selectionRoute": "/projects/safiy/flow/knowledge",
+      "afterNavigation": {
+        "hint": true,
+        "label": "",
+        "staleText": "Organize documents, refe"
+      },
+      "historySurvivedRouteAndViewSwitch": true
+    },
+    {
+      "name": "tablet-820x1180",
+      "viewport": [
+        820,
+        1180
+      ],
+      "nodeRoute": "/projects/safiy/flow/knowledge",
+      "tapHint": "Connect knowledge",
+      "scrollHint": "Real-time assistance",
+      "tapPayload": {
+        "message": "Can you explain this?",
+        "route": "/projects/safiy/flow/knowledge",
+        "targetId": "flow-node:safiy:knowledge"
+      },
+      "selectionHint": "Organize documents, reference materials, previous conversations and project-",
+      "selectedLength": 252,
+      "selectionTarget": "flow-detail:safiy:knowledge",
+      "selectionRoute": "/projects/safiy/flow/knowledge",
+      "afterNavigation": {
+        "hint": true,
+        "label": "",
+        "staleText": "Organize documents, refe"
+      },
+      "historySurvivedRouteAndViewSwitch": true
+    },
+    {
+      "name": "desktop-1440x900",
+      "viewport": [
+        1440,
+        900
+      ],
+      "nodeRoute": "/projects/safiy/flow/knowledge",
+      "tapHint": "Connect knowledge",
+      "scrollHint": "",
+      "tapPayload": {
+        "message": "Can you explain this?",
+        "route": "/projects/safiy/flow/knowledge",
+        "targetId": "flow-node:safiy:knowledge"
+      },
+      "selectionHint": "Safiy-Agent is a local-first AI workplace assistant designed to capture conv",
+      "selectedLength": 200,
+      "selectionTarget": "project-text:safiy:what:safiy-agent-is-a-local-first-ai-workplac-1mjkmv",
+      "selectionRoute": "/projects/safiy",
+      "afterNavigation": {
+        "hint": true,
+        "label": "",
+        "staleText": "Safiy-Agent is a local-f"
+      },
+      "historySurvivedRouteAndViewSwitch": true
+    }
+  ],
+  "chatRequests": [
+    {
+      "profile": "phone-320x640",
+      "message": "Can you explain this?",
+      "portfolioContext": {
+        "section": "projects",
+        "route": "/projects/safiy/flow/knowledge",
+        "revision": 11,
+        "projectId": "safiy",
+        "projectView": "flow",
+        "nodeId": "knowledge",
+        "chapterId": null,
+        "view": "project",
+        "navigationSource": "visitor",
+        "presentation": {
+          "active": false,
+          "projectId": null,
+          "nodeId": null,
+          "paused": false,
+          "stepIndex": 0,
+          "totalSteps": 0,
+          "label": ""
+        },
+        "targets": [
+          {
+            "id": "section:projects",
+            "kind": "section",
+            "label": "Projects",
+            "description": "The selected project collection.",
+            "actions": [
+              "navigate",
+              "highlight",
+              "spotlight",
+              "point",
+              "scroll"
+            ],
+            "relationships": [],
+            "knowledgeRef": "section:projects",
+            "visible": true
+          }
+        ],
+        "interaction": {
+          "selection": null,
+          "hover": null,
+          "focus": null,
+          "click": {
+            "targetId": "flow-node:safiy:knowledge",
+            "label": "Connect knowledge",
+            "description": "Organize documents, reference materials, previous conversations and project-specific information through Knowledge Banks and Workspaces. Give the AI assistant access to relevant professional context rather than relying exclusively on general knowledge.",
+            "at": 1796115875024,
+            "route": "/projects/safiy/flow/knowledge"
+          },
+          "scroll": {
+            "type": "scroll",
+            "targetId": "flow-node:safiy:continuous",
+            "label": "Continuous intelligence",
+            "description": "Make accumulated professional knowledge available to support future conversations, questions and activities. Create continuity between past discussions and present work while maintaining user control over stored information.",
+            "surface": "workflow steps",
+            "axis": "vertical",
+            "x": 0,
+            "y": 1700,
+            "percent": 100,
+            "horizontalPercent": 0,
+            "at": 1796115875435,
+            "route": "/projects/safiy/flow/knowledge"
+          },
+          "activeScrollContainer": {
+            "id": "",
+            "surface": "workflow steps",
+            "route": "/projects/safiy/flow/knowledge",
+            "at": 1796115875435
+          },
+          "route": "/projects/safiy/flow/knowledge",
+          "recent": [
+            {
+              "type": "scroll",
+              "targetId": "flow-node:safiy:continuous",
+              "label": "Continuous intelligence",
+              "description": "Make accumulated professional knowledge available to support future conversations, questions and activities. Create continuity between past discussions and present work while maintaining user control over stored information.",
+              "surface": "workflow steps",
+              "axis": "vertical",
+              "x": 0,
+              "y": 1700,
+              "percent": 100,
+              "horizontalPercent": 0,
+              "at": 1796115875435,
+              "route": "/projects/safiy/flow/knowledge"
+            },
+            {
+              "type": "click",
+              "targetId": "flow-node:safiy:knowledge",
+              "label": "Connect knowledge",
+              "description": "Organize documents, reference materials, previous conversations and project-specific information through Knowledge Banks and Workspaces. Give the AI assistant access to relevant professional context rather than relying exclusively on general knowledge.",
+              "at": 1796115875024,
+              "route": "/projects/safiy/flow/knowledge",
+              "input": "pointer"
+            }
+          ],
+          "revision": 11
+        }
+      }
+    },
+    {
+      "profile": "phone-320x640",
+      "message": "Can you explain this?",
+      "portfolioContext": {
+        "section": "projects",
+        "route": "/projects/safiy/flow/knowledge",
+        "revision": 14,
+        "projectId": "safiy",
+        "projectView": "flow",
+        "nodeId": "knowledge",
+        "chapterId": null,
+        "view": "project",
+        "navigationSource": "visitor",
+        "presentation": {
+          "active": false,
+          "projectId": null,
+          "nodeId": null,
+          "paused": false,
+          "stepIndex": 0,
+          "totalSteps": 0,
+          "label": ""
+        },
+        "targets": [
+          {
+            "id": "section:projects",
+            "kind": "section",
+            "label": "Projects",
+            "description": "The selected project collection.",
+            "actions": [
+              "navigate",
+              "highlight",
+              "spotlight",
+              "point",
+              "scroll"
+            ],
+            "relationships": [],
+            "knowledgeRef": "section:projects",
+            "visible": true
+          }
+        ],
+        "interaction": {
+          "selection": {
+            "text": "Organize documents, reference materials, previous conversations and project-specific information through Knowledge Banks and Workspaces. Give the AI assistant access to relevant professional context rather than relying exclusively on general knowledge.",
+            "targetId": "flow-detail:safiy:knowledge",
+            "label": "Connect knowledge detail",
+            "at": 1796115875847,
+            "route": "/projects/safiy/flow/knowledge"
+          },
+          "hover": null,
+          "focus": null,
+          "click": {
+            "targetId": "flow:safiy",
+            "label": "How Safiy-Agent works",
+            "description": "Conversations and connected knowledge create context for the assistant, which supports real-time help and business actions. Preserved knowledge feeds continuous intelligence back into future context.",
+            "at": 1796115875686,
+            "route": "/projects/safiy/flow/knowledge"
+          },
+          "scroll": {
+            "type": "scroll",
+            "targetId": "flow-node:safiy:continuous",
+            "label": "Continuous intelligence",
+            "description": "Make accumulated professional knowledge available to support future conversations, questions and activities. Create continuity between past discussions and present work while maintaining user control over stored information.",
+            "surface": "workflow steps",
+            "axis": "vertical",
+            "x": 0,
+            "y": 1700,
+            "percent": 100,
+            "horizontalPercent": 0,
+            "at": 1796115875435,
+            "route": "/projects/safiy/flow/knowledge"
+          },
+          "activeScrollContainer": {
+            "id": "",
+            "surface": "workflow steps",
+            "route": "/projects/safiy/flow/knowledge",
+            "at": 1796115875435
+          },
+          "route": "/projects/safiy/flow/knowledge",
+          "recent": [
+            {
+              "type": "selection",
+              "targetId": "flow-detail:safiy:knowledge",
+              "label": "Organize documents, reference materials, previous conversations and project-spec",
+              "at": 1796115875847,
+              "route": "/projects/safiy/flow/knowledge"
+            },
+            {
+              "type": "click",
+              "targetId": "flow:safiy",
+              "label": "How Safiy-Agent works",
+              "description": "Conversations and connected knowledge create context for the assistant, which supports real-time help and business actions. Preserved knowledge feeds continuous intelligence back into future context.",
+              "at": 1796115875686,
+              "route": "/projects/safiy/flow/knowledge",
+              "input": "pointer"
+            },
+            {
+              "type": "scroll",
+              "targetId": "flow-node:safiy:continuous",
+              "label": "Continuous intelligence",
+              "description": "Make accumulated professional knowledge available to support future conversations, questions and activities. Create continuity between past discussions and present work while maintaining user control over stored information.",
+              "surface": "workflow steps",
+              "axis": "vertical",
+              "x": 0,
+              "y": 1700,
+              "percent": 100,
+              "horizontalPercent": 0,
+              "at": 1796115875435,
+              "route": "/projects/safiy/flow/knowledge"
+            },
+            {
+              "type": "click",
+              "targetId": "flow-node:safiy:knowledge",
+              "label": "Connect knowledge",
+              "description": "Organize documents, reference materials, previous conversations and project-specific information through Knowledge Banks and Workspaces. Give the AI assistant access to relevant professional context rather than relying exclusively on general knowledge.",
+              "at": 1796115875024,
+              "route": "/projects/safiy/flow/knowledge",
+              "input": "pointer"
+            }
+          ],
+          "revision": 14
+        }
+      }
+    },
+    {
+      "profile": "phone-landscape-844x390",
+      "message": "Can you explain this?",
+      "portfolioContext": {
+        "section": "projects",
+        "route": "/projects/safiy/flow/knowledge",
+        "revision": 11,
+        "projectId": "safiy",
+        "projectView": "flow",
+        "nodeId": "knowledge",
+        "chapterId": null,
+        "view": "project",
+        "navigationSource": "visitor",
+        "presentation": {
+          "active": false,
+          "projectId": null,
+          "nodeId": null,
+          "paused": false,
+          "stepIndex": 0,
+          "totalSteps": 0,
+          "label": ""
+        },
+        "targets": [
+          {
+            "id": "section:projects",
+            "kind": "section",
+            "label": "Projects",
+            "description": "The selected project collection.",
+            "actions": [
+              "navigate",
+              "highlight",
+              "spotlight",
+              "point",
+              "scroll"
+            ],
+            "relationships": [],
+            "knowledgeRef": "section:projects",
+            "visible": true
+          }
+        ],
+        "interaction": {
+          "selection": null,
+          "hover": null,
+          "focus": null,
+          "click": {
+            "targetId": "flow-node:safiy:knowledge",
+            "label": "Connect knowledge",
+            "description": "Organize documents, reference materials, previous conversations and project-specific information through Knowledge Banks and Workspaces. Give the AI assistant access to relevant professional context rather than relying exclusively on general knowledge.",
+            "at": 1796115877732,
+            "route": "/projects/safiy/flow/knowledge"
+          },
+          "scroll": {
+            "type": "scroll",
+            "targetId": "flow-node:safiy:knowledge",
+            "label": "Connect knowledge",
+            "description": "Organize documents, reference materials, previous conversations and project-specific information through Knowledge Banks and Workspaces. Give the AI assistant access to relevant professional context rather than relying exclusively on general knowledge.",
+            "surface": "workflow steps",
+            "axis": "vertical",
+            "x": 0,
+            "y": 242,
+            "percent": 17,
+            "horizontalPercent": 0,
+            "at": 1796115878025,
+            "route": "/projects/safiy/flow/knowledge"
+          },
+          "activeScrollContainer": {
+            "id": "",
+            "surface": "workflow steps",
+            "route": "/projects/safiy/flow/knowledge",
+            "at": 1796115878025
+          },
+          "route": "/projects/safiy/flow/knowledge",
+          "recent": [
+            {
+              "type": "scroll",
+              "targetId": "flow-node:safiy:knowledge",
+              "label": "Connect knowledge",
+              "description": "Organize documents, reference materials, previous conversations and project-specific information through Knowledge Banks and Workspaces. Give the AI assistant access to relevant professional context rather than relying exclusively on general knowledge.",
+              "surface": "workflow steps",
+              "axis": "vertical",
+              "x": 0,
+              "y": 242,
+              "percent": 17,
+              "horizontalPercent": 0,
+              "at": 1796115878025,
+              "route": "/projects/safiy/flow/knowledge"
+            },
+            {
+              "type": "click",
+              "targetId": "flow-node:safiy:knowledge",
+              "label": "Connect knowledge",
+              "description": "Organize documents, reference materials, previous conversations and project-specific information through Knowledge Banks and Workspaces. Give the AI assistant access to relevant professional context rather than relying exclusively on general knowledge.",
+              "at": 1796115877732,
+              "route": "/projects/safiy/flow/knowledge",
+              "input": "pointer"
+            }
+          ],
+          "revision": 11
+        }
+      }
+    },
+    {
+      "profile": "phone-landscape-844x390",
+      "message": "Can you explain this?",
+      "portfolioContext": {
+        "section": "projects",
+        "route": "/projects/safiy/flow/knowledge",
+        "revision": 14,
+        "projectId": "safiy",
+        "projectView": "flow",
+        "nodeId": "knowledge",
+        "chapterId": null,
+        "view": "project",
+        "navigationSource": "visitor",
+        "presentation": {
+          "active": false,
+          "projectId": null,
+          "nodeId": null,
+          "paused": false,
+          "stepIndex": 0,
+          "totalSteps": 0,
+          "label": ""
+        },
+        "targets": [
+          {
+            "id": "section:projects",
+            "kind": "section",
+            "label": "Projects",
+            "description": "The selected project collection.",
+            "actions": [
+              "navigate",
+              "highlight",
+              "spotlight",
+              "point",
+              "scroll"
+            ],
+            "relationships": [],
+            "knowledgeRef": "section:projects",
+            "visible": true
+          }
+        ],
+        "interaction": {
+          "selection": {
+            "text": "Organize documents, reference materials, previous conversations and project-specific information through Knowledge Banks and Workspaces. Give the AI assistant access to relevant professional context rather than relying exclusively on general knowledge.",
+            "targetId": "flow-detail:safiy:knowledge",
+            "label": "Connect knowledge detail",
+            "at": 1796115878422,
+            "route": "/projects/safiy/flow/knowledge"
+          },
+          "hover": null,
+          "focus": null,
+          "click": {
+            "targetId": "flow:safiy",
+            "label": "How Safiy-Agent works",
+            "description": "Conversations and connected knowledge create context for the assistant, which supports real-time help and business actions. Preserved knowledge feeds continuous intelligence back into future context.",
+            "at": 1796115878261,
+            "route": "/projects/safiy/flow/knowledge"
+          },
+          "scroll": {
+            "type": "scroll",
+            "targetId": "flow-node:safiy:knowledge",
+            "label": "Connect knowledge",
+            "description": "Organize documents, reference materials, previous conversations and project-specific information through Knowledge Banks and Workspaces. Give the AI assistant access to relevant professional context rather than relying exclusively on general knowledge.",
+            "surface": "workflow steps",
+            "axis": "vertical",
+            "x": 0,
+            "y": 242,
+            "percent": 17,
+            "horizontalPercent": 0,
+            "at": 1796115878025,
+            "route": "/projects/safiy/flow/knowledge"
+          },
+          "activeScrollContainer": {
+            "id": "",
+            "surface": "workflow steps",
+            "route": "/projects/safiy/flow/knowledge",
+            "at": 1796115878025
+          },
+          "route": "/projects/safiy/flow/knowledge",
+          "recent": [
+            {
+              "type": "selection",
+              "targetId": "flow-detail:safiy:knowledge",
+              "label": "Organize documents, reference materials, previous conversations and project-spec",
+              "at": 1796115878422,
+              "route": "/projects/safiy/flow/knowledge"
+            },
+            {
+              "type": "click",
+              "targetId": "flow:safiy",
+              "label": "How Safiy-Agent works",
+              "description": "Conversations and connected knowledge create context for the assistant, which supports real-time help and business actions. Preserved knowledge feeds continuous intelligence back into future context.",
+              "at": 1796115878261,
+              "route": "/projects/safiy/flow/knowledge",
+              "input": "pointer"
+            },
+            {
+              "type": "scroll",
+              "targetId": "flow-node:safiy:knowledge",
+              "label": "Connect knowledge",
+              "description": "Organize documents, reference materials, previous conversations and project-specific information through Knowledge Banks and Workspaces. Give the AI assistant access to relevant professional context rather than relying exclusively on general knowledge.",
+              "surface": "workflow steps",
+              "axis": "vertical",
+              "x": 0,
+              "y": 242,
+              "percent": 17,
+              "horizontalPercent": 0,
+              "at": 1796115878025,
+              "route": "/projects/safiy/flow/knowledge"
+            },
+            {
+              "type": "click",
+              "targetId": "flow-node:safiy:knowledge",
+              "label": "Connect knowledge",
+              "description": "Organize documents, reference materials, previous conversations and project-specific information through Knowledge Banks and Workspaces. Give the AI assistant access to relevant professional context rather than relying exclusively on general knowledge.",
+              "at": 1796115877732,
+              "route": "/projects/safiy/flow/knowledge",
+              "input": "pointer"
+            }
+          ],
+          "revision": 14
+        }
+      }
+    },
+    {
+      "profile": "tablet-820x1180",
+      "message": "Can you explain this?",
+      "portfolioContext": {
+        "section": "projects",
+        "route": "/projects/safiy/flow/knowledge",
+        "revision": 10,
+        "projectId": "safiy",
+        "projectView": "flow",
+        "nodeId": "knowledge",
+        "chapterId": null,
+        "view": "project",
+        "navigationSource": "visitor",
+        "presentation": {
+          "active": false,
+          "projectId": null,
+          "nodeId": null,
+          "paused": false,
+          "stepIndex": 0,
+          "totalSteps": 0,
+          "label": ""
+        },
+        "targets": [
+          {
+            "id": "section:projects",
+            "kind": "section",
+            "label": "Projects",
+            "description": "The selected project collection.",
+            "actions": [
+              "navigate",
+              "highlight",
+              "spotlight",
+              "point",
+              "scroll"
+            ],
+            "relationships": [],
+            "knowledgeRef": "section:projects",
+            "visible": true
+          }
+        ],
+        "interaction": {
+          "selection": null,
+          "hover": null,
+          "focus": null,
+          "click": {
+            "targetId": "flow-node:safiy:knowledge",
+            "label": "Connect knowledge",
+            "description": "Organize documents, reference materials, previous conversations and project-specific information through Knowledge Banks and Workspaces. Give the AI assistant access to relevant professional context rather than relying exclusively on general knowledge.",
+            "at": 1796115880341,
+            "route": "/projects/safiy/flow/knowledge"
+          },
+          "scroll": {
+            "type": "scroll",
+            "targetId": "flow-node:safiy:realtime",
+            "label": "Real-time assistance",
+            "description": "Provide contextual suggestions, relevant answers, preparation guidance and potential action recommendations during professional conversations. Help users remain focused and better informed without constantly switching between applications.",
+            "surface": "workflow steps",
+            "axis": "vertical",
+            "x": 0,
+            "y": 947,
+            "percent": 100,
+            "horizontalPercent": 0,
+            "at": 1796115880640,
+            "route": "/projects/safiy/flow/knowledge"
+          },
+          "activeScrollContainer": {
+            "id": "",
+            "surface": "workflow steps",
+            "route": "/projects/safiy/flow/knowledge",
+            "at": 1796115880640
+          },
+          "route": "/projects/safiy/flow/knowledge",
+          "recent": [
+            {
+              "type": "scroll",
+              "targetId": "flow-node:safiy:realtime",
+              "label": "Real-time assistance",
+              "description": "Provide contextual suggestions, relevant answers, preparation guidance and potential action recommendations during professional conversations. Help users remain focused and better informed without constantly switching between applications.",
+              "surface": "workflow steps",
+              "axis": "vertical",
+              "x": 0,
+              "y": 947,
+              "percent": 100,
+              "horizontalPercent": 0,
+              "at": 1796115880640,
+              "route": "/projects/safiy/flow/knowledge"
+            },
+            {
+              "type": "click",
+              "targetId": "flow-node:safiy:knowledge",
+              "label": "Connect knowledge",
+              "description": "Organize documents, reference materials, previous conversations and project-specific information through Knowledge Banks and Workspaces. Give the AI assistant access to relevant professional context rather than relying exclusively on general knowledge.",
+              "at": 1796115880341,
+              "route": "/projects/safiy/flow/knowledge",
+              "input": "pointer"
+            }
+          ],
+          "revision": 10
+        }
+      }
+    },
+    {
+      "profile": "tablet-820x1180",
+      "message": "Can you explain this?",
+      "portfolioContext": {
+        "section": "projects",
+        "route": "/projects/safiy/flow/knowledge",
+        "revision": 13,
+        "projectId": "safiy",
+        "projectView": "flow",
+        "nodeId": "knowledge",
+        "chapterId": null,
+        "view": "project",
+        "navigationSource": "visitor",
+        "presentation": {
+          "active": false,
+          "projectId": null,
+          "nodeId": null,
+          "paused": false,
+          "stepIndex": 0,
+          "totalSteps": 0,
+          "label": ""
+        },
+        "targets": [
+          {
+            "id": "section:projects",
+            "kind": "section",
+            "label": "Projects",
+            "description": "The selected project collection.",
+            "actions": [
+              "navigate",
+              "highlight",
+              "spotlight",
+              "point",
+              "scroll"
+            ],
+            "relationships": [],
+            "knowledgeRef": "section:projects",
+            "visible": true
+          }
+        ],
+        "interaction": {
+          "selection": {
+            "text": "Organize documents, reference materials, previous conversations and project-specific information through Knowledge Banks and Workspaces. Give the AI assistant access to relevant professional context rather than relying exclusively on general knowledge.",
+            "targetId": "flow-detail:safiy:knowledge",
+            "label": "Connect knowledge detail",
+            "at": 1796115881066,
+            "route": "/projects/safiy/flow/knowledge"
+          },
+          "hover": null,
+          "focus": null,
+          "click": {
+            "targetId": "flow:safiy",
+            "label": "How Safiy-Agent works",
+            "description": "Conversations and connected knowledge create context for the assistant, which supports real-time help and business actions. Preserved knowledge feeds continuous intelligence back into future context.",
+            "at": 1796115880905,
+            "route": "/projects/safiy/flow/knowledge"
+          },
+          "scroll": {
+            "type": "scroll",
+            "targetId": "flow-node:safiy:realtime",
+            "label": "Real-time assistance",
+            "description": "Provide contextual suggestions, relevant answers, preparation guidance and potential action recommendations during professional conversations. Help users remain focused and better informed without constantly switching between applications.",
+            "surface": "workflow steps",
+            "axis": "vertical",
+            "x": 0,
+            "y": 947,
+            "percent": 100,
+            "horizontalPercent": 0,
+            "at": 1796115880640,
+            "route": "/projects/safiy/flow/knowledge"
+          },
+          "activeScrollContainer": {
+            "id": "",
+            "surface": "workflow steps",
+            "route": "/projects/safiy/flow/knowledge",
+            "at": 1796115880640
+          },
+          "route": "/projects/safiy/flow/knowledge",
+          "recent": [
+            {
+              "type": "selection",
+              "targetId": "flow-detail:safiy:knowledge",
+              "label": "Organize documents, reference materials, previous conversations and project-spec",
+              "at": 1796115881066,
+              "route": "/projects/safiy/flow/knowledge"
+            },
+            {
+              "type": "click",
+              "targetId": "flow:safiy",
+              "label": "How Safiy-Agent works",
+              "description": "Conversations and connected knowledge create context for the assistant, which supports real-time help and business actions. Preserved knowledge feeds continuous intelligence back into future context.",
+              "at": 1796115880905,
+              "route": "/projects/safiy/flow/knowledge",
+              "input": "pointer"
+            },
+            {
+              "type": "scroll",
+              "targetId": "flow-node:safiy:realtime",
+              "label": "Real-time assistance",
+              "description": "Provide contextual suggestions, relevant answers, preparation guidance and potential action recommendations during professional conversations. Help users remain focused and better informed without constantly switching between applications.",
+              "surface": "workflow steps",
+              "axis": "vertical",
+              "x": 0,
+              "y": 947,
+              "percent": 100,
+              "horizontalPercent": 0,
+              "at": 1796115880640,
+              "route": "/projects/safiy/flow/knowledge"
+            },
+            {
+              "type": "click",
+              "targetId": "flow-node:safiy:knowledge",
+              "label": "Connect knowledge",
+              "description": "Organize documents, reference materials, previous conversations and project-specific information through Knowledge Banks and Workspaces. Give the AI assistant access to relevant professional context rather than relying exclusively on general knowledge.",
+              "at": 1796115880341,
+              "route": "/projects/safiy/flow/knowledge",
+              "input": "pointer"
+            }
+          ],
+          "revision": 13
+        }
+      }
+    },
+    {
+      "profile": "desktop-1440x900",
+      "message": "Can you explain this?",
+      "portfolioContext": {
+        "section": "projects",
+        "route": "/projects/safiy/flow/knowledge",
+        "revision": 13,
+        "projectId": "safiy",
+        "projectView": "flow",
+        "nodeId": "knowledge",
+        "chapterId": null,
+        "view": "project",
+        "navigationSource": "visitor",
+        "presentation": {
+          "active": false,
+          "projectId": null,
+          "nodeId": null,
+          "paused": false,
+          "stepIndex": 0,
+          "totalSteps": 0,
+          "label": ""
+        },
+        "targets": [
+          {
+            "id": "section:projects",
+            "kind": "section",
+            "label": "Projects",
+            "description": "The selected project collection.",
+            "actions": [
+              "navigate",
+              "highlight",
+              "spotlight",
+              "point",
+              "scroll"
+            ],
+            "relationships": [],
+            "knowledgeRef": "section:projects",
+            "visible": true
+          }
+        ],
+        "interaction": {
+          "selection": null,
+          "hover": null,
+          "focus": null,
+          "click": {
+            "targetId": "flow-node:safiy:knowledge",
+            "label": "Connect knowledge",
+            "description": "Organize documents, reference materials, previous conversations and project-specific information through Knowledge Banks and Workspaces. Give the AI assistant access to relevant professional context rather than relying exclusively on general knowledge.",
+            "at": 1796115882786,
+            "route": "/projects/safiy/flow/knowledge"
+          },
+          "scroll": null,
+          "activeScrollContainer": null,
+          "route": "/projects/safiy/flow/knowledge",
+          "recent": [
+            {
+              "type": "click",
+              "targetId": "flow-node:safiy:knowledge",
+              "label": "Connect knowledge",
+              "description": "Organize documents, reference materials, previous conversations and project-specific information through Knowledge Banks and Workspaces. Give the AI assistant access to relevant professional context rather than relying exclusively on general knowledge.",
+              "at": 1796115882786,
+              "route": "/projects/safiy/flow/knowledge",
+              "input": "pointer"
+            }
+          ],
+          "revision": 13
+        }
+      }
+    },
+    {
+      "profile": "desktop-1440x900",
+      "message": "Can you explain this?",
+      "portfolioContext": {
+        "section": "projects",
+        "route": "/projects/safiy",
+        "revision": 19,
+        "projectId": "safiy",
+        "projectView": "overview",
+        "nodeId": null,
+        "chapterId": null,
+        "view": "project",
+        "navigationSource": "visitor",
+        "presentation": {
+          "active": false,
+          "projectId": null,
+          "nodeId": null,
+          "paused": false,
+          "stepIndex": 0,
+          "totalSteps": 0,
+          "label": ""
+        },
+        "targets": [
+          {
+            "id": "section:projects",
+            "kind": "section",
+            "label": "Projects",
+            "description": "The selected project collection.",
+            "actions": [
+              "navigate",
+              "highlight",
+              "spotlight",
+              "point",
+              "scroll"
+            ],
+            "relationships": [],
+            "knowledgeRef": "section:projects",
+            "visible": true
+          }
+        ],
+        "interaction": {
+          "selection": {
+            "text": "Safiy-Agent is a local-first AI workplace assistant designed to capture conversations, organize professional knowledge, provide contextual assistance and support actions across connected applications.",
+            "targetId": "project-text:safiy:what:safiy-agent-is-a-local-first-ai-workplac-1mjkmv",
+            "label": "what · Safiy-Agent is a local-first AI workplace assistant designed",
+            "at": 1796115883246,
+            "route": "/projects/safiy"
+          },
+          "hover": {
+            "targetId": "section:projects",
+            "label": "Projects",
+            "at": 1796115883059,
+            "route": "/projects/safiy"
+          },
+          "focus": null,
+          "click": null,
+          "scroll": null,
+          "activeScrollContainer": null,
+          "route": "/projects/safiy",
+          "recent": [
+            {
+              "type": "selection",
+              "targetId": "project-text:safiy:what:safiy-agent-is-a-local-first-ai-workplac-1mjkmv",
+              "label": "Safiy-Agent is a local-first AI workplace assistant designed to capture conversa",
+              "at": 1796115883246,
+              "route": "/projects/safiy"
+            },
+            {
+              "type": "hover",
+              "targetId": "section:projects",
+              "label": "Projects",
+              "description": "The selected project collection.",
+              "at": 1796115883059,
+              "route": "/projects/safiy"
+            }
+          ],
+          "revision": 19
+        }
+      }
+    }
+  ],
+  "pageErrors": [],
+  "unexpectedRequests": []
+}

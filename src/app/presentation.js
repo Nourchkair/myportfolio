@@ -85,6 +85,14 @@ function inViewport(element) {
     const safeBottom = Number.isFinite(dockTop) && dockTop > 0 ? dockTop - 8 : innerHeight;
     return rect.top >= safeTop && rect.top < safeBottom && rect.bottom > safeTop;
   }
+  const map = element.closest('.pw-flow-map-view');
+  if (map) {
+    const viewport = map.querySelector('.pw-flow-viewport')?.getBoundingClientRect();
+    if (viewport) {
+      return rect.top >= viewport.top && rect.bottom <= viewport.bottom &&
+        rect.left >= viewport.left && rect.right <= viewport.right;
+    }
+  }
   return rect.top >= 0 && rect.bottom <= innerHeight && rect.left >= 0 && rect.right <= innerWidth;
 }
 
@@ -548,6 +556,15 @@ function navigationFor(id) {
 async function ensureVisible(id) {
   const effective = effectiveId(id);
   const existing = resolveElement(effective);
+  const activeSurface = activeFlowSurface();
+  if (existing && existing.closest('[data-flow-surface]') === activeSurface && activeSurface) {
+    if (!inViewport(existing)) {
+      await scrollElement(existing);
+      const started = performance.now();
+      while (!inViewport(existing) && performance.now() - started < 900) await nextFrame();
+    }
+    return targetIsVisible(existing) && inViewport(existing);
+  }
   if (existing && targetIsVisible(existing)) {
     if (!inViewport(existing)) await scrollElement(existing);
     return true;
@@ -571,7 +588,9 @@ async function scrollElement(element) {
     await nextFrame();
     return;
   }
-  element.scrollIntoView({ behavior: isReducedMotion() ? 'auto' : 'smooth', block: 'nearest', inline: 'nearest' });
+  const mapTarget = element.closest('.pw-flow-map-view');
+  const behavior = isReducedMotion() || (mapTarget && matchMedia('(pointer: coarse)').matches) ? 'auto' : 'smooth';
+  element.scrollIntoView({ behavior, block: 'nearest', inline: 'nearest' });
   await nextFrame();
 }
 
@@ -936,6 +955,19 @@ function setCursorPosition(element) {
   }
   x = clamp(x, 16, innerWidth - 16);
   y = clamp(y, 16, innerHeight - 16);
+  const dock = document.getElementById('ainourPill')?.getBoundingClientRect();
+  if (dock && dock.width > 0 && dock.height > 0 &&
+      x >= dock.left - 10 && x <= dock.right + 10 && y >= dock.top - 10 && y <= dock.bottom + 10) {
+    dom.cursor.hidden = true;
+    return;
+  }
+  const rootStyle = getComputedStyle(document.documentElement);
+  const visualTop = Number.parseFloat(rootStyle.getPropertyValue('--app-visual-top')) || 0;
+  const visualHeight = Number.parseFloat(rootStyle.getPropertyValue('--app-visual-height')) || innerHeight;
+  if (y < visualTop + 6 || y > visualTop + visualHeight - 6) {
+    dom.cursor.hidden = true;
+    return;
+  }
   dom.cursor.hidden = false;
   dom.cursor.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
   dom.cursor.dataset.label = cursorLabel || 'Nupa';
@@ -1000,8 +1032,21 @@ function animatePathPulse(path) {
 }
 
 async function applyTraceConnection(action) {
-  if (!(await ensureVisible(`flow-node:${action.projectId}:${action.from}`))) return { ok: false, error: 'TARGET_NOT_RENDERED' };
-  app?.setFlowView?.('map');
+  const surface = activeFlowSurface();
+  const mapSurface = surface?.dataset.flowSurface === 'map';
+  if (surface?.dataset.flowSurface === 'steps') {
+    const targetId = `flow-node:${action.projectId}:${action.to}`;
+    if (!(await ensureVisible(targetId))) return { ok: false, error: 'TARGET_NOT_RENDERED' };
+    clearFlowTraceClasses();
+    clearHighlights();
+    if (!action.keepSpotlight) clearSpotlight();
+    highlightTargets([targetId], 'glow');
+    setCursor(action.cursorTargetId || targetId);
+    return { ok: true, projectId: action.projectId, from: action.from, to: action.to, surface: 'steps' };
+  }
+  if (!mapSurface && !(await ensureVisible(`flow-node:${action.projectId}:${action.from}`))) {
+    return { ok: false, error: 'TARGET_NOT_RENDERED' };
+  }
   await nextFrame();
   clearFlowTraceClasses();
   const linkId = `flow-link:${action.projectId}:${action.from}->${action.to}`;
@@ -1010,7 +1055,7 @@ async function applyTraceConnection(action) {
   if (!path) return { ok: false, error: 'UNKNOWN_CONNECTION' };
   clearHighlights();
   if (!action.keepSpotlight) clearSpotlight();
-  await ensureVisible(`flow-node:${action.projectId}:${action.to}`);
+  if (!mapSurface) await ensureVisible(`flow-node:${action.projectId}:${action.to}`);
   highlightTargets([`flow-node:${action.projectId}:${action.from}`, `flow-node:${action.projectId}:${action.to}`, `flow-link:${action.projectId}:${action.from}->${action.to}`], 'glow');
   path.classList.add('ai-flow-trace');
   setCursor(action.cursorTargetId || `flow-node:${action.projectId}:${action.from}`);
@@ -1023,8 +1068,27 @@ async function applyTraceWorkflow(action) {
   if (!project?.flow) return { ok: false, error: 'UNKNOWN_PROJECT' };
   clearFlowTraceClasses();
   const first = action.nodeIds?.[0] || project.flow.nodes[0]?.id;
-  if (!action.preserveViewport && first && !(await ensureVisible(`flow-node:${project.id}:${first}`))) return { ok: false, error: 'TARGET_NOT_RENDERED' };
-  app?.setFlowView?.('map');
+  const surface = activeFlowSurface();
+  if (surface?.dataset.flowSurface === 'steps') {
+    clearHighlights();
+    clearSpotlight();
+    const visibleNodeIds = [...new Set(action.nodeIds?.length ? action.nodeIds : project.flow.nodes.map((node) => node.id))]
+      .filter((nodeId) => {
+        const element = flowNodeElement(project.id, nodeId);
+        return element && inViewport(element);
+      })
+      .slice(0, 2)
+      .map((nodeId) => `flow-node:${project.id}:${nodeId}`);
+    if (visibleNodeIds.length) highlightTargets(visibleNodeIds, 'emphasis');
+    const activeStep = surface.querySelector('.pw-flow-step-toggle.is-active');
+    const activeId = activeStep?.dataset.flowNode ? `flow-node:${project.id}:${activeStep.dataset.flowNode}` : null;
+    setCursor(visibleNodeIds[0] || activeId);
+    return { ok: true, projectId: project.id, mode: action.mode, nodes: visibleNodeIds, surface: 'steps' };
+  }
+  if (surface?.dataset.flowSurface !== 'map' && !action.preserveViewport && first &&
+      !(await ensureVisible(`flow-node:${project.id}:${first}`))) {
+    return { ok: false, error: 'TARGET_NOT_RENDERED' };
+  }
   await nextFrame();
   clearHighlights();
   clearSpotlight();
@@ -1049,13 +1113,32 @@ async function applyTraceWorkflow(action) {
 async function applyZoom(action) {
   const target = buildTargets().find((item) => item.id === action.targetId);
   if (!target || !['flow', 'flow-node', 'flow-link'].includes(target.kind)) return { ok: false, error: 'ZOOM_UNSUPPORTED' };
-  if (!(await ensureVisible(action.targetId))) return { ok: false, error: 'TARGET_NOT_RENDERED' };
-  app?.setFlowView?.('map');
+  if (activeFlowSurface()?.dataset.flowSurface === 'steps') {
+    const currentNodeId = app?.getStatus?.()?.context?.project?.nodeId;
+    const nodeId = target.kind === 'flow-node' ? target.nodeId :
+      target.kind === 'flow-link' ? target.from :
+        currentNodeId || target.project?.flow?.nodes?.[0]?.id;
+    const focusedId = nodeId ? `flow-node:${target.project.id}:${nodeId}` : null;
+    if (focusedId && !(await ensureVisible(focusedId))) return { ok: false, error: 'TARGET_NOT_RENDERED' };
+    if (focusedId) {
+      clearHighlights();
+      highlightTargets([focusedId], 'glow');
+      setCursor(focusedId);
+    }
+    return { ok: true, targetId: focusedId || action.targetId, surface: 'steps', cameraSkipped: true };
+  }
+  const mapSurface = activeFlowSurface()?.dataset.flowSurface === 'map';
+  if (!mapSurface && !(await ensureVisible(action.targetId))) return { ok: false, error: 'TARGET_NOT_RENDERED' };
   await nextFrame();
   const canvas = document.querySelector('#projectFlow .pw-flow-map-view .pw-flow-canvas');
   const element = resolveElement(effectiveId(action.targetId));
   if (!canvas || !element) return { ok: false, error: 'ZOOM_UNSUPPORTED' };
-  const scale = clamp(Number(action.scale) || 1.35, 0.12, 2.5);
+  const requestedScale = clamp(Number(action.scale) || 1.35, 0.12, 2.5);
+  const touchMap = matchMedia('(pointer: coarse), (max-width: 760px), (max-width: 1000px) and (max-height: 500px)').matches;
+  const currentScale = Number(app?.getFlowScale?.()) || 1;
+  const scale = touchMap
+    ? Math.max(currentScale, Math.min(requestedScale, currentScale * 1.18))
+    : requestedScale;
   if (app?.setFlowZoom) {
     if (!app.setFlowZoom(scale, action.targetId)) return { ok: false, error: 'ZOOM_UNSUPPORTED' };
   } else {

@@ -1,0 +1,6798 @@
+{
+  "profiles": [
+    {
+      "name": "phone-320x640",
+      "viewport": {
+        "width": 320,
+        "height": 640
+      },
+      "projects": [
+        {
+          "project": "acquisition",
+          "nodes": 9,
+          "connections": 10,
+          "selectedNode": "find",
+          "steps": {
+            "view": "steps",
+            "nodeIds": [
+              "target",
+              "find",
+              "improve",
+              "prioritize",
+              "demo",
+              "outreach",
+              "nurture",
+              "replies",
+              "crm"
+            ],
+            "links": [
+              "demo->outreach",
+              "find->prioritize",
+              "improve->prioritize",
+              "nurture->replies",
+              "outreach->nurture",
+              "outreach->replies",
+              "prioritize->demo",
+              "replies->crm",
+              "target->find",
+              "target->improve"
+            ],
+            "viewButton": {
+              "x": 25,
+              "y": 127,
+              "width": 54.046875,
+              "height": 44
+            },
+            "stepScrollWidth": 296,
+            "stepClientWidth": 296,
+            "stepPaddingBottom": 128,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 64,
+              "width": 296,
+              "height": 119
+            },
+            "flowStage": {
+              "x": 12,
+              "y": 64,
+              "width": 296,
+              "height": 576
+            },
+            "stepsRect": {
+              "x": 12,
+              "y": 193,
+              "width": 296,
+              "height": 359
+            },
+            "scrollY": 0,
+            "intro": "A connected sales process from target definition to pipeline visibility. Replies and bookings can happen during initial outreach or later follow-up.\n\nEach card is a workflow node. Only the connections listed on a card are defined as links; neighboring cards are not implied to be connected."
+          },
+          "selectedLayout": {
+            "scrollY": 0,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0,
+              "bottom": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 64,
+              "width": 296,
+              "height": 119,
+              "bottom": 183
+            },
+            "project": {
+              "x": 0,
+              "y": 0,
+              "width": 320,
+              "height": 640,
+              "bottom": 640
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 320,
+              "height": 640,
+              "bottom": 640
+            },
+            "canvas": {
+              "x": 12,
+              "y": 64,
+              "width": 296,
+              "height": 576,
+              "bottom": 640
+            },
+            "stage": {
+              "x": 12,
+              "y": 64,
+              "width": 296,
+              "height": 576,
+              "bottom": 640
+            },
+            "steps": {
+              "x": 12,
+              "y": 193,
+              "width": 296,
+              "height": 317,
+              "bottom": 510
+            },
+            "selectedStep": {
+              "x": 25,
+              "y": 244.84375,
+              "width": 270,
+              "height": 119.03125,
+              "bottom": 363.875
+            },
+            "scrolls": {
+              "project": 0,
+              "canvas": 0,
+              "steps": 372
+            }
+          },
+          "map": {
+            "touchAction": "none",
+            "width": 272,
+            "height": 78.4144,
+            "zoomButtonHeight": 44,
+            "fitVisible": true
+          },
+          "gestures": {
+            "beforePan": 27,
+            "afterPan": 117,
+            "beforePanTop": 0,
+            "afterPanTop": 0,
+            "beforePinch": "scale(0.147027)",
+            "afterPinch": "scale(0.315058)",
+            "widthAfterPinch": 699.429
+          },
+          "final": {
+            "documentWidth": 320,
+            "viewportWidth": 320,
+            "stepsWidth": 296,
+            "stepClientWidth": 296,
+            "nupaDock": {
+              "x": 12,
+              "y": 524,
+              "width": 296,
+              "height": 100,
+              "visible": true
+            }
+          }
+        },
+        {
+          "project": "h2ops",
+          "nodes": 11,
+          "connections": 13,
+          "selectedNode": "assess",
+          "steps": {
+            "view": "steps",
+            "nodeIds": [
+              "customer",
+              "assess",
+              "coverage",
+              "acquire",
+              "onboard",
+              "activate",
+              "match",
+              "communicate",
+              "confirm",
+              "exception",
+              "operations"
+            ],
+            "links": [
+              "acquire->onboard",
+              "activate->match",
+              "assess->coverage",
+              "communicate->confirm",
+              "communicate->exception",
+              "confirm->exception",
+              "confirm->operations",
+              "coverage->match",
+              "customer->assess",
+              "exception->match",
+              "exception->operations",
+              "match->communicate",
+              "onboard->activate"
+            ],
+            "viewButton": {
+              "x": 25,
+              "y": 127,
+              "width": 54.046875,
+              "height": 44
+            },
+            "stepScrollWidth": 296,
+            "stepClientWidth": 296,
+            "stepPaddingBottom": 128,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 64,
+              "width": 296,
+              "height": 119
+            },
+            "flowStage": {
+              "x": 12,
+              "y": 64,
+              "width": 296,
+              "height": 576
+            },
+            "stepsRect": {
+              "x": 12,
+              "y": 193,
+              "width": 296,
+              "height": 359
+            },
+            "scrollY": 0,
+            "intro": "Customer demand and contractor supply converge at matching, then move through communication and booking, with a secondary path for exceptions.\n\nEach card is a workflow node. Only the connections listed on a card are defined as links; neighboring cards are not implied to be connected."
+          },
+          "selectedLayout": {
+            "scrollY": 0,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0,
+              "bottom": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 64,
+              "width": 296,
+              "height": 119,
+              "bottom": 183
+            },
+            "project": {
+              "x": 0,
+              "y": 0,
+              "width": 320,
+              "height": 640,
+              "bottom": 640
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 320,
+              "height": 640,
+              "bottom": 640
+            },
+            "canvas": {
+              "x": 12,
+              "y": 64,
+              "width": 296,
+              "height": 576,
+              "bottom": 640
+            },
+            "stage": {
+              "x": 12,
+              "y": 64,
+              "width": 296,
+              "height": 576,
+              "bottom": 640
+            },
+            "steps": {
+              "x": 12,
+              "y": 193,
+              "width": 296,
+              "height": 317,
+              "bottom": 510
+            },
+            "selectedStep": {
+              "x": 25,
+              "y": 200.984375,
+              "width": 270,
+              "height": 119.03125,
+              "bottom": 320.015625
+            },
+            "scrolls": {
+              "project": 0,
+              "canvas": 0,
+              "steps": 436
+            }
+          },
+          "map": {
+            "touchAction": "none",
+            "width": 272,
+            "height": 102.16,
+            "zoomButtonHeight": 44,
+            "fitVisible": true
+          },
+          "gestures": {
+            "beforePan": 27,
+            "afterPan": 117,
+            "beforePanTop": 0,
+            "afterPanTop": 0,
+            "beforePinch": "scale(0.153239)",
+            "afterPinch": "scale(0.32837)",
+            "widthAfterPinch": 699.429
+          },
+          "final": {
+            "documentWidth": 320,
+            "viewportWidth": 320,
+            "stepsWidth": 296,
+            "stepClientWidth": 296,
+            "nupaDock": {
+              "x": 12,
+              "y": 524,
+              "width": 296,
+              "height": 100,
+              "visible": true
+            }
+          }
+        },
+        {
+          "project": "communications",
+          "nodes": 9,
+          "connections": 10,
+          "selectedNode": "understand",
+          "steps": {
+            "view": "steps",
+            "nodeIds": [
+              "inquiries",
+              "reactivation",
+              "understand",
+              "voice",
+              "sms",
+              "next",
+              "appointment",
+              "followup",
+              "crm"
+            ],
+            "links": [
+              "appointment->crm",
+              "followup->crm",
+              "inquiries->understand",
+              "next->appointment",
+              "next->followup",
+              "reactivation->understand",
+              "sms->next",
+              "understand->sms",
+              "understand->voice",
+              "voice->next"
+            ],
+            "viewButton": {
+              "x": 25,
+              "y": 127,
+              "width": 54.046875,
+              "height": 44
+            },
+            "stepScrollWidth": 296,
+            "stepClientWidth": 296,
+            "stepPaddingBottom": 128,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 64,
+              "width": 296,
+              "height": 119
+            },
+            "flowStage": {
+              "x": 12,
+              "y": 64,
+              "width": 296,
+              "height": 576
+            },
+            "stepsRect": {
+              "x": 12,
+              "y": 193,
+              "width": 296,
+              "height": 359
+            },
+            "scrollY": 0,
+            "intro": "Incoming inquiries and customer reactivation converge into a shared understanding stage, then branch into parallel voice and SMS conversations before next actions and CRM tracking.\n\nEach card is a workflow node. Only the connections listed on a card are defined as links; neighboring cards are not implied to be connected."
+          },
+          "selectedLayout": {
+            "scrollY": 0,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0,
+              "bottom": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 64,
+              "width": 296,
+              "height": 119,
+              "bottom": 183
+            },
+            "project": {
+              "x": 0,
+              "y": 0,
+              "width": 320,
+              "height": 640,
+              "bottom": 640
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 320,
+              "height": 640,
+              "bottom": 640
+            },
+            "canvas": {
+              "x": 12,
+              "y": 64,
+              "width": 296,
+              "height": 576,
+              "bottom": 640
+            },
+            "stage": {
+              "x": 12,
+              "y": 64,
+              "width": 296,
+              "height": 576,
+              "bottom": 640
+            },
+            "steps": {
+              "x": 12,
+              "y": 193,
+              "width": 296,
+              "height": 317,
+              "bottom": 510
+            },
+            "selectedStep": {
+              "x": 25,
+              "y": 225.015625,
+              "width": 270,
+              "height": 119.03125,
+              "bottom": 344.046875
+            },
+            "scrolls": {
+              "project": 0,
+              "canvas": 0,
+              "steps": 562
+            }
+          },
+          "map": {
+            "touchAction": "none",
+            "width": 272,
+            "height": 113.86,
+            "zoomButtonHeight": 44,
+            "fitVisible": true
+          },
+          "gestures": {
+            "beforePan": 27,
+            "afterPan": 117,
+            "beforePanTop": 0,
+            "afterPanTop": 0,
+            "beforePinch": "scale(0.189767)",
+            "afterPinch": "scale(0.406645)",
+            "widthAfterPinch": 699.429
+          },
+          "final": {
+            "documentWidth": 320,
+            "viewportWidth": 320,
+            "stepsWidth": 296,
+            "stepClientWidth": 296,
+            "nupaDock": {
+              "x": 12,
+              "y": 524,
+              "width": 296,
+              "height": 100,
+              "visible": true
+            }
+          }
+        },
+        {
+          "project": "knowledge",
+          "nodes": 8,
+          "connections": 7,
+          "selectedNode": "organize",
+          "steps": {
+            "view": "steps",
+            "nodeIds": [
+              "documentation",
+              "memory",
+              "organize",
+              "maintain",
+              "question",
+              "retrieve",
+              "assistant",
+              "decisions"
+            ],
+            "links": [
+              "assistant->decisions",
+              "documentation->organize",
+              "memory->organize",
+              "organize->maintain",
+              "organize->retrieve",
+              "question->retrieve",
+              "retrieve->assistant"
+            ],
+            "viewButton": {
+              "x": 25,
+              "y": 127,
+              "width": 54.046875,
+              "height": 44
+            },
+            "stepScrollWidth": 296,
+            "stepClientWidth": 296,
+            "stepPaddingBottom": 128,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 64,
+              "width": 296,
+              "height": 119
+            },
+            "flowStage": {
+              "x": 12,
+              "y": 64,
+              "width": 296,
+              "height": 576
+            },
+            "stepsRect": {
+              "x": 12,
+              "y": 193,
+              "width": 296,
+              "height": 359
+            },
+            "scrollY": 0,
+            "intro": "Organizational knowledge is captured, organized and maintained so the AI assistant can retrieve relevant context and support informed decisions. The library and retrieval prototype are complementary.\n\nEach card is a workflow node. Only the connections listed on a card are defined as links; neighboring cards are not implied to be connected."
+          },
+          "selectedLayout": {
+            "scrollY": 0,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0,
+              "bottom": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 64,
+              "width": 296,
+              "height": 119,
+              "bottom": 183
+            },
+            "project": {
+              "x": 0,
+              "y": 0,
+              "width": 320,
+              "height": 640,
+              "bottom": 640
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 320,
+              "height": 640,
+              "bottom": 640
+            },
+            "canvas": {
+              "x": 12,
+              "y": 64,
+              "width": 296,
+              "height": 576,
+              "bottom": 640
+            },
+            "stage": {
+              "x": 12,
+              "y": 64,
+              "width": 296,
+              "height": 576,
+              "bottom": 640
+            },
+            "steps": {
+              "x": 12,
+              "y": 193,
+              "width": 296,
+              "height": 317,
+              "bottom": 510
+            },
+            "selectedStep": {
+              "x": 25,
+              "y": 267,
+              "width": 270,
+              "height": 119.03125,
+              "bottom": 386.03125
+            },
+            "scrolls": {
+              "project": 0,
+              "canvas": 0,
+              "steps": 465
+            }
+          },
+          "map": {
+            "touchAction": "none",
+            "width": 272,
+            "height": 171.789,
+            "zoomButtonHeight": 44,
+            "fitVisible": true
+          },
+          "gestures": {
+            "beforePan": 27,
+            "afterPan": 117,
+            "beforePanTop": 0,
+            "afterPanTop": 0,
+            "beforePinch": "scale(0.286316)",
+            "afterPinch": "scale(0.613534)",
+            "widthAfterPinch": 699.429
+          },
+          "final": {
+            "documentWidth": 320,
+            "viewportWidth": 320,
+            "stepsWidth": 296,
+            "stepClientWidth": 296,
+            "nupaDock": {
+              "x": 12,
+              "y": 524,
+              "width": 296,
+              "height": 100,
+              "visible": true
+            }
+          }
+        },
+        {
+          "project": "safiy",
+          "nodes": 8,
+          "connections": 9,
+          "selectedNode": "context",
+          "steps": {
+            "view": "steps",
+            "nodeIds": [
+              "capture",
+              "knowledge",
+              "context",
+              "assistant",
+              "realtime",
+              "actions",
+              "preserve",
+              "continuous"
+            ],
+            "links": [
+              "actions->preserve",
+              "assistant->actions",
+              "assistant->realtime",
+              "capture->context",
+              "context->assistant",
+              "continuous->context",
+              "knowledge->context",
+              "preserve->continuous",
+              "realtime->preserve"
+            ],
+            "viewButton": {
+              "x": 25,
+              "y": 127,
+              "width": 54.046875,
+              "height": 44
+            },
+            "stepScrollWidth": 296,
+            "stepClientWidth": 296,
+            "stepPaddingBottom": 128,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 64,
+              "width": 296,
+              "height": 119
+            },
+            "flowStage": {
+              "x": 12,
+              "y": 64,
+              "width": 296,
+              "height": 576
+            },
+            "stepsRect": {
+              "x": 12,
+              "y": 193,
+              "width": 296,
+              "height": 359
+            },
+            "scrollY": 0,
+            "intro": "Conversations and connected knowledge create context for the assistant, which supports real-time help and business actions. Preserved knowledge feeds continuous intelligence back into future context.\n\nEach card is a workflow node. Only the connections listed on a card are defined as links; neighboring cards are not implied to be connected."
+          },
+          "selectedLayout": {
+            "scrollY": 0,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0,
+              "bottom": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 64,
+              "width": 296,
+              "height": 119,
+              "bottom": 183
+            },
+            "project": {
+              "x": 0,
+              "y": 0,
+              "width": 320,
+              "height": 640,
+              "bottom": 640
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 320,
+              "height": 640,
+              "bottom": 640
+            },
+            "canvas": {
+              "x": 12,
+              "y": 64,
+              "width": 296,
+              "height": 576,
+              "bottom": 640
+            },
+            "stage": {
+              "x": 12,
+              "y": 64,
+              "width": 296,
+              "height": 576,
+              "bottom": 640
+            },
+            "steps": {
+              "x": 12,
+              "y": 193,
+              "width": 296,
+              "height": 317,
+              "bottom": 510
+            },
+            "selectedStep": {
+              "x": 25,
+              "y": 248.15625,
+              "width": 270,
+              "height": 119.03125,
+              "bottom": 367.1875
+            },
+            "scrolls": {
+              "project": 0,
+              "canvas": 0,
+              "steps": 465
+            }
+          },
+          "map": {
+            "touchAction": "none",
+            "width": 272,
+            "height": 107.535,
+            "zoomButtonHeight": 44,
+            "fitVisible": true
+          },
+          "gestures": {
+            "beforePan": 27,
+            "afterPan": 117,
+            "beforePanTop": 0,
+            "afterPanTop": 0,
+            "beforePinch": "scale(0.189767)",
+            "afterPinch": "scale(0.406645)",
+            "widthAfterPinch": 699.429
+          },
+          "final": {
+            "documentWidth": 320,
+            "viewportWidth": 320,
+            "stepsWidth": 296,
+            "stepClientWidth": 296,
+            "nupaDock": {
+              "x": 12,
+              "y": 524,
+              "width": 296,
+              "height": 100,
+              "visible": true
+            }
+          }
+        }
+      ],
+      "contextualChecks": [
+        {
+          "type": "tap",
+          "targetId": "flow-node:acquisition:target",
+          "label": "Define the target customer"
+        },
+        {
+          "type": "link",
+          "targetId": "flow-link:acquisition:target->find",
+          "label": "Define the target customer → Find new prospects"
+        },
+        {
+          "type": "presentation-preserves-steps",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:acquisition:find",
+                "surface": "steps",
+                "cameraSkipped": true
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "acquisition",
+                "from": "target",
+                "to": "find",
+                "surface": "steps"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "acquisition",
+                "mode": "branch",
+                "nodes": [
+                  "flow-node:acquisition:find"
+                ],
+                "surface": "steps"
+              }
+            }
+          ],
+          "state": {
+            "view": "steps",
+            "route": "/projects/acquisition/flow/find",
+            "activeNode": "find"
+          }
+        },
+        {
+          "type": "map-pan-pinch",
+          "hidden": false,
+          "label": "How Customer Acquisition works map"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:acquisition:find",
+                "scale": 0.37176833976833973
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "acquisition",
+                "from": "target",
+                "to": "find"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "acquisition",
+                "mode": "branch",
+                "nodes": [
+                  "target",
+                  "find"
+                ],
+                "links": 6
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 0.3151,
+            "scaleAfter": 0.3718,
+            "route": "/projects/acquisition/flow/find"
+          }
+        },
+        {
+          "type": "tap",
+          "targetId": "flow-node:h2ops:customer",
+          "label": "Customer request"
+        },
+        {
+          "type": "link",
+          "targetId": "flow-link:h2ops:customer->assess",
+          "label": "Customer request → Assess requirements"
+        },
+        {
+          "type": "presentation-preserves-steps",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:h2ops:assess",
+                "surface": "steps",
+                "cameraSkipped": true
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "h2ops",
+                "from": "customer",
+                "to": "assess",
+                "surface": "steps"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "h2ops",
+                "mode": "branch",
+                "nodes": [
+                  "flow-node:h2ops:assess"
+                ],
+                "surface": "steps"
+              }
+            }
+          ],
+          "state": {
+            "view": "steps",
+            "route": "/projects/h2ops/flow/assess",
+            "activeNode": "assess"
+          }
+        },
+        {
+          "type": "map-pan-pinch",
+          "hidden": false,
+          "label": "How Service Dispatch works map"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:h2ops:assess",
+                "scale": 0.38747686116700203
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "h2ops",
+                "from": "customer",
+                "to": "assess"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "h2ops",
+                "mode": "branch",
+                "nodes": [
+                  "customer",
+                  "assess"
+                ],
+                "links": 0
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 0.3284,
+            "scaleAfter": 0.3875,
+            "route": "/projects/h2ops/flow/assess"
+          }
+        },
+        {
+          "type": "tap",
+          "targetId": "flow-node:communications:inquiries",
+          "label": "Incoming inquiries"
+        },
+        {
+          "type": "link",
+          "targetId": "flow-link:communications:inquiries->understand",
+          "label": "Incoming inquiries → Understand customer needs"
+        },
+        {
+          "type": "presentation-preserves-steps",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:communications:understand",
+                "surface": "steps",
+                "cameraSkipped": true
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "communications",
+                "from": "inquiries",
+                "to": "understand",
+                "surface": "steps"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "communications",
+                "mode": "branch",
+                "nodes": [
+                  "flow-node:communications:understand"
+                ],
+                "surface": "steps"
+              }
+            }
+          ],
+          "state": {
+            "view": "steps",
+            "route": "/projects/communications/flow/understand",
+            "activeNode": "understand"
+          }
+        },
+        {
+          "type": "map-pan-pinch",
+          "hidden": false,
+          "label": "How AI Customer Communications works map"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:communications:understand",
+                "scale": 0.4798405315614617
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "communications",
+                "from": "inquiries",
+                "to": "understand"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "communications",
+                "mode": "branch",
+                "nodes": [
+                  "inquiries",
+                  "understand"
+                ],
+                "links": 0
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 0.4066,
+            "scaleAfter": 0.4798,
+            "route": "/projects/communications/flow/understand"
+          }
+        },
+        {
+          "type": "tap",
+          "targetId": "flow-node:knowledge:documentation",
+          "label": "Business documentation"
+        },
+        {
+          "type": "link",
+          "targetId": "flow-link:knowledge:documentation->organize",
+          "label": "Business documentation → Organize business knowledge"
+        },
+        {
+          "type": "presentation-preserves-steps",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:knowledge:organize",
+                "surface": "steps",
+                "cameraSkipped": true
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "knowledge",
+                "from": "documentation",
+                "to": "organize",
+                "surface": "steps"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "knowledge",
+                "mode": "branch",
+                "nodes": [
+                  "flow-node:knowledge:organize"
+                ],
+                "surface": "steps"
+              }
+            }
+          ],
+          "state": {
+            "view": "steps",
+            "route": "/projects/knowledge/flow/organize",
+            "activeNode": "organize"
+          }
+        },
+        {
+          "type": "map-pan-pinch",
+          "hidden": false,
+          "label": "How B.R.A.I.N. works map"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:knowledge:organize",
+                "scale": 0.72396992481203
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "knowledge",
+                "from": "documentation",
+                "to": "organize"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "knowledge",
+                "mode": "branch",
+                "nodes": [
+                  "documentation",
+                  "organize"
+                ],
+                "links": 0
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 0.6135,
+            "scaleAfter": 0.724,
+            "route": "/projects/knowledge/flow/organize"
+          }
+        },
+        {
+          "type": "tap",
+          "targetId": "flow-node:safiy:capture",
+          "label": "Capture conversations"
+        },
+        {
+          "type": "link",
+          "targetId": "flow-link:safiy:capture->context",
+          "label": "Capture conversations → Understand context"
+        },
+        {
+          "type": "presentation-preserves-steps",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:safiy:context",
+                "surface": "steps",
+                "cameraSkipped": true
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "safiy",
+                "from": "capture",
+                "to": "context",
+                "surface": "steps"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "safiy",
+                "mode": "branch",
+                "nodes": [
+                  "flow-node:safiy:context"
+                ],
+                "surface": "steps"
+              }
+            }
+          ],
+          "state": {
+            "view": "steps",
+            "route": "/projects/safiy/flow/context",
+            "activeNode": "context"
+          }
+        },
+        {
+          "type": "map-pan-pinch",
+          "hidden": false,
+          "label": "How Safiy-Agent works map"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:safiy:context",
+                "scale": 0.4798405315614617
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "safiy",
+                "from": "capture",
+                "to": "context"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "safiy",
+                "mode": "branch",
+                "nodes": [
+                  "capture",
+                  "context"
+                ],
+                "links": 0
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 0.4066,
+            "scaleAfter": 0.4798,
+            "route": "/projects/safiy/flow/context"
+          }
+        }
+      ]
+    },
+    {
+      "name": "phone-390x844",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "projects": [
+        {
+          "project": "acquisition",
+          "nodes": 9,
+          "connections": 10,
+          "selectedNode": "find",
+          "steps": {
+            "view": "steps",
+            "nodeIds": [
+              "target",
+              "find",
+              "improve",
+              "prioritize",
+              "demo",
+              "outreach",
+              "nurture",
+              "replies",
+              "crm"
+            ],
+            "links": [
+              "demo->outreach",
+              "find->prioritize",
+              "improve->prioritize",
+              "nurture->replies",
+              "outreach->nurture",
+              "outreach->replies",
+              "prioritize->demo",
+              "replies->crm",
+              "target->find",
+              "target->improve"
+            ],
+            "viewButton": {
+              "x": 26,
+              "y": 175,
+              "width": 58.046875,
+              "height": 44
+            },
+            "stepScrollWidth": 366,
+            "stepClientWidth": 366,
+            "stepPaddingBottom": 172,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 111,
+              "width": 366,
+              "height": 121
+            },
+            "flowStage": {
+              "x": 12,
+              "y": 111,
+              "width": 366,
+              "height": 733
+            },
+            "stepsRect": {
+              "x": 12,
+              "y": 242,
+              "width": 366,
+              "height": 496
+            },
+            "scrollY": 0,
+            "intro": "A connected sales process from target definition to pipeline visibility. Replies and bookings can happen during initial outreach or later follow-up.\n\nEach card is a workflow node. Only the connections listed on a card are defined as links; neighboring cards are not implied to be connected."
+          },
+          "selectedLayout": {
+            "scrollY": 0,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0,
+              "bottom": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 111,
+              "width": 366,
+              "height": 121,
+              "bottom": 232
+            },
+            "project": {
+              "x": 0,
+              "y": 0,
+              "width": 390,
+              "height": 844,
+              "bottom": 844
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 390,
+              "height": 844,
+              "bottom": 844
+            },
+            "canvas": {
+              "x": 12,
+              "y": 111,
+              "width": 366,
+              "height": 733,
+              "bottom": 844
+            },
+            "stage": {
+              "x": 12,
+              "y": 111,
+              "width": 366,
+              "height": 733,
+              "bottom": 844
+            },
+            "steps": {
+              "x": 12,
+              "y": 242,
+              "width": 366,
+              "height": 454,
+              "bottom": 696
+            },
+            "selectedStep": {
+              "x": 25,
+              "y": 461.890625,
+              "width": 340,
+              "height": 119.03125,
+              "bottom": 580.921875
+            },
+            "scrolls": {
+              "project": 0,
+              "canvas": 0,
+              "steps": 166
+            }
+          },
+          "map": {
+            "touchAction": "none",
+            "width": 342,
+            "height": 98.5946,
+            "zoomButtonHeight": 44,
+            "fitVisible": true
+          },
+          "gestures": {
+            "beforePan": 34,
+            "afterPan": 124,
+            "beforePanTop": 0,
+            "afterPanTop": 0,
+            "beforePinch": "scale(0.184865)",
+            "afterPinch": "scale(0.396139)",
+            "widthAfterPinch": 879.429
+          },
+          "final": {
+            "documentWidth": 390,
+            "viewportWidth": 390,
+            "stepsWidth": 366,
+            "stepClientWidth": 366,
+            "nupaDock": {
+              "x": 12,
+              "y": 710,
+              "width": 366,
+              "height": 100,
+              "visible": true
+            }
+          }
+        },
+        {
+          "project": "h2ops",
+          "nodes": 11,
+          "connections": 13,
+          "selectedNode": "assess",
+          "steps": {
+            "view": "steps",
+            "nodeIds": [
+              "customer",
+              "assess",
+              "coverage",
+              "acquire",
+              "onboard",
+              "activate",
+              "match",
+              "communicate",
+              "confirm",
+              "exception",
+              "operations"
+            ],
+            "links": [
+              "acquire->onboard",
+              "activate->match",
+              "assess->coverage",
+              "communicate->confirm",
+              "communicate->exception",
+              "confirm->exception",
+              "confirm->operations",
+              "coverage->match",
+              "customer->assess",
+              "exception->match",
+              "exception->operations",
+              "match->communicate",
+              "onboard->activate"
+            ],
+            "viewButton": {
+              "x": 26,
+              "y": 175,
+              "width": 58.046875,
+              "height": 44
+            },
+            "stepScrollWidth": 366,
+            "stepClientWidth": 366,
+            "stepPaddingBottom": 172,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 111,
+              "width": 366,
+              "height": 121
+            },
+            "flowStage": {
+              "x": 12,
+              "y": 111,
+              "width": 366,
+              "height": 733
+            },
+            "stepsRect": {
+              "x": 12,
+              "y": 242,
+              "width": 366,
+              "height": 496
+            },
+            "scrollY": 0,
+            "intro": "Customer demand and contractor supply converge at matching, then move through communication and booking, with a secondary path for exceptions.\n\nEach card is a workflow node. Only the connections listed on a card are defined as links; neighboring cards are not implied to be connected."
+          },
+          "selectedLayout": {
+            "scrollY": 0,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0,
+              "bottom": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 111,
+              "width": 366,
+              "height": 121,
+              "bottom": 232
+            },
+            "project": {
+              "x": 0,
+              "y": 0,
+              "width": 390,
+              "height": 844,
+              "bottom": 844
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 390,
+              "height": 844,
+              "bottom": 844
+            },
+            "canvas": {
+              "x": 12,
+              "y": 111,
+              "width": 366,
+              "height": 733,
+              "bottom": 844
+            },
+            "stage": {
+              "x": 12,
+              "y": 111,
+              "width": 366,
+              "height": 733,
+              "bottom": 844
+            },
+            "steps": {
+              "x": 12,
+              "y": 242,
+              "width": 366,
+              "height": 454,
+              "bottom": 696
+            },
+            "selectedStep": {
+              "x": 25,
+              "y": 455.890625,
+              "width": 340,
+              "height": 119.03125,
+              "bottom": 574.921875
+            },
+            "scrolls": {
+              "project": 0,
+              "canvas": 0,
+              "steps": 172
+            }
+          },
+          "map": {
+            "touchAction": "none",
+            "width": 342,
+            "height": 128.451,
+            "zoomButtonHeight": 44,
+            "fitVisible": true
+          },
+          "gestures": {
+            "beforePan": 34,
+            "afterPan": 124,
+            "beforePanTop": 0,
+            "afterPanTop": 0,
+            "beforePinch": "scale(0.192676)",
+            "afterPinch": "scale(0.412877)",
+            "widthAfterPinch": 879.429
+          },
+          "final": {
+            "documentWidth": 390,
+            "viewportWidth": 390,
+            "stepsWidth": 366,
+            "stepClientWidth": 366,
+            "nupaDock": {
+              "x": 12,
+              "y": 710,
+              "width": 366,
+              "height": 100,
+              "visible": true
+            }
+          }
+        },
+        {
+          "project": "communications",
+          "nodes": 9,
+          "connections": 10,
+          "selectedNode": "understand",
+          "steps": {
+            "view": "steps",
+            "nodeIds": [
+              "inquiries",
+              "reactivation",
+              "understand",
+              "voice",
+              "sms",
+              "next",
+              "appointment",
+              "followup",
+              "crm"
+            ],
+            "links": [
+              "appointment->crm",
+              "followup->crm",
+              "inquiries->understand",
+              "next->appointment",
+              "next->followup",
+              "reactivation->understand",
+              "sms->next",
+              "understand->sms",
+              "understand->voice",
+              "voice->next"
+            ],
+            "viewButton": {
+              "x": 26,
+              "y": 175,
+              "width": 58.046875,
+              "height": 44
+            },
+            "stepScrollWidth": 366,
+            "stepClientWidth": 366,
+            "stepPaddingBottom": 172,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 111,
+              "width": 366,
+              "height": 121
+            },
+            "flowStage": {
+              "x": 12,
+              "y": 111,
+              "width": 366,
+              "height": 733
+            },
+            "stepsRect": {
+              "x": 12,
+              "y": 242,
+              "width": 366,
+              "height": 496
+            },
+            "scrollY": 0,
+            "intro": "Incoming inquiries and customer reactivation converge into a shared understanding stage, then branch into parallel voice and SMS conversations before next actions and CRM tracking.\n\nEach card is a workflow node. Only the connections listed on a card are defined as links; neighboring cards are not implied to be connected."
+          },
+          "selectedLayout": {
+            "scrollY": 0,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0,
+              "bottom": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 111,
+              "width": 366,
+              "height": 121,
+              "bottom": 232
+            },
+            "project": {
+              "x": 0,
+              "y": 0,
+              "width": 390,
+              "height": 844,
+              "bottom": 844
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 390,
+              "height": 844,
+              "bottom": 844
+            },
+            "canvas": {
+              "x": 12,
+              "y": 111,
+              "width": 366,
+              "height": 733,
+              "bottom": 844
+            },
+            "stage": {
+              "x": 12,
+              "y": 111,
+              "width": 366,
+              "height": 733,
+              "bottom": 844
+            },
+            "steps": {
+              "x": 12,
+              "y": 242,
+              "width": 366,
+              "height": 454,
+              "bottom": 696
+            },
+            "selectedStep": {
+              "x": 25,
+              "y": 565.0625,
+              "width": 340,
+              "height": 119.03125,
+              "bottom": 684.09375
+            },
+            "scrolls": {
+              "project": 0,
+              "canvas": 0,
+              "steps": 215
+            }
+          },
+          "map": {
+            "touchAction": "none",
+            "width": 342,
+            "height": 143.163,
+            "zoomButtonHeight": 44,
+            "fitVisible": true
+          },
+          "gestures": {
+            "beforePan": 34,
+            "afterPan": 124,
+            "beforePanTop": 0,
+            "afterPanTop": 0,
+            "beforePinch": "scale(0.238605)",
+            "afterPinch": "scale(0.511296)",
+            "widthAfterPinch": 879.429
+          },
+          "final": {
+            "documentWidth": 390,
+            "viewportWidth": 390,
+            "stepsWidth": 366,
+            "stepClientWidth": 366,
+            "nupaDock": {
+              "x": 12,
+              "y": 710,
+              "width": 366,
+              "height": 100,
+              "visible": true
+            }
+          }
+        },
+        {
+          "project": "knowledge",
+          "nodes": 8,
+          "connections": 7,
+          "selectedNode": "organize",
+          "steps": {
+            "view": "steps",
+            "nodeIds": [
+              "documentation",
+              "memory",
+              "organize",
+              "maintain",
+              "question",
+              "retrieve",
+              "assistant",
+              "decisions"
+            ],
+            "links": [
+              "assistant->decisions",
+              "documentation->organize",
+              "memory->organize",
+              "organize->maintain",
+              "organize->retrieve",
+              "question->retrieve",
+              "retrieve->assistant"
+            ],
+            "viewButton": {
+              "x": 26,
+              "y": 175,
+              "width": 58.046875,
+              "height": 44
+            },
+            "stepScrollWidth": 366,
+            "stepClientWidth": 366,
+            "stepPaddingBottom": 172,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 111,
+              "width": 366,
+              "height": 121
+            },
+            "flowStage": {
+              "x": 12,
+              "y": 111,
+              "width": 366,
+              "height": 733
+            },
+            "stepsRect": {
+              "x": 12,
+              "y": 242,
+              "width": 366,
+              "height": 496
+            },
+            "scrollY": 0,
+            "intro": "Organizational knowledge is captured, organized and maintained so the AI assistant can retrieve relevant context and support informed decisions. The library and retrieval prototype are complementary.\n\nEach card is a workflow node. Only the connections listed on a card are defined as links; neighboring cards are not implied to be connected."
+          },
+          "selectedLayout": {
+            "scrollY": 0,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0,
+              "bottom": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 111,
+              "width": 366,
+              "height": 121,
+              "bottom": 232
+            },
+            "project": {
+              "x": 0,
+              "y": 0,
+              "width": 390,
+              "height": 844,
+              "bottom": 844
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 390,
+              "height": 844,
+              "bottom": 844
+            },
+            "canvas": {
+              "x": 12,
+              "y": 111,
+              "width": 366,
+              "height": 733,
+              "bottom": 844
+            },
+            "stage": {
+              "x": 12,
+              "y": 111,
+              "width": 366,
+              "height": 733,
+              "bottom": 844
+            },
+            "steps": {
+              "x": 12,
+              "y": 242,
+              "width": 366,
+              "height": 454,
+              "bottom": 696
+            },
+            "selectedStep": {
+              "x": 25,
+              "y": 588.203125,
+              "width": 340,
+              "height": 119.03125,
+              "bottom": 707.234375
+            },
+            "scrolls": {
+              "project": 0,
+              "canvas": 0,
+              "steps": 136
+            }
+          },
+          "map": {
+            "touchAction": "none",
+            "width": 342,
+            "height": 216,
+            "zoomButtonHeight": 44,
+            "fitVisible": true
+          },
+          "gestures": {
+            "beforePan": 34,
+            "afterPan": 124,
+            "beforePanTop": 0,
+            "afterPanTop": 0,
+            "beforePinch": "scale(0.36)",
+            "afterPinch": "scale(0.771429)",
+            "widthAfterPinch": 879.429
+          },
+          "final": {
+            "documentWidth": 390,
+            "viewportWidth": 390,
+            "stepsWidth": 366,
+            "stepClientWidth": 366,
+            "nupaDock": {
+              "x": 12,
+              "y": 710,
+              "width": 366,
+              "height": 100,
+              "visible": true
+            }
+          }
+        },
+        {
+          "project": "safiy",
+          "nodes": 8,
+          "connections": 9,
+          "selectedNode": "context",
+          "steps": {
+            "view": "steps",
+            "nodeIds": [
+              "capture",
+              "knowledge",
+              "context",
+              "assistant",
+              "realtime",
+              "actions",
+              "preserve",
+              "continuous"
+            ],
+            "links": [
+              "actions->preserve",
+              "assistant->actions",
+              "assistant->realtime",
+              "capture->context",
+              "context->assistant",
+              "continuous->context",
+              "knowledge->context",
+              "preserve->continuous",
+              "realtime->preserve"
+            ],
+            "viewButton": {
+              "x": 26,
+              "y": 175,
+              "width": 58.046875,
+              "height": 44
+            },
+            "stepScrollWidth": 366,
+            "stepClientWidth": 366,
+            "stepPaddingBottom": 172,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 111,
+              "width": 366,
+              "height": 121
+            },
+            "flowStage": {
+              "x": 12,
+              "y": 111,
+              "width": 366,
+              "height": 733
+            },
+            "stepsRect": {
+              "x": 12,
+              "y": 242,
+              "width": 366,
+              "height": 496
+            },
+            "scrollY": 0,
+            "intro": "Conversations and connected knowledge create context for the assistant, which supports real-time help and business actions. Preserved knowledge feeds continuous intelligence back into future context.\n\nEach card is a workflow node. Only the connections listed on a card are defined as links; neighboring cards are not implied to be connected."
+          },
+          "selectedLayout": {
+            "scrollY": 0,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0,
+              "bottom": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 111,
+              "width": 366,
+              "height": 121,
+              "bottom": 232
+            },
+            "project": {
+              "x": 0,
+              "y": 0,
+              "width": 390,
+              "height": 844,
+              "bottom": 844
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 390,
+              "height": 844,
+              "bottom": 844
+            },
+            "canvas": {
+              "x": 12,
+              "y": 111,
+              "width": 366,
+              "height": 733,
+              "bottom": 844
+            },
+            "stage": {
+              "x": 12,
+              "y": 111,
+              "width": 366,
+              "height": 733,
+              "bottom": 844
+            },
+            "steps": {
+              "x": 12,
+              "y": 242,
+              "width": 366,
+              "height": 454,
+              "bottom": 696
+            },
+            "selectedStep": {
+              "x": 25,
+              "y": 588.203125,
+              "width": 340,
+              "height": 119.03125,
+              "bottom": 707.234375
+            },
+            "scrolls": {
+              "project": 0,
+              "canvas": 0,
+              "steps": 136
+            }
+          },
+          "map": {
+            "touchAction": "none",
+            "width": 342,
+            "height": 135.209,
+            "zoomButtonHeight": 44,
+            "fitVisible": true
+          },
+          "gestures": {
+            "beforePan": 34,
+            "afterPan": 124,
+            "beforePanTop": 0,
+            "afterPanTop": 0,
+            "beforePinch": "scale(0.238605)",
+            "afterPinch": "scale(0.511296)",
+            "widthAfterPinch": 879.429
+          },
+          "final": {
+            "documentWidth": 390,
+            "viewportWidth": 390,
+            "stepsWidth": 366,
+            "stepClientWidth": 366,
+            "nupaDock": {
+              "x": 12,
+              "y": 710,
+              "width": 366,
+              "height": 100,
+              "visible": true
+            }
+          }
+        }
+      ],
+      "contextualChecks": [
+        {
+          "type": "tap",
+          "targetId": "flow-node:acquisition:target",
+          "label": "Define the target customer"
+        },
+        {
+          "type": "link",
+          "targetId": "flow-link:acquisition:target->find",
+          "label": "Define the target customer → Find new prospects"
+        },
+        {
+          "type": "presentation-preserves-steps",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:acquisition:find",
+                "surface": "steps",
+                "cameraSkipped": true
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "acquisition",
+                "from": "target",
+                "to": "find",
+                "surface": "steps"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "acquisition",
+                "mode": "branch",
+                "nodes": [
+                  "flow-node:acquisition:target",
+                  "flow-node:acquisition:find"
+                ],
+                "surface": "steps"
+              }
+            }
+          ],
+          "state": {
+            "view": "steps",
+            "route": "/projects/acquisition/flow/find",
+            "activeNode": "find"
+          }
+        },
+        {
+          "type": "map-pan-pinch",
+          "hidden": false,
+          "label": "How Customer Acquisition works map"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:acquisition:find",
+                "scale": 0.46744401544401537
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "acquisition",
+                "from": "target",
+                "to": "find"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "acquisition",
+                "mode": "branch",
+                "nodes": [
+                  "target",
+                  "find"
+                ],
+                "links": 6
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 0.3961,
+            "scaleAfter": 0.4674,
+            "route": "/projects/acquisition/flow/find"
+          }
+        },
+        {
+          "type": "tap",
+          "targetId": "flow-node:h2ops:customer",
+          "label": "Customer request"
+        },
+        {
+          "type": "link",
+          "targetId": "flow-link:h2ops:customer->assess",
+          "label": "Customer request → Assess requirements"
+        },
+        {
+          "type": "presentation-preserves-steps",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:h2ops:assess",
+                "surface": "steps",
+                "cameraSkipped": true
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "h2ops",
+                "from": "customer",
+                "to": "assess",
+                "surface": "steps"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "h2ops",
+                "mode": "branch",
+                "nodes": [
+                  "flow-node:h2ops:customer",
+                  "flow-node:h2ops:assess"
+                ],
+                "surface": "steps"
+              }
+            }
+          ],
+          "state": {
+            "view": "steps",
+            "route": "/projects/h2ops/flow/assess",
+            "activeNode": "assess"
+          }
+        },
+        {
+          "type": "map-pan-pinch",
+          "hidden": false,
+          "label": "How Service Dispatch works map"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:h2ops:assess",
+                "scale": 0.48719517102615695
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "h2ops",
+                "from": "customer",
+                "to": "assess"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "h2ops",
+                "mode": "branch",
+                "nodes": [
+                  "customer",
+                  "assess"
+                ],
+                "links": 0
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 0.4129,
+            "scaleAfter": 0.4872,
+            "route": "/projects/h2ops/flow/assess"
+          }
+        },
+        {
+          "type": "tap",
+          "targetId": "flow-node:communications:inquiries",
+          "label": "Incoming inquiries"
+        },
+        {
+          "type": "link",
+          "targetId": "flow-link:communications:inquiries->understand",
+          "label": "Incoming inquiries → Understand customer needs"
+        },
+        {
+          "type": "presentation-preserves-steps",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:communications:understand",
+                "surface": "steps",
+                "cameraSkipped": true
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "communications",
+                "from": "inquiries",
+                "to": "understand",
+                "surface": "steps"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "communications",
+                "mode": "branch",
+                "nodes": [
+                  "flow-node:communications:inquiries",
+                  "flow-node:communications:understand"
+                ],
+                "surface": "steps"
+              }
+            }
+          ],
+          "state": {
+            "view": "steps",
+            "route": "/projects/communications/flow/understand",
+            "activeNode": "understand"
+          }
+        },
+        {
+          "type": "map-pan-pinch",
+          "hidden": false,
+          "label": "How AI Customer Communications works map"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:communications:understand",
+                "scale": 0.6033289036544849
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "communications",
+                "from": "inquiries",
+                "to": "understand"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "communications",
+                "mode": "branch",
+                "nodes": [
+                  "inquiries",
+                  "understand"
+                ],
+                "links": 0
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 0.5113,
+            "scaleAfter": 0.6033,
+            "route": "/projects/communications/flow/understand"
+          }
+        },
+        {
+          "type": "tap",
+          "targetId": "flow-node:knowledge:documentation",
+          "label": "Business documentation"
+        },
+        {
+          "type": "link",
+          "targetId": "flow-link:knowledge:documentation->organize",
+          "label": "Business documentation → Organize business knowledge"
+        },
+        {
+          "type": "presentation-preserves-steps",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:knowledge:organize",
+                "surface": "steps",
+                "cameraSkipped": true
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "knowledge",
+                "from": "documentation",
+                "to": "organize",
+                "surface": "steps"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "knowledge",
+                "mode": "branch",
+                "nodes": [
+                  "flow-node:knowledge:documentation",
+                  "flow-node:knowledge:organize"
+                ],
+                "surface": "steps"
+              }
+            }
+          ],
+          "state": {
+            "view": "steps",
+            "route": "/projects/knowledge/flow/organize",
+            "activeNode": "organize"
+          }
+        },
+        {
+          "type": "map-pan-pinch",
+          "hidden": false,
+          "label": "How B.R.A.I.N. works map"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:knowledge:organize",
+                "scale": 0.9102857142857143
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "knowledge",
+                "from": "documentation",
+                "to": "organize"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "knowledge",
+                "mode": "branch",
+                "nodes": [
+                  "documentation",
+                  "organize"
+                ],
+                "links": 0
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 0.7714,
+            "scaleAfter": 0.9103,
+            "route": "/projects/knowledge/flow/organize"
+          }
+        },
+        {
+          "type": "tap",
+          "targetId": "flow-node:safiy:capture",
+          "label": "Capture conversations"
+        },
+        {
+          "type": "link",
+          "targetId": "flow-link:safiy:capture->context",
+          "label": "Capture conversations → Understand context"
+        },
+        {
+          "type": "presentation-preserves-steps",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:safiy:context",
+                "surface": "steps",
+                "cameraSkipped": true
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "safiy",
+                "from": "capture",
+                "to": "context",
+                "surface": "steps"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "safiy",
+                "mode": "branch",
+                "nodes": [
+                  "flow-node:safiy:capture",
+                  "flow-node:safiy:context"
+                ],
+                "surface": "steps"
+              }
+            }
+          ],
+          "state": {
+            "view": "steps",
+            "route": "/projects/safiy/flow/context",
+            "activeNode": "context"
+          }
+        },
+        {
+          "type": "map-pan-pinch",
+          "hidden": false,
+          "label": "How Safiy-Agent works map"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:safiy:context",
+                "scale": 0.6033289036544849
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "safiy",
+                "from": "capture",
+                "to": "context"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "safiy",
+                "mode": "branch",
+                "nodes": [
+                  "capture",
+                  "context"
+                ],
+                "links": 0
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 0.5113,
+            "scaleAfter": 0.6033,
+            "route": "/projects/safiy/flow/context"
+          }
+        }
+      ]
+    },
+    {
+      "name": "short-landscape-844x390",
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "projects": [
+        {
+          "project": "acquisition",
+          "nodes": 9,
+          "connections": 10,
+          "selectedNode": "find",
+          "steps": {
+            "view": "steps",
+            "nodeIds": [
+              "target",
+              "find",
+              "improve",
+              "prioritize",
+              "demo",
+              "outreach",
+              "nurture",
+              "replies",
+              "crm"
+            ],
+            "links": [
+              "demo->outreach",
+              "find->prioritize",
+              "improve->prioritize",
+              "nurture->replies",
+              "outreach->nurture",
+              "outreach->replies",
+              "prioritize->demo",
+              "replies->crm",
+              "target->find",
+              "target->improve"
+            ],
+            "viewButton": {
+              "x": 62,
+              "y": 123,
+              "width": 58.046875,
+              "height": 44
+            },
+            "stepScrollWidth": 756,
+            "stepClientWidth": 756,
+            "stepPaddingBottom": 128,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            "flowBar": {
+              "x": 44,
+              "y": 58,
+              "width": 756,
+              "height": 123
+            },
+            "flowStage": {
+              "x": 44,
+              "y": 58,
+              "width": 756,
+              "height": 332
+            },
+            "stepsRect": {
+              "x": 44,
+              "y": 191,
+              "width": 756,
+              "height": 140
+            },
+            "scrollY": 0,
+            "intro": "A connected sales process from target definition to pipeline visibility. Replies and bookings can happen during initial outreach or later follow-up.\n\nEach card is a workflow node. Only the connections listed on a card are defined as links; neighboring cards are not implied to be connected."
+          },
+          "selectedLayout": {
+            "scrollY": 0,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0,
+              "bottom": 0
+            },
+            "flowBar": {
+              "x": 44,
+              "y": 8,
+              "width": 756,
+              "height": 123,
+              "bottom": 131
+            },
+            "project": {
+              "x": 0,
+              "y": 0,
+              "width": 844,
+              "height": 390,
+              "bottom": 390
+            },
+            "shell": {
+              "x": 0,
+              "y": -58,
+              "width": 844,
+              "height": 390,
+              "bottom": 332
+            },
+            "canvas": {
+              "x": 44,
+              "y": 0,
+              "width": 756,
+              "height": 332,
+              "bottom": 332
+            },
+            "stage": {
+              "x": 44,
+              "y": -166,
+              "width": 756,
+              "height": 332,
+              "bottom": 166
+            },
+            "steps": {
+              "x": 44,
+              "y": 141,
+              "width": 756,
+              "height": 174,
+              "bottom": 315
+            },
+            "selectedStep": {
+              "x": 57,
+              "y": 148.75,
+              "width": 730,
+              "height": 96.84375,
+              "bottom": 245.59375
+            },
+            "scrolls": {
+              "project": 58,
+              "canvas": 166,
+              "steps": 318
+            }
+          },
+          "map": {
+            "touchAction": "none",
+            "width": 266.4,
+            "height": 76.8,
+            "zoomButtonHeight": 44,
+            "fitVisible": true
+          },
+          "gestures": {
+            "beforePan": 279,
+            "afterPan": 320,
+            "beforePanTop": 0,
+            "afterPanTop": 90,
+            "beforePinch": "scale(0.144)",
+            "afterPinch": "scale(0.308571)",
+            "widthAfterPinch": 685.029
+          },
+          "final": {
+            "documentWidth": 844,
+            "viewportWidth": 844,
+            "stepsWidth": 756,
+            "stepClientWidth": 756,
+            "nupaDock": {
+              "x": 184,
+              "y": 274,
+              "width": 476,
+              "height": 100,
+              "visible": true
+            }
+          }
+        },
+        {
+          "project": "h2ops",
+          "nodes": 11,
+          "connections": 13,
+          "selectedNode": "assess",
+          "steps": {
+            "view": "steps",
+            "nodeIds": [
+              "customer",
+              "assess",
+              "coverage",
+              "acquire",
+              "onboard",
+              "activate",
+              "match",
+              "communicate",
+              "confirm",
+              "exception",
+              "operations"
+            ],
+            "links": [
+              "acquire->onboard",
+              "activate->match",
+              "assess->coverage",
+              "communicate->confirm",
+              "communicate->exception",
+              "confirm->exception",
+              "confirm->operations",
+              "coverage->match",
+              "customer->assess",
+              "exception->match",
+              "exception->operations",
+              "match->communicate",
+              "onboard->activate"
+            ],
+            "viewButton": {
+              "x": 62,
+              "y": 120,
+              "width": 58.046875,
+              "height": 44
+            },
+            "stepScrollWidth": 756,
+            "stepClientWidth": 756,
+            "stepPaddingBottom": 128,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            "flowBar": {
+              "x": 44,
+              "y": 55,
+              "width": 756,
+              "height": 123
+            },
+            "flowStage": {
+              "x": 44,
+              "y": 55,
+              "width": 756,
+              "height": 332
+            },
+            "stepsRect": {
+              "x": 44,
+              "y": 188,
+              "width": 756,
+              "height": 140
+            },
+            "scrollY": 0,
+            "intro": "Customer demand and contractor supply converge at matching, then move through communication and booking, with a secondary path for exceptions.\n\nEach card is a workflow node. Only the connections listed on a card are defined as links; neighboring cards are not implied to be connected."
+          },
+          "selectedLayout": {
+            "scrollY": 0,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0,
+              "bottom": 0
+            },
+            "flowBar": {
+              "x": 44,
+              "y": 8,
+              "width": 756,
+              "height": 123,
+              "bottom": 131
+            },
+            "project": {
+              "x": 0,
+              "y": 0,
+              "width": 844,
+              "height": 390,
+              "bottom": 390
+            },
+            "shell": {
+              "x": 0,
+              "y": -58,
+              "width": 844,
+              "height": 390,
+              "bottom": 332
+            },
+            "canvas": {
+              "x": 44,
+              "y": 0,
+              "width": 756,
+              "height": 332,
+              "bottom": 332
+            },
+            "stage": {
+              "x": 44,
+              "y": -166,
+              "width": 756,
+              "height": 332,
+              "bottom": 166
+            },
+            "steps": {
+              "x": 44,
+              "y": 141,
+              "width": 756,
+              "height": 174,
+              "bottom": 315
+            },
+            "selectedStep": {
+              "x": 57,
+              "y": 148.75,
+              "width": 730,
+              "height": 96.84375,
+              "bottom": 245.59375
+            },
+            "scrolls": {
+              "project": 58,
+              "canvas": 166,
+              "steps": 318
+            }
+          },
+          "map": {
+            "touchAction": "none",
+            "width": 255.6,
+            "height": 96,
+            "zoomButtonHeight": 44,
+            "fitVisible": true
+          },
+          "gestures": {
+            "beforePan": 286,
+            "afterPan": 307,
+            "beforePanTop": 0,
+            "afterPanTop": 90,
+            "beforePinch": "scale(0.144)",
+            "afterPinch": "scale(0.308571)",
+            "widthAfterPinch": 657.257
+          },
+          "final": {
+            "documentWidth": 844,
+            "viewportWidth": 844,
+            "stepsWidth": 756,
+            "stepClientWidth": 756,
+            "nupaDock": {
+              "x": 184,
+              "y": 274,
+              "width": 476,
+              "height": 100,
+              "visible": true
+            }
+          }
+        },
+        {
+          "project": "communications",
+          "nodes": 9,
+          "connections": 10,
+          "selectedNode": "understand",
+          "steps": {
+            "view": "steps",
+            "nodeIds": [
+              "inquiries",
+              "reactivation",
+              "understand",
+              "voice",
+              "sms",
+              "next",
+              "appointment",
+              "followup",
+              "crm"
+            ],
+            "links": [
+              "appointment->crm",
+              "followup->crm",
+              "inquiries->understand",
+              "next->appointment",
+              "next->followup",
+              "reactivation->understand",
+              "sms->next",
+              "understand->sms",
+              "understand->voice",
+              "voice->next"
+            ],
+            "viewButton": {
+              "x": 62,
+              "y": 122,
+              "width": 58.046875,
+              "height": 44
+            },
+            "stepScrollWidth": 756,
+            "stepClientWidth": 756,
+            "stepPaddingBottom": 128,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            "flowBar": {
+              "x": 44,
+              "y": 57,
+              "width": 756,
+              "height": 123
+            },
+            "flowStage": {
+              "x": 44,
+              "y": 57,
+              "width": 756,
+              "height": 332
+            },
+            "stepsRect": {
+              "x": 44,
+              "y": 190,
+              "width": 756,
+              "height": 140
+            },
+            "scrollY": 0,
+            "intro": "Incoming inquiries and customer reactivation converge into a shared understanding stage, then branch into parallel voice and SMS conversations before next actions and CRM tracking.\n\nEach card is a workflow node. Only the connections listed on a card are defined as links; neighboring cards are not implied to be connected."
+          },
+          "selectedLayout": {
+            "scrollY": 0,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0,
+              "bottom": 0
+            },
+            "flowBar": {
+              "x": 44,
+              "y": 8,
+              "width": 756,
+              "height": 123,
+              "bottom": 131
+            },
+            "project": {
+              "x": 0,
+              "y": 0,
+              "width": 844,
+              "height": 390,
+              "bottom": 390
+            },
+            "shell": {
+              "x": 0,
+              "y": -58,
+              "width": 844,
+              "height": 390,
+              "bottom": 332
+            },
+            "canvas": {
+              "x": 44,
+              "y": 0,
+              "width": 756,
+              "height": 332,
+              "bottom": 332
+            },
+            "stage": {
+              "x": 44,
+              "y": -166,
+              "width": 756,
+              "height": 332,
+              "bottom": 166
+            },
+            "steps": {
+              "x": 44,
+              "y": 141,
+              "width": 756,
+              "height": 174,
+              "bottom": 315
+            },
+            "selectedStep": {
+              "x": 57,
+              "y": 148.59375,
+              "width": 730,
+              "height": 96.84375,
+              "bottom": 245.4375
+            },
+            "scrolls": {
+              "project": 58,
+              "canvas": 166,
+              "steps": 428
+            }
+          },
+          "map": {
+            "touchAction": "none",
+            "width": 206.4,
+            "height": 86.4,
+            "zoomButtonHeight": 44,
+            "fitVisible": true
+          },
+          "gestures": {
+            "beforePan": 248,
+            "afterPan": 248,
+            "beforePanTop": 0,
+            "afterPanTop": 90,
+            "beforePinch": "scale(0.144)",
+            "afterPinch": "scale(0.308571)",
+            "widthAfterPinch": 530.743
+          },
+          "final": {
+            "documentWidth": 844,
+            "viewportWidth": 844,
+            "stepsWidth": 756,
+            "stepClientWidth": 756,
+            "nupaDock": {
+              "x": 184,
+              "y": 274,
+              "width": 476,
+              "height": 100,
+              "visible": true
+            }
+          }
+        },
+        {
+          "project": "knowledge",
+          "nodes": 8,
+          "connections": 7,
+          "selectedNode": "organize",
+          "steps": {
+            "view": "steps",
+            "nodeIds": [
+              "documentation",
+              "memory",
+              "organize",
+              "maintain",
+              "question",
+              "retrieve",
+              "assistant",
+              "decisions"
+            ],
+            "links": [
+              "assistant->decisions",
+              "documentation->organize",
+              "memory->organize",
+              "organize->maintain",
+              "organize->retrieve",
+              "question->retrieve",
+              "retrieve->assistant"
+            ],
+            "viewButton": {
+              "x": 62,
+              "y": 123,
+              "width": 58.046875,
+              "height": 44
+            },
+            "stepScrollWidth": 756,
+            "stepClientWidth": 756,
+            "stepPaddingBottom": 128,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            "flowBar": {
+              "x": 44,
+              "y": 58,
+              "width": 756,
+              "height": 123
+            },
+            "flowStage": {
+              "x": 44,
+              "y": 58,
+              "width": 756,
+              "height": 332
+            },
+            "stepsRect": {
+              "x": 44,
+              "y": 191,
+              "width": 756,
+              "height": 140
+            },
+            "scrollY": 0,
+            "intro": "Organizational knowledge is captured, organized and maintained so the AI assistant can retrieve relevant context and support informed decisions. The library and retrieval prototype are complementary.\n\nEach card is a workflow node. Only the connections listed on a card are defined as links; neighboring cards are not implied to be connected."
+          },
+          "selectedLayout": {
+            "scrollY": 0,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0,
+              "bottom": 0
+            },
+            "flowBar": {
+              "x": 44,
+              "y": 8,
+              "width": 756,
+              "height": 123,
+              "bottom": 131
+            },
+            "project": {
+              "x": 0,
+              "y": 0,
+              "width": 844,
+              "height": 390,
+              "bottom": 390
+            },
+            "shell": {
+              "x": 0,
+              "y": -58,
+              "width": 844,
+              "height": 390,
+              "bottom": 332
+            },
+            "canvas": {
+              "x": 44,
+              "y": 0,
+              "width": 756,
+              "height": 332,
+              "bottom": 332
+            },
+            "stage": {
+              "x": 44,
+              "y": -166,
+              "width": 756,
+              "height": 332,
+              "bottom": 166
+            },
+            "steps": {
+              "x": 44,
+              "y": 141,
+              "width": 756,
+              "height": 174,
+              "bottom": 315
+            },
+            "selectedStep": {
+              "x": 57,
+              "y": 148.59375,
+              "width": 730,
+              "height": 96.84375,
+              "bottom": 245.4375
+            },
+            "scrolls": {
+              "project": 58,
+              "canvas": 166,
+              "steps": 352
+            }
+          },
+          "map": {
+            "touchAction": "none",
+            "width": 136.8,
+            "height": 86.4,
+            "zoomButtonHeight": 44,
+            "fitVisible": true
+          },
+          "gestures": {
+            "beforePan": 164,
+            "afterPan": 164,
+            "beforePanTop": 0,
+            "afterPanTop": 90,
+            "beforePinch": "scale(0.144)",
+            "afterPinch": "scale(0.308571)",
+            "widthAfterPinch": 351.771
+          },
+          "final": {
+            "documentWidth": 844,
+            "viewportWidth": 844,
+            "stepsWidth": 756,
+            "stepClientWidth": 756,
+            "nupaDock": {
+              "x": 184,
+              "y": 274,
+              "width": 476,
+              "height": 100,
+              "visible": true
+            }
+          }
+        },
+        {
+          "project": "safiy",
+          "nodes": 8,
+          "connections": 9,
+          "selectedNode": "context",
+          "steps": {
+            "view": "steps",
+            "nodeIds": [
+              "capture",
+              "knowledge",
+              "context",
+              "assistant",
+              "realtime",
+              "actions",
+              "preserve",
+              "continuous"
+            ],
+            "links": [
+              "actions->preserve",
+              "assistant->actions",
+              "assistant->realtime",
+              "capture->context",
+              "context->assistant",
+              "continuous->context",
+              "knowledge->context",
+              "preserve->continuous",
+              "realtime->preserve"
+            ],
+            "viewButton": {
+              "x": 62,
+              "y": 123,
+              "width": 58.046875,
+              "height": 44
+            },
+            "stepScrollWidth": 756,
+            "stepClientWidth": 756,
+            "stepPaddingBottom": 128,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            "flowBar": {
+              "x": 44,
+              "y": 58,
+              "width": 756,
+              "height": 123
+            },
+            "flowStage": {
+              "x": 44,
+              "y": 58,
+              "width": 756,
+              "height": 332
+            },
+            "stepsRect": {
+              "x": 44,
+              "y": 191,
+              "width": 756,
+              "height": 140
+            },
+            "scrollY": 0,
+            "intro": "Conversations and connected knowledge create context for the assistant, which supports real-time help and business actions. Preserved knowledge feeds continuous intelligence back into future context.\n\nEach card is a workflow node. Only the connections listed on a card are defined as links; neighboring cards are not implied to be connected."
+          },
+          "selectedLayout": {
+            "scrollY": 0,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0,
+              "bottom": 0
+            },
+            "flowBar": {
+              "x": 44,
+              "y": 8,
+              "width": 756,
+              "height": 123,
+              "bottom": 131
+            },
+            "project": {
+              "x": 0,
+              "y": 0,
+              "width": 844,
+              "height": 390,
+              "bottom": 390
+            },
+            "shell": {
+              "x": 0,
+              "y": -58,
+              "width": 844,
+              "height": 390,
+              "bottom": 332
+            },
+            "canvas": {
+              "x": 44,
+              "y": 0,
+              "width": 756,
+              "height": 332,
+              "bottom": 332
+            },
+            "stage": {
+              "x": 44,
+              "y": -166,
+              "width": 756,
+              "height": 332,
+              "bottom": 166
+            },
+            "steps": {
+              "x": 44,
+              "y": 141,
+              "width": 756,
+              "height": 174,
+              "bottom": 315
+            },
+            "selectedStep": {
+              "x": 57,
+              "y": 148.59375,
+              "width": 730,
+              "height": 96.84375,
+              "bottom": 245.4375
+            },
+            "scrolls": {
+              "project": 58,
+              "canvas": 166,
+              "steps": 352
+            }
+          },
+          "map": {
+            "touchAction": "none",
+            "width": 206.4,
+            "height": 81.6,
+            "zoomButtonHeight": 44,
+            "fitVisible": true
+          },
+          "gestures": {
+            "beforePan": 248,
+            "afterPan": 248,
+            "beforePanTop": 0,
+            "afterPanTop": 90,
+            "beforePinch": "scale(0.144)",
+            "afterPinch": "scale(0.308571)",
+            "widthAfterPinch": 530.743
+          },
+          "final": {
+            "documentWidth": 844,
+            "viewportWidth": 844,
+            "stepsWidth": 756,
+            "stepClientWidth": 756,
+            "nupaDock": {
+              "x": 184,
+              "y": 274,
+              "width": 476,
+              "height": 100,
+              "visible": true
+            }
+          }
+        }
+      ],
+      "contextualChecks": [
+        {
+          "type": "tap",
+          "targetId": "flow-node:acquisition:target",
+          "label": "Define the target customer"
+        },
+        {
+          "type": "link",
+          "targetId": "flow-link:acquisition:target->find",
+          "label": "Define the target customer → Find new prospects"
+        },
+        {
+          "type": "presentation-preserves-steps",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:acquisition:find",
+                "surface": "steps",
+                "cameraSkipped": true
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "acquisition",
+                "from": "target",
+                "to": "find",
+                "surface": "steps"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "acquisition",
+                "mode": "branch",
+                "nodes": [
+                  "flow-node:acquisition:find"
+                ],
+                "surface": "steps"
+              }
+            }
+          ],
+          "state": {
+            "view": "steps",
+            "route": "/projects/acquisition/flow/find",
+            "activeNode": "find"
+          }
+        },
+        {
+          "type": "map-pan-pinch",
+          "hidden": false,
+          "label": "How Customer Acquisition works map"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:acquisition:find",
+                "scale": 0.36411428571428567
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "acquisition",
+                "from": "target",
+                "to": "find"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "acquisition",
+                "mode": "branch",
+                "nodes": [
+                  "target",
+                  "find"
+                ],
+                "links": 6
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 0.3086,
+            "scaleAfter": 0.3641,
+            "route": "/projects/acquisition/flow/find"
+          }
+        },
+        {
+          "type": "tap",
+          "targetId": "flow-node:h2ops:customer",
+          "label": "Customer request"
+        },
+        {
+          "type": "link",
+          "targetId": "flow-link:h2ops:customer->assess",
+          "label": "Customer request → Assess requirements"
+        },
+        {
+          "type": "presentation-preserves-steps",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:h2ops:assess",
+                "surface": "steps",
+                "cameraSkipped": true
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "h2ops",
+                "from": "customer",
+                "to": "assess",
+                "surface": "steps"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "h2ops",
+                "mode": "branch",
+                "nodes": [
+                  "flow-node:h2ops:assess"
+                ],
+                "surface": "steps"
+              }
+            }
+          ],
+          "state": {
+            "view": "steps",
+            "route": "/projects/h2ops/flow/assess",
+            "activeNode": "assess"
+          }
+        },
+        {
+          "type": "map-pan-pinch",
+          "hidden": false,
+          "label": "How Service Dispatch works map"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:h2ops:assess",
+                "scale": 0.36411428571428567
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "h2ops",
+                "from": "customer",
+                "to": "assess"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "h2ops",
+                "mode": "branch",
+                "nodes": [
+                  "customer",
+                  "assess"
+                ],
+                "links": 0
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 0.3086,
+            "scaleAfter": 0.3641,
+            "route": "/projects/h2ops/flow/assess"
+          }
+        },
+        {
+          "type": "tap",
+          "targetId": "flow-node:communications:inquiries",
+          "label": "Incoming inquiries"
+        },
+        {
+          "type": "link",
+          "targetId": "flow-link:communications:inquiries->understand",
+          "label": "Incoming inquiries → Understand customer needs"
+        },
+        {
+          "type": "presentation-preserves-steps",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:communications:understand",
+                "surface": "steps",
+                "cameraSkipped": true
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "communications",
+                "from": "inquiries",
+                "to": "understand",
+                "surface": "steps"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "communications",
+                "mode": "branch",
+                "nodes": [
+                  "flow-node:communications:understand"
+                ],
+                "surface": "steps"
+              }
+            }
+          ],
+          "state": {
+            "view": "steps",
+            "route": "/projects/communications/flow/understand",
+            "activeNode": "understand"
+          }
+        },
+        {
+          "type": "map-pan-pinch",
+          "hidden": false,
+          "label": "How AI Customer Communications works map"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:communications:understand",
+                "scale": 0.36411428571428567
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "communications",
+                "from": "inquiries",
+                "to": "understand"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "communications",
+                "mode": "branch",
+                "nodes": [
+                  "inquiries",
+                  "understand"
+                ],
+                "links": 0
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 0.3086,
+            "scaleAfter": 0.3641,
+            "route": "/projects/communications/flow/understand"
+          }
+        },
+        {
+          "type": "tap",
+          "targetId": "flow-node:knowledge:documentation",
+          "label": "Business documentation"
+        },
+        {
+          "type": "link",
+          "targetId": "flow-link:knowledge:documentation->organize",
+          "label": "Business documentation → Organize business knowledge"
+        },
+        {
+          "type": "presentation-preserves-steps",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:knowledge:organize",
+                "surface": "steps",
+                "cameraSkipped": true
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "knowledge",
+                "from": "documentation",
+                "to": "organize",
+                "surface": "steps"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "knowledge",
+                "mode": "branch",
+                "nodes": [
+                  "flow-node:knowledge:organize"
+                ],
+                "surface": "steps"
+              }
+            }
+          ],
+          "state": {
+            "view": "steps",
+            "route": "/projects/knowledge/flow/organize",
+            "activeNode": "organize"
+          }
+        },
+        {
+          "type": "map-pan-pinch",
+          "hidden": false,
+          "label": "How B.R.A.I.N. works map"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:knowledge:organize",
+                "scale": 0.36411428571428567
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "knowledge",
+                "from": "documentation",
+                "to": "organize"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "knowledge",
+                "mode": "branch",
+                "nodes": [
+                  "documentation",
+                  "organize"
+                ],
+                "links": 0
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 0.3086,
+            "scaleAfter": 0.3641,
+            "route": "/projects/knowledge/flow/organize"
+          }
+        },
+        {
+          "type": "tap",
+          "targetId": "flow-node:safiy:capture",
+          "label": "Capture conversations"
+        },
+        {
+          "type": "link",
+          "targetId": "flow-link:safiy:capture->context",
+          "label": "Capture conversations → Understand context"
+        },
+        {
+          "type": "presentation-preserves-steps",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:safiy:context",
+                "surface": "steps",
+                "cameraSkipped": true
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "safiy",
+                "from": "capture",
+                "to": "context",
+                "surface": "steps"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "safiy",
+                "mode": "branch",
+                "nodes": [
+                  "flow-node:safiy:context"
+                ],
+                "surface": "steps"
+              }
+            }
+          ],
+          "state": {
+            "view": "steps",
+            "route": "/projects/safiy/flow/context",
+            "activeNode": "context"
+          }
+        },
+        {
+          "type": "map-pan-pinch",
+          "hidden": false,
+          "label": "How Safiy-Agent works map"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:safiy:context",
+                "scale": 0.36411428571428567
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "safiy",
+                "from": "capture",
+                "to": "context"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "safiy",
+                "mode": "branch",
+                "nodes": [
+                  "capture",
+                  "context"
+                ],
+                "links": 0
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 0.3086,
+            "scaleAfter": 0.3641,
+            "route": "/projects/safiy/flow/context"
+          }
+        }
+      ]
+    },
+    {
+      "name": "tablet-820x1180",
+      "viewport": {
+        "width": 820,
+        "height": 1180
+      },
+      "projects": [
+        {
+          "project": "acquisition",
+          "nodes": 9,
+          "connections": 10,
+          "selectedNode": "find",
+          "steps": {
+            "view": "steps",
+            "nodeIds": [
+              "target",
+              "find",
+              "improve",
+              "prioritize",
+              "demo",
+              "outreach",
+              "nurture",
+              "replies",
+              "crm"
+            ],
+            "links": [
+              "demo->outreach",
+              "find->prioritize",
+              "improve->prioritize",
+              "nurture->replies",
+              "outreach->nurture",
+              "outreach->replies",
+              "prioritize->demo",
+              "replies->crm",
+              "target->find",
+              "target->improve"
+            ],
+            "viewButton": {
+              "x": 30,
+              "y": 153,
+              "width": 58.046875,
+              "height": 44
+            },
+            "stepScrollWidth": 796,
+            "stepClientWidth": 796,
+            "stepPaddingBottom": 144,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 88,
+              "width": 796,
+              "height": 123
+            },
+            "flowStage": {
+              "x": 12,
+              "y": 88,
+              "width": 796,
+              "height": 1092
+            },
+            "stepsRect": {
+              "x": 12,
+              "y": 221,
+              "width": 796,
+              "height": 867
+            },
+            "scrollY": 0,
+            "intro": "A connected sales process from target definition to pipeline visibility. Replies and bookings can happen during initial outreach or later follow-up.\n\nEach card is a workflow node. Only the connections listed on a card are defined as links; neighboring cards are not implied to be connected."
+          },
+          "selectedLayout": {
+            "scrollY": 0,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0,
+              "bottom": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 88,
+              "width": 796,
+              "height": 123,
+              "bottom": 211
+            },
+            "project": {
+              "x": 0,
+              "y": 0,
+              "width": 820,
+              "height": 1180,
+              "bottom": 1180
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 820,
+              "height": 1180,
+              "bottom": 1180
+            },
+            "canvas": {
+              "x": 12,
+              "y": 88,
+              "width": 796,
+              "height": 1092,
+              "bottom": 1180
+            },
+            "stage": {
+              "x": 12,
+              "y": 88,
+              "width": 796,
+              "height": 1092,
+              "bottom": 1180
+            },
+            "steps": {
+              "x": 12,
+              "y": 221,
+              "width": 796,
+              "height": 825,
+              "bottom": 1046
+            },
+            "selectedStep": {
+              "x": 31,
+              "y": 568.9375,
+              "width": 758,
+              "height": 119.03125,
+              "bottom": 687.96875
+            },
+            "scrolls": {
+              "project": 0,
+              "canvas": 0,
+              "steps": 0
+            }
+          },
+          "map": {
+            "touchAction": "none",
+            "width": 772,
+            "height": 222.559,
+            "zoomButtonHeight": 44,
+            "fitVisible": true
+          },
+          "gestures": {
+            "beforePan": 77,
+            "afterPan": 167,
+            "beforePanTop": 0,
+            "afterPanTop": 0,
+            "beforePinch": "scale(0.417297)",
+            "afterPinch": "scale(0.894208)",
+            "widthAfterPinch": 1985.14
+          },
+          "final": {
+            "documentWidth": 820,
+            "viewportWidth": 820,
+            "stepsWidth": 796,
+            "stepClientWidth": 796,
+            "nupaDock": {
+              "x": 172,
+              "y": 1060,
+              "width": 476,
+              "height": 100,
+              "visible": true
+            }
+          }
+        },
+        {
+          "project": "h2ops",
+          "nodes": 11,
+          "connections": 13,
+          "selectedNode": "assess",
+          "steps": {
+            "view": "steps",
+            "nodeIds": [
+              "customer",
+              "assess",
+              "coverage",
+              "acquire",
+              "onboard",
+              "activate",
+              "match",
+              "communicate",
+              "confirm",
+              "exception",
+              "operations"
+            ],
+            "links": [
+              "acquire->onboard",
+              "activate->match",
+              "assess->coverage",
+              "communicate->confirm",
+              "communicate->exception",
+              "confirm->exception",
+              "confirm->operations",
+              "coverage->match",
+              "customer->assess",
+              "exception->match",
+              "exception->operations",
+              "match->communicate",
+              "onboard->activate"
+            ],
+            "viewButton": {
+              "x": 30,
+              "y": 153,
+              "width": 58.046875,
+              "height": 44
+            },
+            "stepScrollWidth": 796,
+            "stepClientWidth": 796,
+            "stepPaddingBottom": 144,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 88,
+              "width": 796,
+              "height": 123
+            },
+            "flowStage": {
+              "x": 12,
+              "y": 88,
+              "width": 796,
+              "height": 1092
+            },
+            "stepsRect": {
+              "x": 12,
+              "y": 221,
+              "width": 796,
+              "height": 867
+            },
+            "scrollY": 0,
+            "intro": "Customer demand and contractor supply converge at matching, then move through communication and booking, with a secondary path for exceptions.\n\nEach card is a workflow node. Only the connections listed on a card are defined as links; neighboring cards are not implied to be connected."
+          },
+          "selectedLayout": {
+            "scrollY": 0,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0,
+              "bottom": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 88,
+              "width": 796,
+              "height": 123,
+              "bottom": 211
+            },
+            "project": {
+              "x": 0,
+              "y": 0,
+              "width": 820,
+              "height": 1180,
+              "bottom": 1180
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 820,
+              "height": 1180,
+              "bottom": 1180
+            },
+            "canvas": {
+              "x": 12,
+              "y": 88,
+              "width": 796,
+              "height": 1092,
+              "bottom": 1180
+            },
+            "stage": {
+              "x": 12,
+              "y": 88,
+              "width": 796,
+              "height": 1092,
+              "bottom": 1180
+            },
+            "steps": {
+              "x": 12,
+              "y": 221,
+              "width": 796,
+              "height": 825,
+              "bottom": 1046
+            },
+            "selectedStep": {
+              "x": 31,
+              "y": 568.9375,
+              "width": 758,
+              "height": 119.03125,
+              "bottom": 687.96875
+            },
+            "scrolls": {
+              "project": 0,
+              "canvas": 0,
+              "steps": 0
+            }
+          },
+          "map": {
+            "touchAction": "none",
+            "width": 772,
+            "height": 289.953,
+            "zoomButtonHeight": 44,
+            "fitVisible": true
+          },
+          "gestures": {
+            "beforePan": 77,
+            "afterPan": 167,
+            "beforePanTop": 0,
+            "afterPanTop": 0,
+            "beforePinch": "scale(0.43493)",
+            "afterPinch": "scale(0.931992)",
+            "widthAfterPinch": 1985.14
+          },
+          "final": {
+            "documentWidth": 820,
+            "viewportWidth": 820,
+            "stepsWidth": 796,
+            "stepClientWidth": 796,
+            "nupaDock": {
+              "x": 172,
+              "y": 1060,
+              "width": 476,
+              "height": 100,
+              "visible": true
+            }
+          }
+        },
+        {
+          "project": "communications",
+          "nodes": 9,
+          "connections": 10,
+          "selectedNode": "understand",
+          "steps": {
+            "view": "steps",
+            "nodeIds": [
+              "inquiries",
+              "reactivation",
+              "understand",
+              "voice",
+              "sms",
+              "next",
+              "appointment",
+              "followup",
+              "crm"
+            ],
+            "links": [
+              "appointment->crm",
+              "followup->crm",
+              "inquiries->understand",
+              "next->appointment",
+              "next->followup",
+              "reactivation->understand",
+              "sms->next",
+              "understand->sms",
+              "understand->voice",
+              "voice->next"
+            ],
+            "viewButton": {
+              "x": 30,
+              "y": 153,
+              "width": 58.046875,
+              "height": 44
+            },
+            "stepScrollWidth": 796,
+            "stepClientWidth": 796,
+            "stepPaddingBottom": 144,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 88,
+              "width": 796,
+              "height": 123
+            },
+            "flowStage": {
+              "x": 12,
+              "y": 88,
+              "width": 796,
+              "height": 1092
+            },
+            "stepsRect": {
+              "x": 12,
+              "y": 221,
+              "width": 796,
+              "height": 867
+            },
+            "scrollY": 0,
+            "intro": "Incoming inquiries and customer reactivation converge into a shared understanding stage, then branch into parallel voice and SMS conversations before next actions and CRM tracking.\n\nEach card is a workflow node. Only the connections listed on a card are defined as links; neighboring cards are not implied to be connected."
+          },
+          "selectedLayout": {
+            "scrollY": 0,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0,
+              "bottom": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 88,
+              "width": 796,
+              "height": 123,
+              "bottom": 211
+            },
+            "project": {
+              "x": 0,
+              "y": 0,
+              "width": 820,
+              "height": 1180,
+              "bottom": 1180
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 820,
+              "height": 1180,
+              "bottom": 1180
+            },
+            "canvas": {
+              "x": 12,
+              "y": 88,
+              "width": 796,
+              "height": 1092,
+              "bottom": 1180
+            },
+            "stage": {
+              "x": 12,
+              "y": 88,
+              "width": 796,
+              "height": 1092,
+              "bottom": 1180
+            },
+            "steps": {
+              "x": 12,
+              "y": 221,
+              "width": 796,
+              "height": 825,
+              "bottom": 1046
+            },
+            "selectedStep": {
+              "x": 31,
+              "y": 700.96875,
+              "width": 758,
+              "height": 119.03125,
+              "bottom": 820
+            },
+            "scrolls": {
+              "project": 0,
+              "canvas": 0,
+              "steps": 0
+            }
+          },
+          "map": {
+            "touchAction": "none",
+            "width": 772,
+            "height": 323.163,
+            "zoomButtonHeight": 44,
+            "fitVisible": true
+          },
+          "gestures": {
+            "beforePan": 77,
+            "afterPan": 167,
+            "beforePanTop": 0,
+            "afterPanTop": 0,
+            "beforePinch": "scale(0.538605)",
+            "afterPinch": "scale(1.15415)",
+            "widthAfterPinch": 1985.14
+          },
+          "final": {
+            "documentWidth": 820,
+            "viewportWidth": 820,
+            "stepsWidth": 796,
+            "stepClientWidth": 796,
+            "nupaDock": {
+              "x": 172,
+              "y": 1060,
+              "width": 476,
+              "height": 100,
+              "visible": true
+            }
+          }
+        },
+        {
+          "project": "knowledge",
+          "nodes": 8,
+          "connections": 7,
+          "selectedNode": "organize",
+          "steps": {
+            "view": "steps",
+            "nodeIds": [
+              "documentation",
+              "memory",
+              "organize",
+              "maintain",
+              "question",
+              "retrieve",
+              "assistant",
+              "decisions"
+            ],
+            "links": [
+              "assistant->decisions",
+              "documentation->organize",
+              "memory->organize",
+              "organize->maintain",
+              "organize->retrieve",
+              "question->retrieve",
+              "retrieve->assistant"
+            ],
+            "viewButton": {
+              "x": 30,
+              "y": 153,
+              "width": 58.046875,
+              "height": 44
+            },
+            "stepScrollWidth": 796,
+            "stepClientWidth": 796,
+            "stepPaddingBottom": 144,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 88,
+              "width": 796,
+              "height": 123
+            },
+            "flowStage": {
+              "x": 12,
+              "y": 88,
+              "width": 796,
+              "height": 1092
+            },
+            "stepsRect": {
+              "x": 12,
+              "y": 221,
+              "width": 796,
+              "height": 867
+            },
+            "scrollY": 0,
+            "intro": "Organizational knowledge is captured, organized and maintained so the AI assistant can retrieve relevant context and support informed decisions. The library and retrieval prototype are complementary.\n\nEach card is a workflow node. Only the connections listed on a card are defined as links; neighboring cards are not implied to be connected."
+          },
+          "selectedLayout": {
+            "scrollY": 0,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0,
+              "bottom": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 88,
+              "width": 796,
+              "height": 123,
+              "bottom": 211
+            },
+            "project": {
+              "x": 0,
+              "y": 0,
+              "width": 820,
+              "height": 1180,
+              "bottom": 1180
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 820,
+              "height": 1180,
+              "bottom": 1180
+            },
+            "canvas": {
+              "x": 12,
+              "y": 88,
+              "width": 796,
+              "height": 1092,
+              "bottom": 1180
+            },
+            "stage": {
+              "x": 12,
+              "y": 88,
+              "width": 796,
+              "height": 1092,
+              "bottom": 1180
+            },
+            "steps": {
+              "x": 12,
+              "y": 221,
+              "width": 796,
+              "height": 825,
+              "bottom": 1046
+            },
+            "selectedStep": {
+              "x": 31,
+              "y": 624.96875,
+              "width": 758,
+              "height": 119.03125,
+              "bottom": 744
+            },
+            "scrolls": {
+              "project": 0,
+              "canvas": 0,
+              "steps": 0
+            }
+          },
+          "map": {
+            "touchAction": "none",
+            "width": 772,
+            "height": 487.579,
+            "zoomButtonHeight": 44,
+            "fitVisible": true
+          },
+          "gestures": {
+            "beforePan": 77,
+            "afterPan": 167,
+            "beforePanTop": 0,
+            "afterPanTop": 0,
+            "beforePinch": "scale(0.812632)",
+            "afterPinch": "scale(1.74135)",
+            "widthAfterPinch": 1985.14
+          },
+          "final": {
+            "documentWidth": 820,
+            "viewportWidth": 820,
+            "stepsWidth": 796,
+            "stepClientWidth": 796,
+            "nupaDock": {
+              "x": 172,
+              "y": 1060,
+              "width": 476,
+              "height": 100,
+              "visible": true
+            }
+          }
+        },
+        {
+          "project": "safiy",
+          "nodes": 8,
+          "connections": 9,
+          "selectedNode": "context",
+          "steps": {
+            "view": "steps",
+            "nodeIds": [
+              "capture",
+              "knowledge",
+              "context",
+              "assistant",
+              "realtime",
+              "actions",
+              "preserve",
+              "continuous"
+            ],
+            "links": [
+              "actions->preserve",
+              "assistant->actions",
+              "assistant->realtime",
+              "capture->context",
+              "context->assistant",
+              "continuous->context",
+              "knowledge->context",
+              "preserve->continuous",
+              "realtime->preserve"
+            ],
+            "viewButton": {
+              "x": 30,
+              "y": 153,
+              "width": 58.046875,
+              "height": 44
+            },
+            "stepScrollWidth": 796,
+            "stepClientWidth": 796,
+            "stepPaddingBottom": 144,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 88,
+              "width": 796,
+              "height": 123
+            },
+            "flowStage": {
+              "x": 12,
+              "y": 88,
+              "width": 796,
+              "height": 1092
+            },
+            "stepsRect": {
+              "x": 12,
+              "y": 221,
+              "width": 796,
+              "height": 867
+            },
+            "scrollY": 0,
+            "intro": "Conversations and connected knowledge create context for the assistant, which supports real-time help and business actions. Preserved knowledge feeds continuous intelligence back into future context.\n\nEach card is a workflow node. Only the connections listed on a card are defined as links; neighboring cards are not implied to be connected."
+          },
+          "selectedLayout": {
+            "scrollY": 0,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0,
+              "bottom": 0
+            },
+            "flowBar": {
+              "x": 12,
+              "y": 88,
+              "width": 796,
+              "height": 123,
+              "bottom": 211
+            },
+            "project": {
+              "x": 0,
+              "y": 0,
+              "width": 820,
+              "height": 1180,
+              "bottom": 1180
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 820,
+              "height": 1180,
+              "bottom": 1180
+            },
+            "canvas": {
+              "x": 12,
+              "y": 88,
+              "width": 796,
+              "height": 1092,
+              "bottom": 1180
+            },
+            "stage": {
+              "x": 12,
+              "y": 88,
+              "width": 796,
+              "height": 1092,
+              "bottom": 1180
+            },
+            "steps": {
+              "x": 12,
+              "y": 221,
+              "width": 796,
+              "height": 825,
+              "bottom": 1046
+            },
+            "selectedStep": {
+              "x": 31,
+              "y": 624.96875,
+              "width": 758,
+              "height": 119.03125,
+              "bottom": 744
+            },
+            "scrolls": {
+              "project": 0,
+              "canvas": 0,
+              "steps": 0
+            }
+          },
+          "map": {
+            "touchAction": "none",
+            "width": 772,
+            "height": 305.209,
+            "zoomButtonHeight": 44,
+            "fitVisible": true
+          },
+          "gestures": {
+            "beforePan": 77,
+            "afterPan": 167,
+            "beforePanTop": 0,
+            "afterPanTop": 0,
+            "beforePinch": "scale(0.538605)",
+            "afterPinch": "scale(1.15415)",
+            "widthAfterPinch": 1985.14
+          },
+          "final": {
+            "documentWidth": 820,
+            "viewportWidth": 820,
+            "stepsWidth": 796,
+            "stepClientWidth": 796,
+            "nupaDock": {
+              "x": 172,
+              "y": 1060,
+              "width": 476,
+              "height": 100,
+              "visible": true
+            }
+          }
+        }
+      ],
+      "contextualChecks": [
+        {
+          "type": "tap",
+          "targetId": "flow-node:acquisition:target",
+          "label": "Define the target customer"
+        },
+        {
+          "type": "link",
+          "targetId": "flow-link:acquisition:target->find",
+          "label": "Define the target customer → Find new prospects"
+        },
+        {
+          "type": "presentation-preserves-steps",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:acquisition:find",
+                "surface": "steps",
+                "cameraSkipped": true
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "acquisition",
+                "from": "target",
+                "to": "find",
+                "surface": "steps"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "acquisition",
+                "mode": "branch",
+                "nodes": [
+                  "flow-node:acquisition:target",
+                  "flow-node:acquisition:find"
+                ],
+                "surface": "steps"
+              }
+            }
+          ],
+          "state": {
+            "view": "steps",
+            "route": "/projects/acquisition/flow/find",
+            "activeNode": "find"
+          }
+        },
+        {
+          "type": "map-pan-pinch",
+          "hidden": false,
+          "label": "How Customer Acquisition works map"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:acquisition:find",
+                "scale": 1.0551660231660231
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "acquisition",
+                "from": "target",
+                "to": "find"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "acquisition",
+                "mode": "branch",
+                "nodes": [
+                  "target",
+                  "find"
+                ],
+                "links": 6
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 0.8942,
+            "scaleAfter": 1.0552,
+            "route": "/projects/acquisition/flow/find"
+          }
+        },
+        {
+          "type": "tap",
+          "targetId": "flow-node:h2ops:customer",
+          "label": "Customer request"
+        },
+        {
+          "type": "link",
+          "targetId": "flow-link:h2ops:customer->assess",
+          "label": "Customer request → Assess requirements"
+        },
+        {
+          "type": "presentation-preserves-steps",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:h2ops:assess",
+                "surface": "steps",
+                "cameraSkipped": true
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "h2ops",
+                "from": "customer",
+                "to": "assess",
+                "surface": "steps"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "h2ops",
+                "mode": "branch",
+                "nodes": [
+                  "flow-node:h2ops:customer",
+                  "flow-node:h2ops:assess"
+                ],
+                "surface": "steps"
+              }
+            }
+          ],
+          "state": {
+            "view": "steps",
+            "route": "/projects/h2ops/flow/assess",
+            "activeNode": "assess"
+          }
+        },
+        {
+          "type": "map-pan-pinch",
+          "hidden": false,
+          "label": "How Service Dispatch works map"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:h2ops:assess",
+                "scale": 1.0997505030181085
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "h2ops",
+                "from": "customer",
+                "to": "assess"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "h2ops",
+                "mode": "branch",
+                "nodes": [
+                  "customer",
+                  "assess"
+                ],
+                "links": 0
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 0.932,
+            "scaleAfter": 1.0998,
+            "route": "/projects/h2ops/flow/assess"
+          }
+        },
+        {
+          "type": "tap",
+          "targetId": "flow-node:communications:inquiries",
+          "label": "Incoming inquiries"
+        },
+        {
+          "type": "link",
+          "targetId": "flow-link:communications:inquiries->understand",
+          "label": "Incoming inquiries → Understand customer needs"
+        },
+        {
+          "type": "presentation-preserves-steps",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:communications:understand",
+                "surface": "steps",
+                "cameraSkipped": true
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "communications",
+                "from": "inquiries",
+                "to": "understand",
+                "surface": "steps"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "communications",
+                "mode": "branch",
+                "nodes": [
+                  "flow-node:communications:inquiries",
+                  "flow-node:communications:understand"
+                ],
+                "surface": "steps"
+              }
+            }
+          ],
+          "state": {
+            "view": "steps",
+            "route": "/projects/communications/flow/understand",
+            "activeNode": "understand"
+          }
+        },
+        {
+          "type": "map-pan-pinch",
+          "hidden": false,
+          "label": "How AI Customer Communications works map"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:communications:understand",
+                "scale": 1.3619003322259133
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "communications",
+                "from": "inquiries",
+                "to": "understand"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "communications",
+                "mode": "branch",
+                "nodes": [
+                  "inquiries",
+                  "understand"
+                ],
+                "links": 0
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 1.1542,
+            "scaleAfter": 1.3619,
+            "route": "/projects/communications/flow/understand"
+          }
+        },
+        {
+          "type": "tap",
+          "targetId": "flow-node:knowledge:documentation",
+          "label": "Business documentation"
+        },
+        {
+          "type": "link",
+          "targetId": "flow-link:knowledge:documentation->organize",
+          "label": "Business documentation → Organize business knowledge"
+        },
+        {
+          "type": "presentation-preserves-steps",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:knowledge:organize",
+                "surface": "steps",
+                "cameraSkipped": true
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "knowledge",
+                "from": "documentation",
+                "to": "organize",
+                "surface": "steps"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "knowledge",
+                "mode": "branch",
+                "nodes": [
+                  "flow-node:knowledge:documentation",
+                  "flow-node:knowledge:organize"
+                ],
+                "surface": "steps"
+              }
+            }
+          ],
+          "state": {
+            "view": "steps",
+            "route": "/projects/knowledge/flow/organize",
+            "activeNode": "organize"
+          }
+        },
+        {
+          "type": "map-pan-pinch",
+          "hidden": false,
+          "label": "How B.R.A.I.N. works map"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:knowledge:organize",
+                "scale": 1.7413533834586465
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "knowledge",
+                "from": "documentation",
+                "to": "organize"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "knowledge",
+                "mode": "branch",
+                "nodes": [
+                  "documentation",
+                  "organize"
+                ],
+                "links": 0
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 1.7414,
+            "scaleAfter": 1.7414,
+            "route": "/projects/knowledge/flow/organize"
+          }
+        },
+        {
+          "type": "tap",
+          "targetId": "flow-node:safiy:capture",
+          "label": "Capture conversations"
+        },
+        {
+          "type": "link",
+          "targetId": "flow-link:safiy:capture->context",
+          "label": "Capture conversations → Understand context"
+        },
+        {
+          "type": "presentation-preserves-steps",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:safiy:context",
+                "surface": "steps",
+                "cameraSkipped": true
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "safiy",
+                "from": "capture",
+                "to": "context",
+                "surface": "steps"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "safiy",
+                "mode": "branch",
+                "nodes": [
+                  "flow-node:safiy:capture",
+                  "flow-node:safiy:context"
+                ],
+                "surface": "steps"
+              }
+            }
+          ],
+          "state": {
+            "view": "steps",
+            "route": "/projects/safiy/flow/context",
+            "activeNode": "context"
+          }
+        },
+        {
+          "type": "map-pan-pinch",
+          "hidden": false,
+          "label": "How Safiy-Agent works map"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:safiy:context",
+                "scale": 1.3619003322259133
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "safiy",
+                "from": "capture",
+                "to": "context"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "safiy",
+                "mode": "branch",
+                "nodes": [
+                  "capture",
+                  "context"
+                ],
+                "links": 0
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 1.1542,
+            "scaleAfter": 1.3619,
+            "route": "/projects/safiy/flow/context"
+          }
+        }
+      ]
+    },
+    {
+      "name": "tablet-landscape-1180x820",
+      "viewport": {
+        "width": 1180,
+        "height": 820
+      },
+      "projects": [
+        {
+          "project": "acquisition",
+          "nodes": 9,
+          "connections": 10,
+          "selectedNode": "find",
+          "steps": {
+            "view": "steps",
+            "nodeIds": [
+              "target",
+              "find",
+              "improve",
+              "prioritize",
+              "demo",
+              "outreach",
+              "nurture",
+              "replies",
+              "crm"
+            ],
+            "links": [
+              "demo->outreach",
+              "find->prioritize",
+              "improve->prioritize",
+              "nurture->replies",
+              "outreach->nurture",
+              "outreach->replies",
+              "prioritize->demo",
+              "replies->crm",
+              "target->find",
+              "target->improve"
+            ],
+            "viewButton": {
+              "x": 52,
+              "y": 133,
+              "width": 58.046875,
+              "height": 44
+            },
+            "stepScrollWidth": 1132,
+            "stepClientWidth": 1132,
+            "stepPaddingBottom": 128,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            "flowBar": {
+              "x": 24,
+              "y": 64,
+              "width": 1132,
+              "height": 131
+            },
+            "flowStage": {
+              "x": 24,
+              "y": 64,
+              "width": 1132,
+              "height": 756
+            },
+            "stepsRect": {
+              "x": 24,
+              "y": 205,
+              "width": 1132,
+              "height": 527
+            },
+            "scrollY": 0,
+            "intro": "A connected sales process from target definition to pipeline visibility. Replies and bookings can happen during initial outreach or later follow-up.\n\nEach card is a workflow node. Only the connections listed on a card are defined as links; neighboring cards are not implied to be connected."
+          },
+          "selectedLayout": {
+            "scrollY": 0,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0,
+              "bottom": 0
+            },
+            "flowBar": {
+              "x": 24,
+              "y": 64,
+              "width": 1132,
+              "height": 131,
+              "bottom": 195
+            },
+            "project": {
+              "x": 0,
+              "y": 0,
+              "width": 1180,
+              "height": 820,
+              "bottom": 820
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 1180,
+              "height": 820,
+              "bottom": 820
+            },
+            "canvas": {
+              "x": 24,
+              "y": 64,
+              "width": 1132,
+              "height": 756,
+              "bottom": 820
+            },
+            "stage": {
+              "x": 24,
+              "y": 64,
+              "width": 1132,
+              "height": 756,
+              "bottom": 820
+            },
+            "steps": {
+              "x": 24,
+              "y": 205,
+              "width": 1132,
+              "height": 485,
+              "bottom": 690
+            },
+            "selectedStep": {
+              "x": 211,
+              "y": 501.9375,
+              "width": 758,
+              "height": 119.03125,
+              "bottom": 620.96875
+            },
+            "scrolls": {
+              "project": 0,
+              "canvas": 0,
+              "steps": 51
+            }
+          },
+          "map": {
+            "touchAction": "none",
+            "width": 1108,
+            "height": 319.423,
+            "zoomButtonHeight": 44,
+            "fitVisible": true
+          },
+          "gestures": {
+            "beforePan": 111,
+            "afterPan": 201,
+            "beforePanTop": 0,
+            "afterPanTop": 0,
+            "beforePinch": "scale(0.598919)",
+            "afterPinch": "scale(1.2834)",
+            "widthAfterPinch": 2849.14
+          },
+          "final": {
+            "documentWidth": 1180,
+            "viewportWidth": 1180,
+            "stepsWidth": 1132,
+            "stepClientWidth": 1132,
+            "nupaDock": {
+              "x": 352,
+              "y": 704,
+              "width": 476,
+              "height": 100,
+              "visible": true
+            }
+          }
+        },
+        {
+          "project": "h2ops",
+          "nodes": 11,
+          "connections": 13,
+          "selectedNode": "assess",
+          "steps": {
+            "view": "steps",
+            "nodeIds": [
+              "customer",
+              "assess",
+              "coverage",
+              "acquire",
+              "onboard",
+              "activate",
+              "match",
+              "communicate",
+              "confirm",
+              "exception",
+              "operations"
+            ],
+            "links": [
+              "acquire->onboard",
+              "activate->match",
+              "assess->coverage",
+              "communicate->confirm",
+              "communicate->exception",
+              "confirm->exception",
+              "confirm->operations",
+              "coverage->match",
+              "customer->assess",
+              "exception->match",
+              "exception->operations",
+              "match->communicate",
+              "onboard->activate"
+            ],
+            "viewButton": {
+              "x": 52,
+              "y": 133,
+              "width": 58.046875,
+              "height": 44
+            },
+            "stepScrollWidth": 1132,
+            "stepClientWidth": 1132,
+            "stepPaddingBottom": 128,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            "flowBar": {
+              "x": 24,
+              "y": 64,
+              "width": 1132,
+              "height": 131
+            },
+            "flowStage": {
+              "x": 24,
+              "y": 64,
+              "width": 1132,
+              "height": 756
+            },
+            "stepsRect": {
+              "x": 24,
+              "y": 205,
+              "width": 1132,
+              "height": 527
+            },
+            "scrollY": 0,
+            "intro": "Customer demand and contractor supply converge at matching, then move through communication and booking, with a secondary path for exceptions.\n\nEach card is a workflow node. Only the connections listed on a card are defined as links; neighboring cards are not implied to be connected."
+          },
+          "selectedLayout": {
+            "scrollY": 0,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0,
+              "bottom": 0
+            },
+            "flowBar": {
+              "x": 24,
+              "y": 64,
+              "width": 1132,
+              "height": 131,
+              "bottom": 195
+            },
+            "project": {
+              "x": 0,
+              "y": 0,
+              "width": 1180,
+              "height": 820,
+              "bottom": 820
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 1180,
+              "height": 820,
+              "bottom": 820
+            },
+            "canvas": {
+              "x": 24,
+              "y": 64,
+              "width": 1132,
+              "height": 756,
+              "bottom": 820
+            },
+            "stage": {
+              "x": 24,
+              "y": 64,
+              "width": 1132,
+              "height": 756,
+              "bottom": 820
+            },
+            "steps": {
+              "x": 24,
+              "y": 205,
+              "width": 1132,
+              "height": 485,
+              "bottom": 690
+            },
+            "selectedStep": {
+              "x": 211,
+              "y": 495.9375,
+              "width": 758,
+              "height": 119.03125,
+              "bottom": 614.96875
+            },
+            "scrolls": {
+              "project": 0,
+              "canvas": 0,
+              "steps": 57
+            }
+          },
+          "map": {
+            "touchAction": "none",
+            "width": 1108,
+            "height": 416.15,
+            "zoomButtonHeight": 44,
+            "fitVisible": true
+          },
+          "gestures": {
+            "beforePan": 111,
+            "afterPan": 201,
+            "beforePanTop": 16,
+            "afterPanTop": 58,
+            "beforePinch": "scale(0.624225)",
+            "afterPinch": "scale(1.33763)",
+            "widthAfterPinch": 2849.14
+          },
+          "final": {
+            "documentWidth": 1180,
+            "viewportWidth": 1180,
+            "stepsWidth": 1132,
+            "stepClientWidth": 1132,
+            "nupaDock": {
+              "x": 352,
+              "y": 704,
+              "width": 476,
+              "height": 100,
+              "visible": true
+            }
+          }
+        },
+        {
+          "project": "communications",
+          "nodes": 9,
+          "connections": 10,
+          "selectedNode": "understand",
+          "steps": {
+            "view": "steps",
+            "nodeIds": [
+              "inquiries",
+              "reactivation",
+              "understand",
+              "voice",
+              "sms",
+              "next",
+              "appointment",
+              "followup",
+              "crm"
+            ],
+            "links": [
+              "appointment->crm",
+              "followup->crm",
+              "inquiries->understand",
+              "next->appointment",
+              "next->followup",
+              "reactivation->understand",
+              "sms->next",
+              "understand->sms",
+              "understand->voice",
+              "voice->next"
+            ],
+            "viewButton": {
+              "x": 52,
+              "y": 133,
+              "width": 58.046875,
+              "height": 44
+            },
+            "stepScrollWidth": 1132,
+            "stepClientWidth": 1132,
+            "stepPaddingBottom": 128,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            "flowBar": {
+              "x": 24,
+              "y": 64,
+              "width": 1132,
+              "height": 131
+            },
+            "flowStage": {
+              "x": 24,
+              "y": 64,
+              "width": 1132,
+              "height": 756
+            },
+            "stepsRect": {
+              "x": 24,
+              "y": 205,
+              "width": 1132,
+              "height": 527
+            },
+            "scrollY": 0,
+            "intro": "Incoming inquiries and customer reactivation converge into a shared understanding stage, then branch into parallel voice and SMS conversations before next actions and CRM tracking.\n\nEach card is a workflow node. Only the connections listed on a card are defined as links; neighboring cards are not implied to be connected."
+          },
+          "selectedLayout": {
+            "scrollY": 0,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0,
+              "bottom": 0
+            },
+            "flowBar": {
+              "x": 24,
+              "y": 64,
+              "width": 1132,
+              "height": 131,
+              "bottom": 195
+            },
+            "project": {
+              "x": 0,
+              "y": 0,
+              "width": 1180,
+              "height": 820,
+              "bottom": 820
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 1180,
+              "height": 820,
+              "bottom": 820
+            },
+            "canvas": {
+              "x": 24,
+              "y": 64,
+              "width": 1132,
+              "height": 756,
+              "bottom": 820
+            },
+            "stage": {
+              "x": 24,
+              "y": 64,
+              "width": 1132,
+              "height": 756,
+              "bottom": 820
+            },
+            "steps": {
+              "x": 24,
+              "y": 205,
+              "width": 1132,
+              "height": 485,
+              "bottom": 690
+            },
+            "selectedStep": {
+              "x": 211,
+              "y": 627.96875,
+              "width": 758,
+              "height": 119.03125,
+              "bottom": 747
+            },
+            "scrolls": {
+              "project": 0,
+              "canvas": 0,
+              "steps": 57
+            }
+          },
+          "map": {
+            "touchAction": "none",
+            "width": 1053.5,
+            "height": 441,
+            "zoomButtonHeight": 44,
+            "fitVisible": true
+          },
+          "gestures": {
+            "beforePan": 111,
+            "afterPan": 201,
+            "beforePanTop": 31,
+            "afterPanTop": 88,
+            "beforePinch": "scale(0.735)",
+            "afterPinch": "scale(1.575)",
+            "widthAfterPinch": 2709
+          },
+          "final": {
+            "documentWidth": 1180,
+            "viewportWidth": 1180,
+            "stepsWidth": 1132,
+            "stepClientWidth": 1132,
+            "nupaDock": {
+              "x": 352,
+              "y": 704,
+              "width": 476,
+              "height": 100,
+              "visible": true
+            }
+          }
+        },
+        {
+          "project": "knowledge",
+          "nodes": 8,
+          "connections": 7,
+          "selectedNode": "organize",
+          "steps": {
+            "view": "steps",
+            "nodeIds": [
+              "documentation",
+              "memory",
+              "organize",
+              "maintain",
+              "question",
+              "retrieve",
+              "assistant",
+              "decisions"
+            ],
+            "links": [
+              "assistant->decisions",
+              "documentation->organize",
+              "memory->organize",
+              "organize->maintain",
+              "organize->retrieve",
+              "question->retrieve",
+              "retrieve->assistant"
+            ],
+            "viewButton": {
+              "x": 52,
+              "y": 133,
+              "width": 58.046875,
+              "height": 44
+            },
+            "stepScrollWidth": 1132,
+            "stepClientWidth": 1132,
+            "stepPaddingBottom": 128,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            "flowBar": {
+              "x": 24,
+              "y": 64,
+              "width": 1132,
+              "height": 131
+            },
+            "flowStage": {
+              "x": 24,
+              "y": 64,
+              "width": 1132,
+              "height": 756
+            },
+            "stepsRect": {
+              "x": 24,
+              "y": 205,
+              "width": 1132,
+              "height": 527
+            },
+            "scrollY": 0,
+            "intro": "Organizational knowledge is captured, organized and maintained so the AI assistant can retrieve relevant context and support informed decisions. The library and retrieval prototype are complementary.\n\nEach card is a workflow node. Only the connections listed on a card are defined as links; neighboring cards are not implied to be connected."
+          },
+          "selectedLayout": {
+            "scrollY": 0,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0,
+              "bottom": 0
+            },
+            "flowBar": {
+              "x": 24,
+              "y": 64,
+              "width": 1132,
+              "height": 131,
+              "bottom": 195
+            },
+            "project": {
+              "x": 0,
+              "y": 0,
+              "width": 1180,
+              "height": 820,
+              "bottom": 820
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 1180,
+              "height": 820,
+              "bottom": 820
+            },
+            "canvas": {
+              "x": 24,
+              "y": 64,
+              "width": 1132,
+              "height": 756,
+              "bottom": 820
+            },
+            "stage": {
+              "x": 24,
+              "y": 64,
+              "width": 1132,
+              "height": 756,
+              "bottom": 820
+            },
+            "steps": {
+              "x": 24,
+              "y": 205,
+              "width": 1132,
+              "height": 485,
+              "bottom": 690
+            },
+            "selectedStep": {
+              "x": 211,
+              "y": 608.96875,
+              "width": 758,
+              "height": 119.03125,
+              "bottom": 728
+            },
+            "scrolls": {
+              "project": 0,
+              "canvas": 0,
+              "steps": 0
+            }
+          },
+          "map": {
+            "touchAction": "none",
+            "width": 698.25,
+            "height": 441,
+            "zoomButtonHeight": 44,
+            "fitVisible": true
+          },
+          "gestures": {
+            "beforePan": 246,
+            "afterPan": 336,
+            "beforePanTop": 31,
+            "afterPanTop": 88,
+            "beforePinch": "scale(0.735)",
+            "afterPinch": "scale(1.575)",
+            "widthAfterPinch": 1795.5
+          },
+          "final": {
+            "documentWidth": 1180,
+            "viewportWidth": 1180,
+            "stepsWidth": 1132,
+            "stepClientWidth": 1132,
+            "nupaDock": {
+              "x": 352,
+              "y": 704,
+              "width": 476,
+              "height": 100,
+              "visible": true
+            }
+          }
+        },
+        {
+          "project": "safiy",
+          "nodes": 8,
+          "connections": 9,
+          "selectedNode": "context",
+          "steps": {
+            "view": "steps",
+            "nodeIds": [
+              "capture",
+              "knowledge",
+              "context",
+              "assistant",
+              "realtime",
+              "actions",
+              "preserve",
+              "continuous"
+            ],
+            "links": [
+              "actions->preserve",
+              "assistant->actions",
+              "assistant->realtime",
+              "capture->context",
+              "context->assistant",
+              "continuous->context",
+              "knowledge->context",
+              "preserve->continuous",
+              "realtime->preserve"
+            ],
+            "viewButton": {
+              "x": 52,
+              "y": 133,
+              "width": 58.046875,
+              "height": 44
+            },
+            "stepScrollWidth": 1132,
+            "stepClientWidth": 1132,
+            "stepPaddingBottom": 128,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0
+            },
+            "flowBar": {
+              "x": 24,
+              "y": 64,
+              "width": 1132,
+              "height": 131
+            },
+            "flowStage": {
+              "x": 24,
+              "y": 64,
+              "width": 1132,
+              "height": 756
+            },
+            "stepsRect": {
+              "x": 24,
+              "y": 205,
+              "width": 1132,
+              "height": 527
+            },
+            "scrollY": 0,
+            "intro": "Conversations and connected knowledge create context for the assistant, which supports real-time help and business actions. Preserved knowledge feeds continuous intelligence back into future context.\n\nEach card is a workflow node. Only the connections listed on a card are defined as links; neighboring cards are not implied to be connected."
+          },
+          "selectedLayout": {
+            "scrollY": 0,
+            "projectBar": {
+              "x": 0,
+              "y": 0,
+              "width": 0,
+              "height": 0,
+              "bottom": 0
+            },
+            "flowBar": {
+              "x": 24,
+              "y": 64,
+              "width": 1132,
+              "height": 131,
+              "bottom": 195
+            },
+            "project": {
+              "x": 0,
+              "y": 0,
+              "width": 1180,
+              "height": 820,
+              "bottom": 820
+            },
+            "shell": {
+              "x": 0,
+              "y": 0,
+              "width": 1180,
+              "height": 820,
+              "bottom": 820
+            },
+            "canvas": {
+              "x": 24,
+              "y": 64,
+              "width": 1132,
+              "height": 756,
+              "bottom": 820
+            },
+            "stage": {
+              "x": 24,
+              "y": 64,
+              "width": 1132,
+              "height": 756,
+              "bottom": 820
+            },
+            "steps": {
+              "x": 24,
+              "y": 205,
+              "width": 1132,
+              "height": 485,
+              "bottom": 690
+            },
+            "selectedStep": {
+              "x": 211,
+              "y": 608.96875,
+              "width": 758,
+              "height": 119.03125,
+              "bottom": 728
+            },
+            "scrolls": {
+              "project": 0,
+              "canvas": 0,
+              "steps": 0
+            }
+          },
+          "map": {
+            "touchAction": "none",
+            "width": 1108,
+            "height": 438.047,
+            "zoomButtonHeight": 44,
+            "fitVisible": true
+          },
+          "gestures": {
+            "beforePan": 111,
+            "afterPan": 201,
+            "beforePanTop": 30,
+            "afterPanTop": 85,
+            "beforePinch": "scale(0.773023)",
+            "afterPinch": "scale(1.65648)",
+            "widthAfterPinch": 2849.14
+          },
+          "final": {
+            "documentWidth": 1180,
+            "viewportWidth": 1180,
+            "stepsWidth": 1132,
+            "stepClientWidth": 1132,
+            "nupaDock": {
+              "x": 352,
+              "y": 704,
+              "width": 476,
+              "height": 100,
+              "visible": true
+            }
+          }
+        }
+      ],
+      "contextualChecks": [
+        {
+          "type": "tap",
+          "targetId": "flow-node:acquisition:target",
+          "label": "Define the target customer"
+        },
+        {
+          "type": "link",
+          "targetId": "flow-link:acquisition:target->find",
+          "label": "Define the target customer → Find new prospects"
+        },
+        {
+          "type": "presentation-preserves-steps",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:acquisition:find",
+                "surface": "steps",
+                "cameraSkipped": true
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "acquisition",
+                "from": "target",
+                "to": "find",
+                "surface": "steps"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "acquisition",
+                "mode": "branch",
+                "nodes": [
+                  "flow-node:acquisition:target",
+                  "flow-node:acquisition:find"
+                ],
+                "surface": "steps"
+              }
+            }
+          ],
+          "state": {
+            "view": "steps",
+            "route": "/projects/acquisition/flow/find",
+            "activeNode": "find"
+          }
+        },
+        {
+          "type": "map-pan-pinch",
+          "hidden": false,
+          "label": "How Customer Acquisition works map"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:acquisition:find",
+                "scale": 1.4
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "acquisition",
+                "from": "target",
+                "to": "find"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "acquisition",
+                "mode": "branch",
+                "nodes": [
+                  "target",
+                  "find"
+                ],
+                "links": 6
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 1.2834,
+            "scaleAfter": 1.4,
+            "route": "/projects/acquisition/flow/find"
+          }
+        },
+        {
+          "type": "tap",
+          "targetId": "flow-node:h2ops:customer",
+          "label": "Customer request"
+        },
+        {
+          "type": "link",
+          "targetId": "flow-link:h2ops:customer->assess",
+          "label": "Customer request → Assess requirements"
+        },
+        {
+          "type": "presentation-preserves-steps",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:h2ops:assess",
+                "surface": "steps",
+                "cameraSkipped": true
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "h2ops",
+                "from": "customer",
+                "to": "assess",
+                "surface": "steps"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "h2ops",
+                "mode": "branch",
+                "nodes": [
+                  "flow-node:h2ops:customer",
+                  "flow-node:h2ops:assess"
+                ],
+                "surface": "steps"
+              }
+            }
+          ],
+          "state": {
+            "view": "steps",
+            "route": "/projects/h2ops/flow/assess",
+            "activeNode": "assess"
+          }
+        },
+        {
+          "type": "map-pan-pinch",
+          "hidden": false,
+          "label": "How Service Dispatch works map"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:h2ops:assess",
+                "scale": 1.4
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "h2ops",
+                "from": "customer",
+                "to": "assess"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "h2ops",
+                "mode": "branch",
+                "nodes": [
+                  "customer",
+                  "assess"
+                ],
+                "links": 0
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 1.3376,
+            "scaleAfter": 1.4,
+            "route": "/projects/h2ops/flow/assess"
+          }
+        },
+        {
+          "type": "tap",
+          "targetId": "flow-node:communications:inquiries",
+          "label": "Incoming inquiries"
+        },
+        {
+          "type": "link",
+          "targetId": "flow-link:communications:inquiries->understand",
+          "label": "Incoming inquiries → Understand customer needs"
+        },
+        {
+          "type": "presentation-preserves-steps",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:communications:understand",
+                "surface": "steps",
+                "cameraSkipped": true
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "communications",
+                "from": "inquiries",
+                "to": "understand",
+                "surface": "steps"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "communications",
+                "mode": "branch",
+                "nodes": [
+                  "flow-node:communications:inquiries",
+                  "flow-node:communications:understand"
+                ],
+                "surface": "steps"
+              }
+            }
+          ],
+          "state": {
+            "view": "steps",
+            "route": "/projects/communications/flow/understand",
+            "activeNode": "understand"
+          }
+        },
+        {
+          "type": "map-pan-pinch",
+          "hidden": false,
+          "label": "How AI Customer Communications works map"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:communications:understand",
+                "scale": 1.575
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "communications",
+                "from": "inquiries",
+                "to": "understand"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "communications",
+                "mode": "branch",
+                "nodes": [
+                  "inquiries",
+                  "understand"
+                ],
+                "links": 0
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 1.575,
+            "scaleAfter": 1.575,
+            "route": "/projects/communications/flow/understand"
+          }
+        },
+        {
+          "type": "tap",
+          "targetId": "flow-node:knowledge:documentation",
+          "label": "Business documentation"
+        },
+        {
+          "type": "link",
+          "targetId": "flow-link:knowledge:documentation->organize",
+          "label": "Business documentation → Organize business knowledge"
+        },
+        {
+          "type": "presentation-preserves-steps",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:knowledge:organize",
+                "surface": "steps",
+                "cameraSkipped": true
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "knowledge",
+                "from": "documentation",
+                "to": "organize",
+                "surface": "steps"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "knowledge",
+                "mode": "branch",
+                "nodes": [
+                  "flow-node:knowledge:documentation",
+                  "flow-node:knowledge:organize"
+                ],
+                "surface": "steps"
+              }
+            }
+          ],
+          "state": {
+            "view": "steps",
+            "route": "/projects/knowledge/flow/organize",
+            "activeNode": "organize"
+          }
+        },
+        {
+          "type": "map-pan-pinch",
+          "hidden": false,
+          "label": "How B.R.A.I.N. works map"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:knowledge:organize",
+                "scale": 1.575
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "knowledge",
+                "from": "documentation",
+                "to": "organize"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "knowledge",
+                "mode": "branch",
+                "nodes": [
+                  "documentation",
+                  "organize"
+                ],
+                "links": 0
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 1.575,
+            "scaleAfter": 1.575,
+            "route": "/projects/knowledge/flow/organize"
+          }
+        },
+        {
+          "type": "tap",
+          "targetId": "flow-node:safiy:capture",
+          "label": "Capture conversations"
+        },
+        {
+          "type": "link",
+          "targetId": "flow-link:safiy:capture->context",
+          "label": "Capture conversations → Understand context"
+        },
+        {
+          "type": "presentation-preserves-steps",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:safiy:context",
+                "surface": "steps",
+                "cameraSkipped": true
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "safiy",
+                "from": "capture",
+                "to": "context",
+                "surface": "steps"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "safiy",
+                "mode": "branch",
+                "nodes": [
+                  "flow-node:safiy:capture",
+                  "flow-node:safiy:context"
+                ],
+                "surface": "steps"
+              }
+            }
+          ],
+          "state": {
+            "view": "steps",
+            "route": "/projects/safiy/flow/context",
+            "activeNode": "context"
+          }
+        },
+        {
+          "type": "map-pan-pinch",
+          "hidden": false,
+          "label": "How Safiy-Agent works map"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:safiy:context",
+                "scale": 1.6564784053156145
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "safiy",
+                "from": "capture",
+                "to": "context"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "safiy",
+                "mode": "branch",
+                "nodes": [
+                  "capture",
+                  "context"
+                ],
+                "links": 0
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 1.6565,
+            "scaleAfter": 1.6565,
+            "route": "/projects/safiy/flow/context"
+          }
+        }
+      ]
+    },
+    {
+      "name": "desktop-1440x900",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "projects": [
+        {
+          "project": "acquisition",
+          "nodes": 9,
+          "connections": 10,
+          "selectedNode": "target",
+          "map": {
+            "view": "map",
+            "scaleBefore": 1,
+            "scaleAfter": 1.4,
+            "route": "/projects/acquisition/flow/target"
+          }
+        },
+        {
+          "project": "h2ops",
+          "nodes": 11,
+          "connections": 13,
+          "selectedNode": "customer",
+          "map": {
+            "view": "map",
+            "scaleBefore": 1,
+            "scaleAfter": 1.4,
+            "route": "/projects/h2ops/flow/customer"
+          }
+        },
+        {
+          "project": "communications",
+          "nodes": 9,
+          "connections": 10,
+          "selectedNode": "inquiries",
+          "map": {
+            "view": "map",
+            "scaleBefore": 1,
+            "scaleAfter": 1.4,
+            "route": "/projects/communications/flow/inquiries"
+          }
+        },
+        {
+          "project": "knowledge",
+          "nodes": 8,
+          "connections": 7,
+          "selectedNode": "documentation",
+          "map": {
+            "view": "map",
+            "scaleBefore": 1,
+            "scaleAfter": 1.4,
+            "route": "/projects/knowledge/flow/documentation"
+          }
+        },
+        {
+          "project": "safiy",
+          "nodes": 8,
+          "connections": 9,
+          "selectedNode": "capture",
+          "map": {
+            "view": "map",
+            "scaleBefore": 1,
+            "scaleAfter": 1.4,
+            "route": "/projects/safiy/flow/capture"
+          }
+        }
+      ],
+      "contextualChecks": [
+        {
+          "type": "map-node-click",
+          "targetId": "flow-node:acquisition:target",
+          "label": "Define the target customer"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:acquisition:find",
+                "scale": 1.4
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "acquisition",
+                "from": "target",
+                "to": "find"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "acquisition",
+                "mode": "branch",
+                "nodes": [
+                  "target",
+                  "find"
+                ],
+                "links": 6
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 1,
+            "scaleAfter": 1.4,
+            "route": "/projects/acquisition/flow/target"
+          }
+        },
+        {
+          "type": "map-node-click",
+          "targetId": "flow-node:h2ops:customer",
+          "label": "Customer request"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:h2ops:assess",
+                "scale": 1.4
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "h2ops",
+                "from": "customer",
+                "to": "assess"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "h2ops",
+                "mode": "branch",
+                "nodes": [
+                  "customer",
+                  "assess"
+                ],
+                "links": 0
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 1,
+            "scaleAfter": 1.4,
+            "route": "/projects/h2ops/flow/customer"
+          }
+        },
+        {
+          "type": "map-node-click",
+          "targetId": "flow-node:communications:inquiries",
+          "label": "Incoming inquiries"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:communications:understand",
+                "scale": 1.4
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "communications",
+                "from": "inquiries",
+                "to": "understand"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "communications",
+                "mode": "branch",
+                "nodes": [
+                  "inquiries",
+                  "understand"
+                ],
+                "links": 0
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 1,
+            "scaleAfter": 1.4,
+            "route": "/projects/communications/flow/inquiries"
+          }
+        },
+        {
+          "type": "map-node-click",
+          "targetId": "flow-node:knowledge:documentation",
+          "label": "Business documentation"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:knowledge:organize",
+                "scale": 1.4
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "knowledge",
+                "from": "documentation",
+                "to": "organize"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "knowledge",
+                "mode": "branch",
+                "nodes": [
+                  "documentation",
+                  "organize"
+                ],
+                "links": 0
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 1,
+            "scaleAfter": 1.4,
+            "route": "/projects/knowledge/flow/documentation"
+          }
+        },
+        {
+          "type": "map-node-click",
+          "targetId": "flow-node:safiy:capture",
+          "label": "Capture conversations"
+        },
+        {
+          "type": "presentation-preserves-map",
+          "results": [
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "targetId": "flow-node:safiy:context",
+                "scale": 1.4
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "safiy",
+                "from": "capture",
+                "to": "context"
+              }
+            },
+            {
+              "ok": true,
+              "result": {
+                "ok": true,
+                "projectId": "safiy",
+                "mode": "branch",
+                "nodes": [
+                  "capture",
+                  "context"
+                ],
+                "links": 0
+              }
+            }
+          ],
+          "state": {
+            "view": "map",
+            "scaleBefore": 1,
+            "scaleAfter": 1.4,
+            "route": "/projects/safiy/flow/capture"
+          }
+        }
+      ]
+    }
+  ],
+  "workflowChecks": [],
+  "pageErrors": [],
+  "unexpectedRequests": []
+}

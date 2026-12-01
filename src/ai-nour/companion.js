@@ -80,12 +80,19 @@ const interfaceContext = {
   focus: null,
   click: null,
   scroll: null,
+  activeScrollContainer: null,
   recent: [],
-  revision: 0
+  revision: 0,
+  route: ''
 };
 let selectionTimer = null;
 let hoverTimer = null;
 let scrollTimer = null;
+let scrollTarget = null;
+let completedTap = null;
+const pointerGestures = new Map();
+let dismissedContextHintKey = '';
+let lastDockGeometry = '';
 let chatNoticeTimer = null;
 let availabilityTimer = null;
 
@@ -307,6 +314,13 @@ function mountCss() {
 
 function dockMarkup() {
   return `
+    <div class="ainour-context-hint" id="ainourContextHint" role="group" aria-label="Contextual question" hidden>
+      <p role="status" aria-live="polite"><span id="ainourContextHintLead">Asking about</span> <b id="ainourContextHintTarget"></b></p>
+      <div class="ainour-context-hint-actions">
+        <button type="button" data-ainour="ask-context">Ask Nupa about this</button>
+        <button type="button" data-ainour="dismiss-context" aria-label="Dismiss contextual reference" title="Dismiss">×</button>
+      </div>
+    </div>
     <div class="ainour-dock-row">
       <div class="ainour-voice-controls" id="ainourVoiceControls">
         <div class="ainour-dock-identity">
@@ -488,6 +502,11 @@ function mount() {
     pillResume: pill.querySelector('[data-ainour="presentation-resume"]'),
     pillEnd: pill.querySelector('[data-ainour="end-live"]'),
     pillLabel: pill.querySelector('#ainourPillLabel'),
+    contextHint: pill.querySelector('#ainourContextHint'),
+    contextHintLead: pill.querySelector('#ainourContextHintLead'),
+    contextHintTarget: pill.querySelector('#ainourContextHintTarget'),
+    contextHintAsk: pill.querySelector('[data-ainour="ask-context"]'),
+    contextHintDismiss: pill.querySelector('[data-ainour="dismiss-context"]'),
     panel,
     contextLabel: panel.querySelector('#ainourContextLabel'),
     reset: panel.querySelector('#ainourReset'),
@@ -539,6 +558,12 @@ function mount() {
     if (action === 'mode-text') {
       if (els.panel.hidden) void openPanel();
       else closePanel();
+    } else if (action === 'ask-context') {
+      void askAboutCurrentContext();
+    } else if (action === 'dismiss-context') {
+      const reference = currentContextReference();
+      dismissedContextHintKey = reference?.key || '';
+      updateContextHint();
     } else if (action === 'presentation-pause') {
       void handlePresentationControl('pause');
     } else if (action === 'presentation-resume') {
@@ -799,6 +824,11 @@ function updateDockReserve() {
   const safeAreaAndOffset = Math.max(0, window.innerHeight - rect.bottom);
   const breathingRoom = 16;
   root.style.setProperty('--ainour-dock-reserve', `${Math.ceil(rect.height + safeAreaAndOffset + breathingRoom)}px`);
+  const geometry = [rect.left, rect.top, rect.width, rect.height].map((value) => Math.round(value)).join(':');
+  if (geometry !== lastDockGeometry) {
+    lastDockGeometry = geometry;
+    window.dispatchEvent(new Event('ainour:dockgeometry'));
+  }
 }
 
 function updatePill() {
@@ -888,6 +918,7 @@ function updatePill() {
     els.pillEnd.setAttribute('aria-label', text);
     els.pillEnd.title = text;
   }
+  updateContextHint();
   updateDockReserve();
 }
 
@@ -1423,6 +1454,71 @@ function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 }
 
+function contextHintItemIsFresh(item) {
+  return Boolean(item && (!item.at || Date.now() - item.at <= 120_000) &&
+    (!item.route || !currentRoutePath() || item.route === currentRoutePath()));
+}
+
+function currentContextReference() {
+  const selection = interfaceContext.selection;
+  if (selection?.text && contextHintItemIsFresh(selection)) {
+    const label = String(selection.text).replace(/\s+/g, ' ').trim().slice(0, 76);
+    return {
+      type: 'selection',
+      targetId: selection.targetId,
+      label,
+      key: `selection:${selection.route || ''}:${selection.targetId || ''}:${selection.at}:${label}`
+    };
+  }
+  const item = interfaceContext.recent.find((entry) =>
+    ['click', 'focus', 'scroll'].includes(entry.type) &&
+    contextHintItemIsFresh(entry) && (entry.targetId || entry.label)
+  );
+  if (!item) return null;
+  const label = String(item.label || item.targetId).replace(/\s+/g, ' ').trim().slice(0, 76);
+  return {
+    type: item.type,
+    targetId: item.targetId,
+    label,
+    key: `${item.type}:${item.route || ''}:${item.targetId || ''}:${item.at}:${label}`
+  };
+}
+
+function updateContextHint() {
+  if (!els?.contextHint) return;
+  const reference = currentContextReference();
+  const hidden = !reference || reference.key === dismissedContextHintKey;
+  els.contextHint.hidden = hidden;
+  if (hidden) {
+    els.contextHintTarget.textContent = '';
+    return;
+  }
+  const fr = state.locale === 'fr';
+  els.contextHintLead.textContent = fr ? 'À propos de' : 'Asking about';
+  els.contextHintTarget.textContent = reference.label;
+  els.contextHintAsk.textContent = fr ? 'Demander à Nupa' : 'Ask Nupa about this';
+  const dismissLabel = fr ? 'Ignorer le contexte' : 'Dismiss contextual reference';
+  els.contextHintDismiss.setAttribute('aria-label', dismissLabel);
+  els.contextHintDismiss.title = dismissLabel;
+}
+
+async function askAboutCurrentContext() {
+  if (state.busy || state.submitting || state.resetting) return;
+  if (!currentContextReference()) return;
+  if (!els.input.value.trim()) {
+    els.input.value = state.locale === 'fr' ? 'Pouvez-vous expliquer ceci ?' : 'Can you explain this?';
+    resizeComposer();
+    updatePill();
+  }
+  await submitDraft();
+}
+
+function routePathFromStatus(status) {
+  return typeof status?.route === 'string'
+    ? status.route
+    : typeof status?.route?.path === 'string' ? status.route.path : '';
+}
+
 function portfolioContext() {
   const status = window.NourOS?.getStatus?.();
   if (!status) return null;
@@ -1430,7 +1526,7 @@ function portfolioContext() {
   const about = status.context?.about;
   return {
     section: status.section,
-    route: status.route?.path,
+    route: routePathFromStatus(status),
     revision: interfaceContext.revision,
     projectId: project?.open ? project.id : null,
     projectView: project?.open ? project.view : null,
@@ -1449,11 +1545,13 @@ function portfolioContext() {
     },
     targets: window.NourOS?.getPresentationTargets?.({ visibleOnly: true, limit: 40 })?.targets || [],
     interaction: {
-      selection: interfaceContext.selection ? { text: interfaceContext.selection.text, targetId: interfaceContext.selection.targetId, label: interfaceContext.selection.label, at: interfaceContext.selection.at } : null,
-      hover: interfaceContext.hover ? { targetId: interfaceContext.hover.targetId, label: interfaceContext.hover.label, at: interfaceContext.hover.at } : null,
-      focus: interfaceContext.focus ? { targetId: interfaceContext.focus.targetId, label: interfaceContext.focus.label, at: interfaceContext.focus.at } : null,
-      click: interfaceContext.click ? { targetId: interfaceContext.click.targetId, label: interfaceContext.click.label, at: interfaceContext.click.at } : null,
+      selection: interfaceContext.selection ? { text: interfaceContext.selection.text, targetId: interfaceContext.selection.targetId, label: interfaceContext.selection.label, at: interfaceContext.selection.at, route: interfaceContext.selection.route } : null,
+      hover: interfaceContext.hover ? { targetId: interfaceContext.hover.targetId, label: interfaceContext.hover.label, at: interfaceContext.hover.at, route: interfaceContext.hover.route } : null,
+      focus: interfaceContext.focus ? { targetId: interfaceContext.focus.targetId, label: interfaceContext.focus.label, description: interfaceContext.focus.description, at: interfaceContext.focus.at, route: interfaceContext.focus.route } : null,
+      click: interfaceContext.click ? { targetId: interfaceContext.click.targetId, label: interfaceContext.click.label, description: interfaceContext.click.description, at: interfaceContext.click.at, route: interfaceContext.click.route } : null,
       scroll: interfaceContext.scroll,
+      activeScrollContainer: interfaceContext.activeScrollContainer,
+      route: interfaceContext.route,
       recent: interfaceContext.recent.slice(0, 6),
       revision: interfaceContext.revision
     }
@@ -1487,6 +1585,7 @@ function rememberInteraction(type, element, extra = {}) {
     label: target.label || '',
     description: target.description || '',
     at: Date.now(),
+    route: currentRoutePath(),
     ...extra
   };
   if (type === 'hover') interfaceContext.hover = item;
@@ -1495,6 +1594,8 @@ function rememberInteraction(type, element, extra = {}) {
   interfaceContext.recent = [item, ...interfaceContext.recent.filter((entry) => !(entry.type === item.type && entry.targetId === item.targetId))].slice(0, 8);
   bumpInterfaceRevision();
   sendLiveContextUpdate(type === 'click' || type === 'focus', { kind: type });
+  updateContextHint();
+  updatePill();
 }
 
 function clearInteractionContext() {
@@ -1503,6 +1604,10 @@ function clearInteractionContext() {
   interfaceContext.click = null;
   interfaceContext.recent = [];
   interfaceContext.scroll = null;
+  interfaceContext.activeScrollContainer = null;
+  scrollTarget = null;
+  completedTap = null;
+  pointerGestures.clear();
   bumpInterfaceRevision();
 }
 
@@ -1510,6 +1615,7 @@ function clearSelectionContext() {
   interfaceContext.selection = null;
   interfaceContext.recent = interfaceContext.recent.filter((entry) => entry.type !== 'selection');
   bumpInterfaceRevision();
+  updateContextHint();
 }
 
 function captureSelection() {
@@ -1521,8 +1627,14 @@ function captureSelection() {
     // a different target.
     return;
   }
-  const node = selection.anchorNode;
-  const element = node?.nodeType === 1 ? node : node?.parentElement;
+  const range = selection.rangeCount ? selection.getRangeAt(0) : null;
+  const anchor = selection.anchorNode?.nodeType === 1 ? selection.anchorNode : selection.anchorNode?.parentElement;
+  const focus = selection.focusNode?.nodeType === 1 ? selection.focusNode : selection.focusNode?.parentElement;
+  const common = range?.commonAncestorContainer?.nodeType === 1
+    ? range.commonAncestorContainer
+    : range?.commonAncestorContainer?.parentElement;
+  const element = [anchor, focus, common].find((candidate) =>
+    candidate && !inNupaChrome(candidate) && candidate.closest('main, #mainContent, #carouselPanel, #project, #aboutView, #contactPanel'));
   if (!element || inNupaChrome(element)) return;
   if (element.closest('input, textarea, select, [contenteditable="true"]')) {
     clearSelectionContext();
@@ -1540,9 +1652,15 @@ function captureSelection() {
     text,
     targetId: target?.id || null,
     label: target?.label || '',
-    at: now
+    at: now,
+    route: currentRoutePath()
   };
-  interfaceContext.recent = [{ type: 'selection', targetId: target?.id || null, label: text.slice(0, 80), at: Date.now() }, ...interfaceContext.recent].slice(0, 8);
+  for (const gesture of pointerGestures.values()) {
+    if (text !== gesture.selectionBefore) gesture.selectionChanged = true;
+  }
+  interfaceContext.recent = [{
+    type: 'selection', targetId: target?.id || null, label: text.slice(0, 80), at: now, route: currentRoutePath()
+  }, ...interfaceContext.recent].slice(0, 8);
   if (voice.autoPresentation && state.presentation.active) {
     voice.autoPresentation = false;
     voice.autoStartedAt = 0;
@@ -1555,15 +1673,20 @@ function captureSelection() {
   bumpInterfaceRevision();
   liveDiagnostic('selection_captured', { targetId: target?.id || null, length: text.length });
   sendLiveContextUpdate(true, { selection: true });
+  updateContextHint();
+  updatePill();
 }
 
 function scheduleSelectionCapture() {
   if (selectionTimer) clearTimeout(selectionTimer);
-  selectionTimer = null;
-  captureSelection();
+  selectionTimer = setTimeout(() => {
+    selectionTimer = null;
+    captureSelection();
+  }, 40);
 }
 
 function scheduleHoverCapture(event) {
+  if (event.pointerType === 'touch') return;
   const element = event.target?.closest?.('[data-flow-node], .os-card, .project-card, .pro-narrative p, .pw-contribution-block, .card-tags span, .pro-chips span, [data-pro-chapter], button, a');
   if (!element || inNupaChrome(element)) return;
   if (hoverTimer) clearTimeout(hoverTimer);
@@ -1574,27 +1697,211 @@ function scheduleHoverCapture(event) {
   }, 80);
 }
 
-function scheduleScrollCapture() {
+function currentRoutePath() {
+  return routePathFromStatus(window.NourOS?.getStatus?.()) || interfaceContext.route || lastRoute || '';
+}
+
+function scrollContainerElement(target) {
+  if (target === window || target === document || target === document.documentElement || target === document.body) {
+    return document.scrollingElement || document.documentElement;
+  }
+  return target instanceof Element ? target : document.scrollingElement || document.documentElement;
+}
+
+function nearestVisibleFlowNode(surface) {
+  const bounds = surface.getBoundingClientRect();
+  const line = bounds.top + Math.min(84, Math.max(28, bounds.height * 0.22));
+  return [...surface.querySelectorAll('[data-flow-node]')]
+    .map((element) => ({ element, rect: element.getBoundingClientRect() }))
+    .filter(({ element, rect }) => !element.closest('[hidden]') && rect.height > 1 &&
+      rect.bottom > bounds.top && rect.top < bounds.bottom)
+    .sort((a, b) => Math.abs(a.rect.top - line) - Math.abs(b.rect.top - line))[0]?.element || null;
+}
+
+function scrollSemanticTarget(container) {
+  const flow = container.closest?.('#projectFlow');
+  if (flow) {
+    const surface = flow.querySelector('[data-flow-surface]:not([hidden])');
+    if (surface?.dataset.flowSurface === 'steps') {
+      const node = nearestVisibleFlowNode(surface);
+      return node ? interactionTarget(node) : interactionTarget(surface);
+    }
+    if (surface?.dataset.flowSurface === 'map') {
+      const target = interactionTarget(flow);
+      return target ? { ...target, label: `${target.label || 'Workflow'} map` } : null;
+    }
+  }
+
+  const rect = container.getBoundingClientRect?.();
+  if (rect) {
+    const x = Math.max(0, Math.min(innerWidth - 1, rect.left + rect.width / 2));
+    const y = Math.max(0, Math.min(innerHeight - 1, rect.top + Math.min(rect.height * 0.36, 180)));
+    const visible = document.elementFromPoint(x, y);
+    if (visible && (visible === container || container.contains?.(visible))) {
+      const target = interactionTarget(visible);
+      if (target?.id) return target;
+    }
+  }
+
+  const root = container.closest?.('main, #mainContent, #carouselPanel, #project, #aboutView, #contactPanel') || container;
+  const target = interactionTarget(root);
+  if (target?.id) return target;
+  return null;
+}
+
+function scrollSurfaceLabel(container) {
+  const flowSurface = container.closest?.('[data-flow-surface]') || container.querySelector?.('[data-flow-surface]:not([hidden])');
+  if (flowSurface?.dataset.flowSurface === 'steps') return 'workflow steps';
+  if (flowSurface?.dataset.flowSurface === 'map') return 'workflow map';
+  if (container.matches?.('#mainContent, main, #carouselPanel')) return 'portfolio';
+  if (container.closest?.('#aboutView')) return 'professional journey';
+  if (container.closest?.('#project')) return 'project overview';
+  return '';
+}
+
+function scheduleScrollCapture(event) {
+  if (event?.target instanceof Element && inNupaChrome(event.target)) return;
+  if (event?.target) scrollTarget = event.target;
+  for (const gesture of pointerGestures.values()) gesture.scrolled = true;
   if (scrollTimer) clearTimeout(scrollTimer);
   scrollTimer = setTimeout(() => {
     scrollTimer = null;
-    const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-    interfaceContext.scroll = { y: Math.round(scrollY), percent: Math.round((scrollY / max) * 100), at: Date.now() };
-  }, 280);
+    const container = scrollContainerElement(scrollTarget);
+    scrollTarget = null;
+    const route = currentRoutePath();
+    const status = window.NourOS?.getStatus?.();
+    const flowSurface = container.closest?.('[data-flow-surface]');
+    const map = flowSurface?.dataset.flowSurface === 'map';
+    const maxY = Math.max(1, container.scrollHeight - container.clientHeight);
+    const maxX = Math.max(1, container.scrollWidth - container.clientWidth);
+    const target = scrollSemanticTarget(container);
+    const previousTap = interfaceContext.click;
+    const preserveTappedNode = map && previousTap?.targetId?.startsWith('flow-node:') &&
+      previousTap.route === route && Date.now() - previousTap.at < 900;
+    const semantic = preserveTappedNode
+      ? { id: previousTap.targetId, label: previousTap.label, description: previousTap.description }
+      : target;
+    const surface = scrollSurfaceLabel(container);
+    const item = {
+      type: 'scroll',
+      targetId: semantic?.id || null,
+      label: semantic?.label || surface || status?.section || '',
+      description: semantic?.description || '',
+      surface,
+      axis: container.scrollLeft && container.scrollTop ? 'both' :
+        container.scrollLeft ? 'horizontal' : container.scrollTop ? 'vertical' : '',
+      x: Math.round(container.scrollLeft || 0),
+      y: Math.round(container.scrollTop || 0),
+      percent: Math.round(((container.scrollTop || 0) / maxY) * 100),
+      horizontalPercent: Math.round(((container.scrollLeft || 0) / maxX) * 100),
+      at: Date.now(),
+      route
+    };
+    interfaceContext.scroll = item;
+    interfaceContext.activeScrollContainer = {
+      id: container.id || '',
+      surface,
+      route,
+      at: item.at
+    };
+    interfaceContext.recent = [item, ...interfaceContext.recent.filter((entry) =>
+      entry.type !== 'scroll' && !(entry.type === 'hover' && entry.at < item.at - 10_000)
+    )].slice(0, 8);
+    bumpInterfaceRevision();
+    sendLiveContextUpdate(false, { kind: 'scroll' });
+    updateContextHint();
+    updatePill();
+  }, 260);
 }
 
-document.addEventListener('selectionchange', scheduleSelectionCapture);
-document.addEventListener('pointerover', scheduleHoverCapture, { passive: true });
-document.addEventListener('pointerdown', (event) => {
+function capturePointerStart(event) {
+  if (event.isPrimary === false) {
+    for (const gesture of pointerGestures.values()) gesture.multi = true;
+    return;
+  }
+  if (event.button !== 0 || inNupaChrome(event.target)) return;
+  const selection = String(window.getSelection?.()?.toString?.() || '').replace(/\s+/g, ' ').trim();
+  if (pointerGestures.size) {
+    for (const gesture of pointerGestures.values()) gesture.multi = true;
+  }
+  pointerGestures.set(event.pointerId, {
+    x: event.clientX,
+    y: event.clientY,
+    startX: event.clientX,
+    startY: event.clientY,
+    startedAt: Date.now(),
+    target: event.target,
+    pointerType: event.pointerType || 'mouse',
+    route: currentRoutePath(),
+    selectionBefore: selection,
+    selectionChanged: false,
+    scrolled: false,
+    moved: false,
+    multi: false
+  });
+}
+
+function trackPointerMove(event) {
+  const gesture = pointerGestures.get(event.pointerId);
+  if (!gesture) return;
+  gesture.x = event.clientX;
+  gesture.y = event.clientY;
+  const threshold = gesture.pointerType === 'touch' || gesture.pointerType === 'pen' ? 12 : 7;
+  if (Math.hypot(gesture.x - gesture.startX, gesture.y - gesture.startY) > threshold) gesture.moved = true;
+}
+
+function finishPointerGesture(event) {
+  const gesture = pointerGestures.get(event.pointerId);
+  if (!gesture) return;
+  pointerGestures.delete(event.pointerId);
+  const selection = String(window.getSelection?.()?.toString?.() || '').replace(/\s+/g, ' ').trim();
+  const selectionChanged = gesture.selectionChanged || (selection && selection !== gesture.selectionBefore);
+  const eligible = !gesture.moved && !gesture.scrolled && !gesture.multi && !selectionChanged &&
+    Date.now() - gesture.startedAt <= 1600 && gesture.route === currentRoutePath();
+  if (!eligible) {
+    if (completedTap?.pointerId === event.pointerId) completedTap = null;
+    return;
+  }
+  completedTap = { pointerId: event.pointerId, pointerType: gesture.pointerType, endedAt: Date.now(), route: gesture.route };
+  const tap = completedTap;
+  setTimeout(() => {
+    if (completedTap === tap) completedTap = null;
+  }, 1200);
+}
+
+function cancelPointerGesture(event) {
+  pointerGestures.delete(event.pointerId);
+  if (completedTap?.pointerId === event.pointerId) completedTap = null;
+}
+
+function captureIntentionalClick(event) {
   if (inNupaChrome(event.target)) return;
-  rememberInteraction('click', event.target);
-}, { passive: true });
-document.addEventListener('focusin', (event) => {
-  if (inNupaChrome(event.target)) return;
-  rememberInteraction('focus', event.target);
-});
-addEventListener('scroll', scheduleScrollCapture, { passive: true });
-addEventListener('resize', scheduleScrollCapture, { passive: true });
+  const keyboardClick = event.detail === 0 && event.isTrusted;
+  const tap = completedTap;
+  const pointerClick = event.detail > 0 && tap && Date.now() - tap.endedAt < 1000 &&
+    tap.route === currentRoutePath();
+  if (!keyboardClick && !pointerClick) return;
+  if (pointerClick) completedTap = null;
+  rememberInteraction('click', event.target, { input: keyboardClick ? 'keyboard' : (tap ? 'pointer' : 'unknown') });
+}
+
+  document.addEventListener('selectionchange', scheduleSelectionCapture);
+  document.addEventListener('pointerover', scheduleHoverCapture, { passive: true });
+  document.addEventListener('pointerdown', capturePointerStart, { capture: true, passive: true });
+  document.addEventListener('pointermove', trackPointerMove, { capture: true, passive: true });
+  document.addEventListener('pointerup', finishPointerGesture, { capture: true, passive: true });
+  document.addEventListener('pointercancel', cancelPointerGesture, { capture: true, passive: true });
+  document.addEventListener('click', captureIntentionalClick, { capture: true });
+  document.addEventListener('focusin', (event) => {
+    if (inNupaChrome(event.target)) return;
+    const recentTouchActivation = [...pointerGestures.values()].some((gesture) =>
+      gesture.pointerType === 'touch' && Date.now() - gesture.startedAt < 1000
+    ) || (completedTap?.pointerType === 'touch' && Date.now() - completedTap.endedAt < 600);
+    if (recentTouchActivation) return;
+    rememberInteraction('focus', event.target);
+  });
+  document.addEventListener('scroll', scheduleScrollCapture, { capture: true, passive: true });
+  addEventListener('scroll', scheduleScrollCapture, { passive: true });
 
 function currentContextDescriptor() {
   const status = window.NourOS?.getStatus?.();
@@ -1607,7 +1914,7 @@ function currentContextDescriptor() {
     : null;
   return {
     section: status.section || 'portfolio',
-    route: status.route?.path || '',
+    route: routePathFromStatus(status),
     project: project ? {
       id: project.id,
       title: project.title,
@@ -1639,6 +1946,28 @@ function consumeAiRoute(route) {
   if (index < 0) return false;
   expectedAiRoutes.splice(0, index + 1);
   return true;
+}
+
+function interactionCarriesToRoute(item, route) {
+  if (item?.type !== 'click' || !item.targetId || Date.now() - item.at > 1400) return false;
+  const [kind, entityId, rest] = item.targetId.split(':');
+  if (kind === 'flow-node') return route === `/projects/${entityId}/flow/${rest}`;
+  if (kind === 'flow-link') {
+    const destination = String(rest || '').split('->')[1];
+    return Boolean(destination && route === `/projects/${entityId}/flow/${destination}`);
+  }
+  if (kind === 'flow') return route === `/projects/${entityId}/flow`;
+  if (['project', 'project-card', 'project-hero'].includes(kind)) {
+    return route === `/projects/${entityId}`;
+  }
+  if (['journey-tab', 'journey-chapter', 'journey-text', 'journey-chip'].includes(kind)) {
+    return route.includes(entityId);
+  }
+  if (kind === 'section') {
+    const section = entityId === 'journey' ? 'journey' : entityId;
+    return route === `/${section}` || route.startsWith(`/${section}/`);
+  }
+  return false;
 }
 
 function canSendLive() {
@@ -2298,9 +2627,23 @@ async function runActions(actions) {
 }
 
 function onNourState(status) {
-  const nextRoute = status?.route?.path || lastRoute;
+  const nextRoute = routePathFromStatus(status) || lastRoute;
   const routeChanged = Boolean(nextRoute && nextRoute !== lastRoute);
   const aiNavigation = routeChanged ? (consumeAiRoute(nextRoute) || Date.now() <= aiNavUntil) : false;
+  if (routeChanged) {
+    const carriedClick = interactionCarriesToRoute(interfaceContext.click, nextRoute)
+      ? { ...interfaceContext.click, route: nextRoute }
+      : null;
+    clearSelectionContext();
+    clearInteractionContext();
+    interfaceContext.route = nextRoute;
+    if (carriedClick) {
+      interfaceContext.click = carriedClick;
+      interfaceContext.recent = [carriedClick];
+    }
+    dismissedContextHintKey = '';
+    bumpInterfaceRevision();
+  }
   if (routeChanged && !aiNavigation) {
     expectedAiRoutes = [];
     aiActionEpoch += 1;
@@ -2310,9 +2653,6 @@ function onNourState(status) {
     voice.autoFinalPending = false;
     voice.autoStartedAt = 0;
     clearVisualTimers();
-    clearSelectionContext();
-    clearInteractionContext();
-    bumpInterfaceRevision();
     if (state.presentation.active) {
       state.presentation = { active: false, projectId: null, nodeId: null, paused: false, stepIndex: 0, totalSteps: 0, label: '' };
       window.NourOS?.cancelPresentationActions?.();
@@ -2321,6 +2661,8 @@ function onNourState(status) {
     }
   }
   updateContext();
+  updateContextHint();
+  updatePill();
   if (routeChanged) sendLiveContextUpdate(true, { kind: 'route' });
   lastRoute = nextRoute;
 }
@@ -4311,7 +4653,8 @@ function stopOrbAnimation() {
 function waitForNour() {
   if (window.NourOS) {
     nour = window.NourOS;
-    lastRoute = nour.getStatus?.()?.route?.path || null;
+    lastRoute = routePathFromStatus(nour.getStatus?.()) || null;
+    interfaceContext.route = lastRoute || '';
     nour.subscribe?.(onNourState);
     updateContext();
     return;

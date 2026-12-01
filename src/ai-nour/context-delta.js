@@ -10,7 +10,12 @@ function clean(value, max) {
 function fresh(item, now) {
   if (!item) return false;
   const at = Number(item.at) || 0;
-  return !at || now - at <= INTERACTION_MAX_AGE_MS;
+  return !at || (now >= at && now - at <= INTERACTION_MAX_AGE_MS);
+}
+
+function sameRoute(item, route) {
+  const itemRoute = clean(item?.route, 120);
+  return !itemRoute || !route || itemRoute === clean(route, 120);
 }
 
 function interactionLine(type, item) {
@@ -40,17 +45,40 @@ export function buildContextDelta({
 } = {}) {
   const lines = [];
   const selection = interaction?.selection;
-  if (selection?.text) {
+  if (selection?.text && fresh(selection, now) && sameRoute(selection, route)) {
     const target = clean(selection.targetId, 160);
     lines.push(`selection: "${clean(selection.text, SELECTION_MAX)}"${target ? ` @${target}` : ''}`);
   }
 
-  const latest = (interaction?.recent || []).find((item) => item?.type && item.type !== 'selection' && fresh(item, now));
+  const recent = (interaction?.recent || []).filter((item) =>
+    item?.type && item.type !== 'selection' && fresh(item, now) && sameRoute(item, route)
+  );
+  const latest = recent.find((item) => ['click', 'scroll'].includes(item.type));
+  const secondary = latest ? null : recent.find((item) => ['focus', 'hover'].includes(item.type));
   if (latest) {
     const line = interactionLine(latest.type, latest);
     if (line) lines.push(line);
     const description = clean(latest.description, DESCRIPTION_MAX);
     if (description && (latest.type === 'click' || latest.type === 'focus')) lines.push(`about: ${description}`);
+    if (latest.type === 'scroll') {
+      const surface = clean(latest.surface, 40);
+      const axis = clean(latest.axis, 16);
+      const percent = Number.isFinite(Number(latest.percent)) ? Math.max(0, Math.min(100, Math.round(Number(latest.percent)))) : null;
+      const horizontal = Number.isFinite(Number(latest.horizontalPercent))
+        ? Math.max(0, Math.min(100, Math.round(Number(latest.horizontalPercent))))
+        : null;
+      const position = axis === 'horizontal'
+        ? `horizontal ${horizontal ?? 0}%`
+        : axis === 'both'
+          ? `horizontal ${horizontal ?? 0}%, vertical ${percent ?? 0}%`
+          : percent === null ? '' : `vertical ${percent}%`;
+      if (surface || position) lines.push(`scroll context: ${[surface, position].filter(Boolean).join('; ')}`);
+    }
+  } else if (secondary) {
+    const line = interactionLine(secondary.type, secondary);
+    if (line) lines.push(`secondary ${line}`);
+    const description = clean(secondary.description, DESCRIPTION_MAX);
+    if (description && secondary.type === 'focus') lines.push(`about: ${description}`);
   }
 
   const location = [];
