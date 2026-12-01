@@ -96,7 +96,11 @@ export function createApp(env) {
           now: started
         });
         if (!rate.allowed) {
-          return withRequestId(json({ error: { code: 'RATE_LIMITED', message: 'Too many requests. Please wait before trying again.' } }, 429), requestId, cors);
+          const retryAfterMs = Math.max(0, rate.resetAt - started);
+          return withRequestId(json({ error: {
+            code: 'RATE_LIMITED', message: 'Too many requests. Please wait before trying again.',
+            details: { scope: 'client', retryAfterMs, resetsAt: rate.resetAt }
+          } }, 429, { 'retry-after': String(Math.max(1, Math.ceil(retryAfterMs / 1000))) }), requestId, cors);
         }
         const globalRate = await db.checkRateLimit({
           bucket: 'api:global',
@@ -105,7 +109,11 @@ export function createApp(env) {
           now: started
         });
         if (!globalRate.allowed) {
-          return withRequestId(json({ error: { code: 'RATE_LIMITED', message: 'Nupa is receiving too many requests right now. Please try again shortly.' } }, 429), requestId, cors);
+          const retryAfterMs = Math.max(0, globalRate.resetAt - started);
+          return withRequestId(json({ error: {
+            code: 'RATE_LIMITED', message: 'Nupa is receiving too many requests right now. Please try again shortly.',
+            details: { scope: 'global', retryAfterMs, resetsAt: globalRate.resetAt }
+          } }, 429, { 'retry-after': String(Math.max(1, Math.ceil(retryAfterMs / 1000))) }), requestId, cors);
         }
       }
       const matched = router.match(request.method, url.pathname);

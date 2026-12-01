@@ -18,6 +18,7 @@ const comparisonPcm = process.env.LIVE_COMPARISON_PCM ? readFileSync(process.env
 let replayedPcm;
 let staleToolForwarded = false;
 let resumeForwarded = 0;
+let failNextGatewaySetup = false;
 const pcmOutput = Buffer.alloc(4800);
 for (let sample = 0; sample < pcmOutput.length / 2; sample++) {
   pcmOutput.writeInt16LE(Math.round(4096 * Math.sin(sample * 2 * Math.PI * 440 / 24_000)), sample * 2);
@@ -46,6 +47,10 @@ mock.on('connection', (socket) => {
     const request = JSON.parse(data);
     if (request.setup) {
       setups.push(request.setup);
+      if (failNextGatewaySetup && request.setup.model !== 'mock-direct-baseline') {
+        failNextGatewaySetup = false;
+        return socket.close(1011, 'Mock setup failure');
+      }
       if (request.setup.sessionResumption?.handle && process.env.MOCK_REFUSE_RESUME === 'true') return socket.close(1008, 'Stale handle');
       socket.send(Buffer.from(JSON.stringify({ setupComplete: {} })));
     } else if (request.realtimeInput?.audio) {
@@ -94,28 +99,28 @@ mock.on('connection', (socket) => {
   socket.on('close', () => clearTimeout(delayedTurn));
 });
 
-async function call(path, owner, body, requestOrigin = origin) {
+async function call(path, owner, body, requestOrigin = origin, requestIp = testIp) {
   const response = await fetch(base + path, {
     method: body === undefined ? 'GET' : 'POST',
-    headers: { origin: requestOrigin, 'x-prototype-key': 'local-gateway-test', 'x-owner-token': owner || '', 'content-type': 'application/json', 'cf-connecting-ip': testIp },
+    headers: { origin: requestOrigin, 'x-prototype-key': 'local-gateway-test', 'x-owner-token': owner || '', 'content-type': 'application/json', 'cf-connecting-ip': requestIp },
     body: body === undefined ? undefined : JSON.stringify(body)
   });
-  return { status: response.status, data: await response.json() };
+  return { status: response.status, data: await response.json(), retryAfter: response.headers.get('retry-after') };
 }
 
-async function visitor() {
-  const { data } = await call('/api/owner', null, {});
+async function visitor(requestIp = testIp) {
+  const { data } = await call('/api/owner', null, {}, origin, requestIp);
   const owner = data.ownerToken;
   assert.ok(owner, JSON.stringify(data));
   const { data: session } = await call('/api/session', owner, { locale: 'en', consent: {
     age18: true, termsVersion: '2026-11-27-v1.4', privacyVersion: '2026-11-27-v1.4', acceptedAt: new Date().toISOString()
-  } });
+  } }, origin, requestIp);
   assert.ok(session.session?.id, JSON.stringify(session));
-  return { owner, sessionId: session.session.id };
+  return { owner, sessionId: session.session.id, requestIp };
 }
 
 async function ticket(visitor, status = 200) {
-  const response = await call('/api/live/gateway-ticket', visitor.owner, { sessionId: visitor.sessionId });
+  const response = await call('/api/live/gateway-ticket', visitor.owner, { sessionId: visitor.sessionId }, origin, visitor.requestIp);
   assert.equal(response.status, status, JSON.stringify(response.data));
   return response.data;
 }
@@ -165,6 +170,18 @@ async function check() {
   const [first, second, third] = [await visitor(), await visitor(), await visitor()];
   assert.equal((await call('/api/live/token', first.owner, { sessionId: first.sessionId })).status, 503);
   assert.equal((await call('/api/live/gateway-ticket', second.owner, { sessionId: first.sessionId })).status, 404);
+
+  const limitedVisitor = await visitor(`198.51.100.${1 + Math.floor(Math.random() * 254)}`);
+  for (let attempt = 0; attempt < 12; attempt++) await ticket(limitedVisitor);
+  const limitedStart = await call('/api/live/gateway-ticket', limitedVisitor.owner,
+    { sessionId: limitedVisitor.sessionId }, origin, limitedVisitor.requestIp);
+  assert.equal(limitedStart.status, 429);
+  assert.equal(limitedStart.data.error.code, 'VOICE_START_RATE_LIMITED');
+  assert.equal(limitedStart.data.error.details.scope, 'owner');
+  assert.ok(limitedStart.data.error.details.retryAfterMs > 0
+    && limitedStart.data.error.details.retryAfterMs <= 30_000);
+  assert.ok(Number(limitedStart.retryAfter) > 0 && Number(limitedStart.retryAfter) <= 30);
+
   const initial = await ticket(first);
   assert.equal(initial.remainingMs, 600_000);
   await connect(initial, 'http://localhost:8768').closed;
@@ -195,6 +212,12 @@ async function check() {
   await a.until((message) => message.serverContent?.turnComplete);
   assert.ok(a.messages.some((message) => message.usageMetadata?.promptTokenCount === 105));
   assert.ok(!a.messages.some((message) => message.sessionResumptionUpdate));
+  const bufferedAudioFrame = Buffer.alloc(640).toString('base64');
+  for (let frame = 0; frame < 150; frame++) {
+    a.send({ realtimeInput: { audio: { data: bufferedAudioFrame, mimeType: 'audio/pcm;rate=16000' } } });
+  }
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.ok(!a.messages.some((message) => message.gateway?.ended), 'a short buffered microphone burst should not close voice');
   const firstEnd = await end(a);
   assert.equal(firstEnd.code, 'ENDED');
   const { traceId } = a.messages.find((message) => message.gateway?.traceId).gateway;
@@ -262,6 +285,18 @@ async function check() {
   }
   const chat = await call('/api/chat', first.owner, { sessionId: first.sessionId, message: 'What is Safiy-Agent?', locale: 'en' });
   assert.equal(chat.status, 200, JSON.stringify(chat.data));
+
+  const recoveryVisitor = await visitor(`203.0.113.${1 + Math.floor(Math.random() * 254)}`);
+  failNextGatewaySetup = true;
+  const failedStart = connect(await ticket(recoveryVisitor));
+  const failedResult = await failedStart.until((message) => message.gateway?.ended);
+  assert.equal(failedResult.gateway.code, 'PROVIDER_CLOSE');
+  await failedStart.closed;
+  assert.equal((await call('/api/meta', recoveryVisitor.owner)).data.voiceAllowance.remainingMs, 600_000);
+  const recovered = connect(await ticket(recoveryVisitor));
+  await recovered.until((message) => message.setupComplete);
+  assert.equal((await end(recovered)).code, 'ENDED');
+
   const persistTo = process.env.VOICE_GATEWAY_TEST_DB;
   if (persistTo) {
     const query = (sql) => JSON.parse(execFileSync('wrangler', [
@@ -283,11 +318,11 @@ async function check() {
   assert.equal((await call('/api/chat', cutoff.owner, { sessionId: cutoff.sessionId, message: 'What is Safiy-Agent?', locale: 'en' })).status, 200);
     const measured = query(`SELECT usd_micros,input_tokens,output_tokens FROM cost_events
       WHERE capability='live_gateway' AND request_id='gateway:${traceId}'`);
-    assert.deepEqual(measured[0], { usd_micros: 413, input_tokens: 105, output_tokens: 30 });
+    assert.deepEqual(measured[0], { usd_micros: 773, input_tokens: 225, output_tokens: 30 });
     const gatewayTrace = query(`SELECT detail FROM ops_events WHERE event='live.gateway.closed' AND json_extract(detail,'$.traceId')='${traceId}'`);
     const { path, providerCloseCode } = JSON.parse(gatewayTrace[0].detail);
     assert.equal(providerCloseCode, 1000);
-    assert.equal(path.forwardedPcmBytes, comparisonPcm?.length ?? 6);
+    assert.equal(path.forwardedPcmBytes, (comparisonPcm?.length ?? 6) + 96_000);
     assert.equal(path.forwardedStreamEnds, 1);
     assert.equal(path.providerVadFrames, 1);
     assert.equal(path.relayedAudioFrames, 1);

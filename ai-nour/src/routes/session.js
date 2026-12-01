@@ -207,8 +207,20 @@ export function registerSessionRoutes(router, services, { isAllowedOrigin }) {
     const session = await getOwnedSession({ db, sessionId: body.sessionId, ownerHash: owner, now });
     requireCurrentConsent(session, config);
     const client = await sha256Hex(services.clientKey(request));
-    for (const [bucket, limit] of [[`gateway:owner:${owner}`, 12], [`gateway:client:${client}`, 18], ['gateway:global', 45]]) {
-      if (!(await db.checkRateLimit({ bucket, limit, windowMs: 30_000, now })).allowed) throw tooMany();
+    for (const [bucket, limit, scope] of [
+      [`gateway:owner:${owner}`, 12, 'owner'],
+      [`gateway:client:${client}`, 18, 'client'],
+      ['gateway:global', 45, 'global']
+    ]) {
+      const rate = await db.checkRateLimit({ bucket, limit, windowMs: 30_000, now });
+      if (!rate.allowed) {
+        const retryAfterMs = Math.max(0, rate.resetAt - now);
+        return json({ error: {
+          code: 'VOICE_START_RATE_LIMITED',
+          message: 'Voice starts are temporarily limited',
+          details: { scope, retryAfterMs, resetsAt: rate.resetAt }
+        } }, 429, { 'retry-after': String(Math.max(1, Math.ceil(retryAfterMs / 1000))) });
+      }
     }
     const id = env.VOICE_GATEWAY.idFromName(owner);
     const response = await env.VOICE_GATEWAY.get(id).fetch('https://voice.internal/ticket', {

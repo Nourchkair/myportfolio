@@ -1153,6 +1153,22 @@ function updateAvailability() {
   }
 }
 
+function voiceRetryDelay(details = {}) {
+  const resetAt = Number(details.resetsAt);
+  const retryAfterMs = Number(details.retryAfterMs);
+  const remainingMs = Number.isFinite(resetAt) && resetAt > 0
+    ? resetAt - Date.now()
+    : retryAfterMs;
+  if (!Number.isFinite(remainingMs) || remainingMs <= 0) return null;
+  const seconds = Math.ceil(remainingMs / 1000);
+  if (seconds < 60) return { en: `${seconds} seconds`, fr: `${seconds} secondes` };
+  const minutes = Math.ceil(seconds / 60);
+  return {
+    en: `${minutes} minute${minutes === 1 ? '' : 's'}`,
+    fr: `${minutes} minute${minutes === 1 ? '' : 's'}`
+  };
+}
+
 function voiceErrorMessage(error) {
   const code = error?.code || '';
   const name = error?.name || '';
@@ -1191,10 +1207,61 @@ function voiceErrorMessage(error) {
       ? 'La capacité vocale est temporairement pleine. Une seule session active est permise par visiteur; un jeton de fournisseur retenu ou un autre visiteur peut encore compter dans la capacité. Le clavardage texte reste disponible; réessayez après l’expiration du jeton retenu.'
       : 'Voice capacity is temporarily full. One active session per visitor is allowed; a retained provider token or another visitor may still count toward capacity. Text chat remains available; try again after the retained token expires.';
   }
-  if (code === 'RATE_LIMITED') {
+  if (code === 'VOICE_START_RATE_LIMITED') {
+    const delay = voiceRetryDelay(details);
+    const retry = delay
+      ? (fr ? ` Réessayez dans ${delay.fr}.` : ` Try again in ${delay.en}.`)
+      : (fr ? ' Réessayez dans un instant.' : ' Try again shortly.');
+    if (details.scope === 'global') {
+      return fr
+        ? `La voix de Nupa est temporairement occupée.${retry}`
+        : `Nupa voice is temporarily busy.${retry}`;
+    }
+    if (details.scope === 'client') {
+      return fr
+        ? `Trop de démarrages vocaux depuis ce navigateur.${retry}`
+        : `Too many voice starts from this browser.${retry}`;
+    }
     return fr
-      ? 'Trop de tentatives vocales. Attendez quelques minutes et réessayez.'
-      : 'Too many voice attempts. Wait a few minutes and try again.';
+      ? `Vous avez démarré la voix trop souvent en peu de temps.${retry}`
+      : `Voice was started too many times in a short period.${retry}`;
+  }
+  if (code === 'VOICE_STREAM_RATE_LIMITED') {
+    if (details.scope === 'text_per_minute') {
+      const delay = voiceRetryDelay(details);
+      const retry = delay
+        ? (fr ? ` Réessayez dans ${delay.fr}.` : ` Try again in ${delay.en}.`)
+        : (fr ? ' Réessayez à la prochaine minute.' : ' Try again next minute.');
+      return fr
+        ? `La limite de texte vocale de cette minute est atteinte.${retry}`
+        : `The voice text limit for this minute has been reached.${retry}`;
+    }
+    return fr
+      ? 'Le flux du microphone a dépassé une limite de sécurité. Relancez la voix; si cela se reproduit, attendez un instant.'
+      : 'Microphone traffic exceeded a safety limit. Restart voice; if it happens again, wait a moment and retry.';
+  }
+  if (code === 'VOICE_INPUT_RATE_LIMITED') {
+    const delay = voiceRetryDelay(details);
+    const retry = delay
+      ? (fr ? ` Réessayez dans ${delay.fr}.` : ` Try again in ${delay.en}.`)
+      : (fr ? ' Réessayez à la prochaine minute.' : ' Try again next minute.');
+    return fr
+      ? `La limite d’entrée vocale de cette minute est atteinte.${retry}`
+      : `The voice input limit for this minute has been reached.${retry}`;
+  }
+  if (code === 'RATE_LIMITED') {
+    const delay = voiceRetryDelay(details);
+    const retry = delay
+      ? (fr ? ` Réessayez dans ${delay.fr}.` : ` Try again in ${delay.en}.`)
+      : (fr ? ' Réessayez dans un instant.' : ' Try again shortly.');
+    if (details.scope === 'global') {
+      return fr
+        ? `Le service vocal de Nupa est très sollicité.${retry}`
+        : `Nupa voice is busy right now.${retry}`;
+    }
+    return fr
+      ? `Le service vocal reçoit trop de demandes depuis ce navigateur.${retry}`
+      : `The voice service is receiving too many requests from this browser.${retry}`;
   }
   if (['INVALID_FRAME', 'DISCONNECTED', 'PROVIDER_CLOSE', 'GATEWAY_TIMEOUT'].includes(code)) {
     return fr
@@ -1312,7 +1379,7 @@ function setState(value) {
   clearTimeout(voiceErrorTimer);
   state.voice = value;
   if (value === 'idle' && !voiceAllowanceExhausted()) clearVoiceError();
-  if (value === 'error') voiceErrorTimer = setTimeout(() => setState('idle'), 7000);
+  if (value === 'error') voiceErrorTimer = setTimeout(() => setState('idle'), 5000);
   updateVoiceAllowance();
   updatePill();
 }
