@@ -1,8 +1,10 @@
 # Phase 2.7 — mobile performance and accessibility
 
-**Status:** complete; preview-only release planned. Production remains
-unchanged. Phase 2.6 is committed at `7a28fb2`. Browser/API/provider behavior
-was mocked; no paid provider calls were made during verification.
+**Status:** complete; deployed to Pages preview only at
+[`phase-2-7-preview.nourchkair.pages.dev`](https://phase-2-7-preview.nourchkair.pages.dev).
+Production remains unchanged. Phase 2.6 is committed at `7a28fb2`; Phase 2.7
+product and evidence commit: `e369727`. Verification used mocked
+browser/API/provider behavior; no paid provider calls were made.
 
 ## What changed
 
@@ -121,4 +123,11 @@ by the contextual and all-project workflow runs.
 - [ ] Capture device/browser/version, screenshots, accessibility notes and
   cold-load measurements. Resolve blockers before any release decision.
 
-No physical-device testing or deployment was performed in Phase 2.7.
+No physical-device testing was performed. The preview was deployed from
+`e369727` as Cloudflare Pages deployment `be46c2dc-336d-4613-bcf5-637c2263de00`;
+production remains on its pre-existing `main` deployment. Deployment checks
+requested only static page/assets. No Nupa API or provider endpoint was called.
+The preview retains the site's production Nupa API origin: interacting with
+Nupa there can incur production provider usage under the existing spend
+controls. Keep Nupa interaction mocked or avoid it during preview review unless
+real provider usage is explicitly approved.
