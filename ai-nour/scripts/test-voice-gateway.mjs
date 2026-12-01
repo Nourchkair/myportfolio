@@ -17,6 +17,7 @@ const setups = [];
 const comparisonPcm = process.env.LIVE_COMPARISON_PCM ? readFileSync(process.env.LIVE_COMPARISON_PCM) : null;
 let replayedPcm;
 let staleToolForwarded = false;
+let resumeForwarded = 0;
 const pcmOutput = Buffer.alloc(4800);
 for (let sample = 0; sample < pcmOutput.length / 2; sample++) {
   pcmOutput.writeInt16LE(Math.round(4096 * Math.sin(sample * 2 * Math.PI * 440 / 24_000)), sample * 2);
@@ -35,6 +36,7 @@ const transcript = {
 };
 mock.on('connection', (socket) => {
   let heardAudio = false;
+  let delayedTurn;
   const receivedPcm = [];
   const reply = (message = transcript) => {
     socket.send(JSON.stringify(message));
@@ -65,6 +67,19 @@ mock.on('connection', (socket) => {
     } else if (request.clientContent?.turnComplete) {
       const message = structuredClone(transcript);
       const text = request.clientContent.turns[0].parts[0].text;
+      assert.equal(request.clientContent.resumeId, undefined, 'Gateway acknowledgement ID leaked upstream');
+      if (text === 'resume test') resumeForwarded++;
+      if (text === 'wait before turn completion') {
+        delayedTurn = setTimeout(() => reply(message), 750);
+        return;
+      }
+      if (text === 'unfinished voice turn') {
+        socket.send(JSON.stringify({ serverContent: {
+          inputTranscription: { text: 'A partial question' },
+          outputTranscription: { text: 'A partial answer' }
+        } }));
+        return;
+      }
       if (text === 'missing metadata') delete message.usageMetadata;
       if (text === 'retire tools') {
         socket.send(JSON.stringify({ toolCall: { functionCalls: [
@@ -76,6 +91,7 @@ mock.on('connection', (socket) => {
       reply(message);
     }
   });
+  socket.on('close', () => clearTimeout(delayedTurn));
 });
 
 async function call(path, owner, body, requestOrigin = origin) {
@@ -127,7 +143,7 @@ function connect(ticket, requestOrigin = origin) {
   };
 }
 
-const turn = (text) => ({ clientContent: { turns: [{ role: 'user', parts: [{ text }] }], turnComplete: true } });
+const turn = (text, resumeId) => ({ clientContent: { turns: [{ role: 'user', parts: [{ text }] }], turnComplete: true, resumeId } });
 async function end(connection) {
   connection.send({ end: true });
   const { gateway } = await connection.until((message) => message.gateway?.ended);
@@ -203,6 +219,16 @@ async function check() {
   repeat.send(turn('follow-up after late tool replies'));
   await repeat.until(() => repeat.messages.filter((message) => message.serverContent?.turnComplete).length === 2);
   assert.equal(staleToolForwarded, false);
+  const resumeId = 'a'.repeat(24);
+  repeat.send(turn('wait before turn completion'));
+  repeat.send(turn('resume test', resumeId));
+  await repeat.until((message) => message.gateway?.resumeId === resumeId && message.gateway.resumeStatus === 'busy');
+  assert.equal(resumeForwarded, 0);
+  await repeat.until(() => repeat.messages.filter((message) => message.serverContent?.turnComplete).length === 3);
+  repeat.send(turn('resume test', resumeId));
+  await repeat.until((message) => message.gateway?.resumeId === resumeId && message.gateway.resumeStatus === 'accepted');
+  await repeat.until(() => repeat.messages.filter((message) => message.serverContent?.turnComplete).length === 4);
+  assert.equal(resumeForwarded, 1);
   repeat.send({ setup: { model: 'forged' }, elapsedMs: 0, usageMetadata: { promptTokenCount: 0 } });
   assert.equal((await repeat.until((message) => message.gateway?.ended)).gateway.code, 'INVALID_FRAME');
   await repeat.closed;
@@ -220,7 +246,20 @@ async function check() {
   await repeatSecond.until((message) => message.setupComplete);
   repeatSecond.send(turn('missing metadata'));
   await repeatSecond.until((message) => message.serverContent?.turnComplete);
-  assert.equal((await end(repeatSecond)).code, 'ENDED');
+  repeatSecond.send(turn('unfinished voice turn'));
+  await repeatSecond.until((message) => message.serverContent?.outputTranscription?.text === 'A partial answer');
+  repeatSecond.socket.terminate();
+  await repeatSecond.closed;
+  let reopenedHistory;
+  for (let attempts = 0; attempts < 20; attempts++) {
+    const reopened = await call(`/api/session/${second.sessionId}`, second.owner);
+    reopenedHistory = reopened.data.session.messages;
+    if (reopenedHistory.some((message) => message.content === 'A partial answer')) break;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  for (const [role, content] of [['user', 'A partial question'], ['assistant', 'A partial answer']]) {
+    assert.equal(reopenedHistory.filter((message) => message.role === role && message.content === content).length, 1);
+  }
   const chat = await call('/api/chat', first.owner, { sessionId: first.sessionId, message: 'What is Safiy-Agent?', locale: 'en' });
   assert.equal(chat.status, 200, JSON.stringify(chat.data));
   const persistTo = process.env.VOICE_GATEWAY_TEST_DB;

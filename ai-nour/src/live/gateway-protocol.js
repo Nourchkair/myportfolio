@@ -51,9 +51,10 @@ export function browserFrame(raw, tools, retiredTools) {
     if (onlyKeys(audio, ['data', 'mimeType']) && audio.mimeType === 'audio/pcm;rate=16000'
       && typeof audio.data === 'string' && audio.data.length <= 8_192 && pcm16ByteLength(audio.data)) return frame;
   }
-  if (onlyKeys(frame.clientContent, ['turns', 'turnComplete'])) {
-    const { turns, turnComplete } = frame.clientContent;
+  if (onlyKeys(frame.clientContent, ['turns', 'turnComplete', 'resumeId'])) {
+    const { turns, turnComplete, resumeId } = frame.clientContent;
     if (typeof turnComplete === 'boolean' && Array.isArray(turns) && turns.length === 1
+      && (resumeId === undefined || (turnComplete && typeof resumeId === 'string' && /^[a-f0-9]{24}$/.test(resumeId)))
       && turns[0]?.role === 'user' && onlyKeys(turns[0], ['role', 'parts'])
       && Array.isArray(turns[0].parts) && turns[0].parts.length === 1
       && onlyKeys(turns[0].parts[0], ['text']) && typeof turns[0].parts[0].text === 'string'

@@ -62,7 +62,9 @@ try {
   let allowVoice = true;
   let socketReady = Promise.withResolvers();
   const toolAcknowledged = Promise.withResolvers();
+  const resumeBusy = Promise.withResolvers();
   const resumeReceived = Promise.withResolvers();
+  let firstResumeId;
   const withTimeout = (promise, message) => Promise.race([
     promise,
     new Promise((_, reject) => setTimeout(() => reject(new Error(message)), 8_000).unref())
@@ -79,7 +81,18 @@ try {
     socket.onMessage((wire) => {
       const frame = JSON.parse(wire);
       if (frame.toolResponse) toolAcknowledged.resolve();
-      if (frame.clientContent?.turnComplete) resumeReceived.resolve(frame.clientContent.turns[0].parts[0].text);
+      if (frame.clientContent?.resumeId) {
+        const { resumeId, turns } = frame.clientContent;
+        if (!firstResumeId) {
+          firstResumeId = resumeId;
+          sendFrame({ gateway: { resumeId, resumeStatus: 'busy' } });
+          resumeBusy.resolve();
+        } else {
+          assert.equal(resumeId, firstResumeId);
+          sendFrame({ gateway: { resumeId, resumeStatus: 'accepted' } });
+          resumeReceived.resolve(turns[0].parts[0].text);
+        }
+      }
       if (!frame.end) return;
       ends++;
       remainingMs -= 8_000;
@@ -226,9 +239,11 @@ try {
   await visible(panel.getByText('Viewing', { exact: false }));
   assert.equal(await panel.locator('#ainourReset + [data-ainour="minimize"]').count(), 1);
   await capture('02-text-thinking');
+  assert.equal(await input.inputValue(), 'Tell me about Safiy.');
+  await input.fill('Unfinished follow-up');
   releaseChat();
   await visible(thread.getByText('The conversation stays available as you explore the portfolio.'));
-  await input.fill('Unfinished follow-up');
+  assert.equal(await input.inputValue(), 'Unfinished follow-up');
   await panel.locator('[data-ainour="minimize"]').click();
   await hidden(panel);
   assert.equal(await input.inputValue(), 'Unfinished follow-up');
@@ -317,8 +332,11 @@ try {
   assert.equal(ends, 0);
   await capture('03-voice-paused');
   await resume.click();
-  await dockState('state', 'processing');
+  await withTimeout(resumeBusy.promise, 'Mock gateway did not report a busy turn');
+  await visible(dock.getByText('Resume pending…'));
+  assert.notEqual(await dock.getAttribute('data-state'), 'processing');
   assert.match(await withTimeout(resumeReceived.promise, 'Gateway did not receive the resume prompt'), /^\[Presentation resume]/);
+  await dockState('state', 'processing');
   const audio = Buffer.alloc(24_000 * 2).toString('base64');
   sendFrame({ serverContent: {
     outputTranscription: { text: 'The presentation is ready to continue.' },
@@ -375,11 +393,21 @@ try {
   await input.press('Enter');
   const notice = thread.locator('.ainour-notice');
   await visible(notice);
+  assert.equal(await input.inputValue(), 'Is text still available?');
+  assert.equal(await thread.getByText('Is text still available?').count(), 0);
   await panel.locator('[data-ainour="minimize"]').click();
   await visible(page.locator('#ainourDockNotice'));
   await hidden(page.locator('#ainourDockNotice'));
   await toggle.click();
   await visible(panel);
+  assert.equal(await input.inputValue(), 'Is text still available?');
+  failChat = false;
+  await page.clock.setFixedTime(new Date(Date.now() + 61_000));
+  await input.press('Enter');
+  await visible(thread.getByText('Is text still available?'));
+  await wait(() => document.querySelector('#ainourPill').dataset.compose === 'idle');
+  assert.equal(await input.inputValue(), '');
+  assert.equal(await thread.getByText('Is text still available?').count(), 1);
   await panel.locator('#ainourReset').click();
   await hidden(thread.getByText('Tell me about Safiy.'));
   assert.equal(sessions.size, 2);

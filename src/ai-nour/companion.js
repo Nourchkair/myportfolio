@@ -749,7 +749,8 @@ function updatePill() {
     : state.voice;
   const notice = !expanded && (state.notice?.message || (!exhausted && state.voiceError)) || '';
   const label = !active && !voice.stopping && exhausted ? (fr ? 'Temps de voix écoulé' : 'Voice time used') :
-    (voice.stopping ? (fr ? 'Fermeture…' : 'Ending…') : {
+    (voice.stopping ? (fr ? 'Fermeture…' : 'Ending…') :
+      voice.presentationResume ? (fr ? 'Reprise en attente…' : 'Resume pending…') : {
     connecting: fr ? 'Connexion…' : 'Connecting…',
     listening: muted ? (fr ? 'Micro coupé' : 'Mic muted') : (fr ? 'À l’écoute' : 'Listening'),
     processing: fr ? 'Réflexion…' : 'Thinking…',
@@ -1574,7 +1575,7 @@ function sendLive(method, payload) {
   if (!canSendLive() || typeof voice.session?.[method] !== 'function') return false;
   try {
     voice.session[method](payload);
-    if (payload.turnComplete === true || payload.audioStreamEnd === true) {
+    if ((payload.turnComplete === true && !payload.resumeId) || payload.audioStreamEnd === true) {
       voice.awaitingReply = true;
       updatePill();
     }
@@ -2028,7 +2029,8 @@ async function submitDraft(event) {
 async function sendMessage(event, options = {}) {
   event?.preventDefault?.();
   if (state.busy || !state.ready) return;
-  const message = String(options.message ?? els.input.value).trim();
+  const draft = options.message === undefined ? els.input.value : null;
+  const message = String(options.message ?? draft).trim();
   if (!message) return;
   const showUser = options.showUser !== false;
   const locale = showUser ? resolveConversationLocale({ message, previous: conversationLocale() }) : state.locale;
@@ -2041,19 +2043,18 @@ async function sendMessage(event, options = {}) {
   clearChatNotice();
   if (options.pausePresentation !== false && state.presentation.active && !state.presentation.paused) {
     state.presentation = { ...state.presentation, paused: true };
+    cancelPresentationContinuation();
     liveDiagnostic('presentation_pause', { reason: 'text_message', voiceState: state.voice });
     window.NourOS?.applyPresentationAction?.({ type: 'presentationPause' });
   }
   state.busy = true;
-  if (options.message === undefined) {
-    els.input.value = '';
-    resizeComposer();
-  }
   updatePill();
-  if (showUser) state.messages.push({ role: 'user', content: message });
+  const userMessage = showUser ? { role: 'user', content: message } : null;
+  if (userMessage) state.messages.push(userMessage);
   const pendingReply = { role: 'assistant', pending: true };
   state.messages.push(pendingReply);
   renderThread({ forceScroll: true });
+  let sent = false;
   try {
     const context = portfolioContext();
     const data = await api('/api/chat', {
@@ -2066,6 +2067,11 @@ async function sendMessage(event, options = {}) {
         portfolioContext: context
       })
     });
+    sent = true;
+    if (draft !== null && els.input.value === draft) {
+      els.input.value = '';
+      resizeComposer();
+    }
     state.sessionId = data.sessionId;
     localStorage.setItem(STORE.session, state.sessionId);
     if (data.locale === 'en' || data.locale === 'fr') state.conversationLocale = data.locale;
@@ -2079,7 +2085,7 @@ async function sendMessage(event, options = {}) {
       updatePill();
     }
   } catch (error) {
-    state.messages = state.messages.filter((item) => item !== pendingReply);
+    state.messages = state.messages.filter((item) => item !== pendingReply && (sent || item !== userMessage));
     if (error?.code === 'CONSENT_REQUIRED') {
       state.sessionConsentRequired = true;
       renderThread();
@@ -2551,6 +2557,9 @@ function playAudio(base64, mimeType) {
 function cancelPresentationContinuation() {
   if (voice.continuationTimer) clearTimeout(voice.continuationTimer);
   voice.continuationTimer = null;
+  clearTimeout(voice.presentationResume?.timer);
+  clearTimeout(voice.presentationResume?.deadline);
+  voice.presentationResume = null;
 }
 
 function looksLikeCheckpoint(text = '') {
@@ -2949,20 +2958,54 @@ function schedulePresentationContinuation(finalText = '') {
 function requestPresentationResume() {
   if (!voiceIsActive() || !state.presentation.active) return;
   cancelPresentationContinuation();
-  const epoch = aiActionEpoch;
-  setTimeout(async () => {
-    if (!voiceIsActive() || !state.presentation.active || state.presentation.paused || epoch !== aiActionEpoch) return;
+  const resume = { id: randomId(12), epoch: aiActionEpoch };
+  voice.presentationResume = resume;
+  updatePill();
+  resume.deadline = setTimeout(() => {
+    if (voice.presentationResume === resume) void failPresentationResume();
+  }, 10_000);
+  resume.timer = setTimeout(async () => {
     await waitForPlaybackIdle(8000);
-    if (!voiceIsActive() || !state.presentation.active || state.presentation.paused || epoch !== aiActionEpoch) return;
-    touchVoiceActivity();
-    voice.autonomousTurn = true;
-    try {
-      const nudge = state.presentation.stepIndex > 0
-        ? autoStepPrompt(state.presentation.projectId, state.presentation.stepIndex).replace('Narrate in 2-3 sentences', 'Resume this step in 2-3 sentences')
-        : '[Presentation resume] Continue from the current context in one segment. Do not ask permission or repeat covered material.';
-      sendLive('sendClientContent', { turns: nudge, turnComplete: true });
-    } catch {}
+    sendPresentationResume(resume);
   }, 350);
+}
+
+function sendPresentationResume(resume) {
+  if (voice.presentationResume !== resume || resume.epoch !== aiActionEpoch ||
+      !state.presentation.active || state.presentation.paused) return;
+  const nudge = state.presentation.stepIndex > 0
+    ? autoStepPrompt(state.presentation.projectId, state.presentation.stepIndex).replace('Narrate in 2-3 sentences', 'Resume this step in 2-3 sentences')
+    : '[Presentation resume] Continue from the current context in one segment. Do not ask permission or repeat covered material.';
+  touchVoiceActivity();
+  if (!sendLive('sendClientContent', {
+    turns: nudge, turnComplete: true, ...(voice.gateway ? { resumeId: resume.id } : {})
+  })) {
+    void failPresentationResume();
+  } else if (!voice.gateway) {
+    onPresentationResumeStatus({ resumeId: resume.id, resumeStatus: 'accepted' });
+  }
+}
+
+function onPresentationResumeStatus({ resumeId, resumeStatus }) {
+  const resume = voice.presentationResume;
+  if (!resume || resume.id !== resumeId || resume.epoch !== aiActionEpoch) return;
+  if (resumeStatus === 'busy') {
+    clearTimeout(resume.timer);
+    resume.timer = setTimeout(() => sendPresentationResume(resume), 500);
+  } else if (resumeStatus === 'accepted') {
+    cancelPresentationContinuation();
+    voice.autonomousTurn = true;
+    voice.awaitingReply = true;
+    updatePill();
+  }
+}
+
+async function failPresentationResume() {
+  cancelPresentationContinuation();
+  await handlePresentationControl('pause');
+  showChatNotice(state.locale === 'fr'
+    ? 'La présentation n’a pas pu reprendre. Réessayez.'
+    : 'The presentation could not resume. Try Resume again.');
 }
 
 function touchVoiceActivity() {
@@ -3788,7 +3831,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
       channelCount: micSettings.channelCount ?? null,
       worklet: Boolean(voice.micNode)
     });
-    const transport = gateway ? await import('./voice-gateway.js?v=3') : await import('./vendor/genai.js');
+    const transport = gateway ? await import('./voice-gateway.js?v=4') : await import('./vendor/genai.js');
     if (generation !== voice.generation) return false;
     voice.active = true;
     voice.startPhase = 'connect';
@@ -3852,8 +3895,10 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
             if (generation !== voice.generation) return;
             if (persisted) voice.turnId = randomId(12);
             if (voice.contextPending) { voice.contextPending = false; sendLiveContextUpdate(true, { kind: 'state' }); }
-            if (voice.autoPresentation) scheduleAutoPresentation(finalText);
-            else schedulePresentationContinuation(finalText);
+            if (!voice.presentationResume) {
+              if (voice.autoPresentation) scheduleAutoPresentation(finalText);
+              else schedulePresentationContinuation(finalText);
+            }
           }
           if (message.toolCall) await handleLiveTool(message.toolCall);
         },
@@ -3903,7 +3948,10 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
               : voiceErrorMessage({ code: 'PROVIDER_CLOSE' }));
           }
         },
-        onstatus: setVoiceAllowance,
+        onstatus: (status) => {
+          setVoiceAllowance(status);
+          if (generation === voice.generation) onPresentationResumeStatus(status);
+        },
         ondiagnostic: (trace) => liveDiagnostic('gateway_path', { ...trace, sessionId: token.sessionId })
     };
     if (gateway) {
