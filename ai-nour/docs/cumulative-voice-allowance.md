@@ -19,6 +19,12 @@
 - The `GEMINI_API_KEY` secret binding name is present; its value was not read. Cloudflare Workers Free plan and Google Gemini auto-reload status remain **unconfirmed** because the required read-only Aside check could not run after the OpenCode Go monthly usage limit was reached.
 - No provider request, deploy, config change, D1 write, or voice activation was made. The rollout is paused at the billing/provider gate. Resume only after the owner or an available authorized Aside session verifies Cloudflare Free and Gemini auto-reload off; then recheck headroom/provider availability before any bounded acceptance calls.
 
+## Public activation follow-up — 2026-12-01 00:21 UTC
+
+- The scheduled activation automation fired and prompted its target session, but did not complete activation. Production health/D1 remain healthy; `/api/meta` still reports gateway and Live disabled.
+- The fresh read-only D1 check again showed 388 cost rows, `$12.165315` lifetime spend, `$0` current UTC day/month spend, no held reservations, and no active direct or gateway leases. This is sufficient budget headroom under the unchanged `$2/day` and `$15/UTC-calendar-month` caps, but it does not confirm provider availability or billing safeguards.
+- Aside could not verify Cloudflare Free or Google Gemini auto-reload: the default session hit its OpenCode Go usage limit and an alternate model was unavailable. No Gemini request was made. No Worker, D1, Pages, or public UI change was made; the microphone control has not been restored. Keep voice disabled until Cloudflare Free, Gemini auto-reload-off, and provider availability are verifiably confirmed.
+
 ## Final owner-only desktop acceptance
 
 - Private-pilot preview: `https://voice-gateway-pilot.nourchkair.pages.dev/`. This is a preview, not production Pages. The gateway is verified unavailable to non-owners; `/api/meta` reports `voiceGateway=false` without the owner credential and `true` for the nominated owner. `VOICE_GATEWAY_ENABLED=false` stays in force. The pilot is time-limited and has a $0.50 lifetime pool that includes already settled owner tests. No public cap, provider credit or Cloudflare plan changes.
