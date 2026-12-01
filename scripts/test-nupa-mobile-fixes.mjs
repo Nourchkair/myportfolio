@@ -1,0 +1,533 @@
+// Run after npm run build. Supply PLAYWRIGHT_MODULE for an external Playwright install.
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve, sep } from 'node:path';
+
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const output = resolve(process.env.NUPA_MOBILE_FIXES_RESULTS || 'results/mobile-fixes');
+const dist = resolve('dist');
+const portfolio = 'https://portfolio.test';
+const api = 'https://api.nourchkair.com';
+const fixtureDir = await mkdtemp(join(tmpdir(), 'nupa-mobile-fixes-'));
+const report = { profiles: [], interactions: [], apiRequests: [], pageErrors: [], unexpectedRequests: [] };
+let browser;
+let gateway;
+let socketReady = Promise.withResolvers();
+let remainingMs = 600_000;
+const resetsAt = Date.now() + 3_600_000;
+const withTimeout = (promise, message) => Promise.race([
+  promise,
+  new Promise((_, reject) => {
+    const timer = setTimeout(() => reject(new Error(message)), 12_000);
+    timer.unref();
+  })
+]);
+const sendFrame = (frame) => gateway.send(JSON.stringify(frame));
+
+const profiles = [
+  { name: '320x640', width: 320, height: 640 },
+  { name: '360x800', width: 360, height: 800 },
+  { name: '375x667', width: 375, height: 667 },
+  { name: '390x844-safe-area', width: 390, height: 844, insets: { top: 47, bottom: 34, left: 0, right: 0 } },
+  { name: '430x932', width: 430, height: 932 },
+  { name: '667x375', width: 667, height: 375, insets: { top: 0, bottom: 0, left: 44, right: 44 } },
+  { name: '844x390-landscape', width: 844, height: 390, insets: { top: 0, bottom: 0, left: 44, right: 44 } },
+  { name: '915x412-landscape', width: 915, height: 412 },
+  { name: '768x1024-tablet', width: 768, height: 1024 },
+  { name: '820x1180-tablet', width: 820, height: 1180 },
+  { name: '1180x820-tablet-landscape', width: 1180, height: 820 },
+  { name: '1280x800-tablet-landscape', width: 1280, height: 800 }
+];
+
+const visible = (page, selector) => page.locator(selector).waitFor({ state: 'visible' });
+const hidden = (page, selector) => page.locator(selector).waitFor({ state: 'hidden' });
+const dockState = (page, name, value) => visible(page, `#ainourPill[data-${name}="${value}"]`);
+const capture = (page, name) => page.screenshot({
+  path: join(output, `${name}.jpg`),
+  quality: 86,
+  animations: 'disabled'
+});
+
+async function routeTo(page, path) {
+  await page.evaluate((next) => { location.hash = next; }, path);
+  await page.waitForFunction((next) => window.NourOS?.getStatus().route === next, path);
+  await page.waitForTimeout(220);
+}
+
+async function liveGeometry(page, profile, state) {
+  const result = await page.evaluate(({ profile, state, insets }) => {
+    const round = (value) => Math.round(value * 10) / 10;
+    const box = (element) => {
+      const rect = element.getBoundingClientRect();
+      return { x: round(rect.x), y: round(rect.y), width: round(rect.width), height: round(rect.height) };
+    };
+    const hit = (element) => {
+      if (!element || element.hidden || getComputedStyle(element).display === 'none') return null;
+      const rect = element.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const target = document.elementFromPoint(x, y);
+      return {
+        label: element.getAttribute('aria-label') || element.dataset.ainour || element.id,
+        box: box(element),
+        receivesHit: Boolean(target && (target === element || element.contains(target))),
+        hitTarget: target?.id || target?.getAttribute('aria-label') || target?.tagName || null
+      };
+    };
+    const pill = document.querySelector('#ainourPill');
+    const input = document.querySelector('#ainourInput');
+    const controls = document.querySelector('#ainourVoiceControls');
+    const timer = document.querySelector('#ainourVoiceAllowance');
+    const selectors = [
+      '[data-ainour="mode-voice"]',
+      '[data-ainour="presentation-pause"]',
+      '[data-ainour="presentation-resume"]',
+      '[data-ainour="mode-text"]',
+      '[data-ainour="end-live"]'
+    ];
+    const buttons = selectors.map((selector) => hit(pill.querySelector(selector))).filter(Boolean);
+    const timerBox = timer.hidden ? null : timer.getBoundingClientRect();
+    const timerOverlapsButton = Boolean(timerBox && buttons.some(({ box: rect }) =>
+      timerBox.left < rect.x + rect.width && timerBox.right > rect.x &&
+      timerBox.top < rect.y + rect.height && timerBox.bottom > rect.y
+    ));
+    const overlappingControls = buttons.flatMap((button, index) => buttons.slice(index + 1)
+      .filter((next) => button.box.x < next.box.x + next.box.width && button.box.x + button.box.width > next.box.x &&
+        button.box.y < next.box.y + next.box.height && button.box.y + button.box.height > next.box.y)
+      .map((next) => [button.label, next.label]));
+    return {
+      profile,
+      state,
+      viewport: [innerWidth, innerHeight],
+      dock: box(pill),
+      dockEdgeClearance: {
+        left: round(pill.getBoundingClientRect().left),
+        right: round(innerWidth - pill.getBoundingClientRect().right),
+        bottom: round(innerHeight - pill.getBoundingClientRect().bottom)
+      },
+      safeInsets: insets,
+      controls: box(controls),
+      composer: box(document.querySelector('#ainourDockEntry')),
+      input: box(input),
+      inputReceivesHit: hit(input)?.receivesHit,
+      inputFont: getComputedStyle(input).fontSize,
+      allowance: timer.hidden ? null : box(timer),
+      timerOverlapsButton,
+      overlappingControls,
+      buttons,
+      dockReserve: getComputedStyle(document.documentElement).getPropertyValue('--ainour-dock-reserve').trim(),
+      expectedDockReserve: `${Math.ceil(pill.getBoundingClientRect().height +
+        Math.max(0, innerHeight - pill.getBoundingClientRect().bottom) + 16)}px`,
+      compactVoiceLayout: getComputedStyle(controls).display !== 'contents'
+    };
+  }, { profile: profile.name, state, insets: profile.insets || { top: 0, bottom: 0, left: 0, right: 0 } });
+
+  assert.ok(result.input.width > 100, `${profile.name} ${state}: input width was ${result.input.width}px`);
+  assert.ok(result.composer.width >= result.dock.width - 28, `${profile.name} ${state}: composer did not fill the dock`);
+  assert.equal(result.dockReserve, result.expectedDockReserve, `${profile.name} ${state}: dock reserve is stale`);
+  assert.equal(result.timerOverlapsButton, false,
+    `${profile.name} ${state}: allowance overlaps a control: ${JSON.stringify({ dock: result.dock, controls: result.controls, allowance: result.allowance, buttons: result.buttons })}`);
+  assert.ok(result.buttons.length >= 3, `${profile.name} ${state}: expected voice controls were hidden`);
+  assert.deepEqual(result.overlappingControls, [], `${profile.name} ${state}: voice controls overlap`);
+  assert.ok(result.dockEdgeClearance.left >= result.safeInsets.left,
+    `${profile.name} ${state}: dock overlaps the left safe area`);
+  assert.ok(result.dockEdgeClearance.right >= result.safeInsets.right,
+    `${profile.name} ${state}: dock overlaps the right safe area`);
+  assert.ok(result.dockEdgeClearance.bottom >= result.safeInsets.bottom,
+    `${profile.name} ${state}: dock overlaps the bottom safe area`);
+  if (state === 'listening-presenting') {
+    assert.ok(result.controls.height <= 48, `${profile.name}: compact voice controls wrapped to ${result.controls.height}px`);
+  }
+  for (const button of result.buttons) {
+    assert.equal(button.receivesHit, true, `${profile.name} ${state}: ${button.label} missed its center hit test`);
+  }
+  report.profiles.push(result);
+  return result;
+}
+
+async function main() {
+  await mkdir(output, { recursive: true });
+  const silence = join(fixtureDir, 'silence.wav');
+  const wav = Buffer.alloc(44 + 48_000 * 2);
+  wav.write('RIFF', 0);
+  wav.writeUInt32LE(wav.length - 8, 4);
+  wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(48_000, 24);
+  wav.writeUInt32LE(96_000, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write('data', 36);
+  wav.writeUInt32LE(wav.length - 44, 40);
+  await writeFile(silence, wav);
+
+  browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_EXECUTABLE,
+    args: [
+      '--use-fake-device-for-media-stream',
+      '--use-fake-ui-for-media-stream',
+      `--use-file-for-fake-audio-capture=${silence}`
+    ]
+  });
+  const first = profiles[0];
+  const context = await browser.newContext({
+    viewport: { width: first.width, height: first.height },
+    screen: { width: first.width, height: first.height },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 1,
+    permissions: ['microphone'],
+    reducedMotion: 'reduce'
+  });
+  await context.addInitScript(() => localStorage.setItem('nour-os-scene', '3'));
+
+  await context.routeWebSocket('**/*', (socket) => {
+    if (socket.url() !== 'wss://api.nourchkair.com/api/live/gateway') {
+      report.unexpectedRequests.push(socket.url());
+      return socket.close();
+    }
+    gateway = socket;
+    socketReady.resolve(socket);
+    socket.onMessage((wire) => {
+      const frame = JSON.parse(wire);
+      if (frame.clientContent?.resumeId) {
+        sendFrame({ gateway: { resumeId: frame.clientContent.resumeId, resumeStatus: 'accepted' } });
+      }
+      if (frame.end) {
+        sendFrame({ gateway: { ended: true, code: 'END', remainingMs, resetsAt } });
+        socket.close({ code: 1000, reason: 'mock ended' });
+      }
+    });
+  });
+
+  await context.route('**/*', async (route) => {
+    const request = route.request();
+    const { origin, pathname } = new URL(request.url());
+    if (origin === portfolio) {
+      const file = resolve(dist, `.${pathname === '/' ? '/index.html' : pathname}`);
+      assert.ok(file.startsWith(`${dist}${sep}`));
+      return route.fulfill({ path: file }).catch(() => route.fulfill({ status: 404 }));
+    }
+    if (origin !== api) {
+      report.unexpectedRequests.push(request.url());
+      return route.abort();
+    }
+    const headers = {
+      'access-control-allow-origin': portfolio,
+      'access-control-allow-methods': 'GET, POST, OPTIONS',
+      'access-control-allow-headers': 'content-type, x-owner-token, x-prototype-key'
+    };
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    const json = (body, status = 200) => route.fulfill({ status, headers, json: body });
+    const body = request.postDataJSON();
+    report.apiRequests.push(pathname);
+    if (pathname === '/api/owner') return json({ ownerToken: 'mock-mobile-fixes-owner' });
+    if (pathname === '/api/meta') return json({
+      flags: { assistant_enabled: true, text_enabled: true, live_enabled: true },
+      voiceGateway: true,
+      voiceAllowance: { remainingMs, resetsAt }
+    });
+    if (pathname === '/api/session') return json({
+      session: { id: 'mobile-fixes-session', locale: body?.locale || 'en', messages: [] }
+    });
+    if (pathname.startsWith('/api/session/')) return json({
+      session: { id: 'mobile-fixes-session', locale: 'en', messages: [] }
+    });
+    if (pathname === '/api/chat') return json({
+      sessionId: 'mobile-fixes-session',
+      locale: 'en',
+      reply: 'The mock response confirms text remains available during voice.',
+      actions: []
+    });
+    if (pathname === '/api/live/gateway-ticket') return json({
+      sessionId: 'mobile-fixes-session',
+      gatewayId: 'mock-mobile-gateway',
+      ticket: 'mock-mobile-ticket',
+      remainingMs,
+      resetsAt
+    });
+    if (pathname === '/api/tools/execute') return json({
+      ok: true,
+      result: { summary: 'Mock presentation started.' },
+      actions: [{ type: 'presentationStart', projectId: 'safiy', totalSteps: 3 }]
+    });
+    if (pathname === '/api/live/diagnostic') return json({ ok: true });
+    return json({}, 404);
+  });
+
+  const page = await context.newPage();
+  page.setDefaultTimeout(8_000);
+  page.on('pageerror', (error) => report.pageErrors.push(error.message));
+  const cdp = await context.newCDPSession(page);
+  const dock = page.locator('#ainourPill');
+  const mic = page.locator('[data-ainour="mode-voice"]');
+  const toggle = page.locator('[data-ainour="mode-text"]');
+  const pause = page.locator('[data-ainour="presentation-pause"]');
+  const resume = page.locator('[data-ainour="presentation-resume"]');
+  const end = page.locator('[data-ainour="end-live"]');
+  const input = page.locator('#ainourInput');
+  const thread = page.locator('#ainourThread');
+
+  await page.goto(`${portfolio}/`);
+  await page.locator('[data-explore="independent"]').tap();
+  await toggle.waitFor({ state: 'visible' });
+  await toggle.tap();
+  await visible(page, '#ainourConsentBtn');
+  await page.locator('#ainourConsentBtn').tap();
+  await visible(page, '#ainourBody');
+  await page.locator('#ainourPanel [data-ainour="minimize"]').tap();
+  await hidden(page, '#ainourPanel');
+
+  await mic.tap();
+  await visible(page, '#ainourMicGate');
+  const ready = withTimeout(socketReady.promise, 'Mock voice gateway did not connect');
+  await page.locator('#ainourMicAllow').tap();
+  await ready;
+  sendFrame({ gateway: { remainingMs, resetsAt } });
+  sendFrame({ setupComplete: {} });
+  await dockState(page, 'state', 'listening');
+  await hidden(page, '#ainourPanel');
+  await visible(page, '#ainourVoiceAllowance');
+  report.interactions.push({ name: 'voice activation remains independent of chat expansion', chatExpanded: false });
+
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', {
+    insets: { top: 0, bottom: 0, left: 0, right: 0 }
+  });
+  await page.evaluate(() => window.dispatchEvent(new Event('orientationchange')));
+  await page.setViewportSize({ width: first.width, height: first.height });
+  await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--ainour-dock-reserve') !== '');
+  await liveGeometry(page, first, 'listening');
+  await capture(page, 'after-voice-listening-320x640');
+
+  sendFrame({ toolCall: { functionCalls: [{
+    id: 'mock-presentation',
+    name: 'presentProject',
+    args: { projectId: 'safiy' }
+  }] } });
+  await visible(page, '[data-ainour="presentation-pause"]');
+  await dockState(page, 'presentation', 'running');
+
+  for (const profile of profiles) {
+    await page.setViewportSize({ width: profile.width, height: profile.height });
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', {
+      insets: profile.insets || { top: 0, bottom: 0, left: 0, right: 0 }
+    });
+    await page.evaluate(() => window.dispatchEvent(new Event('orientationchange')));
+    await page.waitForFunction(() => {
+      const pill = document.querySelector('#ainourPill');
+      if (!pill) return false;
+      const rect = pill.getBoundingClientRect();
+      const expected = `${Math.ceil(rect.height + Math.max(0, innerHeight - rect.bottom) + 16)}px`;
+      return getComputedStyle(document.documentElement).getPropertyValue('--ainour-dock-reserve').trim() === expected;
+    });
+    await page.waitForFunction(() => document.fonts.status === 'loaded');
+    await page.waitForFunction(() => {
+      const dock = document.querySelector('#ainourPill');
+      const input = document.querySelector('#ainourInput');
+      return dock && input && dock.dataset.live === 'true' && input.getBoundingClientRect().width > 0;
+    });
+    await liveGeometry(page, profile, 'listening-presenting');
+    if (profile.name === '390x844-safe-area') await capture(page, 'after-voice-listening-390x844-safe-area');
+    if (profile.name === '844x390-landscape') {
+      await input.fill('Draft preserved through rotation');
+      await capture(page, 'after-voice-landscape-844x390');
+      assert.equal(await input.inputValue(), 'Draft preserved through rotation');
+      report.interactions.push({ name: 'draft survives portrait-to-landscape resize', value: await input.inputValue() });
+      await input.fill('');
+    }
+  }
+
+  const narrow = profiles[0];
+  await page.setViewportSize({ width: narrow.width, height: narrow.height });
+  await page.waitForFunction(() => document.querySelector('#ainourPill')?.dataset.presentation === 'running');
+  await pause.tap();
+  await dockState(page, 'presentation', 'paused');
+  await visible(page, '[data-ainour="presentation-resume"]');
+  const paused = await liveGeometry(page, narrow, 'paused');
+  await capture(page, 'after-voice-paused-320x640');
+  report.interactions.push({ name: 'pause control hit test', hit: paused.buttons.find(({ label }) => label === 'Resume presentation') });
+
+  await resume.tap();
+  await dockState(page, 'presentation', 'running');
+  await mic.tap();
+  await dockState(page, 'muted', 'true');
+  const muted = await liveGeometry(page, narrow, 'muted');
+  await capture(page, 'after-voice-muted-320x640');
+  report.interactions.push({ name: 'mute control hit test', hit: muted.buttons.find(({ label }) => label === 'Unmute microphone') });
+  await mic.tap();
+  await dockState(page, 'muted', 'false');
+
+  const audio = Buffer.alloc(24_000 * 2).toString('base64');
+  sendFrame({ serverContent: {
+    outputTranscription: { text: 'A mocked spoken response.' },
+    modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: audio } }] },
+    turnComplete: true
+  } });
+  await dockState(page, 'state', 'speaking');
+  const speakingProfile = profiles[2];
+  await page.setViewportSize({ width: speakingProfile.width, height: speakingProfile.height });
+  const speaking = await liveGeometry(page, speakingProfile, 'speaking-presenting');
+  await capture(page, 'after-voice-speaking-375x667');
+  report.interactions.push({ name: 'speaking controls hit test', controls: speaking.buttons });
+
+  await page.setViewportSize({ width: narrow.width, height: narrow.height });
+  const activeDraft = 'Text follow-up while Nupa presents';
+  await input.fill(activeDraft);
+  assert.equal(await input.inputValue(), activeDraft, 'Draft was not retained after typing');
+  await visible(page, '#ainourSend');
+  const typing = await liveGeometry(page, narrow, 'typing-during-presentation');
+  assert.equal(await input.inputValue(), activeDraft, 'Draft was lost while measuring the active composer');
+  assert.ok(typing.input.width > 100);
+  const sendHit = await page.evaluate(() => {
+    const button = document.querySelector('#ainourSend');
+    const rect = button.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    return { width: rect.width, height: rect.height, receivesHit: Boolean(hit && (hit === button || button.contains(hit))) };
+  });
+  assert.equal(sendHit.receivesHit, true, 'Send missed its center hit test while voice was active');
+  await capture(page, 'after-voice-typing-320x640');
+  await page.locator('#ainourSend').tap();
+  await page.waitForFunction(() =>
+    document.querySelector('#ainourThread')?.textContent.includes('The mock response confirms text remains available during voice.')
+  );
+  await page.waitForFunction(() => document.querySelector('#ainourInput')?.value === '');
+  assert.equal(await input.inputValue(), '');
+  report.interactions.push({ name: 'send while voice is active', send: sendHit, draft: activeDraft });
+
+  await toggle.tap();
+  await visible(page, '#ainourPanel');
+  await visible(page, '[data-ainour="mode-text"]');
+  await page.getByText('The mock response confirms text remains available during voice.', { exact: true }).waitFor({ state: 'visible' });
+  const expanded = await liveGeometry(page, narrow, 'typing-and-expanded-chat');
+  await capture(page, 'after-voice-expanded-chat-320x640');
+  assert.ok(expanded.input.width > 100);
+  await toggle.tap();
+  await hidden(page, '#ainourPanel');
+
+  const brainResults = [];
+  const flowResults = [];
+  for (const profile of profiles) {
+    await page.setViewportSize({ width: profile.width, height: profile.height });
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', {
+      insets: profile.insets || { top: 0, bottom: 0, left: 0, right: 0 }
+    });
+    await page.evaluate(() => window.dispatchEvent(new Event('orientationchange')));
+    await page.waitForFunction(() => {
+      const pill = document.querySelector('#ainourPill');
+      if (!pill) return false;
+      const rect = pill.getBoundingClientRect();
+      const expected = `${Math.ceil(rect.height + Math.max(0, innerHeight - rect.bottom) + 16)}px`;
+      return getComputedStyle(document.documentElement).getPropertyValue('--ainour-dock-reserve').trim() === expected;
+    });
+    await routeTo(page, '/me');
+    const meScroller = page.locator('#aboutMeContent');
+    await meScroller.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+    await page.waitForFunction(() => {
+      const element = document.querySelector('#aboutMeContent');
+      return element && element.scrollTop >= element.scrollHeight - element.clientHeight - 1;
+    });
+    const brainHit = await page.evaluate(() => {
+      const button = document.querySelector('[data-me-brain]');
+      const rect = button.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      return {
+        box: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+        receivesHit: Boolean(hit && (hit === button || button.contains(hit))),
+        hitTarget: hit?.id || hit?.className || hit?.tagName,
+        scrollTop: document.querySelector('#aboutMeContent').scrollTop,
+        maxScroll: document.querySelector('#aboutMeContent').scrollHeight - document.querySelector('#aboutMeContent').clientHeight,
+        reserve: getComputedStyle(document.documentElement).getPropertyValue('--ainour-dock-reserve').trim()
+      };
+    });
+    assert.equal(brainHit.receivesHit, true, `${profile.name}: My Brain CTA center is obstructed`);
+    if (['320x640', '360x800', '390x844-safe-area', '820x1180-tablet', '1180x820-tablet-landscape'].includes(profile.name)) {
+      await capture(page, `after-me-bottom-${profile.name}`);
+    }
+    await page.locator('[data-me-brain]').tap();
+    await page.waitForFunction(() => window.NourOS?.getStatus().route === '/me/brain');
+    brainResults.push({ profile: profile.name, ...brainHit });
+
+    await routeTo(page, '/me');
+    await routeTo(page, '/projects/safiy');
+    const flowCta = page.locator('[data-project-flow]');
+    await flowCta.scrollIntoViewIfNeeded();
+    const flowHit = await page.evaluate(() => {
+      const button = document.querySelector('[data-project-flow]');
+      const rect = button.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      return {
+        box: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+        receivesHit: Boolean(hit && (hit === button || button.contains(hit))),
+        hitTarget: hit?.id || hit?.className || hit?.tagName
+      };
+    });
+    assert.equal(flowHit.receivesHit, true, `${profile.name}: Project workflow CTA center is obstructed`);
+    await flowCta.tap();
+    await page.waitForFunction(() => window.NourOS?.getStatus().route === '/projects/safiy/flow');
+    flowResults.push({ profile: profile.name, ...flowHit });
+  }
+  report.interactions.push({ name: 'My Brain CTA actual center hit test after scrolling to the end', results: brainResults });
+  report.interactions.push({ name: 'project workflow CTA actual center hit test', results: flowResults });
+
+  await end.tap();
+  await hidden(page, '[data-ainour="end-live"]');
+  await page.waitForFunction(() => {
+    const pill = document.querySelector('#ainourPill');
+    return pill?.dataset.live === 'false' &&
+      document.documentElement.style.getPropertyValue('--ainour-dock-reserve') !== '';
+  });
+  const idleDock = await page.evaluate(() => {
+    const pill = document.querySelector('#ainourPill');
+    const rect = pill.getBoundingClientRect();
+    const expected = Math.ceil(rect.height + Math.max(0, innerHeight - rect.bottom) + 16);
+    return {
+      height: rect.height,
+      reserve: getComputedStyle(document.documentElement).getPropertyValue('--ainour-dock-reserve').trim(),
+      expectedReserve: `${expected}px`
+    };
+  });
+  assert.equal(idleDock.reserve, idleDock.expectedReserve, 'Dock reserve was not recalculated when voice ended');
+  report.interactions.push({ name: 'dock reserve recalculated after voice ended', ...idleDock });
+
+  await page.setViewportSize({ width: first.width, height: first.height });
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', {
+    insets: { top: 0, bottom: 0, left: 0, right: 0 }
+  });
+  await page.evaluate(() => window.dispatchEvent(new Event('orientationchange')));
+  await input.fill('Mobile idle composer switches to Send');
+  await visible(page, '#ainourSend');
+  await hidden(page, '[data-ainour="mode-voice"]');
+  const idleSendHit = await page.evaluate(() => {
+    const button = document.querySelector('#ainourSend');
+    const rect = button.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    return { width: rect.width, height: rect.height, receivesHit: Boolean(hit && (hit === button || button.contains(hit))) };
+  });
+  assert.equal(idleSendHit.receivesHit, true, 'Idle mobile Send missed its center hit test');
+  await capture(page, 'after-idle-typing-320x640');
+  await page.locator('#ainourSend').tap();
+  await page.waitForFunction(() =>
+    document.querySelector('#ainourThread')?.textContent.includes('The mock response confirms text remains available during voice.')
+  );
+  await page.waitForFunction(() => document.querySelector('#ainourInput')?.value === '');
+  await visible(page, '[data-ainour="mode-voice"]');
+  await hidden(page, '#ainourSend');
+  report.interactions.push({ name: 'idle mobile microphone/send switching', send: idleSendHit });
+
+  assert.deepEqual(report.pageErrors, []);
+  assert.deepEqual(report.unexpectedRequests, []);
+  report.apiRequests = [...new Set(report.apiRequests)].sort();
+  await writeFile(join(output, 'measurements.json'), `${JSON.stringify(report, null, 2)}\n`);
+  console.log(`Mobile mock checks passed across ${profiles.length} viewports; report: ${join(output, 'measurements.json')}`);
+  await context.close();
+}
+
+try {
+  await main();
+} finally {
+  await browser?.close();
+  await rm(fixtureDir, { recursive: true, force: true });
+}

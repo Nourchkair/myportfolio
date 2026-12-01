@@ -300,7 +300,7 @@ function mountCss() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=33', import.meta.url).href;
+  link.href = new URL('./companion.css?v=34', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
@@ -308,27 +308,29 @@ function mountCss() {
 function dockMarkup() {
   return `
     <div class="ainour-dock-row">
-    <div class="ainour-dock-identity">
-      <span class="ainour-orb" aria-hidden="true"></span>
-      <div><b>Nupa</b><small id="ainourPillLabel" role="status" hidden></small></div>
-    </div>
-    <div class="ainour-dock-entry" id="ainourDockEntry">${composerMarkup()}</div>
-    <p class="ainour-dock-notice" id="ainourDockNotice" role="status" hidden></p>
-    <span class="ainour-dock-time" id="ainourVoiceAllowance" hidden></span>
-    <button class="ainour-pill-action" type="button" data-ainour="presentation-pause" aria-label="Pause presentation" title="Pause presentation" hidden>
-      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5.5 4v8M10.5 4v8"/></svg>
-    </button>
-    <button class="ainour-pill-action" type="button" data-ainour="presentation-resume" aria-label="Resume presentation" title="Resume presentation" hidden>
-      <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3.8v8.4L12 8z"/></svg>
-      <span aria-hidden="true">Paused</span>
-    </button>
-    <button class="ainour-pill-action" type="button" data-ainour="mode-text" aria-controls="ainourPanel" aria-expanded="false" aria-label="Open conversation" title="Open conversation">
-      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.2h12v8.2H8.8L5.4 16v-2.6H4z"/><path d="M7 8h6M7 10.6h4"/></svg>
-    </button>
-    <button class="ainour-pill-action ainour-pill-end" type="button" data-ainour="end-live" aria-label="End live session" title="End live session" hidden>
-      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>
-      <span aria-hidden="true">End</span>
-    </button>
+      <div class="ainour-voice-controls" id="ainourVoiceControls">
+        <div class="ainour-dock-identity">
+          <span class="ainour-orb" aria-hidden="true"></span>
+          <div><b>Nupa</b><small id="ainourPillLabel" role="status" hidden></small></div>
+        </div>
+        <span class="ainour-dock-time" id="ainourVoiceAllowance" hidden></span>
+        <button class="ainour-pill-action" type="button" data-ainour="presentation-pause" aria-label="Pause presentation" title="Pause presentation" hidden>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5.5 4v8M10.5 4v8"/></svg>
+        </button>
+        <button class="ainour-pill-action" type="button" data-ainour="presentation-resume" aria-label="Resume presentation" title="Resume presentation" hidden>
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3.8v8.4L12 8z"/></svg>
+          <span aria-hidden="true">Paused</span>
+        </button>
+        <button class="ainour-pill-action" type="button" data-ainour="mode-text" aria-controls="ainourPanel" aria-expanded="false" aria-label="Open conversation" title="Open conversation">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.2h12v8.2H8.8L5.4 16v-2.6H4z"/><path d="M7 8h6M7 10.6h4"/></svg>
+        </button>
+        <button class="ainour-pill-action ainour-pill-end" type="button" data-ainour="end-live" aria-label="End live session" title="End live session" hidden>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>
+          <span aria-hidden="true">End</span>
+        </button>
+        <p class="ainour-dock-notice" id="ainourDockNotice" role="status" hidden></p>
+      </div>
+      <div class="ainour-dock-entry" id="ainourDockEntry">${composerMarkup()}</div>
     </div>
   `;
 }
@@ -452,6 +454,7 @@ function mount() {
   if (exploreButton) exploreButton.hidden = false;
 
   const panel = pill.querySelector('#ainourPanel');
+  const composeBar = pill.querySelector('.ainour-compose-bar');
 
   const consent = document.createElement('div');
   consent.className = 'ainour-consent-overlay';
@@ -476,6 +479,8 @@ function mount() {
 
   els = {
     pill,
+    voiceControls: pill.querySelector('#ainourVoiceControls'),
+    composeBar,
     pillText: pill.querySelector('[data-ainour="mode-text"]'),
     pillVoice: pill.querySelector('[data-ainour="mode-voice"]'),
     dockNotice: pill.querySelector('#ainourDockNotice'),
@@ -630,8 +635,18 @@ function mount() {
       closePanel();
     }
   });
-  window.addEventListener('resize', clampPanel);
-  if ('ResizeObserver' in window) new ResizeObserver(clampPanel).observe(pill);
+  const refreshDockGeometry = () => {
+    clampPanel();
+    updateDockReserve();
+  };
+  window.addEventListener('resize', refreshDockGeometry, { passive: true });
+  window.addEventListener('orientationchange', refreshDockGeometry, { passive: true });
+  window.visualViewport?.addEventListener('resize', updateDockReserve, { passive: true });
+  if ('ResizeObserver' in window) new ResizeObserver(refreshDockGeometry).observe(pill);
+  new MutationObserver(updateDockReserve).observe(document.body, {
+    attributes: true,
+    attributeFilter: ['class']
+  });
   initPanelGeometry();
 
   applyLocale();
@@ -736,6 +751,24 @@ function resizeComposer() {
   els.input.style.height = `${Math.min(els.input.scrollHeight, 90)}px`;
 }
 
+const DOCK_RESERVE_VIEWPORTS = '(pointer: coarse), (max-width: 760px), (max-width: 1000px) and (max-height: 500px)';
+
+function updateDockReserve() {
+  if (!els?.pill) return;
+  const root = document.documentElement;
+  const pill = els.pill;
+  const style = getComputedStyle(pill);
+  if (!matchMedia(DOCK_RESERVE_VIEWPORTS).matches || style.visibility !== 'visible' ||
+      !document.body.classList.contains('ready')) {
+    root.style.removeProperty('--ainour-dock-reserve');
+    return;
+  }
+  const rect = pill.getBoundingClientRect();
+  const safeAreaAndOffset = Math.max(0, window.innerHeight - rect.bottom);
+  const breathingRoom = 16;
+  root.style.setProperty('--ainour-dock-reserve', `${Math.ceil(rect.height + safeAreaAndOffset + breathingRoom)}px`);
+}
+
 function updatePill() {
   if (!els.pill) return;
   const fr = state.locale === 'fr';
@@ -767,6 +800,12 @@ function updatePill() {
   els.pill.dataset.unread = String(state.unread);
   els.pill.dataset.muted = String(muted);
   els.pill.dataset.presentation = !state.presentation.active ? 'inactive' : state.presentation.paused ? 'paused' : 'running';
+  const compactVoiceDock = matchMedia('(pointer: coarse), (max-width: 760px), (max-width: 1000px) and (max-height: 500px)').matches;
+  if (active && compactVoiceDock) {
+    els.voiceControls.insertBefore(els.pillVoice, els.voiceAllowance);
+  } else {
+    els.composeBar.insertBefore(els.pillVoice, els.send);
+  }
   els.pillLabel.hidden = !label;
   if (els.pillLabel.textContent !== label) els.pillLabel.textContent = label;
   els.dockNotice.hidden = !notice;
@@ -775,7 +814,7 @@ function updatePill() {
   els.pillText.setAttribute('aria-label', conversationLabel);
   els.pillText.setAttribute('aria-expanded', String(expanded));
   els.pillText.title = conversationLabel;
-  els.pillText.hidden = expanded;
+  els.pillText.hidden = expanded && !(active && compactVoiceDock);
   els.disclaimer.hidden = !expanded;
   if (!expanded) {
     delete els.pill.dataset.positioned;
@@ -815,6 +854,7 @@ function updatePill() {
     els.pillEnd.setAttribute('aria-label', text);
     els.pillEnd.title = text;
   }
+  updateDockReserve();
 }
 
 let allowanceExpiresAt = 0;

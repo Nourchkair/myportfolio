@@ -1,5 +1,7 @@
 /* Nupa companion — scoped to the optional integration layer. Technical class names intentionally keep the ainour prefix. */
 
+:root { --ainour-dock-reserve: 0px; }
+
 /* ---------- bottom conversation dock ---------- */
 .ainour-pill {
   position: fixed;
@@ -48,6 +50,7 @@ body.minimal .ainour-pill[data-conversation="minimized"]:not([data-live="true"])
   margin-top: auto;
   flex: none;
 }
+.ainour-voice-controls { display: contents; }
 .ainour-pill[data-conversation="expanded"] .ainour-dock-identity .ainour-orb,
 .ainour-pill[data-conversation="expanded"] .ainour-dock-identity b,
 .ainour-pill[data-conversation="expanded"] .ainour-dock-identity:has(small[hidden]) { display: none; }
@@ -696,6 +699,170 @@ body.minimal .ainour-pill[data-conversation="minimized"]:not([data-live="true"])
   .ainour-pill[data-positioned="true"] { inset: auto 0 max(16px, env(safe-area-inset-bottom)) !important; margin-inline: auto; }
   .ainour-head { padding: 12px 13px 9px; }
 }
+
+/* Keep the desktop row order unchanged while allowing its voice actions to reflow on touch screens. */
+.ainour-dock-identity { order: 0; }
+.ainour-dock-entry { order: 1; }
+.ainour-dock-time { order: 2; }
+.ainour-pill-action[data-ainour="presentation-pause"],
+.ainour-pill-action[data-ainour="presentation-resume"] { order: 3; }
+.ainour-pill-action[data-ainour="mode-text"] { order: 4; }
+.ainour-pill-action[data-ainour="end-live"] { order: 5; }
+
+/* On phones, keep live voice actions in a separate row above a full-width composer.
+   The dock reserve is measured from the actual fixed dock edge, including its OS inset. */
+@media (pointer: coarse), (max-width: 760px), (max-width: 1000px) and (max-height: 500px) {
+  .ainour-pill[data-live="true"] {
+    padding: 7px;
+    border-radius: 20px;
+  }
+  .ainour-pill[data-live="true"] .ainour-dock-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .ainour-pill[data-live="true"] .ainour-voice-controls {
+    grid-row: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 1px;
+    min-width: 0;
+    width: 100%;
+  }
+  .ainour-pill[data-live="true"] .ainour-dock-identity {
+    flex: 1 1 56px;
+    min-width: 56px;
+    margin-right: auto;
+    gap: 6px;
+    order: 0;
+  }
+  .ainour-pill[data-live="true"] .ainour-dock-identity b { display: none; }
+  .ainour-pill[data-live="true"] .ainour-dock-identity small {
+    max-width: 100%;
+    margin-top: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 10px;
+  }
+  .ainour-pill[data-live="true"] .ainour-dock-identity > div { min-width: 0; }
+  .ainour-pill[data-live="true"] .ainour-orb { width: 12px; height: 12px; }
+  .ainour-pill[data-live="true"] .ainour-dock-time {
+    width: 31px;
+    min-width: 31px;
+    padding-inline: 0;
+    font-size: 9px;
+    text-align: center;
+  }
+  .ainour-pill[data-live="true"] .ainour-pill-action {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    padding-inline: 4px;
+    font-size: 10px;
+  }
+  .ainour-pill[data-live="true"] .ainour-pill-end { gap: 2px; }
+  .ainour-pill[data-live="true"] .ainour-pill-action[data-ainour="presentation-resume"] { gap: 2px; }
+  .ainour-pill[data-live="true"] .ainour-pill-action[data-ainour="presentation-resume"] {
+    width: 56px;
+    min-width: 56px;
+  }
+  .ainour-pill[data-live="true"] .ainour-pill-action[data-ainour="presentation-resume"] span {
+    display: inline;
+    font-size: 8px;
+    white-space: nowrap;
+  }
+  .ainour-pill[data-live="true"] .ainour-dock-entry {
+    grid-row: 2;
+    width: 100%;
+    min-width: 0;
+    flex: none;
+  }
+  .ainour-pill[data-live="true"] .ainour-dock-entry .ainour-compose-bar {
+    align-items: center;
+    gap: 7px;
+    width: 100%;
+    min-height: 48px;
+    padding: 3px 4px 3px 12px;
+    border: 1px solid rgba(255,255,255,.18);
+    border-radius: 14px;
+    background: rgba(0,0,0,.18);
+  }
+  .ainour-pill[data-live="true"] .ainour-dock-entry textarea {
+    min-width: 0;
+    min-height: 40px;
+    padding-block: 9px;
+  }
+  .ainour-pill .ainour-compose-btn {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Add scroll runway after final content rather than stacking guessed safe-area padding. */
+:is(.about-me-content, .about-detail-body, .journey-body, .journey-panel-scroll, .card-body, .contact-panel)::after,
+#project.pw-overlay::after,
+#project .pw-flow-viewport::after {
+  content: "";
+  display: block;
+  flex: none;
+  width: 100%;
+  height: var(--ainour-dock-reserve);
+  min-height: 0;
+  pointer-events: none;
+}
+
+@media (pointer: coarse) {
+  .ainour-pill[data-positioned="true"] {
+    inset: auto max(12px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left)) !important;
+    margin-inline: auto !important;
+  }
+  .ainour-pill,
+  .ainour-pill[data-live="true"],
+  .ainour-pill[data-conversation="expanded"],
+  .ainour-pill[data-conversation="expanded"][data-live="true"] {
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    width: auto;
+    margin-inline: auto;
+  }
+  .ainour-pill { max-width: 476px; }
+  .ainour-pill[data-live="true"] { max-width: 630px; }
+  .ainour-pill[data-conversation="expanded"] { max-width: min(var(--panel-width, 524px), 100%); }
+  .ainour-pill[data-conversation="expanded"][data-live="true"] {
+    max-width: min(max(var(--panel-width, 524px), 500px), 100%);
+  }
+  .ainour-pill .ainour-pill-action { min-width: 44px; min-height: 44px; }
+  .ainour-pill .ainour-compose-btn { width: 44px; height: 44px; }
+  #project .pw-shell { padding-block-end: max(142px, calc(var(--ainour-dock-reserve) + 28px)); }
+  #project.project-has-overview .pw-canvas {
+    padding-block-end: max(82px, calc(var(--ainour-dock-reserve) + 16px));
+  }
+  #project.project-has-overview .pw-overview-body::after {
+    content: "";
+    display: block;
+    height: var(--ainour-dock-reserve);
+    pointer-events: none;
+  }
+}
+
+@media (pointer: coarse) and (max-width: 840px) {
+  #project .pw-shell { padding-block-end: max(132px, calc(var(--ainour-dock-reserve) + 28px)); }
+}
+
+@media (pointer: coarse) and (max-width: 700px) {
+  #project .pw-shell { padding-block-end: max(108px, calc(var(--ainour-dock-reserve) + 28px)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ainour-pill, .ainour-panel, .ainour-orb, .ainour-consent-overlay, .ainour-consent-modal { animation: none !important; }
   .ainour-pill, .ainour-panel, .ainour-orb { transition: none !important; transform: none !important; }
