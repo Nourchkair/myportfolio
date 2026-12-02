@@ -126,6 +126,19 @@ async function main() {
         toolbar: rect('#toolbar'),
         content: {
           title: document.querySelector('#projectHero .card-body h2, #aboutMeContent h1, #proChapter h2')?.textContent.trim() || null,
+          mainCard: rect('#cardStage .os-card.pos-0[data-deck="main"]'),
+          mainCardBody: rect('#cardStage .os-card.pos-0[data-deck="main"] .card-body'),
+          profileDescription: rect('#cardStage .os-card.pos-0[data-deck="main"][data-type="profile"] .card-position'),
+          profileActions: [...document.querySelectorAll('#cardStage .os-card.pos-0[data-deck="main"][data-type="profile"] .home-mobile-actions .cta')].map((button) => {
+            const box = button.getBoundingClientRect();
+            return { label: button.innerText.trim(), x: box.x, y: box.y, width: box.width, height: box.height, bottom: box.bottom };
+          }),
+          selectedWorkDescription: rect('#cardStage .os-card.pos-0[data-deck="main"][data-type="projects"] .card-desc'),
+          selectedWorkAction: rect('#cardStage .os-card.pos-0[data-deck="main"][data-type="projects"] [data-open-deck]'),
+          projectDeckCard: rect('#cardStage .os-card.pos-0[data-deck="projects"][data-type="project"]'),
+          projectDeckBody: rect('#cardStage .os-card.pos-0[data-deck="projects"][data-type="project"] .card-body'),
+          projectDeckDescription: rect('#cardStage .os-card.pos-0[data-deck="projects"][data-type="project"] .card-desc'),
+          projectDeckAction: rect('#cardStage .os-card.pos-0[data-deck="projects"][data-type="project"] .card-cta'),
           homeAboutCta: rect('.home-mobile-cta'),
           homeSectionLinks: [...document.querySelectorAll('body[data-deck="main"] .card-dot')].map((button) => ({
             label: button.innerText.trim(),
@@ -173,6 +186,27 @@ async function main() {
         const geometry = await measure(profile, name);
         profileResult.pages.push(geometry);
         report.pages.push(geometry);
+        if (name === 'home' && profile.width <= 1020) {
+          const { mainCard: card, mainCardBody: body, profileDescription: description, profileActions: actions } = geometry.content;
+          const compactLandscape=profile.name==='short-landscape-844x390';
+          assert.ok(card&&body&&description?.height>0&&actions.length===2,
+            `${profile.name}: home Me copy and both actions should be visible: ${JSON.stringify(geometry.content)}`);
+          assert.ok(body.height<=card.height*(compactLandscape?0.62:0.5)+1&&
+            description.bottom+8<=actions[0].y&&
+            actions.every(button=>button.height>=40&&button.bottom<=body.bottom-4&&
+              button.x>=body.x&&button.x+button.width<=body.x+body.width)&&
+            Math.abs(actions[0].y-actions[1].y)<=1,
+          `${profile.name}: home actions should be aligned at the bottom with clear space after the description: ${JSON.stringify({card,body,description,actions})}`);
+        }
+        if (name === 'projects' && profile.width <= 1020) {
+          const { projectDeckCard: card, projectDeckBody: body, projectDeckDescription: description, projectDeckAction: action } = geometry.content;
+          const compactLandscape=profile.name==='short-landscape-844x390';
+          assert.ok(card&&body&&description?.height>0&&action?.height>=40,
+            `${profile.name}: project card copy and CTA should both remain visible: ${JSON.stringify(geometry.content)}`);
+          assert.ok(body.height<=card.height*(compactLandscape?0.58:0.36)+1&&action.bottom<=body.bottom-3&&
+            action.x<=card.x+36&&action.y-description.bottom>=-2&&action.y-description.bottom<=24,
+          `${profile.name}: project panel should be compact, with its lower-left CTA close to the description: ${JSON.stringify({card,body,description,action})}`);
+        }
         await page.screenshot({
           path: join(output, `${profile.name}-${name}.jpg`),
           quality: 86,
@@ -261,7 +295,106 @@ async function main() {
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/contact');
     const backRoute = await page.evaluate(() => window.NourOS?.getStatus().route);
     await routeTo('/home');
-    await page.locator('.home-mobile-cta').click();
+    const homeCard = page.locator('#cardStage .os-card.pos-0[data-deck="main"][data-type="profile"]');
+    const homeGeometry = await homeCard.evaluate((card) => {
+      const body = card.querySelector('.card-body').getBoundingClientRect();
+      const description = card.querySelector('.card-position').getBoundingClientRect();
+      const actions = [...card.querySelectorAll('.home-mobile-actions .cta')].map((button) => button.getBoundingClientRect());
+      return {
+        body: { top: body.top, bottom: body.bottom },
+        description: { top: description.top, bottom: description.bottom, height: description.height },
+        actions: actions.map((box) => ({ top: box.top, bottom: box.bottom, height: box.height }))
+      };
+    });
+    assert.equal(homeGeometry.actions.length, 2, 'The mobile Me card should include About and Journey actions');
+    assert.ok(homeGeometry.description.height > 0 && homeGeometry.description.bottom + 8 <= homeGeometry.actions[0].top,
+      `The home summary should have breathing room before its actions: ${JSON.stringify(homeGeometry)}`);
+    assert.ok(homeGeometry.actions.every((box) => box.height >= 40 && box.bottom <= homeGeometry.body.bottom - 4),
+      `Both home actions should sit at the bottom of the card panel: ${JSON.stringify(homeGeometry)}`);
+
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.locator('#deckNext').click();
+    await page.waitForFunction(() =>
+      document.querySelector('#cardStage .os-card.card-slide-in[data-deck="main"]')?.dataset.type === 'projects'
+    );
+    await page.waitForTimeout(70);
+    const forwardTransition = await page.locator('#cardStage .os-card.card-slide-in[data-deck="main"]').evaluate((card) => {
+      const box = card.getBoundingClientRect();
+      return { center: box.left + box.width / 2, viewportCenter: innerWidth / 2, running: card.getAnimations().some(animation => animation.playState === 'running') };
+    });
+    assert.ok(forwardTransition.running && forwardTransition.center > forwardTransition.viewportCenter + 24,
+      `The next card should slide in from the right: ${JSON.stringify(forwardTransition)}`);
+    await page.waitForFunction(() =>
+      document.querySelector('#cardStage .os-card.pos-0[data-deck="main"]')?.dataset.type === 'projects' &&
+      !document.querySelector('#cardStage .card-slide-in')
+    );
+    const selectedWorkGeometry = await page.locator('#cardStage .os-card.pos-0[data-deck="main"][data-type="projects"]').evaluate((card) => {
+      const body = card.querySelector('.card-body').getBoundingClientRect();
+      const description = card.querySelector('.card-desc').getBoundingClientRect();
+      const action = card.querySelector('[data-open-deck]').getBoundingClientRect();
+      return { body: { left: body.left, top: body.top, bottom: body.bottom, height: body.height },
+        description: { y:description.y,height: description.height, text: card.querySelector('.card-desc').innerText },
+        action: { left: action.left, top: action.top, bottom: action.bottom } };
+    });
+    assert.ok(selectedWorkGeometry.description.height >= 30 && selectedWorkGeometry.description.text.length >= 110,
+      `The Selected Work card should show its longer description: ${JSON.stringify(selectedWorkGeometry)}`);
+    assert.ok(selectedWorkGeometry.action.left <= selectedWorkGeometry.body.left + 20 &&
+      selectedWorkGeometry.action.bottom <= selectedWorkGeometry.body.bottom - 4,
+    `The project-deck button should sit in the panel's bottom-left corner: ${JSON.stringify(selectedWorkGeometry)}`);
+    await page.screenshot({ path: join(output, 'phone-390x844-home-selected-work.jpg'), quality: 86, animations: 'disabled' });
+
+    const projectCardArt = await page.locator('#cardStage .os-card.pos-0[data-deck="main"] .card-art').boundingBox();
+    assert.ok(projectCardArt);
+    await page.mouse.move(projectCardArt.x + projectCardArt.width * .72, projectCardArt.y + projectCardArt.height * .42);
+    await page.mouse.down();
+    await page.mouse.move(projectCardArt.x + projectCardArt.width * .72 + 100, projectCardArt.y + projectCardArt.height * .42, { steps: 4 });
+    await page.mouse.up();
+    await page.waitForFunction(() =>
+      document.querySelector('#cardStage .os-card.card-slide-in[data-deck="main"]')?.dataset.type === 'profile'
+    );
+    await page.waitForTimeout(70);
+    const backwardTransition = await page.locator('#cardStage .os-card.card-slide-in[data-deck="main"]').evaluate((card) => {
+      const box = card.getBoundingClientRect();
+      return { center: box.left + box.width / 2, viewportCenter: innerWidth / 2, running: card.getAnimations().some(animation => animation.playState === 'running') };
+    });
+    assert.ok(backwardTransition.running && backwardTransition.center < backwardTransition.viewportCenter - 24,
+      `A right swipe should bring the previous card in from the left: ${JSON.stringify(backwardTransition)}`);
+    await page.waitForFunction(() => !document.querySelector('#cardStage .card-slide-in'));
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const reducedMotionStart = await page.locator('#cardStage .os-card.pos-0[data-deck="main"]').getAttribute('data-deck-index');
+    await page.locator('#deckNext').click();
+    await page.waitForFunction((previousIndex) =>
+      document.querySelector('#cardStage .os-card.pos-0[data-deck="main"]')?.dataset.deckIndex !== previousIndex,
+    reducedMotionStart);
+    assert.equal(await page.locator('#cardStage .card-slide-in, #cardStage .card-slide-out').count(), 0,
+      'Card navigation should not animate when reduced motion is requested');
+
+    await mobileNavigation.locator('a[data-nav="projects"]').click();
+    await page.waitForFunction(() => window.NourOS?.getStatus().route === '/projects');
+    const projectDeckGeometry = await page.locator('#cardStage .os-card.pos-0[data-deck="projects"][data-type="project"]').evaluate((card) => {
+      const cardBox = card.getBoundingClientRect();
+      const body = card.querySelector('.card-body').getBoundingClientRect();
+      const description = card.querySelector('.card-desc').getBoundingClientRect();
+      const action = card.querySelector('.card-cta').getBoundingClientRect();
+      return {
+        card: { height: cardBox.height, bottom: cardBox.bottom },
+        body: { top: body.top, bottom: body.bottom, height: body.height },
+        description: { bottom: description.bottom, height: description.height },
+        action: { left: action.left, top: action.top, bottom: action.bottom }
+      };
+    });
+    assert.ok(projectDeckGeometry.description.height > 0 &&
+      projectDeckGeometry.body.height <= projectDeckGeometry.card.height * .36,
+    `Project text panels should fit their copy instead of leaving a tall empty quarter-panel: ${JSON.stringify(projectDeckGeometry)}`);
+    assert.ok(projectDeckGeometry.action.top - projectDeckGeometry.description.bottom <= 18 &&
+      projectDeckGeometry.action.left <= 40 &&
+      projectDeckGeometry.action.bottom <= projectDeckGeometry.body.bottom - 3,
+    `The project CTA should sit close to the description at the panel's lower-left: ${JSON.stringify(projectDeckGeometry)}`);
+
+    await mobileNavigation.locator('a[data-nav="home"]').click();
+    await page.waitForFunction(() => window.NourOS?.getStatus().route === '/home');
+    await routeTo('/home');
+    await page.locator('.home-mobile-cta[data-open-about]').click();
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/me');
     await mobileNavigation.locator('a[data-nav="home"]').click();
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/home');

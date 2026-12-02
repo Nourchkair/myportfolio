@@ -6,7 +6,7 @@ import {
   ABOUT_ME_WORK_FR, ABOUT_ME_DIRECTION, ABOUT_ME_DIRECTION_FR,
   SELECTED_WORK_TITLE, SELECTED_WORK_TITLE_FR, SELECTED_WORK_DESCRIPTION,
   SELECTED_WORK_DESCRIPTION_FR
-} from '../data/profile.js?v=2';
+} from '../data/profile.js?v=3';
 import { parseRoute, normalizePath } from './routes.js?v=2';
 import { createStore, initialState } from './store.js';
 import { installCommandApi } from './commands.js?v=2';
@@ -187,7 +187,10 @@ function bodyHTML(item){
           <p><strong id="greetingTextFr">${greetingFor(new Date().getHours(),'fr')}</strong><br>
             Je suis Nour Chkair. Ici, vous apprendrez à me connaître un peu, à découvrir les expériences qui m’ont façonné et à comprendre ma façon de voir les choses.</p>
         </details>
-        <div class="card-actions home-mobile-actions"><button class="cta home-mobile-cta" data-open-about>Explore About <span aria-hidden="true">↗</span></button></div>`;
+        <div class="card-actions home-mobile-actions">
+          <button class="cta home-mobile-cta" data-open-about>Explore About <span aria-hidden="true">↗</span></button>
+          <button class="cta home-mobile-cta" data-journey>Explore My Journey <span aria-hidden="true">↗</span></button>
+        </div>`;
   }
   if(item.type==='projects'){
     return `<h2>${escHTML(SELECTED_WORK_TITLE)}</h2>
@@ -211,6 +214,47 @@ function cardHTML(item,i,deckName){
   </article>`;
 }
 let cardEls=[];
+let cardTransitionAnimations=[];
+let cardTransitionElements=[];
+let cardTransitionSequence=0;
+
+function cancelCardTransition(){
+  cardTransitionSequence++;
+  cardTransitionAnimations.forEach(animation=>animation.cancel());
+  cardTransitionAnimations=[];
+  cardTransitionElements.forEach(el=>el.classList.remove('card-slide-visible','card-slide-in','card-slide-out'));
+  cardTransitionElements=[];
+}
+
+function animateCardTransition(fromIndex,toIndex,direction){
+  const compact=matchMedia('(pointer:coarse), (max-width:760px), (max-width:1000px) and (max-height:500px)').matches;
+  if(!compact||matchMedia('(prefers-reduced-motion: reduce)').matches||fromIndex===toIndex) return;
+  const outgoing=cardEls.find(el=>el.dataset.deck===deck&&+el.dataset.deckIndex===fromIndex);
+  const incoming=cardEls.find(el=>el.dataset.deck===deck&&+el.dataset.deckIndex===toIndex);
+  if(!outgoing||!incoming||typeof outgoing.animate!=='function') return;
+
+  const sign=direction>0?1:-1;
+  const center='translate(-50%, -50%)';
+  const outgoingOffset=`translate(calc(-50% + ${-sign*100}vw), -50%)`;
+  const incomingOffset=`translate(calc(-50% + ${sign*100}vw), -50%)`;
+  const timing={duration:460,easing:'cubic-bezier(.22,.72,.26,1)',fill:'both'};
+  const sequence=++cardTransitionSequence;
+  cardTransitionElements=[outgoing,incoming];
+  outgoing.classList.add('card-slide-visible','card-slide-out');
+  incoming.classList.add('card-slide-visible','card-slide-in');
+  cardTransitionAnimations=[
+    outgoing.animate([{transform:center},{transform:outgoingOffset}],timing),
+    incoming.animate([{transform:incomingOffset},{transform:center}],timing)
+  ];
+  Promise.allSettled(cardTransitionAnimations.map(animation=>animation.finished)).then(()=>{
+    if(sequence!==cardTransitionSequence) return;
+    cardTransitionAnimations.forEach(animation=>animation.cancel());
+    cardTransitionAnimations=[];
+    cardTransitionElements.forEach(el=>el.classList.remove('card-slide-visible','card-slide-in','card-slide-out'));
+    cardTransitionElements=[];
+  });
+}
+
 function buildCards(){
   $('cardStage').innerHTML=
     MAIN_CARDS.map((c,i)=>cardHTML(c,i,'main')).join('')+
@@ -295,17 +339,24 @@ function updateCards(){
   });
   updateDots();
 }
-function goCard(i,announceIt=true){
+function goCard(i,announceIt=true,direction=0){
   const n=currentCards().length;
-  setActiveIndex(((i%n)+n)%n);
+  const fromIndex=activeIndex();
+  const toIndex=((i%n)+n)%n;
+  if(fromIndex!==toIndex) cancelCardTransition();
+  setActiveIndex(toIndex);
   updateCards();
+  if(fromIndex!==toIndex){
+    const delta=(toIndex-fromIndex+n)%n;
+    animateCardTransition(fromIndex,toIndex,direction||(delta<=n/2?1:-1));
+  }
   if(document.body.classList.contains('ready')) setActiveNav(deckNavName());
   if(announceIt&&document.body.classList.contains('ready')) announce(`${cardLabel(activeCard())}, ${activeIndex()+1} of ${n}`);
   if(deck==='projects') schedulePrewarm(PROJECT_CARDS[activeIndex()].id);
 }
 function navCard(dir){
   if(mode!=='home') setMode('home');
-  goCard(activeIndex()+dir);
+  goCard(activeIndex()+dir,true,dir);
 }
 function renderDots(){
   const cards=currentCards();

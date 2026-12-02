@@ -667,6 +667,17 @@ async function main() {
       inputLabel: input.getAttribute('aria-label'),
       collapseLabel: collapse.getAttribute('aria-label'),
       collapseTarget: box(collapse),
+      zIndex: Number(getComputedStyle(pill).zIndex),
+      contentOverlapHit: (() => {
+        const sheet=pill.getBoundingClientRect();
+        const card=document.querySelector('#cardStage .os-card.pos-0')?.getBoundingClientRect();
+        if(!card) return false;
+        const left=Math.max(sheet.left,card.left),right=Math.min(sheet.right,card.right);
+        const top=Math.max(sheet.top,card.top),bottom=Math.min(sheet.bottom,card.bottom);
+        if(right<=left||bottom<=top) return false;
+        const hit=document.elementFromPoint((left+right)/2,(top+bottom)/2);
+        return Boolean(hit&&pill.contains(hit));
+      })(),
       expandedState: pill.querySelector('[data-ainour="mode-text"]').getAttribute('aria-expanded'),
       threadOverflowY: getComputedStyle(thread).overflowY,
       historyText: thread.textContent.includes('The mock response confirms text remains available during voice.')
@@ -679,6 +690,8 @@ async function main() {
   assert.ok(openSheet.collapseTarget.width >= 44 && openSheet.collapseTarget.height >= 44,
     'Phone sheet collapse control is smaller than a 44px touch target');
   assert.equal(openSheet.expandedState, 'true');
+  assert.ok(openSheet.zIndex>340&&openSheet.contentOverlapHit,
+    'The expanded Nupa sheet should sit above page content and receive hits across the overlap');
   assert.equal(openSheet.threadOverflowY, 'auto', 'Conversation thread is not independently scrollable');
   assert.equal(openSheet.historyText, true, 'Conversation history did not survive the earlier collapse');
   await capture(page, 'phase23-conversation-sheet-320x640');

@@ -225,6 +225,7 @@ body.minimal .ainour-pill[data-conversation="minimized"]:not([data-live="true"])
 
 /* The fixed dock grows upward; its composer never changes containers. */
 .ainour-pill[data-conversation="expanded"] {
+  z-index: 600;
   width: min(var(--panel-width, 524px), calc(100vw - 24px));
   height: min(var(--panel-height, 408px), calc(100dvh - max(16px, env(safe-area-inset-bottom)) - 12px));
   padding: 0;
