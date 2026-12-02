@@ -144,16 +144,35 @@ async function main() {
               return {x:box.x,y:box.y,width:box.width,height:box.height,bottom:box.bottom};
             })()
           })),
-          projectPanels: [...document.querySelectorAll('#cardStage .os-card[data-deck="projects"]')].map(card => ({
-            index: Number(card.dataset.deckIndex),
-            classes: card.className,
-            inert: card.inert,
-            ariaHidden: card.getAttribute('aria-hidden'),
-            box: (() => {
-              const box=card.getBoundingClientRect();
-              return {x:box.x,y:box.y,width:box.width,height:box.height,bottom:box.bottom};
-            })()
-          })).filter(card => card.ariaHidden === 'false'),
+          projectPanels: (() => {
+            const stage=document.querySelector('#cardStage');
+            const stageBox=stage.getBoundingClientRect();
+            return [...stage.querySelectorAll('.os-card[data-deck="projects"]')].map(card => ({
+              index: Number(card.dataset.deckIndex),
+              classes: card.className,
+              inert: card.inert,
+              ariaHidden: card.getAttribute('aria-hidden'),
+              box: (() => {
+                const box=card.getBoundingClientRect();
+                return {
+                  x:box.x,y:box.y,width:box.width,height:box.height,bottom:box.bottom,
+                  visibleWidth:Math.max(0,Math.min(box.right,stageBox.right)-Math.max(box.left,stageBox.left))
+                };
+              })()
+            })).filter(card => card.ariaHidden === 'false');
+          })(),
+          projectTrack: (() => {
+            const stage=document.querySelector('#cardStage');
+            const box=stage.getBoundingClientRect();
+            const style=getComputedStyle(stage);
+            return {
+              x:box.x,right:box.right,width:stage.clientWidth,
+              scrollWidth:stage.scrollWidth,scrollLeft:stage.scrollLeft,
+              overflowX:style.overflowX,scrollSnapType:style.scrollSnapType,
+              touchAction:style.touchAction
+            };
+          })(),
+          activeProjectIndex: Number(document.querySelector('#cardStage .os-card.pos-0[data-deck="projects"]')?.dataset.deckIndex ?? -1),
           title: document.querySelector('#projectHero .card-body h2, #aboutMeContent h1, #proChapter h2')?.textContent.trim() || null,
           mainCard: rect('#cardStage .os-card.pos-0[data-deck="main"][data-type="profile"]'),
           mainCardBody: rect('#cardStage .os-card.pos-0[data-deck="main"][data-type="profile"] .card-body'),
@@ -511,48 +530,96 @@ async function main() {
     assert.equal(await mobileNavigation.locator('a[data-nav="projects"]').getAttribute('aria-current'), 'page');
     const visibleProjectIndexes = async () => page.locator('#cardStage .os-card[data-deck="projects"][aria-hidden="false"]')
       .evaluateAll(cards => cards.map(card => Number(card.dataset.deckIndex)));
-    assert.deepEqual(await visibleProjectIndexes(), [0], 'The Projects deck should show one project per page');
+    const activeProjectIndex = async () => Number(await page.locator('#cardStage .os-card.pos-0[data-deck="projects"]')
+      .getAttribute('data-deck-index'));
+    assert.deepEqual(await visibleProjectIndexes(), [0, 1, 2, 3, 4],
+      'The mobile Projects deck should expose its cards on a horizontal track');
+    assert.equal(await activeProjectIndex(), 0);
+    const projectCarouselLayout = await page.evaluate(() => {
+      const stage = document.querySelector('#cardStage');
+      const stageBox = stage.getBoundingClientRect();
+      const cards = [...stage.querySelectorAll('.os-card[data-deck="projects"]')];
+      const active = cards.find(card => card.classList.contains('pos-0'));
+      const incoming = cards.find(card => Number(card.dataset.deckIndex) === 1);
+      const activeBox = active.getBoundingClientRect();
+      const incomingBox = incoming.getBoundingClientRect();
+      const style = getComputedStyle(stage);
+      return {
+        scrollWidth: stage.scrollWidth,
+        clientWidth: stage.clientWidth,
+        scrollLeft: stage.scrollLeft,
+        scrollSnapType: style.scrollSnapType,
+        touchAction: style.touchAction,
+        activeIndex: Number(active.dataset.deckIndex),
+        activeCenter: activeBox.left + activeBox.width / 2,
+        stageCenter: stageBox.left + stage.clientWidth / 2,
+        incomingPeek: Math.max(0, Math.min(incomingBox.right, stageBox.right) -
+          Math.max(incomingBox.left, stageBox.left)),
+        incomingWidth: incomingBox.width
+      };
+    });
+    assert.ok(projectCarouselLayout.scrollWidth > projectCarouselLayout.clientWidth &&
+      projectCarouselLayout.scrollSnapType.includes('x mandatory') &&
+      projectCarouselLayout.touchAction.includes('pan-x'),
+    `Projects should use a horizontally swipeable snap track: ${JSON.stringify(projectCarouselLayout)}`);
+    assert.equal(projectCarouselLayout.activeIndex, 0);
+    assert.ok(Math.abs(projectCarouselLayout.activeCenter - projectCarouselLayout.stageCenter) <= 2,
+      `The active project card should be centered: ${JSON.stringify(projectCarouselLayout)}`);
+    assert.ok(projectCarouselLayout.incomingPeek >= 16 &&
+      projectCarouselLayout.incomingPeek < projectCarouselLayout.incomingWidth,
+    `The next project card should visibly peek beside the active card: ${JSON.stringify(projectCarouselLayout)}`);
     await page.setViewportSize({ width: 844, height: 390 });
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: profiles[2].insets });
     await page.evaluate(() => window.dispatchEvent(new Event('orientationchange')));
     await page.waitForTimeout(100);
-    const landscapeProjectCard=await page.locator('#cardStage .os-card[data-deck="projects"][aria-hidden="false"]')
-      .evaluateAll(cards=>cards.map(card=>{
+    const landscapeProjectCard=await page.locator('#cardStage .os-card.pos-0[data-deck="projects"]')
+      .evaluate(card=>{
         const box=card.getBoundingClientRect();
         return {index:Number(card.dataset.deckIndex),x:box.x,y:box.y,width:box.width,right:box.right};
-      }));
+      });
     const landscapeProjectArrows=await page.locator('.deck-arrow').evaluateAll(arrows=>arrows.map(arrow=>{
       const box=arrow.getBoundingClientRect();
       return {display:getComputedStyle(arrow).display,x:box.x,right:box.right,y:box.y,height:box.height};
     }));
-    assert.deepEqual(landscapeProjectCard.map(card=>card.index),[0]);
-    assert.ok(landscapeProjectCard[0].x>=0&&landscapeProjectCard[0].right<=844);
-    assert.ok(landscapeProjectArrows.length===2&&landscapeProjectArrows.every(arrow=>
-      arrow.display==='grid'&&arrow.height===40&&Math.abs(arrow.y+arrow.height/2-195)<=2
-    )&&landscapeProjectArrows[0].right<=landscapeProjectCard[0].x&&
-      landscapeProjectArrows[1].x>=landscapeProjectCard[0].right,
-    `Landscape Projects arrows should be centered outside the active card: ${JSON.stringify({landscapeProjectCard,landscapeProjectArrows})}`);
+    assert.equal(landscapeProjectCard.index, 0);
+    assert.ok(landscapeProjectCard.x>=profiles[2].insets.left&&landscapeProjectCard.right<=844-profiles[2].insets.right);
+    assert.ok(landscapeProjectArrows.length===2&&landscapeProjectArrows.every(arrow=>arrow.display==='none'),
+      `Compact landscape Projects should use swipe rather than side arrows: ${JSON.stringify(landscapeProjectArrows)}`);
     await page.setViewportSize({ width: 390, height: 844 });
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: profiles[0].insets });
     await page.evaluate(() => window.dispatchEvent(new Event('orientationchange')));
     await page.waitForTimeout(100);
-    assert.deepEqual(await visibleProjectIndexes(),[0]);
-    const projectArrows = await page.locator('.deck-arrow').evaluateAll(arrows => arrows.map(arrow => {
-      const box=arrow.getBoundingClientRect();
-      return {
-        id:arrow.id,display:getComputedStyle(arrow).display,
-        centerY:box.top+box.height/2,height:box.height
-      };
-    }));
-    assert.ok(projectArrows.length===2&&projectArrows.every(arrow=>
-      arrow.display==='grid'&&arrow.height===40&&Math.abs(arrow.centerY-422)<=2
-    ),`Projects arrows should remain visible and vertically centered: ${JSON.stringify(projectArrows)}`);
-    await page.locator('#deckNext').click();
-    assert.deepEqual(await visibleProjectIndexes(), [1], 'The next Projects page should advance by one card');
-    await page.locator('#deckNext').click();
-    assert.deepEqual(await visibleProjectIndexes(), [2], 'Each Projects page should expose exactly one project');
-    await page.locator('#deckPrev').click();
-    assert.deepEqual(await visibleProjectIndexes(), [1], 'The previous Projects page should move back by one card');
+    assert.deepEqual(await visibleProjectIndexes(), [0, 1, 2, 3, 4]);
+    assert.equal(await activeProjectIndex(), 0, 'Changing orientation should keep the first project centered');
+    const projectStageBox = await page.locator('#cardStage').boundingBox();
+    const touchX = projectStageBox.x + projectStageBox.width / 2;
+    const touchY = projectStageBox.y + 80;
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ id: 1, x: touchX, y: touchY, radiusX: 2, radiusY: 2, force: 1 }]
+    });
+    for (const x of [touchX - 70, touchX - 145, touchX - 220]) {
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ id: 1, x, y: touchY, radiusX: 2, radiusY: 2, force: 1 }]
+      });
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForFunction(() =>
+      Number(document.querySelector('#cardStage .os-card.pos-0[data-deck="projects"]')?.dataset.deckIndex) === 1
+    );
+    assert.ok(await page.locator('#cardStage').evaluate(stage => stage.scrollLeft > 0),
+      'A horizontal touch swipe should move the Projects track');
+    assert.equal(await page.locator('#cardDots [data-dot-index="1"]').getAttribute('aria-current'), 'true',
+      'The project pagination should follow the card selected by swiping');
+    await page.locator('#cardDots [data-dot-index="2"]').click();
+    await page.waitForFunction(() =>
+      Number(document.querySelector('#cardStage .os-card.pos-0[data-deck="projects"]')?.dataset.deckIndex) === 2
+    );
+    await page.locator('#cardDots [data-dot-index="1"]').click();
+    await page.waitForFunction(() =>
+      Number(document.querySelector('#cardStage .os-card.pos-0[data-deck="projects"]')?.dataset.deckIndex) === 1
+    );
     await page.locator('#cardStage .os-card.pos-0[data-deck="projects"] [data-open]').click();
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/projects/h2ops');
     await mobileNavigation.locator('a[data-nav="home"]').click();
@@ -813,18 +880,22 @@ async function main() {
       const { profile, content, viewport } = geometry;
       const compact=viewport.width<=760||profile==='short-landscape-844x390';
       if(!compact) return true;
-      if(content.projectDeckArrows.length!==2||!content.projectDeckArrows.every(arrow=>
-        arrow.display==='grid'&&Math.abs(arrow.y+arrow.height/2-viewport.height/2)<=3
-      )) return false;
+      if(content.projectDeckArrows.length!==2||!content.projectDeckArrows.every(arrow=>arrow.display==='none'))
+        return false;
       const panels=content.projectPanels;
-      if(panels.length!==1||panels[0].index<0||panels[0].index>=projects.length||
-        panels[0].box.x<0||panels[0].box.x+panels[0].box.width>viewport.width) return false;
-      if(profile==='short-landscape-844x390'){
-        return content.projectDeckArrows[0].x+content.projectDeckArrows[0].width<=panels[0].box.x&&
-          content.projectDeckArrows[1].x>=panels[0].box.x+panels[0].box.width;
-      }
-      return panels[0].box.bottom<=content.dock.y;
-    }), 'Compact Projects layouts should show one active project per page without colliding with Nupa');
+      const track=content.projectTrack;
+      const active=panels.find(panel=>panel.index===content.activeProjectIndex);
+      const adjacentIndex=content.activeProjectIndex===projects.length-1
+        ?content.activeProjectIndex-1:content.activeProjectIndex+1;
+      const adjacent=panels.find(panel=>panel.index===adjacentIndex);
+      return panels.length===projects.length&&active&&adjacent&&
+        track.overflowX==='auto'&&track.scrollWidth>track.width&&
+        track.scrollSnapType.includes('x mandatory')&&track.touchAction.includes('pan-x')&&
+        Math.abs(active.box.x+active.box.width/2-(track.x+track.width/2))<=2&&
+        active.box.visibleWidth>=active.box.width-1&&
+        adjacent.box.visibleWidth>=16&&adjacent.box.visibleWidth<adjacent.box.width&&
+        active.box.bottom<=content.dock.y;
+    }), 'Compact Projects layouts should show a centered swipe card with a visible neighbor and pagination');
     assert.equal(report.navigation.backRoute, '/contact');
     assert.ok(report.reading.nav.filter((link) => ['#about', '#experience', '#projects', '#contact'].includes(link.href)).every((link) => link.rect.height >= 44));
     console.log(`Mobile portfolio mock run completed across ${profiles.length} viewport profiles; report: ${join(output, 'measurements.json')}`);

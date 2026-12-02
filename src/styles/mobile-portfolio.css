@@ -539,3 +539,34 @@
     height:22px;min-height:22px;padding:0 8px
   }
 }
+
+/* On compact screens, the Projects deck uses the same centered, peekable
+   horizontal snap track as the overview panels inside each project. */
+@media (max-width:760px), (pointer:coarse) and (max-width:1020px) and (max-height:500px){
+  body[data-deck="projects"]{
+    --project-deck-left:max(12px,env(safe-area-inset-left,0px));
+    --project-deck-right:max(12px,env(safe-area-inset-right,0px));
+    --project-deck-card-width:calc(100vw - var(--project-deck-left) - var(--project-deck-right) - 64px)
+  }
+  body[data-deck="projects"] #carousel{perspective:none;touch-action:pan-x pan-y}
+  body[data-deck="projects"] #cardStage{
+    left:var(--project-deck-left);top:50%;width:calc(100vw - var(--project-deck-left) - var(--project-deck-right));
+    height:var(--card-h);display:flex!important;align-items:stretch;gap:12px;
+    padding:0 32px;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;
+    overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-snap-stop:normal;
+    scroll-padding-inline:32px;scroll-behavior:smooth;scrollbar-width:none;
+    -webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;
+    transform:translateY(-50%);transform-style:flat;pointer-events:auto!important
+  }
+  body[data-deck="projects"] #cardStage::-webkit-scrollbar{display:none}
+  body[data-deck="projects"] #cardStage .os-card[data-deck="main"]{display:none!important}
+  body[data-deck="projects"] #cardStage .os-card[data-deck="projects"]{
+    position:relative;top:auto;left:auto;flex:0 0 var(--project-deck-card-width);
+    width:var(--project-deck-card-width);height:var(--card-h);max-width:none;
+    transform:none!important;translate:0 0!important;opacity:1!important;visibility:visible!important;
+    pointer-events:auto!important;scroll-snap-align:center;scroll-snap-stop:normal;
+    transition:border-color .3s,box-shadow .35s;z-index:1
+  }
+  body[data-deck="projects"] #cardStage .os-card[data-deck="projects"].pos-0{z-index:2}
+  body[data-deck="projects"] .deck-arrow{display:none!important}
+}

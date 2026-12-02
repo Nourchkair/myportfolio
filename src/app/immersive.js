@@ -58,6 +58,9 @@ let entered=false;
 let introStarted=false;
 let suppressClick=false;
 let drag=null;
+let projectCarouselScrollTimer=0;
+let projectCarouselTargetIndex=null;
+let projectCarouselStartIndex=null;
 let currentRoute=null;
 let routeNotFound=false;
 
@@ -140,6 +143,70 @@ const currentCards=()=>deck==='main'?MAIN_CARDS:PROJECT_CARDS;
 const activeIndex=()=>deck==='main'?mainIndex:projectIndex;
 function setActiveIndex(i){ if(deck==='main') mainIndex=i; else projectIndex=i; }
 function activeCard(){ return currentCards()[activeIndex()]; }
+function usesMobileProjectCarousel(){
+  return deck==='projects'&&mode==='home'&&usesCompactDeckLayout();
+}
+function projectCarouselIndexAtCenter(){
+  const stage=$('cardStage');
+  if(!stage||!usesMobileProjectCarousel()) return null;
+  const stageCenter=stage.getBoundingClientRect().left+stage.clientWidth/2;
+  const cards=[...stage.querySelectorAll('.os-card[data-deck="projects"]')];
+  if(!cards.length) return null;
+  let nearest=0;
+  let distance=Infinity;
+  cards.forEach(card=>{
+    const rect=card.getBoundingClientRect();
+    const delta=Math.abs(rect.left+rect.width/2-stageCenter);
+    if(delta<distance){distance=delta;nearest=Number(card.dataset.deckIndex);}
+  });
+  return nearest;
+}
+function syncProjectCarouselIndex(){
+  const index=projectCarouselIndexAtCenter();
+  if(index===null||index===projectIndex) return index;
+  projectIndex=index;
+  updateCards();
+  setActiveNav('projects');
+  return index;
+}
+function finishProjectCarouselScroll(){
+  if(projectCarouselScrollTimer) clearTimeout(projectCarouselScrollTimer);
+  projectCarouselScrollTimer=0;
+  const userScrolled=projectCarouselStartIndex!==null;
+  const startIndex=projectCarouselStartIndex;
+  projectCarouselTargetIndex=null;
+  const index=syncProjectCarouselIndex();
+  projectCarouselStartIndex=null;
+  if(index===null) return;
+  if(userScrolled&&index!==startIndex)
+    announce(t('deck.cardPosition',SITE_LOCALE,cardLabel(PROJECT_CARDS[index]),index+1,PROJECT_CARDS.length));
+  schedulePrewarm(PROJECT_CARDS[index].id);
+}
+function handleProjectCarouselScroll(){
+  if(!usesMobileProjectCarousel()) return;
+  if(projectCarouselTargetIndex===null&&projectCarouselStartIndex===null)
+    projectCarouselStartIndex=projectIndex;
+  if(projectCarouselTargetIndex===null) syncProjectCarouselIndex();
+  if(projectCarouselScrollTimer) clearTimeout(projectCarouselScrollTimer);
+  projectCarouselScrollTimer=setTimeout(finishProjectCarouselScroll,140);
+}
+function scrollProjectCardIntoView(index,behavior='smooth'){
+  if(!usesMobileProjectCarousel()) return;
+  const stage=$('cardStage');
+  const target=stage?.querySelector(`.os-card[data-deck="projects"][data-deck-index="${index}"]`);
+  if(!stage||!target) return;
+  const stageRect=stage.getBoundingClientRect();
+  const targetRect=target.getBoundingClientRect();
+  const left=stage.scrollLeft+targetRect.left+targetRect.width/2-
+    (stageRect.left+stage.clientWidth/2);
+  projectCarouselTargetIndex=behavior==='smooth'?index:null;
+  projectCarouselStartIndex=null;
+  if(projectCarouselScrollTimer) clearTimeout(projectCarouselScrollTimer);
+  projectCarouselScrollTimer=behavior==='smooth'
+    ?setTimeout(finishProjectCarouselScroll,700)
+    :0;
+  stage.scrollTo({left,behavior});
+}
 
 function cardLabel(item){
   if(item.type==='journey') return t('card.journey',SITE_LOCALE);
@@ -279,6 +346,16 @@ function buildCards(){
     MAIN_CARDS.map((c,i)=>cardHTML(c,i,'main')).join('')+
     PROJECT_CARDS.map((c,i)=>cardHTML(c,i,'projects')).join('');
   cardEls=[...document.querySelectorAll('.os-card')];
+  const stage=$('cardStage');
+  stage.addEventListener('scroll',handleProjectCarouselScroll,{passive:true});
+  stage.addEventListener('scrollend',finishProjectCarouselScroll,{passive:true});
+  stage.addEventListener('pointerdown',()=>{
+    if(!usesMobileProjectCarousel()||projectCarouselTargetIndex===null) return;
+    projectCarouselTargetIndex=null;
+    projectCarouselStartIndex=projectIndex;
+    if(projectCarouselScrollTimer) clearTimeout(projectCarouselScrollTimer);
+    projectCarouselScrollTimer=0;
+  },{passive:true});
   cardEls.forEach(el=>{
     const elDeck=el.dataset.deck;
     const idx=+el.dataset.deckIndex;
@@ -329,7 +406,7 @@ function offsetFor(i,active,n){
 function updateCards(){
   const cards=currentCards();
   const ai=activeIndex();
-  const compactSingleCard=usesCompactDeckLayout()&&mode==='home';
+  const compactSingleCard=usesCompactDeckLayout()&&mode==='home'&&deck==='main';
   cardEls.forEach(el=>{
     const elDeck=el.dataset.deck;
     if(elDeck!==deck){
@@ -366,12 +443,15 @@ function goCard(i,announceIt=true,direction=0){
   const n=currentCards().length;
   const fromIndex=activeIndex();
   const next=((i%n)+n)%n;
+  const swipeProjectDeck=usesMobileProjectCarousel();
   if(fromIndex!==next) cancelCardTransition();
   setActiveIndex(next);
   updateCards();
   if(fromIndex!==next){
     const delta=(next-fromIndex+n)%n;
-    animateCardTransition(fromIndex,next,direction||(delta<=n/2?1:-1));
+    if(swipeProjectDeck)
+      scrollProjectCardIntoView(next,matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth');
+    else animateCardTransition(fromIndex,next,direction||(delta<=n/2?1:-1));
   }
   if(document.body.classList.contains('ready')) setActiveNav(deckNavName());
   if(announceIt&&document.body.classList.contains('ready')){
@@ -1177,6 +1257,8 @@ function openProjectDeck(projectId,opts={}){
   updateDeckChrome();
   renderDots();
   updateCards();
+  if(usesMobileProjectCarousel())
+    requestAnimationFrame(()=>scrollProjectCardIntoView(projectIndex,'instant'));
   syncA11y();
   setActiveNav('projects');
   if(opts.syncRoute!==false) syncHash('/projects');
@@ -2872,6 +2954,7 @@ $('projectNext').addEventListener('click',()=>navigateProject(1));
 // swipe / drag on the deck
 $('carousel').addEventListener('pointerdown',e=>{
   if(mode!=='home'||document.body.classList.contains('minimal')||!document.body.classList.contains('ready')) return;
+  if(usesMobileProjectCarousel()) return;
   if(e.target.closest('.card-body')||e.target.closest('button,a')) return;
   drag={x:e.clientX,y:e.clientY,moved:false};
 });
@@ -2954,6 +3037,8 @@ window.addEventListener('resize',()=>{
       updateCards();
       syncA11y();
     }
+    if(usesMobileProjectCarousel())
+      requestAnimationFrame(()=>scrollProjectCardIntoView(projectIndex,'instant'));
     if($('project').classList.contains('open')) positionProjectFlowCta();
     if($('project').classList.contains('open')&&!document.body.classList.contains('project-closing')) fitProjectStage();
     if($('project').classList.contains('project-flow-mode')&&!flowViewExplicit){
