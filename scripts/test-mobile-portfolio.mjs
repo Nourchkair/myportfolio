@@ -134,16 +134,35 @@ async function main() {
         content: {
           mode: document.body.dataset.mode,
           deck: document.body.dataset.deck,
-          mainPanels: [...document.querySelectorAll('#cardStage .os-card[data-deck="main"]')].map(card => ({
-            type: card.dataset.type,
-            classes: card.className,
-            inert: card.inert,
-            ariaHidden: card.getAttribute('aria-hidden'),
-            box: (() => {
+          mainPanels: (() => {
+            const stageBox=document.querySelector('#cardStage').getBoundingClientRect();
+            return [...document.querySelectorAll('#cardStage .os-card[data-deck="main"]')].map(card => ({
+              index:Number(card.dataset.deckIndex),
+              type:card.dataset.type,
+              classes:card.className,
+              inert:card.inert,
+              ariaHidden:card.getAttribute('aria-hidden'),
+              box: (() => {
               const box=card.getBoundingClientRect();
-              return {x:box.x,y:box.y,width:box.width,height:box.height,bottom:box.bottom};
-            })()
-          })),
+                return {
+                  x:box.x,y:box.y,width:box.width,height:box.height,bottom:box.bottom,
+                  visibleWidth:Math.max(0,Math.min(box.right,stageBox.right)-Math.max(box.left,stageBox.left))
+                };
+              })()
+            }));
+          })(),
+          mainTrack: (() => {
+            const stage=document.querySelector('#cardStage');
+            const box=stage.getBoundingClientRect();
+            const style=getComputedStyle(stage);
+            return {
+              x:box.x,right:box.right,width:stage.clientWidth,
+              scrollWidth:stage.scrollWidth,scrollLeft:stage.scrollLeft,
+              overflowX:style.overflowX,scrollSnapType:style.scrollSnapType,
+              touchAction:style.touchAction
+            };
+          })(),
+          activeMainIndex: Number(document.querySelector('#cardStage .os-card.pos-0[data-deck="main"]')?.dataset.deckIndex ?? -1),
           projectPanels: (() => {
             const stage=document.querySelector('#cardStage');
             const stageBox=stage.getBoundingClientRect();
@@ -411,9 +430,40 @@ async function main() {
         box:{x:box.x,y:box.y,width:box.width,height:box.height,bottom:box.bottom}
       };
     }).filter(card => card.ariaHidden === 'false'));
-    assert.equal(visibleHomePanels.length, 1,
-      `Home should show one card per page on a phone: ${JSON.stringify(visibleHomePanels)}`);
+    assert.equal(visibleHomePanels.length, 2,
+      `Home should show its cards on the swipe track: ${JSON.stringify(visibleHomePanels)}`);
     assert.equal(visibleHomePanels[0].type, 'profile');
+    assert.equal(visibleHomePanels[1].type, 'projects');
+    assert.equal(await page.locator('#cardStage .os-card.pos-0[data-deck="main"]').getAttribute('data-type'), 'profile');
+    const homeCarouselLayout = await page.evaluate(() => {
+      const stage = document.querySelector('#cardStage');
+      const stageBox = stage.getBoundingClientRect();
+      const cards = [...stage.querySelectorAll('.os-card[data-deck="main"]')];
+      const active = cards.find(card => card.classList.contains('pos-0'));
+      const incoming = cards.find(card => card.dataset.type === 'projects');
+      const activeBox = active.getBoundingClientRect();
+      const incomingBox = incoming.getBoundingClientRect();
+      const style = getComputedStyle(stage);
+      return {
+        scrollWidth: stage.scrollWidth,
+        clientWidth: stage.clientWidth,
+        scrollLeft: stage.scrollLeft,
+        scrollSnapType: style.scrollSnapType,
+        touchAction: style.touchAction,
+        activeCenter: activeBox.left + activeBox.width / 2,
+        stageCenter: stageBox.left + stage.clientWidth / 2,
+        incomingPeek: Math.max(0, Math.min(incomingBox.right, stageBox.right) -
+          Math.max(incomingBox.left, stageBox.left)),
+        incomingWidth: incomingBox.width
+      };
+    });
+    assert.ok(homeCarouselLayout.scrollWidth > homeCarouselLayout.clientWidth &&
+      homeCarouselLayout.scrollSnapType.includes('x mandatory') &&
+      homeCarouselLayout.touchAction.includes('pan-x'),
+    `Home should use a horizontally swipeable snap track: ${JSON.stringify(homeCarouselLayout)}`);
+    assert.ok(Math.abs(homeCarouselLayout.activeCenter - homeCarouselLayout.stageCenter) <= 2 &&
+      homeCarouselLayout.incomingPeek >= 16 && homeCarouselLayout.incomingPeek < homeCarouselLayout.incomingWidth,
+    `Home should center the active card and preview the next one: ${JSON.stringify(homeCarouselLayout)}`);
     const profileDescription=page.locator('#cardStage .os-card.pos-0[data-deck="main"][data-type="profile"] .card-position');
     assert.match(await profileDescription.innerText(), /Nour Chkair/);
     const profileDescriptionState=await profileDescription.evaluate(element=>{
@@ -450,8 +500,8 @@ async function main() {
     `Both Home actions should follow the copy and sit at the panel bottom: ${JSON.stringify({profileDescriptionState,homeActions})}`);
     assert.equal(await page.locator('#cardStage .os-card[data-deck="main"][data-type="journey"]').count(), 0,
       'My Journey should be opened from the Me card, not shown as its own Home card');
-    assert.equal(await page.locator('#cardStage .os-card[data-deck="main"][aria-hidden="false"]').count(), 1,
-      'Home should expose only the active card to sighted and assistive-technology users');
+    assert.equal(await page.locator('#cardStage .os-card[data-deck="main"][aria-hidden="false"]').count(), 2,
+      'Home should expose both cards on its horizontal track');
     assert.equal(await mobileNavigation.locator('a[data-nav="home"]').getAttribute('aria-current'), 'page',
       'Home card paging should keep Home selected instead of highlighting About or Projects');
     const navigationTargets = await mobileNavigation.locator('a').evaluateAll((links) => links.map((link) => {
@@ -460,31 +510,48 @@ async function main() {
     }));
     assert.ok(navigationTargets.every((target) => target.width >= 44 && target.height >= 44));
     const homeBottomPillDisplay = await page.locator('.carousel-foot').evaluate(element => getComputedStyle(element).display);
-    assert.equal(homeBottomPillDisplay, 'none', 'The bottom section-navigation pill should be removed from Home on phones');
+    assert.equal(homeBottomPillDisplay, 'flex', 'Home should show pagination for the swipeable cards');
+    const homePagination=await page.locator('#cardDots .card-dot').evaluateAll(buttons=>buttons.map(button=>{
+      const box=button.getBoundingClientRect();
+      return {
+        label:button.getAttribute('aria-label'),
+        current:button.getAttribute('aria-current'),
+        width:box.width,height:box.height,
+        display:getComputedStyle(button).display
+      };
+    }));
+    assert.equal(homePagination.length,2);
+    assert.ok(homePagination.every(button=>button.width>=40&&button.height>=44&&button.display!=='none'));
+    assert.equal(homePagination[0].current,'true');
     const homeArrows=await page.locator('.deck-arrow').evaluateAll(arrows=>arrows.map(arrow=>{
       const box=arrow.getBoundingClientRect();
       return {display:getComputedStyle(arrow).display,height:box.height,centerY:box.top+box.height/2};
     }));
-    assert.ok(homeArrows.length===2&&homeArrows.every(arrow=>
-      arrow.display==='grid'&&arrow.height===40&&Math.abs(arrow.centerY-422)<=2
-    ),`Home arrows should remain visible and vertically centered: ${JSON.stringify(homeArrows)}`);
+    assert.ok(homeArrows.length===2&&homeArrows.every(arrow=>arrow.display==='none'),
+      `Home should use swipe and pagination instead of arrows: ${JSON.stringify(homeArrows)}`);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.locator('#deckNext').click();
-    await page.waitForFunction(() =>
-      document.querySelector('#cardStage .os-card.card-slide-in[data-deck="main"]')?.dataset.type === 'projects'
-    );
-    await page.waitForTimeout(70);
-    const forwardTransition=await page.locator('#cardStage .os-card.card-slide-in[data-deck="main"]').evaluate(card=>{
-      const box=card.getBoundingClientRect();
-      return {center:box.left+box.width/2,viewportCenter:innerWidth/2,running:card.getAnimations().some(animation=>animation.playState==='running')};
+    const homeStageBox=await page.locator('#cardStage').boundingBox();
+    const homeTouchX=homeStageBox.x+homeStageBox.width/2;
+    const homeTouchY=homeStageBox.y+80;
+    await cdp.send('Input.dispatchTouchEvent',{
+      type:'touchStart',
+      touchPoints:[{id:1,x:homeTouchX,y:homeTouchY,radiusX:2,radiusY:2,force:1}]
     });
-    assert.ok(forwardTransition.running&&forwardTransition.center>forwardTransition.viewportCenter+24,
-      `The next card should slide in from the right: ${JSON.stringify(forwardTransition)}`);
+    for(const x of [homeTouchX-70,homeTouchX-145,homeTouchX-220]){
+      await cdp.send('Input.dispatchTouchEvent',{
+        type:'touchMove',
+        touchPoints:[{id:1,x,y:homeTouchY,radiusX:2,radiusY:2,force:1}]
+      });
+    }
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     await page.waitForFunction(() =>
-      document.querySelector('#cardStage .os-card.pos-0[data-deck="main"]')?.dataset.type === 'projects' &&
-      !document.querySelector('#cardStage .card-slide-in')
+      document.querySelector('#cardStage .os-card.pos-0[data-deck="main"]')?.dataset.type === 'projects'
     );
-    assert.equal(await page.locator('#cardStage .os-card[data-deck="main"][aria-hidden="false"]').count(), 1);
+    assert.ok(await page.locator('#cardStage').evaluate(stage=>stage.scrollLeft>0),
+      'A horizontal touch swipe should move the Home track');
+    assert.equal(await page.locator('#cardDots [data-dot-index="1"]').getAttribute('aria-current'),'true',
+      'Home pagination should follow the card selected by swiping');
+    assert.equal(await page.locator('#cardStage .os-card[data-deck="main"][aria-hidden="false"]').count(),2);
     const mainProjectsDescription=page.locator('#cardStage .os-card.pos-0[data-deck="main"][data-type="projects"] .card-desc');
     assert.ok((await mainProjectsDescription.innerText()).length>0&&
       (await mainProjectsDescription.boundingBox())?.height>0,
@@ -503,29 +570,42 @@ async function main() {
       selectedWorkGeometry.action.top-selectedWorkGeometry.description.bottom>=4&&
       selectedWorkGeometry.action.top-selectedWorkGeometry.description.bottom<=24,
     `Selected Work should show its full-length summary above a compact bottom-left CTA: ${JSON.stringify(selectedWorkGeometry)}`);
-    await page.locator('#deckPrev').click();
-    await page.waitForFunction(() =>
-      document.querySelector('#cardStage .os-card.card-slide-in[data-deck="main"]')?.dataset.type === 'profile'
-    );
-    await page.waitForTimeout(70);
-    const backwardTransition=await page.locator('#cardStage .os-card.card-slide-in[data-deck="main"]').evaluate(card=>{
-      const box=card.getBoundingClientRect();
-      return {center:box.left+box.width/2,viewportCenter:innerWidth/2,running:card.getAnimations().some(animation=>animation.playState==='running')};
-    });
-    assert.ok(backwardTransition.running&&backwardTransition.center<backwardTransition.viewportCenter-24,
-      `The previous card should slide in from the left: ${JSON.stringify(backwardTransition)}`);
+    await page.locator('#cardDots [data-dot-index="0"]').click();
     await page.waitForFunction(() =>
       document.querySelector('#cardStage .os-card.pos-0[data-deck="main"]')?.dataset.type === 'profile' &&
-      !document.querySelector('#cardStage .card-slide-in')
+      document.querySelector('#cardDots [data-dot-index="0"]')?.getAttribute('aria-current') === 'true'
     );
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.locator('#deckNext').click();
+    await page.locator('#cardDots [data-dot-index="1"]').click();
     await page.waitForFunction(() =>
       document.querySelector('#cardStage .os-card.pos-0[data-deck="main"]')?.dataset.type === 'projects'
     );
     assert.equal(await page.locator('#cardStage .card-slide-in, #cardStage .card-slide-out').count(),0,
-      'Card paging should not animate when reduced motion is requested');
-    await page.locator('#cardStage .os-card.pos-0[data-deck="main"] [data-open-deck]').click();
+      'Card paging should not run transition animations when reduced motion is requested');
+    await page.waitForFunction(() => {
+      const stage=document.querySelector('#cardStage');
+      const card=stage?.querySelector('.os-card.pos-0[data-deck="main"]');
+      if(!stage||!card) return false;
+      const stageBox=stage.getBoundingClientRect(),cardBox=card.getBoundingClientRect();
+      return Math.abs(cardBox.left+cardBox.width/2-(stageBox.left+stage.clientWidth/2))<=2;
+    });
+    const selectedWorkHit=await page.locator('#cardStage .os-card.pos-0[data-deck="main"] [data-open-deck]').evaluate(button=>{
+      const box=button.getBoundingClientRect();
+      const hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
+      return {
+        box:{x:box.x,y:box.y,width:box.width,height:box.height},
+        hit:hit?.outerHTML.slice(0,180)||null,
+        buttonStyle:getComputedStyle(button).pointerEvents,
+        cardStyle:getComputedStyle(button.closest('.os-card')).pointerEvents,
+        stageStyle:getComputedStyle(document.querySelector('#cardStage')).pointerEvents
+      };
+    });
+    assert.ok(selectedWorkHit.hit?.includes('data-open-deck'),
+      `The centered Selected Work action should receive pointer input: ${JSON.stringify(selectedWorkHit)}`);
+    await page.mouse.click(
+      selectedWorkHit.box.x+selectedWorkHit.box.width/2,
+      selectedWorkHit.box.y+selectedWorkHit.box.height/2
+    );
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/projects');
     assert.equal(await mobileNavigation.locator('a[data-nav="projects"]').getAttribute('aria-current'), 'page');
     const visibleProjectIndexes = async () => page.locator('#cardStage .os-card[data-deck="projects"][aria-hidden="false"]')
@@ -572,6 +652,13 @@ async function main() {
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: profiles[2].insets });
     await page.evaluate(() => window.dispatchEvent(new Event('orientationchange')));
     await page.waitForTimeout(100);
+    await page.waitForFunction(() => {
+      const stage=document.querySelector('#cardStage');
+      const card=stage?.querySelector('.os-card.pos-0[data-deck="projects"]');
+      if(!stage||!card) return false;
+      const stageBox=stage.getBoundingClientRect(),cardBox=card.getBoundingClientRect();
+      return Math.abs(cardBox.left+cardBox.width/2-(stageBox.left+stage.clientWidth/2))<=2;
+    });
     const landscapeProjectCard=await page.locator('#cardStage .os-card.pos-0[data-deck="projects"]')
       .evaluate(card=>{
         const box=card.getBoundingClientRect();
@@ -582,15 +669,26 @@ async function main() {
       return {display:getComputedStyle(arrow).display,x:box.x,right:box.right,y:box.y,height:box.height};
     }));
     assert.equal(landscapeProjectCard.index, 0);
-    assert.ok(landscapeProjectCard.x>=profiles[2].insets.left&&landscapeProjectCard.right<=844-profiles[2].insets.right);
+    assert.ok(landscapeProjectCard.x>=profiles[2].insets.left&&landscapeProjectCard.right<=844-profiles[2].insets.right,
+      `Landscape project card should fit within the safe area: ${JSON.stringify(landscapeProjectCard)}`);
     assert.ok(landscapeProjectArrows.length===2&&landscapeProjectArrows.every(arrow=>arrow.display==='none'),
       `Compact landscape Projects should use swipe rather than side arrows: ${JSON.stringify(landscapeProjectArrows)}`);
     await page.setViewportSize({ width: 390, height: 844 });
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: profiles[0].insets });
     await page.evaluate(() => window.dispatchEvent(new Event('orientationchange')));
-    await page.waitForTimeout(100);
+    await page.waitForTimeout(180);
     assert.deepEqual(await visibleProjectIndexes(), [0, 1, 2, 3, 4]);
-    assert.equal(await activeProjectIndex(), 0, 'Changing orientation should keep the first project centered');
+    const restoredProjectState=await page.evaluate(()=>{
+      const stage=document.querySelector('#cardStage'),active=stage.querySelector('.os-card.pos-0[data-deck="projects"]');
+      const stageBox=stage.getBoundingClientRect(),box=active.getBoundingClientRect();
+      return {
+        active:Number(active.dataset.deckIndex),scrollLeft:stage.scrollLeft,
+        stageCenter:stageBox.left+stage.clientWidth/2,cardCenter:box.left+box.width/2,
+        scrollWidth:stage.scrollWidth,width:stage.clientWidth
+      };
+    });
+    assert.equal(restoredProjectState.active, 0,
+      `Changing orientation should keep the first project centered: ${JSON.stringify(restoredProjectState)}`);
     const projectStageBox = await page.locator('#cardStage').boundingBox();
     const touchX = projectStageBox.x + projectStageBox.width / 2;
     const touchY = projectStageBox.y + 80;
@@ -826,8 +924,7 @@ async function main() {
         homeActions.length === 2 &&
         homeActions.every((action) => action.y >= mainCardBody.y && action.y + action.height <= mainCardBody.bottom) &&
         (!compact||content.homeDeckArrows.length===2&&content.homeDeckArrows.every(arrow=>
-          arrow.display==='grid'&&arrow.height===40&&
-          Math.abs(arrow.y+arrow.height/2-viewport.height/2)<=2
+          arrow.display==='none'
         ));
     }), 'The Home Me card should keep both actions inside its reduced text panel');
     assert.ok(report.pages.filter((geometry) => geometry.pageName === 'home').every((geometry) => {
@@ -835,9 +932,19 @@ async function main() {
       const compact=viewport.width<=760||profile==='short-landscape-844x390';
       if(!compact) return true;
       const panels=content.mainPanels.filter(panel=>panel.ariaHidden==='false');
-      return panels.length===1&&panels[0].type==='profile'&&
-        panels[0].box.bottom<=content.dock.y;
-    }), 'Compact Home layouts should show only the active card without colliding with Nupa');
+      const active=panels.find(panel=>panel.index===content.activeMainIndex);
+      const adjacent=panels.find(panel=>panel.index!==content.activeMainIndex);
+      const track=content.mainTrack;
+      return panels.length===2&&active?.type==='profile'&&adjacent?.type==='projects'&&
+        content.homeBottomPillDisplay==='flex'&&content.homeSectionLinks.length===2&&
+        content.homeSectionLinks.every(link=>link.height>=43.5)&&
+        track.overflowX==='auto'&&track.scrollWidth>track.width&&
+        track.scrollSnapType.includes('x mandatory')&&track.touchAction.includes('pan-x')&&
+        Math.abs(active.box.x+active.box.width/2-(track.x+track.width/2))<=2&&
+        active.box.visibleWidth>=active.box.width-1&&
+        adjacent.box.visibleWidth>=16&&adjacent.box.visibleWidth<adjacent.box.width&&
+        active.box.bottom<=content.dock.y;
+    }), 'Compact Home layouts should show a centered swipe card, visible neighbor, and pagination without colliding with Nupa');
     assert.ok(report.pages.filter((geometry) => geometry.pageName === 'projects').every((geometry) => {
       const { profile, content, viewport } = geometry;
       const { projectCard, projectCardBody, projectCardDescription, projectCardAction } = content;
