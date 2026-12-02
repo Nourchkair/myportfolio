@@ -724,7 +724,10 @@ body.minimal .ainour-pill[data-conversation="minimized"]:not([data-live="true"])
 /* ---------- mobile ---------- */
 @media (max-width: 760px) {
   .ainour-resize { display: none; }
-  .ainour-pill[data-positioned="true"] { inset: auto 0 max(16px, env(safe-area-inset-bottom)) !important; margin-inline: auto; }
+  .ainour-pill[data-positioned="true"] {
+    inset: auto 0 calc(env(safe-area-inset-bottom,0px) + 24px) !important;
+    margin-inline: auto;
+  }
   .ainour-head { padding: 12px 13px 9px; }
 }
 
@@ -738,6 +741,7 @@ body.minimal .ainour-pill[data-conversation="minimized"]:not([data-live="true"])
 
 /* On phones, keep the input pill simple and place live controls beside it. */
 @media (pointer: coarse), (max-width: 760px), (max-width: 1000px) and (max-height: 500px) {
+  .ainour-pill { bottom: calc(env(safe-area-inset-bottom,0px) + 24px); }
   .ainour-pill[data-live="true"][data-conversation="minimized"] {
     padding: 0;
     border: 0;

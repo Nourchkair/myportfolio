@@ -219,6 +219,10 @@ async function main() {
               height: Math.round(box.height * 10) / 10,
               right: Math.round(box.right * 10) / 10,
               bottom: Math.round(box.bottom * 10) / 10,
+              fontSize: getComputedStyle(link).fontSize,
+              background: getComputedStyle(link).backgroundColor,
+              borderWidth: getComputedStyle(link).borderTopWidth,
+              boxShadow: getComputedStyle(link).boxShadow,
               receivesHit: Boolean(hit && (hit === link || link.contains(hit)))
             };
           })
@@ -268,13 +272,16 @@ async function main() {
           assert.deepEqual(legal.legalLinks.map(link => link.text), ['Privacy', 'Terms']);
           assert.ok(Math.abs(legal.legalFoot.x + legal.legalFoot.width / 2 - profile.width / 2) <= 1,
             `${profile.name}: legal links are not centered (${JSON.stringify(legal.legalFoot)})`);
-          assert.ok(legal.legalLinks.every(link => link.height >= 44 && link.receivesHit),
-            `${profile.name}: legal links need clear 44px tap targets (${JSON.stringify(legal.legalLinks)})`);
+          assert.ok(legal.legalFoot.height <= 13 &&
+            legal.legalLinks.every(link => Number.parseFloat(link.fontSize) <= 9 && link.height <= 13 &&
+              link.background === 'rgba(0, 0, 0, 0)' && link.borderWidth === '0px' &&
+              link.boxShadow === 'none' && link.receivesHit),
+          `${profile.name}: legal links should be small, plain text (${JSON.stringify(legal.legalLinks)})`);
           assert.ok(legal.legalLinks[0].right <= legal.legalLinks[1].x,
-            `${profile.name}: legal link buttons overlap`);
+            `${profile.name}: legal links overlap`);
           if (legal.dock?.width > 0) {
-            assert.ok(legal.legalFoot.bottom + 8 <= legal.dock.y,
-              `${profile.name}: legal links overlap the text dock (${JSON.stringify({ legal: legal.legalFoot, dock: legal.dock })})`);
+            assert.ok(legal.dock.bottom + 4 <= legal.legalFoot.y,
+              `${profile.name}: legal text should sit below the chat bar (${JSON.stringify({ legal: legal.legalFoot, dock: legal.dock })})`);
           }
         }
         await page.screenshot({
