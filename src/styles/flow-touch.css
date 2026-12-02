@@ -33,7 +33,7 @@
     cursor:pointer;touch-action:manipulation
   }
   #projectFlow .pw-flow-map-tools button{min-width:44px;padding:0;font-size:19px}
-  #projectFlow .pw-flow-map-tools [data-flow-zoom="fit"]{min-width:48px;font-size:10px}
+  #projectFlow .pw-flow-map-tools [data-flow-zoom="fit"]{width:44px;min-width:44px;padding:0;font-size:9px}
   #projectFlow .pw-flow-view-button[aria-pressed="true"]{
     border-color:rgba(255,210,161,.4);background:rgba(255,210,161,.17);color:#fff
   }
@@ -111,13 +111,6 @@
   #projectFlow .pw-flow-step-expand span{font-size:17px;line-height:1}
   #projectFlow .pw-flow-step-toggle[aria-expanded="true"] .pw-flow-step-expand span{transform:rotate(45deg)}
   #projectFlow .pw-flow-step-details{padding:0 17px 17px;border-top:1px solid rgba(255,255,255,.1)}
-  #projectFlow .pw-flow-step-collapse{
-    display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin:8px 0 0;
-    padding:0 11px;border:1px solid rgba(255,255,255,.14);border-radius:999px;
-    background:rgba(255,255,255,.045);color:rgba(255,255,255,.66);font:inherit;font-size:11px;
-    cursor:pointer;touch-action:manipulation
-  }
-  #projectFlow .pw-flow-step-collapse:focus-visible{outline:2px solid rgba(255,225,196,.86);outline-offset:2px}
   #projectFlow .pw-flow-step-explanation{margin:15px 0;color:rgba(255,255,255,.8);font-size:14px;line-height:1.65}
   #projectFlow .pw-flow-step-nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
   #projectFlow .pw-flow-step-relations{display:grid;gap:13px}
@@ -171,7 +164,7 @@
   #projectFlow .pw-flow-view-switch,#projectFlow .pw-flow-map-tools{gap:2px;padding:2px}
   #projectFlow .pw-flow-view-button{min-width:43px;padding:0 9px}
   #projectFlow .pw-flow-map-tools button{min-width:43px}
-  #projectFlow .pw-flow-map-tools [data-flow-zoom="fit"]{min-width:45px}
+  #projectFlow .pw-flow-map-tools [data-flow-zoom="fit"]{width:44px;min-width:44px}
 }
 
 @media (max-width:1100px) and (max-height:500px){
@@ -223,4 +216,8 @@
   #projectFlow.pw-flow--map .pw-flow-viewport{
     padding-top:132px!important
   }
+  #projectFlow .pw-flow-canvas[data-layout="vertical"] .pw-flow-spine,
+  #projectFlow .pw-flow-canvas[data-layout="vertical"] .pw-flow-spine-tick,
+  #projectFlow .pw-flow-canvas[data-layout="vertical"] .pw-flow-crm-note{display:none!important}
+  #projectFlow .pw-flow-canvas[data-layout="vertical"] .pw-flow-label[hidden]{display:none!important}
 }

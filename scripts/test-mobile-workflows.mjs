@@ -94,6 +94,27 @@ async function main() {
         if (profile.touch === false) await locator.click();
         else await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
       };
+      const waitForDisclosure = async (projectId, nodeId, expanded) => {
+        const selector = `#projectFlow .pw-flow-step-toggle[data-flow-node="${nodeId}"]`;
+        await page.waitForFunction(({ selector, expanded }) =>
+          document.querySelector(selector)?.getAttribute('aria-expanded') === String(expanded),
+        { selector, expanded }).catch(async error => {
+          const state = await page.evaluate(query => {
+            const button = document.querySelector(query);
+            const label = button?.querySelector('.pw-flow-step-expand');
+            const details = button?.getAttribute('aria-controls') && document.getElementById(button.getAttribute('aria-controls'));
+            return {
+              expanded: button?.getAttribute('aria-expanded'),
+              active: button?.classList.contains('is-active'),
+              label: label?.textContent,
+              labelRect: label?.getBoundingClientRect().toJSON(),
+              detailsHidden: details?.hidden,
+              route: window.NourOS?.getStatus().route
+            };
+          }, selector);
+          throw new Error(`${profile.name}/${projectId}/${nodeId}: disclosure did not become ${expanded}: ${JSON.stringify(state)}; ${error.message}`);
+        });
+      };
 
       const profileReport = { name: profile.name, viewport: { width: profile.width, height: profile.height }, projects: [], contextualChecks: [] };
       for (const project of PROJECTS) {
@@ -112,12 +133,8 @@ async function main() {
           await source.click();
           const nodeRoute = `${route}/${edge.from}`;
           await page.waitForFunction(next => window.NourOS?.getStatus().route === next, nodeRoute);
-          const tapContext = await page.evaluate(() => ({
-            hidden: document.querySelector('#ainourContextHint')?.hidden ?? true,
-            label: document.querySelector('#ainourContextHintTarget')?.textContent || ''
-          }));
-          assert.equal(tapContext.hidden, false, `${profile.name}/${project.id}: Map click lost semantic context`);
-          assert.match(tapContext.label, new RegExp(flow.nodes.find(node => node.id === edge.from).title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
+          assert.equal(await page.locator('#ainourContextHint, [data-ainour="ask-context"]').count(), 0,
+            `${profile.name}/${project.id}: the removed contextual prompt is still mounted`);
           const mapPresentation = await page.evaluate(async ({ projectId, from, to }) => {
             const canvas = document.querySelector('#projectFlow .pw-flow-map-view .pw-flow-canvas');
             const space = document.querySelector('#projectFlow .pw-flow-map-space');
@@ -144,7 +161,7 @@ async function main() {
           assert.ok(mapPresentation.results.every(result => result.ok),
             `${profile.name}/${project.id}: desktop Map presentation failed: ${JSON.stringify(mapPresentation)}`);
           profileReport.contextualChecks.push(
-            { type: 'map-node-click', targetId: `flow-node:${project.id}:${edge.from}`, label: tapContext.label },
+            { type: 'context-prompt-removed', targetId: `flow-node:${project.id}:${edge.from}` },
             { type: 'presentation-preserves-map', ...mapPresentation }
           );
           await page.screenshot({ path: resolve(output, `${profile.name}-${project.id}-map.png`), animations: 'disabled' });
@@ -223,17 +240,25 @@ async function main() {
         assert.equal(nupaSource.ok, true, `${profile.name}/${project.id}: Nupa could not navigate to an offscreen Steps node`);
 
         const source = page.locator(`#projectFlow .pw-flow-steps-view .pw-flow-step-toggle[data-flow-node="${edge.from}"]`);
+        const disclosureLabel = source.locator('.pw-flow-step-expand');
         await revealInsideSteps(`#projectFlow .pw-flow-steps-view .pw-flow-step-toggle[data-flow-node="${edge.from}"]`);
-        await source.tap();
-        await page.locator(`#projectFlow .pw-flow-step-toggle[data-flow-node="${edge.from}"][aria-expanded="true"]`).waitFor();
-        const tappedContext = await page.evaluate(() => ({
-          hidden: document.querySelector('#ainourContextHint')?.hidden ?? true,
-          label: document.querySelector('#ainourContextHintTarget')?.textContent || ''
-        }));
-        assert.equal(tappedContext.hidden, false, `${profile.name}/${project.id}: an intentional step tap did not expose contextual follow-up`);
-        assert.match(tappedContext.label, new RegExp(flow.nodes.find(node => node.id === edge.from).title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'),
-          `${profile.name}/${project.id}: tap context lost its semantic step label`);
-        profileReport.contextualChecks.push({ type: 'tap', targetId: nodeTargetId, label: tappedContext.label });
+        if (await source.getAttribute('aria-expanded') === 'true') {
+          await tapVisible(disclosureLabel);
+          await waitForDisclosure(project.id, edge.from, false);
+        }
+        await tapVisible(disclosureLabel);
+        await waitForDisclosure(project.id, edge.from, true);
+        assert.equal(await page.locator('.pw-flow-step-collapse').count(), 0,
+          `${profile.name}/${project.id}: the separate explanation button is still mounted`);
+        assert.match(await disclosureLabel.innerText(), /Hide explanation/i,
+          `${profile.name}/${project.id}: expanded disclosure does not expose its toggle label`);
+        await tapVisible(disclosureLabel);
+        await waitForDisclosure(project.id, edge.from, false);
+        assert.equal(await page.locator(`#projectFlowStepDetails-${project.id}-${edge.from}`).evaluate(element => element.hidden), true,
+          `${profile.name}/${project.id}: disclosure label did not collapse the explanation`);
+        await tapVisible(disclosureLabel);
+        await waitForDisclosure(project.id, edge.from, true);
+        profileReport.contextualChecks.push({ type: 'context-prompt-removed', targetId: nodeTargetId });
         const linkSelector = `#projectFlow .pw-flow-step-link[data-flow-link-from="${edge.from}"][data-flow-link-to="${edge.to}"]`;
         await revealInsideSteps(linkSelector);
         await page.waitForTimeout(250);
@@ -250,14 +275,9 @@ async function main() {
         }));
         assert.equal(selectedAfterLink.active, edge.to, `${profile.name}/${project.id}: touch link tap did not select ${edge.to} (${JSON.stringify(selectedAfterLink)})`);
         await page.waitForFunction(next => window.NourOS?.getStatus().route === next, `${route}/${edge.to}`);
-        const linkedContext = await page.evaluate(() => ({
-          hidden: document.querySelector('#ainourContextHint')?.hidden ?? true,
-          label: document.querySelector('#ainourContextHintTarget')?.textContent || ''
-        }));
-        assert.equal(linkedContext.hidden, false, `${profile.name}/${project.id}: a semantic workflow-link tap lost its contextual indication`);
-        assert.match(linkedContext.label, /→/,
-          `${profile.name}/${project.id}: workflow-link context did not identify the connection`);
-        profileReport.contextualChecks.push({ type: 'link', targetId: `flow-link:${project.id}:${edge.from}->${edge.to}`, label: linkedContext.label });
+        assert.equal(await page.locator('#ainourContextHint, [data-ainour="ask-context"]').count(), 0,
+          `${profile.name}/${project.id}: a workflow-link tap mounted the removed prompt`);
+        profileReport.contextualChecks.push({ type: 'link-no-prompt', targetId: `flow-link:${project.id}:${edge.from}->${edge.to}` });
         const selectedLayout = await page.evaluate(() => {
           const box = selector => {
             const element = document.querySelector(selector);
@@ -323,26 +343,38 @@ async function main() {
         const mapBefore = await page.evaluate(() => {
           const viewport = document.getElementById('projectFlowViewport');
           const space = document.querySelector('#projectFlow .pw-flow-map-space');
+          const canvas = document.querySelector('#projectFlow .pw-flow-canvas');
           const zoom = document.querySelector('#projectFlow [data-flow-zoom="in"]');
+          const fit = document.querySelector('#projectFlow [data-flow-zoom="fit"]');
           return {
             touchAction: getComputedStyle(viewport).touchAction,
             width: parseFloat(space.style.width),
             height: parseFloat(space.style.height),
             zoomButtonHeight: zoom.getBoundingClientRect().height,
-            fitVisible: getComputedStyle(document.querySelector('#projectFlow [data-flow-zoom="fit"]')).display !== 'none'
+            fitButtonWidth: fit.getBoundingClientRect().width,
+            fitVisible: getComputedStyle(fit).display !== 'none',
+            layout: canvas.dataset.layout,
+            nodePositions: [...canvas.querySelectorAll('.pw-flow-node')].map(node => {
+              const rect = node.getBoundingClientRect();
+              return { id: node.dataset.flowNode, top: rect.top, bottom: rect.bottom };
+            })
           };
         });
         assert.equal(mapBefore.touchAction, 'none', `${profile.name}/${project.id}: touch gestures are not enabled on the map`);
         assert.ok(mapBefore.zoomButtonHeight >= 44, `${profile.name}/${project.id}: map zoom target is too small`);
         assert.equal(mapBefore.fitVisible, true, `${profile.name}/${project.id}: accessible Fit control is missing`);
+        assert.ok(mapBefore.fitButtonWidth >= 44 && mapBefore.fitButtonWidth < 48,
+          `${profile.name}/${project.id}: Fit control did not shrink while retaining its touch target`);
+        assert.equal(mapBefore.layout, 'vertical', `${profile.name}/${project.id}: mobile Map is not stacked vertically`);
+        assert.ok(mapBefore.height > mapBefore.width * 2,
+          `${profile.name}/${project.id}: vertical map should scroll through its steps`);
+        assert.ok(mapBefore.nodePositions.every((node, index, all) =>
+          index === 0 || node.top > all[index - 1].bottom + 20
+        ), `${profile.name}/${project.id}: mobile map nodes are not vertically stacked`);
         await page.screenshot({ path: resolve(output, `${profile.name}-${project.id}-map.png`) });
         await tapVisible(page.locator('#projectFlow [data-flow-zoom="in"]'));
-        const lastClickContext = await page.evaluate(() => ({
-          hidden: document.querySelector('#ainourContextHint')?.hidden ?? true,
-          label: document.querySelector('#ainourContextHintTarget')?.textContent || ''
-        }));
-        assert.equal(lastClickContext.hidden, false,
-          `${profile.name}/${project.id}: clicking a map control should expose contextual follow-up`);
+        assert.equal(await page.locator('#ainourContextHint, [data-ainour="ask-context"]').count(), 0,
+          `${profile.name}/${project.id}: map control mounted the removed contextual prompt`);
 
         const touchGestures = await page.evaluate(() => {
           const viewport = document.getElementById('projectFlowViewport');
@@ -380,19 +412,9 @@ async function main() {
         );
         assert.notEqual(touchGestures.afterPinch, touchGestures.beforePinch, `${profile.name}/${project.id}: two-finger pinch did not zoom the map`);
         assert.ok(touchGestures.widthAfterPinch > mapBefore.width, `${profile.name}/${project.id}: pinch did not update map extent`);
-        await page.waitForFunction(() => {
-          const hint = document.querySelector('#ainourContextHint');
-          return hint && !hint.hidden;
-        }, null, { timeout: 2500 }).catch(() => false);
-        const mapGestureContext = await page.evaluate(() => ({
-          hidden: document.querySelector('#ainourContextHint')?.hidden ?? true,
-          label: document.querySelector('#ainourContextHintTarget')?.textContent || ''
-        }));
-        assert.equal(mapGestureContext.hidden, lastClickContext.hidden,
-          `${profile.name}/${project.id}: a map gesture invented a contextual prompt`);
-        assert.equal(mapGestureContext.label, lastClickContext.label,
-          `${profile.name}/${project.id}: pan/pinch replaced the last intentional click context`);
-        profileReport.contextualChecks.push({ type: 'map-pan-pinch-keeps-last-click', ...mapGestureContext });
+        assert.equal(await page.locator('#ainourContextHint, [data-ainour="ask-context"]').count(), 0,
+          `${profile.name}/${project.id}: a map gesture mounted the removed contextual prompt`);
+        profileReport.contextualChecks.push({ type: 'map-pan-pinch-no-prompt' });
 
         const mapPresentation = await page.evaluate(async ({ projectId, from, to }) => {
           const canvas = document.querySelector('#projectFlow .pw-flow-map-view .pw-flow-canvas');

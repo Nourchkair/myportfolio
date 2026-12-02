@@ -60,6 +60,20 @@ const activate = async (page, locator, mobile) => {
   if (mobile) await locator.tap();
   else await locator.click();
 };
+const assertNoContextPrompt = async (page, label) => {
+  assert.equal(await page.locator('#ainourContextHint, [data-ainour="ask-context"], [data-ainour="dismiss-context"]').count(), 0,
+    `${label}: removed contextual prompt UI is still mounted`);
+};
+const sendFollowup = async (page, mobile, message) => {
+  await page.locator('#ainourInput').fill(message);
+  const send = page.locator('#ainourSend');
+  await send.waitFor({ state: 'visible' });
+  const response = page.waitForResponse(result =>
+    new URL(result.url()).pathname === '/api/chat' && result.request().method() === 'POST'
+  );
+  await activate(page, send, mobile);
+  await response;
+};
 
 async function main() {
   await mkdir(output, { recursive: true });
@@ -152,6 +166,8 @@ async function main() {
     await page.locator('#ainourBody').waitFor({ state: 'visible' });
     await page.locator('#ainourPanel [data-ainour="minimize"]').waitFor({ state: 'visible' });
     await activate(page, page.locator('#ainourPanel [data-ainour="minimize"]'), profile.mobile);
+    await assertNoContextPrompt(page, profile.name);
+    assert.equal(await page.locator('#ainourInput').getAttribute('placeholder'), 'Ask Nupa anything…');
 
     await page.evaluate((path) => { location.hash = path; }, '/projects/safiy/flow');
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/projects/safiy/flow');
@@ -168,15 +184,13 @@ async function main() {
       await page.locator('.pw-flow-steps-view').evaluate(surface => { surface.scrollTop = surface.scrollHeight; });
       await page.waitForTimeout(300);
       const passiveHint = await page.evaluate(() => ({
-        hidden: document.querySelector('#ainourContextHint')?.hidden ?? true,
-        label: document.querySelector('#ainourContextHintTarget')?.textContent || ''
+        present: Boolean(document.querySelector('#ainourContextHint, [data-ainour="ask-context"]'))
       }));
-      assert.equal(passiveHint.hidden, true,
-        `${profile.name}: scrolling without a click or text highlight should not show a contextual prompt`);
+      assert.equal(passiveHint.present, false,
+        `${profile.name}: scrolling mounted the removed contextual prompt`);
       await node.evaluate(element => element.focus({ preventScroll: true }));
       await page.waitForTimeout(20);
-      assert.equal(await page.locator('#ainourContextHint').evaluate(element => element.hidden), true,
-        `${profile.name}: keyboard focus alone should not show a contextual prompt`);
+      await assertNoContextPrompt(page, `${profile.name} keyboard focus`);
     }
     if (profile.mobile) await revealInsideSteps(node);
     else await node.scrollIntoViewIfNeeded();
@@ -199,33 +213,26 @@ async function main() {
           route: window.NourOS?.getStatus().route,
           active: document.querySelector('#projectFlow .pw-flow-step-toggle.is-active')?.dataset.flowNode,
           expanded: document.querySelector('#projectFlow .pw-flow-step-toggle.is-active')?.getAttribute('aria-expanded'),
-          hint: document.querySelector('#ainourContextHint')?.hidden
+          prompt: Boolean(document.querySelector('#ainourContextHint, [data-ainour="ask-context"]'))
         }));
         throw new Error(`${profile.name}: tapped node did not navigate to its route: ${JSON.stringify(state)}; ${error.message}`);
       });
-    await page.locator('#ainourContextHint').waitFor({ state: 'visible' });
-    const tapHint = await page.locator('#ainourContextHintTarget').textContent();
-    assert.match(tapHint || '', new RegExp(contextNode.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'),
-      `${profile.name}: contextual hint did not retain the tapped step`);
+    const tapLabel = contextNode.title;
+    await assertNoContextPrompt(page, profile.name);
 
     if (profile.name === 'phone-320x640') {
-      await page.screenshot({ path: join(output, 'phone-step-context.png'), animations: 'disabled' });
+      await page.screenshot({ path: join(output, 'phone-step-no-context-prompt.png'), animations: 'disabled' });
     }
-    let scrollHint = '';
+    let scrollSurface = '';
     if (profile.mobile) {
       await page.locator('.pw-flow-steps-view').evaluate((surface) => {
         surface.scrollTop = surface.scrollHeight;
       });
       await page.waitForTimeout(320);
-      scrollHint = await page.locator('#ainourContextHintTarget').textContent();
-      assert.ok(project.flow.nodes.some(({ title }) => (scrollHint || '').includes(title)),
-        `${profile.name}: settled Steps scroll lost its visible semantic node`);
-      assert.equal(scrollHint, tapHint,
-        `${profile.name}: scrolling replaced the last intentional page-click context`);
+      scrollSurface = await page.evaluate(() => window.NourOS?.getStatus().context.project?.view || '');
+      assert.equal(scrollSurface, 'flow', `${profile.name}: workflow context was lost after scrolling`);
     }
-    const tapQuestion = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/chat');
-    await activate(page, page.locator('[data-ainour="ask-context"]'), profile.mobile);
-    await tapQuestion;
+    await sendFollowup(page, profile.mobile, 'Can you explain this?');
     await page.locator('#ainourThread').getByText('Mock contextual answer.', { exact: true }).waitFor({ state: 'visible' });
     const tapPayload = report.chatRequests.at(-1);
     assert.equal(tapPayload.message, 'Can you explain this?');
@@ -280,19 +287,12 @@ async function main() {
       activeNode: document.querySelector('#projectFlow .pw-flow-map-view .pw-flow-node.is-active')?.dataset.flowNode,
       route: window.NourOS?.getStatus().route
     })))}`);
-    await page.waitForFunction((expected) => {
-      const hint = document.querySelector('#ainourContextHintTarget')?.textContent || '';
-      return !document.querySelector('#ainourContextHint')?.hidden && hint.startsWith(expected.slice(0, 24));
-    }, selectedText);
-    const selectionHint = await page.locator('#ainourContextHintTarget').textContent();
-    assert.ok(selectionHint?.startsWith(selectedText.slice(0, 24)),
-      `${profile.name}: text selection did not replace the previous contextual reference`);
+    await page.waitForTimeout(120);
+    await assertNoContextPrompt(page, `${profile.name} selected text`);
     if (profile.name === 'phone-320x640') {
-      await page.screenshot({ path: join(output, 'phone-selected-text-context.png'), animations: 'disabled' });
+      await page.screenshot({ path: join(output, 'phone-selected-text-no-prompt.png'), animations: 'disabled' });
     }
-    const selectionQuestion = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/chat');
-    await activate(page, page.locator('[data-ainour="ask-context"]'), profile.mobile);
-    await selectionQuestion;
+    await sendFollowup(page, profile.mobile, 'Can you explain this?');
     const selectionPayload = report.chatRequests.at(-1);
     assert.equal(selectionPayload.portfolioContext.interaction.selection.text, selectedText.slice(0, 500));
     const selectedTargetId = profile.mobile
@@ -303,36 +303,44 @@ async function main() {
     assert.equal(selectionPayload.portfolioContext.route, selectionRoute);
 
     await activate(page, page.locator('#ainourPanel [data-ainour="minimize"]'), profile.mobile);
-    await activate(page, page.locator('[data-ainour="dismiss-context"]'), profile.mobile);
-    await page.locator('#ainourContextHint').waitFor({ state: 'hidden' });
     await page.evaluate(() => { location.hash = '/projects/h2ops/flow'; });
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/projects/h2ops/flow');
     await page.waitForTimeout(320);
-    const afterNavigation = await page.evaluate((oldText) => ({
-      hint: document.querySelector('#ainourContextHint')?.hidden ?? true,
-      label: document.querySelector('#ainourContextHintTarget')?.textContent || '',
-      staleText: oldText.slice(0, 24)
-    }), selectedText);
-    assert.equal(afterNavigation.label.includes(afterNavigation.staleText), false,
-      `${profile.name}: route change retained a stale text selection: ${JSON.stringify(afterNavigation)}`);
-    await activate(page, modeText, profile.mobile);
+    await assertNoContextPrompt(page, `${profile.name} after navigation`);
+    const afterNavigation = await page.evaluate(() => ({
+      route: window.NourOS?.getStatus().route,
+      selectedText: String(window.getSelection()?.toString() || '')
+    }));
+    assert.equal(afterNavigation.route, '/projects/h2ops/flow');
+    await sendFollowup(page, profile.mobile, 'What am I viewing now?');
+    const routePayload = report.chatRequests.at(-1);
+    assert.equal(routePayload.portfolioContext.route, '/projects/h2ops/flow');
+    assert.equal(routePayload.portfolioContext.interaction.selection, null,
+      `${profile.name}: route change retained stale selected text in Nupa context`);
+    assert.equal(routePayload.portfolioContext.interaction.click, null,
+      `${profile.name}: route change retained a click from the previous workflow`);
     await page.locator('#ainourThread').getByText('Mock contextual answer.', { exact: true }).first().waitFor({ state: 'visible' });
     const profileReport = {
       name: profile.name,
       viewport: [profile.width, profile.height],
       nodeRoute,
-      tapHint,
-      scrollHint,
+      tapLabel,
+      scrollSurface,
       tapPayload: {
         message: tapPayload.message,
         route: tapPayload.portfolioContext.route,
         targetId: tapPayload.portfolioContext.interaction.click.targetId
       },
-      selectionHint,
+      selectionPreview: selectedText.slice(0, 76),
       selectedLength: selectedText.length,
       selectionTarget: selectionPayload.portfolioContext.interaction.selection.targetId,
       selectionRoute,
       afterNavigation,
+      routePayload: {
+        route: routePayload.portfolioContext.route,
+        selection: routePayload.portfolioContext.interaction.selection,
+        click: routePayload.portfolioContext.interaction.click
+      },
       historySurvivedRouteAndViewSwitch: true
     };
     report.profiles.push(profileReport);

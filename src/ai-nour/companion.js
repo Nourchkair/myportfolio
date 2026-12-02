@@ -91,7 +91,6 @@ let scrollTimer = null;
 let scrollTarget = null;
 let completedTap = null;
 const pointerGestures = new Map();
-let dismissedContextHintKey = '';
 let lastDockGeometry = '';
 let chatNoticeTimer = null;
 let availabilityTimer = null;
@@ -307,20 +306,13 @@ function mountCss() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=37', import.meta.url).href;
+  link.href = new URL('./companion.css?v=38', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
 
 function dockMarkup() {
   return `
-    <div class="ainour-context-hint" id="ainourContextHint" role="group" aria-label="Contextual question" hidden>
-      <p role="status" aria-live="polite"><span id="ainourContextHintLead">Asking about</span> <b id="ainourContextHintTarget"></b></p>
-      <div class="ainour-context-hint-actions">
-        <button type="button" data-ainour="ask-context">Ask Nupa about this</button>
-        <button type="button" data-ainour="dismiss-context" aria-label="Dismiss contextual reference" title="Dismiss">Dismiss</button>
-      </div>
-    </div>
     <div class="ainour-dock-row">
       <div class="ainour-voice-controls" id="ainourVoiceControls">
         <div class="ainour-dock-identity">
@@ -505,11 +497,6 @@ function mount() {
     pillEnd: pill.querySelector('[data-ainour="end-live"]'),
     pillLabel: pill.querySelector('#ainourPillLabel'),
     statusIcon: pill.querySelector('.ainour-status-icon'),
-    contextHint: pill.querySelector('#ainourContextHint'),
-    contextHintLead: pill.querySelector('#ainourContextHintLead'),
-    contextHintTarget: pill.querySelector('#ainourContextHintTarget'),
-    contextHintAsk: pill.querySelector('[data-ainour="ask-context"]'),
-    contextHintDismiss: pill.querySelector('[data-ainour="dismiss-context"]'),
     panel,
     contextLabel: panel.querySelector('#ainourContextLabel'),
     reset: panel.querySelector('#ainourReset'),
@@ -561,12 +548,6 @@ function mount() {
     if (action === 'mode-text') {
       if (els.panel.hidden) void openPanel({ focus: false });
       else closePanel();
-    } else if (action === 'ask-context') {
-      void askAboutCurrentContext();
-    } else if (action === 'dismiss-context') {
-      const reference = currentContextReference();
-      dismissedContextHintKey = reference?.key || '';
-      updateContextHint();
     } else if (action === 'presentation-pause') {
       void handlePresentationControl('pause');
     } else if (action === 'presentation-resume') {
@@ -924,7 +905,6 @@ function updatePill() {
     els.pillEnd.setAttribute('aria-label', text);
     els.pillEnd.title = text;
   }
-  updateContextHint();
   updateDockReserve();
 }
 
@@ -1527,65 +1507,6 @@ function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 }
 
-function contextHintItemIsFresh(item) {
-  return Boolean(item && (!item.at || Date.now() - item.at <= 120_000) &&
-    (!item.route || !currentRoutePath() || item.route === currentRoutePath()));
-}
-
-function currentContextReference() {
-  const selection = interfaceContext.selection;
-  if (selection?.text && contextHintItemIsFresh(selection)) {
-    const label = String(selection.text).replace(/\s+/g, ' ').trim().slice(0, 76);
-    return {
-      type: 'selection',
-      targetId: selection.targetId,
-      label,
-      key: `selection:${selection.route || ''}:${selection.targetId || ''}:${selection.at}:${label}`
-    };
-  }
-  const item = interfaceContext.recent.find((entry) =>
-    entry.type === 'click' &&
-    contextHintItemIsFresh(entry) && (entry.targetId || entry.label)
-  );
-  if (!item) return null;
-  const label = String(item.label || item.targetId).replace(/\s+/g, ' ').trim().slice(0, 76);
-  return {
-    type: item.type,
-    targetId: item.targetId,
-    label,
-    key: `${item.type}:${item.route || ''}:${item.targetId || ''}:${item.at}:${label}`
-  };
-}
-
-function updateContextHint() {
-  if (!els?.contextHint) return;
-  const reference = currentContextReference();
-  const hidden = !reference || reference.key === dismissedContextHintKey;
-  els.contextHint.hidden = hidden;
-  if (hidden) {
-    els.contextHintTarget.textContent = '';
-    return;
-  }
-  const fr = state.locale === 'fr';
-  els.contextHintLead.textContent = fr ? 'À propos de' : 'Asking about';
-  els.contextHintTarget.textContent = reference.label;
-  els.contextHintAsk.textContent = fr ? 'Demander à Nupa' : 'Ask Nupa about this';
-  const dismissLabel = fr ? 'Ignorer le contexte' : 'Dismiss contextual reference';
-  els.contextHintDismiss.setAttribute('aria-label', dismissLabel);
-  els.contextHintDismiss.title = dismissLabel;
-}
-
-async function askAboutCurrentContext() {
-  if (state.busy || state.submitting || state.resetting) return;
-  if (!currentContextReference()) return;
-  if (!els.input.value.trim()) {
-    els.input.value = state.locale === 'fr' ? 'Pouvez-vous expliquer ceci ?' : 'Can you explain this?';
-    resizeComposer();
-    updatePill();
-  }
-  await submitDraft();
-}
-
 function routePathFromStatus(status) {
   return typeof status?.route === 'string'
     ? status.route
@@ -1667,7 +1588,6 @@ function rememberInteraction(type, element, extra = {}) {
   interfaceContext.recent = [item, ...interfaceContext.recent.filter((entry) => !(entry.type === item.type && entry.targetId === item.targetId))].slice(0, 8);
   bumpInterfaceRevision();
   sendLiveContextUpdate(type === 'click' || type === 'focus', { kind: type });
-  updateContextHint();
   updatePill();
 }
 
@@ -1688,7 +1608,6 @@ function clearSelectionContext() {
   interfaceContext.selection = null;
   interfaceContext.recent = interfaceContext.recent.filter((entry) => entry.type !== 'selection');
   bumpInterfaceRevision();
-  updateContextHint();
 }
 
 function captureSelection() {
@@ -1746,7 +1665,6 @@ function captureSelection() {
   bumpInterfaceRevision();
   liveDiagnostic('selection_captured', { targetId: target?.id || null, length: text.length });
   sendLiveContextUpdate(true, { selection: true });
-  updateContextHint();
   updatePill();
 }
 
@@ -1882,7 +1800,6 @@ function scheduleScrollCapture(event) {
     )].slice(0, 8);
     bumpInterfaceRevision();
     sendLiveContextUpdate(false, { kind: 'scroll' });
-    updateContextHint();
     updatePill();
   }, 260);
 }
@@ -2714,7 +2631,6 @@ function onNourState(status) {
       interfaceContext.click = carriedClick;
       interfaceContext.recent = [carriedClick];
     }
-    dismissedContextHintKey = '';
     bumpInterfaceRevision();
   }
   if (routeChanged && !aiNavigation) {
@@ -2734,7 +2650,6 @@ function onNourState(status) {
     }
   }
   updateContext();
-  updateContextHint();
   updatePill();
   if (routeChanged) sendLiveContextUpdate(true, { kind: 'route' });
   lastRoute = nextRoute;

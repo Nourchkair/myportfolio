@@ -19,13 +19,12 @@ import { createPresentationController } from './presentation.js?v=30';
 /* Approved project and environment data live in src/data/. */
 
 const MAIN_CARDS=[
-  {type:'journey',deck:'main'},
   {type:'profile',deck:'main'},
   {type:'projects',deck:'main'}
 ];
 const PROJECT_CARDS=PROJECTS.map(p=>({type:'project',id:p.id,deck:'projects'}));
 const ALL_CARDS=[...MAIN_CARDS,...PROJECT_CARDS];
-const HOME_MAIN=1;
+const HOME_MAIN=0;
 
 let deck='main';
 let mainIndex=HOME_MAIN;
@@ -187,7 +186,10 @@ function bodyHTML(item){
           <p><strong id="greetingTextFr">${greetingFor(new Date().getHours(),'fr')}</strong><br>
             Je suis Nour Chkair. Ici, vous apprendrez à me connaître un peu, à découvrir les expériences qui m’ont façonné et à comprendre ma façon de voir les choses.</p>
         </details>
-        <div class="card-actions home-mobile-actions"><button class="cta home-mobile-cta" data-open-about>Explore About <span aria-hidden="true">↗</span></button></div>`;
+        <div class="card-actions home-mobile-actions">
+          <button class="cta home-mobile-cta" data-open-about>Explore About <span aria-hidden="true">↗</span></button>
+          <button class="cta home-mobile-cta" data-open-journey>Explore My Journey <span aria-hidden="true">↗</span></button>
+        </div>`;
   }
   if(item.type==='projects'){
     return `<h2>${escHTML(SELECTED_WORK_TITLE)}</h2>
@@ -249,6 +251,7 @@ function buildCards(){
   $('cardStage').addEventListener('click',e=>{
     if(suppressClick){ e.preventDefault(); e.stopPropagation(); suppressClick=false; return; }
     if(e.target.closest('[data-open-about]')){ e.stopPropagation(); goMe(); return; }
+    if(e.target.closest('[data-open-journey]')){ e.stopPropagation(); goProfessional(); return; }
     const open=e.target.closest('[data-open]');
     if(open){ e.stopPropagation(); openProject(open.dataset.open); return; }
     if(e.target.closest('[data-open-deck]')){ e.stopPropagation(); openProjectDeck(); return; }
@@ -698,9 +701,6 @@ function canAnimateAbout(){
 function aboutLiveProfileCard(){
   return document.querySelector('#cardStage .os-card.pos-0[data-deck="main"][data-type="profile"]');
 }
-function aboutLiveJourneyCard(){
-  return document.querySelector('#cardStage .os-card[data-deck="main"][data-type="journey"]');
-}
 function aboutScrubId(root){
   root.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
 }
@@ -713,7 +713,7 @@ function aboutMakeCardClone(live){
   clone.classList.remove('pos-1','pos--1','pos-2','pos--2','pos-hidden');
   clone.classList.add('pos-0','is-active');
   clone.setAttribute('tabindex','-1');
-  clone.setAttribute('aria-label',live.dataset.type==='journey'?'My Journey card':'Nour Chkair about card');
+  clone.setAttribute('aria-label','Nour Chkair about card');
   clone.querySelectorAll('.card-actions').forEach(el=>el.setAttribute('aria-hidden','true'));
   return clone;
 }
@@ -1045,12 +1045,12 @@ function goAboutSection(chapterId=null){
     if(chapterId) selectProfessionalChapter(chapterId,{animate:false,announce:false});
   };
   const syncRoute=()=>syncHash(route);
-  const journeyCard=aboutLiveJourneyCard();
+  const profileCard=aboutLiveProfileCard();
   if(aboutOpen){
     $('aboutView')?.classList.add('journey-open');
-    if(journeyCard){
-      aboutSourceCard=journeyCard;
-      buildAboutCard(journeyCard);
+    if(profileCard){
+      aboutSourceCard=profileCard;
+      buildAboutCard(profileCard);
       sizeAboutCard();
     }
     showAboutDetail({syncRoute:false});
@@ -1060,11 +1060,11 @@ function goAboutSection(chapterId=null){
   }
   resetToHomeChrome();
   openMainDeck();
-  mainIndex=0;
+  mainIndex=HOME_MAIN;
   updateCards();
   setActiveNav('me');
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    const live=aboutLiveJourneyCard();
+    const live=aboutLiveProfileCard();
     if(!live) return;
     openAbout(live,{journey:true,noRoute:true});
     if(aboutOpen){
@@ -1334,7 +1334,6 @@ function projectFlowStepsHTML(p){
         <span class="pw-flow-step-expand">Show explanation <span aria-hidden="true">＋</span></span>
       </button>
       <div class="pw-flow-step-details" id="${escHTML(detailsId)}" role="region" aria-label="${escHTML(`${node.title} explanation`)}" aria-live="polite" hidden>
-        <button class="pw-flow-step-collapse" type="button" data-flow-collapse-node="${escHTML(node.id)}">Hide explanation</button>
         <p class="pw-flow-step-explanation">${escHTML(node.explanation)}</p>
         ${nav}${relations}
       </div>
@@ -1361,7 +1360,7 @@ function projectFlowHTML(p){
   const canvasW=f.canvas?.width||2220, canvasH=f.canvas?.height||640;
   const spineFrom=f.spine?map[f.spine.from]:null, spineTo=f.spine?map[f.spine.to]:null;
   const spine=(spineFrom&&spineTo)?`<path class="pw-flow-spine" d="M${spineFrom.x+105} ${canvasH-65} H${spineTo.x+105}"/><path class="pw-flow-spine-tick" d="M${spineTo.x+105} ${canvasH-65} V${spineTo.y+150}"/>`:'';
-  const labels=(f.labels||[]).map(l=>`<span class="pw-flow-label pw-flow-label--${escHTML(l.kind||'note')}" style="left:${l.x}px;top:${l.y}px">${escHTML(l.text)}</span>`).join('');
+  const labels=(f.labels||[]).map((l,index)=>`<span class="pw-flow-label pw-flow-label--${escHTML(l.kind||'note')}" data-flow-label-index="${index}" style="left:${l.x}px;top:${l.y}px">${escHTML(l.text)}</span>`).join('');
   const spineLabelStyle=f.spine&&(f.spine.labelX!=null||f.spine.labelY!=null)
     ?` style="${f.spine.labelX!=null?`left:${f.spine.labelX}px;`:''}${f.spine.labelY!=null?`top:${f.spine.labelY}px;`:''}"`:'';
   const spineLabel=f.spine?`<span class="pw-flow-crm-note"${spineLabelStyle}>${escHTML(f.spine.label)}</span>`:'';
@@ -1397,7 +1396,7 @@ function projectFlowHTML(p){
       <div class="pw-flow-map-view" data-flow-surface="map" aria-label="Workflow map">
         <div class="pw-flow-viewport" id="projectFlowViewport" tabindex="0" aria-label="${escHTML(f.viewportLabel||f.title)}">
           <div class="pw-flow-map-space" style="width:${canvasW}px;height:${canvasH}px">
-            <div class="pw-flow-canvas" style="width:${canvasW}px;height:${canvasH}px">
+            <div class="pw-flow-canvas" data-layout="wide" style="width:${canvasW}px;height:${canvasH}px">
               <span class="pw-flow-canvas-mark" aria-hidden="true">${escHTML(f.eyebrow)}</span>
               <svg class="pw-flow-lines" viewBox="0 0 ${canvasW} ${canvasH}" preserveAspectRatio="none" fill="none" aria-hidden="true">
                 ${paths}${spine}
@@ -1446,6 +1445,113 @@ function flowMapParts(){
   const space=root?.querySelector('.pw-flow-map-space');
   const canvas=root?.querySelector('.pw-flow-map-view .pw-flow-canvas');
   return {root,viewport,space,canvas};
+}
+function applyFlowMapLayout(){
+  const project=currentProject();
+  const flow=project?.flow;
+  const {viewport,canvas}=flowMapParts();
+  if(!flow||!viewport||!canvas) return false;
+  const vertical=prefersFlowSteps();
+  const originalWidth=flow.canvas?.width||2220;
+  const originalHeight=flow.canvas?.height||640;
+  const nodesById=new Map([...canvas.querySelectorAll('.pw-flow-node')].map(node=>[node.dataset.flowNode,node]));
+  const links=[...canvas.querySelectorAll('.pw-flow-link')];
+  const labels=[...canvas.querySelectorAll('.pw-flow-label')];
+  const svg=canvas.querySelector('.pw-flow-lines');
+  const previousLayout=canvas.dataset.layout;
+  const previousWidth=parseFloat(canvas.style.width)||0;
+  const previousHeight=parseFloat(canvas.style.height)||0;
+  if(!vertical){
+    canvas.dataset.layout='wide';
+    canvas.style.width=`${originalWidth}px`;
+    canvas.style.height=`${originalHeight}px`;
+    svg?.setAttribute('viewBox',`0 0 ${originalWidth} ${originalHeight}`);
+    flow.nodes.forEach(node=>{
+      const element=nodesById.get(node.id);
+      if(!element) return;
+      element.style.left=`${node.x}px`;
+      element.style.top=`${node.y}px`;
+      element.style.width='';
+      element.style.height='';
+    });
+    flow.connections.forEach((connection,index)=>{
+      const source=flow.nodes.find(node=>node.id===connection.from);
+      const target=flow.nodes.find(node=>node.id===connection.to);
+      if(source&&target) links[index]?.setAttribute('d',connection.path||flowConnectionPath(source,target,connection.kind));
+    });
+    labels.forEach((element,index)=>{
+      const label=flow.labels?.[index];
+      element.hidden=false;
+      element.style.left=`${label?.x||0}px`;
+      element.style.top=`${label?.y||0}px`;
+      element.style.transform='';
+    });
+    return previousLayout!=='wide'||previousWidth!==originalWidth||previousHeight!==originalHeight;
+  }
+
+  const style=getComputedStyle(viewport);
+  const availableWidth=Math.max(260,viewport.clientWidth-(parseFloat(style.paddingLeft)||0)-(parseFloat(style.paddingRight)||0));
+  const canvasWidth=Math.max(280,Math.min(360,availableWidth));
+  const nodeWidth=Math.max(210,Math.min(250,canvasWidth-44));
+  const nodeHeight=146;
+  const rowGap=74;
+  const rowStep=nodeHeight+rowGap;
+  const top=36;
+  const left=(canvasWidth-nodeWidth)/2;
+  const canvasHeight=top+(Math.max(0,flow.nodes.length-1)*rowStep)+nodeHeight+34;
+  const positions=new Map();
+  canvas.dataset.layout='vertical';
+  canvas.style.width=`${canvasWidth}px`;
+  canvas.style.height=`${canvasHeight}px`;
+  svg?.setAttribute('viewBox',`0 0 ${canvasWidth} ${canvasHeight}`);
+  flow.nodes.forEach((node,index)=>{
+    const element=nodesById.get(node.id);
+    const position={x:left,y:top+index*rowStep};
+    positions.set(node.id,position);
+    if(!element) return;
+    element.style.left=`${position.x}px`;
+    element.style.top=`${position.y}px`;
+    element.style.width=`${nodeWidth}px`;
+    element.style.height=`${nodeHeight}px`;
+  });
+  flow.connections.forEach((connection,index)=>{
+    const sourceIndex=flow.nodes.findIndex(node=>node.id===connection.from);
+    const targetIndex=flow.nodes.findIndex(node=>node.id===connection.to);
+    const source=positions.get(connection.from);
+    const target=positions.get(connection.to);
+    if(!source||!target||sourceIndex<0||targetIndex<0) return;
+    const center=left+nodeWidth/2;
+    const sourceCenter=source.y+nodeHeight/2;
+    const targetCenter=target.y+nodeHeight/2;
+    let path;
+    if(targetIndex===sourceIndex+1){
+      path=`M${center} ${source.y+nodeHeight} C${center} ${source.y+nodeHeight+24}, ${center} ${target.y-24}, ${center} ${target.y}`;
+    }else{
+      const forward=targetIndex>sourceIndex;
+      const edgeX=forward?left+nodeWidth:left;
+      const railX=forward?canvasWidth-5:5;
+      path=`M${edgeX} ${sourceCenter} C${railX} ${sourceCenter}, ${railX} ${targetCenter}, ${edgeX} ${targetCenter}`;
+    }
+    links[index]?.setAttribute('d',path);
+  });
+  labels.forEach((element,index)=>{
+    const label=flow.labels?.[index];
+    const connection=label&&flow.connections.find(edge=>edge.label===label.text);
+    const sourceIndex=connection?flow.nodes.findIndex(node=>node.id===connection.from):-1;
+    const source=connection?positions.get(connection.from):null;
+    if(!label||!connection||sourceIndex<0||!source){
+      element.hidden=true;
+      return;
+    }
+    const labelCount=flow.labels.slice(0,index).filter(previous=>
+      flow.connections.some(edge=>edge.from===connection.from&&edge.label===previous.text)
+    ).length;
+    element.hidden=false;
+    element.style.left=`${canvasWidth/2}px`;
+    element.style.top=`${source.y+nodeHeight+24+labelCount*22}px`;
+    element.style.transform='translate(-50%,-50%)';
+  });
+  return previousLayout!=='vertical'||previousWidth!==canvasWidth||previousHeight!==canvasHeight;
 }
 function activeFlowNodes(){
   return [...($('projectFlow')?.querySelector('[data-flow-surface]:not([hidden])')?.querySelectorAll('[data-flow-node]')||[])];
@@ -1548,7 +1654,8 @@ function fitFlowMap(){
   const padY=(parseFloat(style.paddingTop)||0)+(parseFloat(style.paddingBottom)||0);
   const width=canvas.offsetWidth||parseFloat(canvas.style.width)||1;
   const height=canvas.offsetHeight||parseFloat(canvas.style.height)||1;
-  const scale=Math.max(.12,Math.min(1,(viewport.clientWidth-padX)/width,(viewport.clientHeight-padY)/height));
+  const scale=Math.max(.12,Math.min(1,(viewport.clientWidth-padX)/width,
+    canvas.dataset.layout==='vertical'?1:(viewport.clientHeight-padY)/height));
   flowMapScale=scale;
   updateFlowMapExtent(scale);
   viewport.scrollLeft=0;
@@ -1635,6 +1742,7 @@ function openProjectFlow(opts={}){
   project.classList.add('project-flow-mode');
   const flow=$('projectFlow');
   if(flow){ flow.inert=false; flow.setAttribute('aria-hidden','false'); }
+  applyFlowMapLayout();
   if(flow) bindFlowMapTouchGestures(flow);
   const stage=$('projectStage');
   if(stage) stage.inert=true;
@@ -1932,21 +2040,20 @@ function bindProjectFlowControls(){
       if(relatedNode) scrollFlowStepIntoView(relatedNode,'smooth');
       return;
     }
-    const collapse=e.target.closest('[data-flow-collapse-node]');
-    if(collapse){
-      e.preventDefault();
-      showFlowTip(collapse.dataset.flowCollapseNode,{expanded:false});
-      return;
-    }
     const node=e.target.closest('.pw-flow-map-view [data-flow-node],.pw-flow-steps-view [data-flow-node]');
     if(node){
       const id=node.dataset.flowNode;
       const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const isDisclosure=node.classList.contains('pw-flow-step-toggle');
+      const wasExpanded=isDisclosure&&node.getAttribute('aria-expanded')==='true';
       if(flowView==='steps') scrollFlowStepIntoView(node,'smooth');
       else node.scrollIntoView({behavior:reduced?'auto':'smooth',block:'nearest',inline:'center'});
       const p=currentProject();
       const nodeRoute=p?apiNodeRoute(p.id,id):'';
-      showFlowTip(id,{syncRoute:Boolean(nodeRoute&&(currentRoute?.canonical||hashPath())!==nodeRoute)});
+      showFlowTip(id,{
+        expanded:isDisclosure?!wasExpanded:true,
+        syncRoute:Boolean(nodeRoute&&(currentRoute?.canonical||hashPath())!==nodeRoute)
+      });
       return;
     }
     if(e.target.closest('#projectFlow')){
@@ -1966,7 +2073,11 @@ function bindProjectFlowControls(){
   flow.addEventListener('pointerover',e=>{
     if(e.pointerType==='touch'||prefersFlowSteps()) return;
     const node=e.target.closest('.pw-flow-map-view [data-flow-node],.pw-flow-steps-view [data-flow-node]');
-    if(node) showFlowTip(node.dataset.flowNode);
+    if(node) showFlowTip(node.dataset.flowNode,{
+      expanded:node.classList.contains('pw-flow-step-toggle')
+        ?node.getAttribute('aria-expanded')==='true'
+        :true
+    });
   });
   flow.addEventListener('pointerout',e=>{
     if(e.pointerType==='touch'||prefersFlowSteps()) return;
@@ -1978,7 +2089,11 @@ function bindProjectFlowControls(){
   });
   flow.addEventListener('focusin',e=>{
     const node=e.target.closest('.pw-flow-map-view [data-flow-node],.pw-flow-steps-view [data-flow-node]');
-    if(node) showFlowTip(node.dataset.flowNode);
+    if(node) showFlowTip(node.dataset.flowNode,{
+      expanded:node.classList.contains('pw-flow-step-toggle')
+        ?node.getAttribute('aria-expanded')==='true'
+        :true
+    });
   });
   flow.addEventListener('focusout',e=>{
     setTimeout(()=>{
@@ -2774,7 +2889,13 @@ window.addEventListener('resize',()=>{
       const preferred=prefersFlowSteps()?'steps':'map';
       if(preferred!==flowView) setProjectFlowView(preferred,{explicit:false,fit:preferred==='map'});
     }
-    if($('project').classList.contains('project-flow-mode')) updateFlowContentInset();
+    if($('project').classList.contains('project-flow-mode')){
+      if(applyFlowMapLayout()){
+        resetFlowMapZoom();
+        if(flowView==='map') requestAnimationFrame(()=>fitFlowMap());
+      }
+      updateFlowContentInset();
+    }
     if(aboutOpen&&!aboutClosing){
       sizeAboutCard();
       placeAboutStack();

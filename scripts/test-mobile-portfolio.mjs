@@ -133,7 +133,26 @@ async function main() {
         toolbar: rect('#toolbar'),
         content: {
           title: document.querySelector('#projectHero .card-body h2, #aboutMeContent h1, #proChapter h2')?.textContent.trim() || null,
-          homeAboutCta: rect('.home-mobile-cta'),
+          mainCard: rect('#cardStage .os-card.pos-0[data-deck="main"][data-type="profile"]'),
+          mainCardBody: rect('#cardStage .os-card.pos-0[data-deck="main"][data-type="profile"] .card-body'),
+          mainCardBodyHeight: getComputedStyle(document.querySelector('#cardStage .os-card.pos-0[data-deck="main"][data-type="profile"] .card-body') || document.body).height,
+          homeDeckArrows: [...document.querySelectorAll('.deck-arrow')].map((arrow) => rect(`#${arrow.id}`)),
+          projectCard: rect('#cardStage .os-card.pos-0[data-deck="projects"][data-type="project"]'),
+          projectCardBody: rect('#cardStage .os-card.pos-0[data-deck="projects"][data-type="project"] .card-body'),
+          projectCardDescription: rect('#cardStage .os-card.pos-0[data-deck="projects"][data-type="project"] .card-desc'),
+          projectCardAction: rect('#cardStage .os-card.pos-0[data-deck="projects"][data-type="project"] [data-open]'),
+          homeActions: [...document.querySelectorAll('#cardStage .os-card.pos-0[data-deck="main"][data-type="profile"] .home-mobile-cta')].map((button) => {
+            const box = button.getBoundingClientRect();
+            return {
+              label: button.textContent.trim().replace(/\s+/g, ' '),
+              x: Math.round(box.x * 10) / 10,
+              y: Math.round(box.y * 10) / 10,
+              width: Math.round(box.width * 10) / 10,
+              height: Math.round(box.height * 10) / 10,
+              right: Math.round(box.right * 10) / 10
+            };
+          }),
+          journeyCardCount: document.querySelectorAll('#cardStage .os-card[data-deck="main"][data-type="journey"]').length,
           homeBottomPillDisplay: getComputedStyle(document.querySelector('.carousel-foot')).display,
           homeSectionLinks: [...document.querySelectorAll('body[data-deck="main"] .card-dot')].map((button) => ({
             label: button.innerText.trim(),
@@ -282,6 +301,15 @@ async function main() {
     const expectedNavigation = ['Home', 'About', 'Projects', 'Contact', 'Read'];
     const mobileNavigation = page.locator('.mobile-navigation');
     assert.deepEqual(await mobileNavigation.locator('a span').allInnerTexts(), expectedNavigation);
+    const homeActions = await page.locator('#cardStage .os-card.pos-0[data-deck="main"][data-type="profile"] .home-mobile-cta').evaluateAll(buttons =>
+      buttons.map(button => ({ label: button.textContent.trim().replace(/\s+/g, ' '), box: button.getBoundingClientRect().toJSON() }))
+    );
+    assert.deepEqual(homeActions.map(({ label }) => label), ['Explore About ↗', 'Explore My Journey ↗']);
+    assert.ok(homeActions.every(({ box }) => box.width >= 44 && box.height >= 44));
+    assert.ok(homeActions[1].box.x >= homeActions[0].box.right,
+      'Explore About and Explore My Journey should sit beside each other without overlap');
+    assert.equal(await page.locator('#cardStage .os-card[data-deck="main"][data-type="journey"]').count(), 0,
+      'My Journey should be opened from the Me card, not shown as its own Home card');
     const navigationTargets = await mobileNavigation.locator('a').evaluateAll((links) => links.map((link) => {
       const box = link.getBoundingClientRect();
       return { width: box.width, height: box.height, href: link.getAttribute('href') };
@@ -297,8 +325,12 @@ async function main() {
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/contact');
     const backRoute = await page.evaluate(() => window.NourOS?.getStatus().route);
     await routeTo('/home');
-    await page.locator('.home-mobile-cta').click();
+    await page.locator('#cardStage .os-card.pos-0[data-type="profile"] [data-open-about]').click();
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/me');
+    await mobileNavigation.locator('a[data-nav="home"]').click();
+    await page.waitForFunction(() => window.NourOS?.getStatus().route === '/home');
+    await page.locator('#cardStage .os-card.pos-0[data-type="profile"] [data-open-journey]').click();
+    await page.waitForFunction(() => window.NourOS?.getStatus().route.startsWith('/journey'));
     await mobileNavigation.locator('a[data-nav="home"]').click();
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/home');
     await routeTo('/home');
@@ -380,6 +412,23 @@ async function main() {
     assert.deepEqual(report.unexpectedRequests, []);
     assert.ok(report.pages.every((geometry) => geometry.nav.length === 5 && geometry.nav.every((item) => item.visible)));
     assert.ok(report.pages.every((geometry) => geometry.nav.every((item) => item.rect.width >= 44 && item.rect.height >= 44)));
+    assert.ok(report.pages.filter((geometry) => geometry.pageName === 'home').every((geometry) => {
+      const { mainCard, mainCardBody, homeActions } = geometry.content;
+      return mainCard && mainCardBody &&
+        mainCardBody.height <= Math.max(250, mainCard.height * .49) + 1 &&
+        homeActions.length === 2 &&
+        homeActions.every((action) => action.y >= mainCardBody.y && action.y + action.height <= mainCardBody.bottom) &&
+        geometry.content.homeDeckArrows.every((arrow) => !arrow || arrow.height === 0 || arrow.bottom <= mainCardBody.y);
+    }), 'The Home Me card should hug its copy and keep both actions inside its reduced text panel');
+    assert.ok(report.pages.filter((geometry) => geometry.pageName === 'projects').every((geometry) => {
+      const { projectCard, projectCardBody, projectCardDescription, projectCardAction } = geometry.content;
+      return projectCard && projectCard.height <= 430 && projectCardBody && projectCardDescription?.height > 0 && projectCardAction &&
+        projectCardDescription.bottom <= projectCardAction.y &&
+        projectCardDescription.y >= projectCardBody.y &&
+        projectCardDescription.bottom <= projectCardBody.bottom &&
+        projectCardAction.bottom <= projectCardBody.bottom &&
+        projectCardAction.bottom <= projectCard.bottom;
+    }), 'Mobile project cards should be compact, with descriptions above and actions inside the card footer');
     assert.ok(report.pages.every((geometry) => {
       const dock = geometry.content.dock;
       return !dock || geometry.mobileNavigation.bottom < dock.y;
@@ -398,6 +447,11 @@ async function main() {
       overview.flowCta.bottom <= overview.dockTop &&
       overview.flowCtaHit));
     assert.ok(report.projects.filter((overview) => overview.viewportWidth <= 1020).every((overview) => overview.globalNavDisplay === 'none'));
+    assert.ok(report.pages.filter((geometry) => geometry.pageName === 'home').every((geometry) =>
+      geometry.content.journeyCardCount === 0 &&
+      geometry.content.homeActions.length === 2 &&
+      geometry.content.homeActions[1].x >= geometry.content.homeActions[0].right
+    ), 'Home Me-card actions should remain adjacent across responsive profiles');
     assert.equal(report.navigation.backRoute, '/contact');
     assert.ok(report.reading.nav.filter((link) => ['#about', '#experience', '#projects', '#contact'].includes(link.href)).every((link) => link.rect.height >= 44));
     console.log(`Mobile portfolio mock run completed across ${profiles.length} viewport profiles; report: ${join(output, 'measurements.json')}`);
