@@ -1,17 +1,37 @@
-import { PROJECTS, PROJECT_BY_ID } from '../data/projects.js?v=2';
-import { PROFESSIONAL_TAGLINE, PROFESSIONAL_CHAPTERS } from '../data/journey.js?v=2';
+import { localizedProjects, localizedJourney } from '../i18n/content.js';
+import { getSiteLocale, siteText as t } from '../i18n/site-locale.js';
 import {
   PROFILE_POSITIONING, PROFILE_POSITIONING_FR,
-  ABOUT_ME_INTRO, ABOUT_ME_INTRO_FR, ABOUT_ME_THINK, ABOUT_ME_THINK_FR, ABOUT_ME_WORK,
-  ABOUT_ME_WORK_FR, ABOUT_ME_DIRECTION, ABOUT_ME_DIRECTION_FR,
+  ABOUT_ME_INTRO, ABOUT_ME_INTRO_FR, ABOUT_ME_THINK, ABOUT_ME_THINK_FR,
+  ABOUT_ME_WORK, ABOUT_ME_WORK_FR, ABOUT_ME_DIRECTION, ABOUT_ME_DIRECTION_FR,
   SELECTED_WORK_TITLE, SELECTED_WORK_TITLE_FR, SELECTED_WORK_DESCRIPTION,
   SELECTED_WORK_DESCRIPTION_FR
-} from '../data/profile.js?v=2';
+} from '../data/profile.js?v=3';
 import { parseRoute, normalizePath } from './routes.js?v=2';
 import { createStore, initialState } from './store.js';
 import { installCommandApi } from './commands.js?v=2';
 import { createPresentationController } from './presentation.js?v=30';
 
+const SITE_LOCALE=getSiteLocale();
+const PROJECTS=localizedProjects(SITE_LOCALE);
+const PROJECT_BY_ID=Object.fromEntries(PROJECTS.map(project=>[project.id,project]));
+const JOURNEY=localizedJourney(SITE_LOCALE);
+const PROFESSIONAL_TAGLINE=JOURNEY.tagline;
+const PROFESSIONAL_CHAPTERS=JOURNEY.chapters;
+const PROFILE_POSITIONING_COPY=SITE_LOCALE==='fr'?PROFILE_POSITIONING_FR:PROFILE_POSITIONING;
+const ABOUT_ME_INTRO_COPY=SITE_LOCALE==='fr'?ABOUT_ME_INTRO_FR:ABOUT_ME_INTRO;
+const ABOUT_ME_THINK_COPY=SITE_LOCALE==='fr'?ABOUT_ME_THINK_FR:ABOUT_ME_THINK;
+const ABOUT_ME_WORK_COPY=SITE_LOCALE==='fr'?ABOUT_ME_WORK_FR:ABOUT_ME_WORK;
+const ABOUT_ME_DIRECTION_COPY=SITE_LOCALE==='fr'?ABOUT_ME_DIRECTION_FR:ABOUT_ME_DIRECTION;
+const SELECTED_WORK_TITLE_COPY=SITE_LOCALE==='fr'?SELECTED_WORK_TITLE_FR:SELECTED_WORK_TITLE;
+const SELECTED_WORK_DESCRIPTION_COPY=SITE_LOCALE==='fr'?SELECTED_WORK_DESCRIPTION_FR:SELECTED_WORK_DESCRIPTION;
+const RESUME_AFTER_LOCALE_CHANGE=(()=>{
+  try{
+    const resume=sessionStorage.getItem('nour-os-resume-after-locale-change')==='true';
+    sessionStorage.removeItem('nour-os-resume-after-locale-change');
+    return resume;
+  }catch{return false;}
+})();
 
 /* Project data now lives in the approved PROJECTS registry in os-app2.js. */
 
@@ -26,17 +46,8 @@ const PROJECT_CARDS=PROJECTS.map(p=>({type:'project',id:p.id,deck:'projects'}));
 const ALL_CARDS=[...MAIN_CARDS,...PROJECT_CARDS];
 const HOME_MAIN=0;
 
-function usesMobileCardPairs(){
+function usesCompactDeckLayout(){
   return matchMedia('(max-width:760px), (pointer:coarse) and (max-width:1020px) and (max-height:500px)').matches;
-}
-function mobileMainPanelsVisible(){
-  return usesMobileCardPairs()&&mode==='home'&&deck==='main';
-}
-function mobileProjectPairsVisible(){
-  return usesMobileCardPairs()&&mode==='home'&&deck==='projects';
-}
-function projectPageStart(index=projectIndex){
-  return mobileProjectPairsVisible()?Math.floor(index/2)*2:index;
 }
 
 let deck='main';
@@ -109,14 +120,17 @@ function renderLocalClock(){
   const now=new Date();
   const time=formatClock(now);
   ['tbTime','nowTime','ccTime'].forEach(id=>{ const el=$(id); if(el) el.textContent=time; });
-  $('greetingText').textContent=greetingFor(now.getHours());
-  $('greetingTextFr').textContent=greetingFor(now.getHours(),'fr');
+  const greeting=$('greetingText');
+  if(greeting) greeting.textContent=greetingFor(now.getHours(),document.documentElement.dataset.siteLocale||'en');
   const widget=document.querySelector('.now-widget');
   if(widget){
     const scene=$('nowScene')?$('nowScene').textContent:'';
-    widget.setAttribute('aria-label',`Local time ${time}, ${scene}`);
+    widget.setAttribute('aria-label',document.documentElement.dataset.siteLocale==='fr'
+      ?`Heure locale ${time}, ${scene}`
+      :`Local time ${time}, ${scene}`);
   }
 }
+document.addEventListener('site:locale-change',renderLocalClock);
 function initLocalConditions(){
   renderLocalClock();
   setInterval(renderLocalClock,15000);
@@ -128,15 +142,15 @@ function setActiveIndex(i){ if(deck==='main') mainIndex=i; else projectIndex=i; 
 function activeCard(){ return currentCards()[activeIndex()]; }
 
 function cardLabel(item){
-  if(item.type==='journey') return 'My Journey';
+  if(item.type==='journey') return t('card.journey',SITE_LOCALE);
   if(item.type==='profile') return 'Nour Chkair';
-  if(item.type==='projects') return 'Projects';
+  if(item.type==='projects') return t('card.projects',SITE_LOCALE);
   return PROJECT_BY_ID[item.id].title;
 }
 function cardSub(item){
-  if(item.type==='journey') return 'Professional';
-  if(item.type==='profile') return 'About';
-  if(item.type==='projects') return 'Selected work';
+  if(item.type==='journey') return t('card.professional',SITE_LOCALE);
+  if(item.type==='profile') return t('nav.about',SITE_LOCALE);
+  if(item.type==='projects') return t('card.selectedWork',SITE_LOCALE);
   return PROJECT_BY_ID[item.id].category;
 }
 /* ---------- Alpine Dawn ---------- */
@@ -172,8 +186,8 @@ function artHTML(item){
         <circle cx="200" cy="300" r="88" opacity=".1"/>
         <circle cx="200" cy="300" r="130" opacity=".05"/>
       </svg>
-      <span class="journey-card-word" aria-hidden="true">JOURNEY</span>
-      <span class="journey-card-meta" aria-hidden="true">06 Chapters · 2026</span>
+      <span class="journey-card-word" aria-hidden="true">${SITE_LOCALE==='fr'?'PARCOURS':'JOURNEY'}</span>
+      <span class="journey-card-meta" aria-hidden="true">${PROFESSIONAL_CHAPTERS.length} ${SITE_LOCALE==='fr'?'étapes':'Chapters'} · 2026</span>
       <div class="art-wash"></div><div class="art-grid"></div><div class="art-tint"></div>
     </div>`;
   }
@@ -186,46 +200,80 @@ function artHTML(item){
 }
 function bodyHTML(item){
   if(item.type==='journey'){
-    return `<div class="card-kicker">Professional / My Journey</div>
-      <h2>My Journey.</h2>
-      <p class="card-desc">From customers to commerce to systems.</p>
-      <div class="card-actions"><button class="cta" data-journey>Explore my journey <span aria-hidden="true">↗</span></button></div>`;
+    return `<div class="card-kicker">${t('card.professional',SITE_LOCALE)} / ${t('card.journey',SITE_LOCALE)}</div>
+      <h2>${t('card.journey',SITE_LOCALE)}.</h2>
+      <p class="card-desc">${t('card.journeyDesc',SITE_LOCALE)}</p>
+      <div class="card-actions"><button class="cta" data-journey>${t('card.exploreJourney',SITE_LOCALE)} <span aria-hidden="true">↗</span></button></div>`;
   }
   if(item.type==='profile'){
-    return `<h2 id="greetingText">${greetingFor(new Date().getHours())}</h2>
-        <p class="card-position">I’m Nour Chkair. Here, you’ll get to know a little about me, the experiences that have shaped me, and the way I see things.</p>
-        <details class="me-french-details card-french-copy" lang="fr">
-          <summary>Lire en français</summary>
-          <p><strong id="greetingTextFr">${greetingFor(new Date().getHours(),'fr')}</strong><br>
-            Je suis Nour Chkair. Ici, vous apprendrez à me connaître un peu, à découvrir les expériences qui m’ont façonné et à comprendre ma façon de voir les choses.</p>
-        </details>
+    return `<h2 id="greetingText">${greetingFor(new Date().getHours(),SITE_LOCALE)}</h2>
+        <p class="card-position">${t('card.profileIntro',SITE_LOCALE)}</p>
         <div class="card-actions home-mobile-actions">
-          <button class="cta home-mobile-cta" data-open-about>Explore About <span aria-hidden="true">↗</span></button>
-          <button class="cta home-mobile-cta" data-open-journey>Explore My Journey <span aria-hidden="true">↗</span></button>
+          <button class="cta home-mobile-cta" data-open-about>${t('card.exploreAbout',SITE_LOCALE)} <span aria-hidden="true">↗</span></button>
+          <button class="cta home-mobile-cta" data-open-journey>${t('card.exploreMyJourney',SITE_LOCALE)} <span aria-hidden="true">↗</span></button>
         </div>`;
   }
   if(item.type==='projects'){
-    return `<h2>${escHTML(SELECTED_WORK_TITLE)}</h2>
-      <p class="card-desc">${escHTML(SELECTED_WORK_DESCRIPTION)}</p>
-      ${selectedWorkFrenchDetails('card-french-copy')}
-      <div class="card-actions"><button class="cta" data-open-deck>Open project deck <span aria-hidden="true">→</span></button></div>`;
+    return `<h2>${escHTML(SELECTED_WORK_TITLE_COPY)}</h2>
+      <p class="card-desc">${escHTML(SELECTED_WORK_DESCRIPTION_COPY)}</p>
+      <div class="card-actions"><button class="cta" data-open-deck>${t('card.openProjectDeck',SITE_LOCALE)} <span aria-hidden="true">→</span></button></div>`;
   }
   const p=PROJECT_BY_ID[item.id];
   return `<h2>${escHTML(p.title)}</h2>
     ${p.subtitle?`<p class="card-subtitle">${escHTML(p.subtitle)}</p>`:''}
     <p class="card-desc">${escHTML(p.description)}</p>
     <div class="card-bottom-row">
-      <div class="card-actions"><button class="cta card-cta" data-open="${p.id}">Open project <span aria-hidden="true">↗</span></button></div>
+      <div class="card-actions"><button class="cta card-cta" data-open="${p.id}">${t('card.openProject',SITE_LOCALE)} <span aria-hidden="true">↗</span></button></div>
     </div>`;
 }
 function cardHTML(item,i,deckName){
-  return `<article class="os-card" data-type="${item.type}" data-deck="${deckName}" data-deck-index="${i}" data-card="${deckName}-${i}" aria-label="${cardLabel(item)} card" tabindex="0">
+  return `<article class="os-card" data-type="${item.type}" data-deck="${deckName}" data-deck-index="${i}" data-card="${deckName}-${i}" aria-label="${t('card.aria',SITE_LOCALE,cardLabel(item))}" tabindex="0">
     ${artHTML(item)}
     <div class="card-caption"><b>${cardLabel(item)}</b><span>${cardSub(item)}</span></div>
     <div class="card-body">${bodyHTML(item)}</div>
   </article>`;
 }
 let cardEls=[];
+let cardTransitionAnimations=[];
+let cardTransitionElements=[];
+let cardTransitionSequence=0;
+
+function cancelCardTransition(){
+  cardTransitionSequence++;
+  cardTransitionAnimations.forEach(animation=>animation.cancel());
+  cardTransitionAnimations=[];
+  cardTransitionElements.forEach(el=>el.classList.remove('card-slide-visible','card-slide-in','card-slide-out'));
+  cardTransitionElements=[];
+}
+
+function animateCardTransition(fromIndex,toIndex,direction){
+  if(!usesCompactDeckLayout()||matchMedia('(prefers-reduced-motion: reduce)').matches||fromIndex===toIndex) return;
+  const outgoing=cardEls.find(el=>el.dataset.deck===deck&&+el.dataset.deckIndex===fromIndex);
+  const incoming=cardEls.find(el=>el.dataset.deck===deck&&+el.dataset.deckIndex===toIndex);
+  if(!outgoing||!incoming||typeof outgoing.animate!=='function') return;
+
+  const sign=direction>0?1:-1;
+  const center='translate(-50%, 0) scale(1)';
+  const outgoingOffset=`translate(calc(-50% + ${-sign*100}vw), 0) scale(1)`;
+  const incomingOffset=`translate(calc(-50% + ${sign*100}vw), 0) scale(1)`;
+  const timing={duration:460,easing:'cubic-bezier(.22,.72,.26,1)',fill:'both'};
+  const sequence=++cardTransitionSequence;
+  cardTransitionElements=[outgoing,incoming];
+  outgoing.classList.add('card-slide-visible','card-slide-out');
+  incoming.classList.add('card-slide-visible','card-slide-in');
+  cardTransitionAnimations=[
+    outgoing.animate([{transform:center},{transform:outgoingOffset}],timing),
+    incoming.animate([{transform:incomingOffset},{transform:center}],timing)
+  ];
+  Promise.allSettled(cardTransitionAnimations.map(animation=>animation.finished)).then(()=>{
+    if(sequence!==cardTransitionSequence) return;
+    cardTransitionAnimations.forEach(animation=>animation.cancel());
+    cardTransitionAnimations=[];
+    cardTransitionElements.forEach(el=>el.classList.remove('card-slide-visible','card-slide-in','card-slide-out'));
+    cardTransitionElements=[];
+  });
+}
+
 function buildCards(){
   $('cardStage').innerHTML=
     MAIN_CARDS.map((c,i)=>cardHTML(c,i,'main')).join('')+
@@ -238,15 +286,6 @@ function buildCards(){
     el.addEventListener('click',e=>{
       if(e.target.closest('button,a,details')) return;
       if(elDeck!==deck) return;
-      if(mobileMainPanelsVisible()){
-        if(item.type==='profile') openAbout(el);
-        else if(item.type==='projects') openProjectDeck();
-        return;
-      }
-      if(mobileProjectPairsVisible()&&item.type==='project'){
-        openProject(item.id);
-        return;
-      }
       if(idx===activeIndex()){
         if(item.type==='profile'){ openAbout(el); return; }
         if(item.type==='journey'){ goProfessional(); return; }
@@ -266,8 +305,6 @@ function buildCards(){
       }
       if(e.key==='Enter'||e.key===' '){
         e.preventDefault();
-        if(mobileMainPanelsVisible()&&item.type==='projects'){ openProjectDeck(); return; }
-        if(mobileProjectPairsVisible()&&item.type==='project'){ openProject(item.id); return; }
         goCard(idx);
       }
     });
@@ -292,13 +329,11 @@ function offsetFor(i,active,n){
 function updateCards(){
   const cards=currentCards();
   const ai=activeIndex();
-  const mainPair=mobileMainPanelsVisible();
-  const projectPair=mobileProjectPairsVisible();
-  const pairStart=projectPair?Math.floor(ai/2)*2:ai;
+  const compactSingleCard=usesCompactDeckLayout()&&mode==='home';
   cardEls.forEach(el=>{
     const elDeck=el.dataset.deck;
     if(elDeck!==deck){
-      el.classList.remove('pos-0','pos-1','pos--1','pos-2','pos--2','pos-hidden','is-active','is-pair-visible');
+      el.classList.remove('pos-0','pos-1','pos--1','pos-2','pos--2','pos-hidden','is-active');
       el.classList.add('pos-hidden');
       el.inert=true;
       el.setAttribute('aria-hidden','true');
@@ -308,17 +343,13 @@ function updateCards(){
     }
     const idx=+el.dataset.deckIndex;
     const d=offsetFor(idx,ai,cards.length);
-    const pairVisible=mainPair||(projectPair&&idx>=pairStart&&idx<pairStart+2);
-    const pos=mainPair
-      ?(idx===0?'pos-0':idx===1?'pos-1':'pos-hidden')
-      :projectPair
-        ?(idx===pairStart?'pos-0':idx===pairStart+1?'pos-1':'pos-hidden')
-        :d===0?'pos-0':d===1?'pos-1':d===-1?'pos--1':d===2?'pos-2':d===-2?'pos--2':'pos-hidden';
+    const isActive=d===0;
+    const pos=compactSingleCard
+      ?(isActive?'pos-0':'pos-hidden')
+      :d===0?'pos-0':d===1?'pos-1':d===-1?'pos--1':d===2?'pos-2':d===-2?'pos--2':'pos-hidden';
     el.classList.remove('pos-0','pos-1','pos--1','pos-2','pos--2','pos-hidden');
     el.classList.add(pos);
-    const hidden=pos==='pos-hidden'||((mainPair||projectPair)&&!pairVisible);
-    const isActive=d===0;
-    el.classList.toggle('is-pair-visible',pairVisible&&!isActive);
+    const hidden=pos==='pos-hidden';
     el.inert=hidden;
     el.setAttribute('aria-hidden',hidden?'true':'false');
     if(isActive) el.removeAttribute('role');
@@ -327,51 +358,44 @@ function updateCards(){
     el.tabIndex=hidden||isActive?-1:0;
     el.classList.toggle('is-active',isActive);
     const body=el.querySelector('.card-body');
-    if(body){ body.inert=!pairVisible&&!isActive; if(pairVisible||isActive) body.scrollTop=0; }
+    if(body){ body.inert=hidden; if(!hidden) body.scrollTop=0; }
   });
   updateDots();
 }
-function goCard(i,announceIt=true){
+function goCard(i,announceIt=true,direction=0){
   const n=currentCards().length;
-  let next=((i%n)+n)%n;
-  if(mobileMainPanelsVisible()) next=HOME_MAIN;
-  else if(mobileProjectPairsVisible()) next=Math.floor(next/2)*2;
+  const fromIndex=activeIndex();
+  const next=((i%n)+n)%n;
+  if(fromIndex!==next) cancelCardTransition();
   setActiveIndex(next);
   updateCards();
+  if(fromIndex!==next){
+    const delta=(next-fromIndex+n)%n;
+    animateCardTransition(fromIndex,next,direction||(delta<=n/2?1:-1));
+  }
   if(document.body.classList.contains('ready')) setActiveNav(deckNavName());
   if(announceIt&&document.body.classList.contains('ready')){
-    if(mobileProjectPairsVisible()) announce(`Project page ${Math.floor(activeIndex()/2)+1} of ${Math.ceil(n/2)}`);
-    else announce(`${cardLabel(activeCard())}, ${activeIndex()+1} of ${n}`);
+    announce(t('deck.cardPosition',SITE_LOCALE,cardLabel(activeCard()),activeIndex()+1,n));
   }
   if(deck==='projects') schedulePrewarm(PROJECT_CARDS[activeIndex()].id);
 }
 function navCard(dir){
   if(mode!=='home') setMode('home');
-  if(mobileProjectPairsVisible()){
-    const pages=Math.ceil(currentCards().length/2);
-    const page=(Math.floor(activeIndex()/2)+dir+pages)%pages;
-    goCard(page*2);
-    return;
-  }
-  goCard(activeIndex()+dir);
+  goCard(activeIndex()+dir,true,dir);
 }
 function renderDots(){
   const cards=currentCards();
-  const paired=mobileProjectPairsVisible();
-  const starts=paired?Array.from({length:Math.ceil(cards.length/2)},(_,page)=>page*2):cards.map((_,i)=>i);
-  $('cardDots').innerHTML=starts.map(start=>{
-    const label=paired?`Projects ${start+1}–${Math.min(start+2,cards.length)}`:cardLabel(cards[start]);
-    const active=paired?start===Math.floor(activeIndex()/2)*2:start===activeIndex();
-    return `<button class="card-dot" data-dot-index="${start}" aria-label="${escHTML(label)}" aria-current="${active}"><span>${escHTML(label)}</span></button>`;
+  $('cardDots').innerHTML=cards.map((card,index)=>{
+    const label=cardLabel(card);
+    return `<button class="card-dot" data-dot-index="${index}" aria-label="${escHTML(label)}" aria-current="${index===activeIndex()}"><span>${escHTML(label)}</span></button>`;
   }).join('');
   $('cardDots').querySelectorAll('[data-dot-index]').forEach(el=>{
     el.addEventListener('click',()=>goCard(+el.dataset.dotIndex));
   });
 }
 function updateDots(){
-  const active=mobileProjectPairsVisible()?Math.floor(activeIndex()/2)*2:activeIndex();
   $('cardDots').querySelectorAll('[data-dot-index]').forEach(el=>
-    el.setAttribute('aria-current',+el.dataset.dotIndex===active?'true':'false')
+    el.setAttribute('aria-current',+el.dataset.dotIndex===activeIndex()?'true':'false')
   );
 }
 function updateDeckChrome(){
@@ -428,20 +452,10 @@ let mePanelView='intro';
 function meParagraphs(paragraphs){
   return paragraphs.map(text=>`<p>${escHTML(text)}</p>`).join('');
 }
-function meFrenchDetails(paragraphs,{className='me-french-copy',heading=''}={}){
-  return `<details class="${className}" lang="fr"><summary>Lire en français</summary><div>
-    ${heading?`<h3>${escHTML(heading)}</h3>`:''}${meParagraphs(paragraphs)}
-  </div></details>`;
-}
-function selectedWorkFrenchDetails(className='me-french-copy'){
-  return `<details class="${className}" lang="fr"><summary>Lire en français</summary><div>
-    <h3>${escHTML(SELECTED_WORK_TITLE_FR)}</h3><p>${escHTML(SELECTED_WORK_DESCRIPTION_FR)}</p>
-  </div></details>`;
-}
 function meViewBarHTML(count){
   return `<div class="me-view-bar">
-    <button class="me-back" type="button" data-me-back aria-label="Back to introduction">
-      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg><span>About</span>
+    <button class="me-back" type="button" data-me-back aria-label="${t('about.backIntro',SITE_LOCALE)}">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg><span>${t('about.me',SITE_LOCALE)}</span>
     </button>
     <span class="me-view-count">${escHTML(count)}</span>
   </div>`;
@@ -452,44 +466,40 @@ function meIntroHTML(){
       <img src="assets/portraits/nour-about-640.webp"
         srcset="assets/portraits/nour-about-640.webp 640w, assets/portraits/nour-about-1200.webp 1200w"
         sizes="(max-width: 700px) 100vw, 600px" width="640" height="854"
-        alt="Portrait of Nour Chkair" loading="lazy" decoding="async">
+        alt="${SITE_LOCALE==='fr'?'Portrait de Nour Chkair':'Portrait of Nour Chkair'}" loading="lazy" decoding="async">
     </figure>
     <header class="me-intro-head">
-      <span class="me-eyebrow">About me</span>
-      <h1 id="meIntroTitle" tabindex="-1">Hey, I'm Nour!</h1>
-      <p class="me-subtitle">${escHTML(PROFILE_POSITIONING)}</p>
+      <span class="me-eyebrow">${t('about.me',SITE_LOCALE)}</span>
+      <h1 id="meIntroTitle" tabindex="-1">${t('about.greeting',SITE_LOCALE)}</h1>
+      <p class="me-subtitle">${escHTML(PROFILE_POSITIONING_COPY)}</p>
     </header>
-    <div class="me-intro-copy">${meParagraphs(ABOUT_ME_INTRO)}</div>
-    ${meFrenchDetails([PROFILE_POSITIONING_FR,...ABOUT_ME_INTRO_FR],{heading:'À propos de moi'})}
+    <div class="me-intro-copy">${meParagraphs(ABOUT_ME_INTRO_COPY)}</div>
     <div class="me-intro-next">
       <button class="me-brain-cta" type="button" data-me-brain aria-controls="aboutMeContent">
-        <span>My Brain</span><span class="me-brain-cta-mark" aria-hidden="true">↗</span>
+        <span>${t('about.brain',SITE_LOCALE)}</span><span class="me-brain-cta-mark" aria-hidden="true">↗</span>
       </button>
     </div>
   </article>`;
 }
 function meBrainHTML(){
-  return `<section class="me-view me-view--brain" data-me-view="brain" aria-label="My brain">
-    ${meViewBarHTML('My brain')}
+  return `<section class="me-view me-view--brain" data-me-view="brain" aria-label="${t('about.brain',SITE_LOCALE)}">
+    ${meViewBarHTML(t('about.brain',SITE_LOCALE))}
     <div class="me-brain">
       <article class="pw-window me-panel me-brain-panel" aria-labelledby="meThinkTitle">
-        <span class="me-kicker">Mindset</span>
-        <h2 id="meThinkTitle" tabindex="-1">How I think.</h2>
-        ${meParagraphs(ABOUT_ME_THINK)}
-        ${meFrenchDetails(ABOUT_ME_THINK_FR,{heading:'Comment je réfléchis'})}
+        <span class="me-kicker">${t('about.mindset',SITE_LOCALE)}</span>
+        <h2 id="meThinkTitle" tabindex="-1">${t('about.think',SITE_LOCALE)}</h2>
+        ${meParagraphs(ABOUT_ME_THINK_COPY)}
       </article>
       <article class="pw-window me-panel me-brain-panel" aria-labelledby="meWorkTitle">
-        <span class="me-kicker">Approach</span>
-        <h2 id="meWorkTitle" tabindex="-1">How I work.</h2>
-        ${meParagraphs(ABOUT_ME_WORK)}
-        ${meFrenchDetails(ABOUT_ME_WORK_FR,{heading:'Comment je travaille'})}
+        <span class="me-kicker">${t('about.approach',SITE_LOCALE)}</span>
+        <h2 id="meWorkTitle" tabindex="-1">${t('about.work',SITE_LOCALE)}</h2>
+        ${meParagraphs(ABOUT_ME_WORK_COPY)}
       </article>
       <article class="pw-window me-panel me-panel--direction" aria-labelledby="meDirectionTitle">
         <div class="me-direction-copy">
-          <span class="me-kicker">Direction</span>
-          <h2 id="meDirectionTitle" tabindex="-1">What drives me.</h2>
-          ${meParagraphs(ABOUT_ME_DIRECTION)}
-          ${meFrenchDetails(ABOUT_ME_DIRECTION_FR,{heading:'Ce qui me motive'})}
+          <span class="me-kicker">${t('about.direction',SITE_LOCALE)}</span>
+          <h2 id="meDirectionTitle" tabindex="-1">${t('about.drive',SITE_LOCALE)}</h2>
+          ${meParagraphs(ABOUT_ME_DIRECTION_COPY)}
         </div>
         <div class="me-direction-art" aria-hidden="true">
           <svg viewBox="0 0 180 200" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
@@ -567,7 +577,7 @@ let professionalChapterId=null;
 function professionalChapterHTML(chapter){
   const total=PROFESSIONAL_CHAPTERS.length;
   const roles=chapter.roles&&chapter.roles.length
-    ? `<div class="pro-role-strip" role="group" aria-label="Roles and dates">
+    ? `<div class="pro-role-strip" role="group" aria-label="${t('about.rolesDates',SITE_LOCALE)}">
         ${chapter.roles.map(role=>`<div class="pro-role">
           <span class="pro-role-org">${escHTML(role.org)}</span>
           <span class="pro-role-title">${escHTML(role.role)}</span>
@@ -575,7 +585,7 @@ function professionalChapterHTML(chapter){
         </div>`).join('')}
       </div>`
     : '';
-  const milestoneTitle=chapter.milestonesTitle||'Milestones';
+  const milestoneTitle=chapter.milestonesTitle||t('about.milestones',SITE_LOCALE);
   const milestones=chapter.milestones&&chapter.milestones.length
     ? `<div class="pro-milestone-block" role="group" aria-label="${escHTML(milestoneTitle)}">
         <span class="pro-milestone-kicker">${escHTML(milestoneTitle)}</span>
@@ -591,29 +601,30 @@ function professionalChapterHTML(chapter){
   const detailList=chapter.details&&chapter.details.length
     ? `<ul class="pro-aside-list">${chapter.details.map(item=>`<li>${escHTML(item)}</li>`).join('')}</ul>`
     : '';
-  const detailSubhead=chapter.detailsTitle&&chapter.detailsTitle!=='At a glance'
+  const glanceTitle=SITE_LOCALE==='fr'?'En bref':'At a glance';
+  const detailSubhead=chapter.detailsTitle&&chapter.detailsTitle!==glanceTitle
     ? `<span class="pro-aside-subhead">${escHTML(chapter.detailsTitle)}</span>`
     : '';
   const focusList=chapter.interests&&chapter.interests.length
-    ? `<span class="pro-aside-subhead">${escHTML(chapter.interestsTitle||'Focus areas')}</span><ul class="pro-aside-list">${chapter.interests.map(item=>`<li>${escHTML(item)}</li>`).join('')}</ul>`
+    ? `<span class="pro-aside-subhead">${escHTML(chapter.interestsTitle||t('about.focusAreas',SITE_LOCALE))}</span><ul class="pro-aside-list">${chapter.interests.map(item=>`<li>${escHTML(item)}</li>`).join('')}</ul>`
     : '';
   const ambitionList=chapter.ambitions&&chapter.ambitions.length
-    ? `<span class="pro-aside-subhead">${escHTML(chapter.ambitionsTitle||'Long-term ambitions')}</span><ul class="pro-aside-list">${chapter.ambitions.map(item=>`<li>${escHTML(item)}</li>`).join('')}</ul>`
+    ? `<span class="pro-aside-subhead">${escHTML(chapter.ambitionsTitle||t('about.ambitions',SITE_LOCALE))}</span><ul class="pro-aside-list">${chapter.ambitions.map(item=>`<li>${escHTML(item)}</li>`).join('')}</ul>`
     : '';
   const atAGlance=(detailList||focusList||ambitionList)
     ? `<section class="pro-aside-block pro-aside-block--glance">
-        <span class="pro-side-label">At a glance</span>
+        <span class="pro-side-label">${t('about.glance',SITE_LOCALE)}</span>
         ${detailSubhead}${detailList}${focusList}${ambitionList}
       </section>`
     : '';
   const caps=chapter.capabilities&&chapter.capabilities.length
     ? `<section class="pro-aside-block">
-        <span class="pro-side-label">${escHTML(chapter.capabilitiesLabel||'Core capabilities')}</span>
+        <span class="pro-side-label">${escHTML(chapter.capabilitiesLabel||t('about.capabilities',SITE_LOCALE))}</span>
         <div class="pro-chips">${chapter.capabilities.map(item=>`<span>${escHTML(item)}</span>`).join('')}</div>
       </section>`
     : '';
   const direction=chapter.direction
-    ? `<div class="pro-direction"><span>How it shaped the next step</span><p>${escHTML(chapter.direction)}</p></div>`
+    ? `<div class="pro-direction"><span>${t('about.directionNext',SITE_LOCALE)}</span><p>${escHTML(chapter.direction)}</p></div>`
     : '';
   return `<div class="journey-panel-grid">
     <section class="pw-window journey-panel journey-panel--main" aria-labelledby="proChapterTitle">
@@ -627,7 +638,7 @@ function professionalChapterHTML(chapter){
         <div class="pro-narrative">${chapter.paragraphs.map(p=>`<p>${escHTML(p)}</p>`).join('')}</div>
       </div>
     </section>
-    <section class="pw-window journey-panel journey-panel--side" aria-label="Chapter summary">
+    <section class="pw-window journey-panel journey-panel--side" aria-label="${t('about.chapterSummary',SITE_LOCALE)}">
       <div class="journey-panel-scroll">
         ${atAGlance}
         ${caps}
@@ -663,12 +674,12 @@ function selectProfessionalChapter(id,opts={}){
   if(prevBtn){
     prevBtn.disabled=!prev;
     prevBtn.dataset.proPrev=prev?prev.id:'';
-    prevBtn.setAttribute('aria-label',prev?`Prev: ${prev.title}`:'Prev: no previous chapter');
+    prevBtn.setAttribute('aria-label',prev?`${t('about.prev',SITE_LOCALE)} : ${prev.title}`:t('about.prevNoChapter',SITE_LOCALE));
   }
   if(nextBtn){
     nextBtn.disabled=!next;
     nextBtn.dataset.proNext=next?next.id:'';
-    nextBtn.setAttribute('aria-label',next?`Next: ${next.title}`:'Next: no next chapter');
+    nextBtn.setAttribute('aria-label',next?`${t('about.next',SITE_LOCALE)} : ${next.title}`:t('about.nextNoChapter',SITE_LOCALE));
   }
   if(count) count.textContent=`${chapter.num} / ${String(total).padStart(2,'0')}`;
   if(opts.animate!==false&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -687,20 +698,20 @@ function renderProfessionalView(body){
   if(!float) return;
   const steps=PROFESSIONAL_CHAPTERS.map((chapter,i)=>`<button class="pro-step" type="button" role="tab" id="proTab-${chapter.id}" data-pro-chapter="${chapter.id}" aria-selected="${i===0?'true':'false'}" aria-controls="proChapter" tabindex="${i===0?'0':'-1'}"><span class="pro-step-dot" aria-hidden="true"></span><span class="pro-step-num">${chapter.num}</span><span class="pro-step-label">${escHTML(chapter.label)}</span><span class="pro-step-period">${escHTML(chapter.period)}</span></button>`).join('');
   float.innerHTML=`<header class="pro-float-head" role="group">
-      <span class="pro-eyebrow">My Journey / Professional experience</span>
-      <h1>My Journey</h1>
+      <span class="pro-eyebrow">${t('about.journey',SITE_LOCALE)} / ${t('about.professional',SITE_LOCALE)}</span>
+      <h1>${t('about.journey',SITE_LOCALE)}</h1>
       <p class="pro-tagline">${escHTML(PROFESSIONAL_TAGLINE)}</p>
     </header>
     <div class="pro-timeline-panel">
       <div class="pro-timeline-top">
-        <span class="pro-timeline-kicker">My Journey / Chapters</span>
+         <span class="pro-timeline-kicker">${t('about.journey',SITE_LOCALE)} / ${t('about.chapters',SITE_LOCALE)}</span>
         <div class="pro-timeline-nav">
-          <button class="pro-timeline-btn" type="button" id="proTimelinePrev" disabled><span aria-hidden="true">←</span> Prev</button>
+           <button class="pro-timeline-btn" type="button" id="proTimelinePrev" disabled><span aria-hidden="true">←</span> ${t('about.prev',SITE_LOCALE)}</button>
           <span class="pro-timeline-count" id="proTimelineCount">01 / 06</span>
-          <button class="pro-timeline-btn" type="button" id="proTimelineNext"><span>Next</span> <span aria-hidden="true">→</span></button>
+           <button class="pro-timeline-btn" type="button" id="proTimelineNext"><span>${t('about.next',SITE_LOCALE)}</span> <span aria-hidden="true">→</span></button>
         </div>
       </div>
-      <div class="pro-timeline pro-timeline--float" id="proTimeline" role="tablist" aria-label="My Journey chapters" style="--pro-progress:0%">
+       <div class="pro-timeline pro-timeline--float" id="proTimeline" role="tablist" aria-label="${t('about.chapters',SITE_LOCALE)}" style="--pro-progress:0%">
         <div class="pro-timeline-rail" aria-hidden="true"><span class="pro-timeline-track"><span class="pro-timeline-fill"></span></span></div>
         ${steps}
       </div>
@@ -900,7 +911,7 @@ function openAbout(sourceEl,opts={}){
   updateMinimalToggle();
   setActiveNav('me');
   const barLabel=$('aboutBarLabel');
-  if(barLabel) barLabel.textContent=pendingAboutSection?'Nour Chkair / My Journey':'Nour Chkair / About';
+  if(barLabel) barLabel.textContent=`Nour Chkair / ${pendingAboutSection?t('about.journey',SITE_LOCALE):t('nav.about',SITE_LOCALE)}`;
   syncA11y();
   if(willAnimate) animateAboutCardIn(fromRect);
   else revealAboutIntro();
@@ -914,7 +925,7 @@ function openAbout(sourceEl,opts={}){
     const target=opts.route||'/me';
     if(hashPath()!==target) syncHash(target);
   }
-  announce('About Nour Chkair');
+  announce(t('about.opened',SITE_LOCALE));
 }
 function showAboutDetail(opts={}){
   const intro=$('aboutIntro'), detail=$('aboutDetail');
@@ -926,7 +937,7 @@ function showAboutDetail(opts={}){
     if(opts.syncRoute!==false) syncHash('/journey');
     setActiveNav('me');
     const barLabel=$('aboutBarLabel');
-    if(barLabel) barLabel.textContent='Nour Chkair / My Journey';
+    if(barLabel) barLabel.textContent=`Nour Chkair / ${t('about.journey',SITE_LOCALE)}`;
     detail.inert=false;
     return;
   }
@@ -945,7 +956,7 @@ function showAboutDetail(opts={}){
   if(opts.syncRoute!==false) syncHash('/journey');
   setActiveNav('me');
   const barLabel=$('aboutBarLabel');
-  if(barLabel) barLabel.textContent='Nour Chkair / My Journey';
+  if(barLabel) barLabel.textContent=`Nour Chkair / ${t('about.journey',SITE_LOCALE)}`;
   detail.style.transition='none';
   detail.inert=false;
   detail.classList.add('is-visible');
@@ -965,7 +976,7 @@ function restoreAboutIntro(opts={}){
   if(opts.syncRoute!==false) syncHash('/me');
   setActiveNav('me');
   const barLabel=$('aboutBarLabel');
-  if(barLabel) barLabel.textContent='Nour Chkair / About';
+  if(barLabel) barLabel.textContent=`Nour Chkair / ${t('nav.about',SITE_LOCALE)}`;
   clearAboutRestoreTimer();
   cancelAboutPanelFlight();
   removeAboutLeftGhost();
@@ -1144,7 +1155,7 @@ function goContact(opts={}){
   setMode('contact');
   setActiveNav('contact');
   syncHash('/contact');
-  announce('Contact Nour');
+  announce(t('contact.opened',SITE_LOCALE));
   setTimeout(()=>{
     if(mode==='contact') $('contactClose')?.focus({preventScroll:true});
   },620);
@@ -1163,7 +1174,6 @@ function openProjectDeck(projectId,opts={}){
   if(mode!=='home'){ mode='home'; document.body.dataset.mode='home'; }
   deck='projects';
   projectIndex=projectId?projectIndexFor(projectId):0;
-  projectIndex=projectPageStart(projectIndex);
   updateDeckChrome();
   renderDots();
   updateCards();
@@ -1171,7 +1181,7 @@ function openProjectDeck(projectId,opts={}){
   setActiveNav('projects');
   if(opts.syncRoute!==false) syncHash('/projects');
   schedulePrewarm(PROJECT_CARDS[activeIndex()].id);
-  announce(projectId?`${projectById(projectId).title}, project deck`:`${projectById(PROJECT_CARDS[projectIndex].id).title}, project deck`);
+  announce(t('deck.opened',SITE_LOCALE,projectId?projectById(projectId).title:projectById(PROJECT_CARDS[projectIndex].id).title));
 }
 function openMainDeck(){
   if(mode!=='home'){ mode='home'; document.body.dataset.mode='home'; }
@@ -1182,7 +1192,7 @@ function openMainDeck(){
   updateCards();
   syncA11y();
   setActiveNav('home');
-  announce('Main panels');
+  announce(t('deck.mainPanels',SITE_LOCALE));
 }
 
 /* ---------- modes / minimal ---------- */
@@ -1197,7 +1207,7 @@ function setMode(next){
 }
 function updateMinimalToggle(){
   const minimal=document.body.classList.contains('minimal');
-  const label=minimal?'Show deck':'Hide deck';
+  const label=minimal?t('utility.showDeck',SITE_LOCALE):t('utility.hideDeck',SITE_LOCALE);
   ['quickMinimalToggle'].forEach(id=>{
     const btn=$(id);
     if(!btn) return;
@@ -1211,13 +1221,13 @@ function enterMinimal(){
   document.body.classList.add('minimal');
   updateMinimalToggle();
   syncA11y();
-  announce('Minimal view');
+  announce(t('utility.minimalView',SITE_LOCALE));
 }
 function exitMinimal(){
   document.body.classList.remove('minimal');
   updateMinimalToggle();
   syncA11y();
-  announce('Deck shown');
+  announce(t('utility.deckShown',SITE_LOCALE));
 }
 function syncA11y(){
   const online=document.body.classList.contains('ready');
@@ -1259,14 +1269,14 @@ function projectOverviewBriefHTML(p){
   return `<div class="pw-overview-cta-slot" data-mobile-flow-slot></div>
   <section class="pw-window pw-overview-window pw-overview-what" aria-labelledby="pwOverviewWhatTitle">
     <div class="pw-overview-body">
-      <h2 id="pwOverviewWhatTitle">What it is</h2>
+      <h2 id="pwOverviewWhatTitle">${t('project.overview.what',SITE_LOCALE)}</h2>
       ${what.map(t=>`<p class="pw-overview-lead">${escHTML(t)}</p>`).join('')}
       ${o.provenance?`<p class="pw-overview-provenance">${escHTML(o.provenance)}</p>`:''}
     </div>
   </section>
   <section class="pw-window pw-overview-window pw-overview-challenges" aria-labelledby="pwOverviewChallengesTitle">
     <div class="pw-overview-body">
-      <h2 id="pwOverviewChallengesTitle">Business challenges</h2>
+      <h2 id="pwOverviewChallengesTitle">${t('project.overview.challenges',SITE_LOCALE)}</h2>
       <ul class="pw-overview-list">${o.challenges.map(item=>`<li>${escHTML(item)}</li>`).join('')}</ul>
     </div>
   </section>`;
@@ -1276,7 +1286,7 @@ function projectContributionHTML(o){
   if(!contribution) return '';
   return `<section class="pw-overview-contribution" aria-labelledby="pwContributionTitle">
     <div class="pw-contribution-head">
-      <h3 id="pwContributionTitle">My Contribution</h3>
+      <h3 id="pwContributionTitle">${t('project.overview.contribution',SITE_LOCALE)}</h3>
     </div>
     ${contribution.lead?`<p class="pw-contribution-lead">${escHTML(contribution.lead)}</p>`:''}
     <div class="pw-contribution-blocks">
@@ -1291,11 +1301,11 @@ function projectOverviewValueHTML(p){
   const o=p.overview;
   return `<section class="pw-window pw-overview-window pw-overview-value" aria-labelledby="pwOverviewValueTitle">
     <div class="pw-overview-body">
-      <h2 id="pwOverviewValueTitle">Business value</h2>
+      <h2 id="pwOverviewValueTitle">${t('project.overview.value',SITE_LOCALE)}</h2>
       <ul class="pw-overview-list pw-overview-list--value">${o.value.map(item=>`<li>${escHTML(item)}</li>`).join('')}</ul>
       ${projectContributionHTML(o)}
     </div>
-    <div class="pw-overview-foot" role="group" aria-label="Project workflow actions">
+    <div class="pw-overview-foot" role="group" aria-label="${t('project.overview.actions',SITE_LOCALE)}">
       <button class="pw-overview-cta" type="button" data-project-flow>${escHTML(o.cta)} <span aria-hidden="true">→</span></button>
     </div>
   </section>`;
@@ -1335,24 +1345,13 @@ function flowConnectionPath(a,b,kind){
   return `M${a.x+210} ${acy} H${b.x}`;
 }
 function flowKindLabel(kind){
-  return ({
-    main:'Process connection',
-    branch:'Branch',
-    conditional:'Conditional route',
-    shortcut:'Direct route',
-    demand:'Demand path',
-    supply:'Supply path',
-    exception:'Exception route',
-    entry:'Entry',
-    channel:'Channel',
-    outcome:'Outcome',
-    knowledge:'Knowledge',
-    assistance:'Assistance',
-    conceptual:'Conceptual relationship',
-    context:'Context',
-    assist:'Assistant action',
-    feedback:'Feedback'
-  })[kind]||'Connected'
+  const keys={
+    main:'connection',branch:'branch',conditional:'conditional',shortcut:'direct',
+    demand:'demand',supply:'supply',exception:'exception',entry:'entry',
+    channel:'channel',outcome:'outcome',knowledge:'knowledge',assistance:'assistance',
+    conceptual:'conceptual',context:'context',assist:'assist',feedback:'feedback'
+  };
+  return t(`project.process.${keys[kind]||'connected'}`,SITE_LOCALE);
 }
 function flowStepRelationHTML(connection,direction,nodes){
   const targetId=direction==='out'?connection.to:connection.from;
@@ -1376,30 +1375,30 @@ function projectFlowStepsHTML(p){
     const next=outgoing.length===1?flowStepRelationHTML(outgoing[0],'out',nodes):'';
     const relations=incoming.length||outgoing.length?`
       <div class="pw-flow-step-relations">
-        ${incoming.length?`<section class="pw-flow-step-relation-group"><h4>Connected from</h4><div>${incomingHTML}</div></section>`:''}
-        ${outgoing.length?`<section class="pw-flow-step-relation-group"><h4>Connects to</h4><div>${outgoingHTML}</div></section>`:''}
-      </div>`:`<p class="pw-flow-step-no-links">No direct connections are defined for this step.</p>`;
+        ${incoming.length?`<section class="pw-flow-step-relation-group"><h4>${t('project.process.connectedFrom',SITE_LOCALE)}</h4><div>${incomingHTML}</div></section>`:''}
+        ${outgoing.length?`<section class="pw-flow-step-relation-group"><h4>${t('project.process.connectsTo',SITE_LOCALE)}</h4><div>${outgoingHTML}</div></section>`:''}
+      </div>`:`<p class="pw-flow-step-no-links">${t('project.process.noLinks',SITE_LOCALE)}</p>`;
     const nav=previous||next?`<div class="pw-flow-step-nav">${previous}${next}</div>`:'';
     const detailsId=`projectFlowStepDetails-${p.id}-${node.id}`;
     return `<div class="pw-flow-step-card" data-step-card="${escHTML(node.id)}"${node.tone?` data-tone="${escHTML(node.tone)}"`:''} role="listitem">
       <button class="pw-flow-step-toggle" type="button" data-flow-node="${escHTML(node.id)}" data-flow-index="${index}" aria-controls="${escHTML(detailsId)}" aria-expanded="false" aria-pressed="false">
-        <span class="pw-flow-step-head"><span class="pw-flow-node-num">${escHTML(node.num)}</span><span class="pw-flow-step-label">Workflow node</span></span>
+        <span class="pw-flow-step-head"><span class="pw-flow-node-num">${escHTML(node.num)}</span><span class="pw-flow-step-label">${t('project.process.node',SITE_LOCALE)}</span></span>
         <span class="pw-flow-step-title">${escHTML(node.title)}</span>
         <span class="pw-flow-step-visible">${escHTML(node.visible)}</span>
-        <span class="pw-flow-step-expand">Show explanation <span aria-hidden="true">＋</span></span>
+        <span class="pw-flow-step-expand">${t('project.process.show',SITE_LOCALE)} <span aria-hidden="true">＋</span></span>
       </button>
-      <div class="pw-flow-step-details" id="${escHTML(detailsId)}" role="region" aria-label="${escHTML(`${node.title} explanation`)}" aria-live="polite" hidden>
+      <div class="pw-flow-step-details" id="${escHTML(detailsId)}" role="region" aria-label="${escHTML(`${node.title} — ${t('project.process.explanation',SITE_LOCALE)}`)}" aria-live="polite" hidden>
         <p class="pw-flow-step-explanation">${escHTML(node.explanation)}</p>
         ${nav}${relations}
       </div>
     </div>`;
   }).join('');
-  const shared=f.spine?`<aside class="pw-flow-shared-context"><b>Shared process context</b><span>${escHTML(f.spine.label)}</span></aside>`:'';
-  const scope=f.scopeNote?`<p class="pw-flow-step-scope"><b>Scope note</b><span>${escHTML(f.scopeNote)}</span></p>`:'';
-  return `<section class="pw-flow-steps-view" data-flow-surface="steps" aria-label="${escHTML(`${f.title} steps`)}" hidden>
-    <div class="pw-flow-steps-intro"><p>${escHTML(f.intro)}</p><p>Each card is a workflow node. Only the connections listed on a card are defined as links; neighboring cards are not implied to be connected.</p></div>
+  const shared=f.spine?`<aside class="pw-flow-shared-context"><b>${t('project.process.shared',SITE_LOCALE)}</b><span>${escHTML(f.spine.label)}</span></aside>`:'';
+  const scope=f.scopeNote?`<p class="pw-flow-step-scope"><b>${t('project.process.scopeLabel',SITE_LOCALE)}</b><span>${escHTML(f.scopeNote)}</span></p>`:'';
+  return `<section class="pw-flow-steps-view" data-flow-surface="steps" aria-label="${escHTML(`${f.title} — ${t('project.process.steps',SITE_LOCALE)}`)}" hidden>
+    <div class="pw-flow-steps-intro"><p>${escHTML(f.intro)}</p><p>${SITE_LOCALE==='fr'?'Chaque carte représente une étape du processus. Seuls les liens indiqués sur une carte sont définis; la proximité entre deux cartes ne signifie pas qu’elles sont reliées.':'Each card is a workflow node. Only the connections listed on a card are defined as links; neighboring cards are not implied to be connected.'}</p></div>
     ${shared}
-    <div class="pw-flow-step-list" role="list" aria-label="Workflow nodes">${cards}</div>
+    <div class="pw-flow-step-list" role="list" aria-label="${t('project.process.nodes',SITE_LOCALE)}">${cards}</div>
     ${scope}
   </section>`;
 }
@@ -1427,28 +1426,28 @@ function projectFlowHTML(p){
   return `<div class="pw-flow-shell">
     <header class="pw-flow-bar">
       <button class="pw-flow-back" id="projectFlowBack" type="button">
-        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg><span>Back to project</span>
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg><span>${t('project.process.back',SITE_LOCALE)}</span>
       </button>
       <div class="pw-flow-heading">
         <span class="pw-flow-eyebrow">${escHTML(f.eyebrow)}</span>
         <b>${escHTML(f.title)}</b>
         <span class="pw-flow-project-title">${escHTML(p.fullTitle||p.title)}</span>
       </div>
-      <span class="pw-flow-hint">${escHTML(f.hint||'Drag or scroll horizontally · Hover or focus a step')}</span>
+      <span class="pw-flow-hint">${escHTML(f.hint||(SITE_LOCALE==='fr'?'Faites défiler horizontalement · Survolez une étape ou sélectionnez-la au clavier':'Drag or scroll horizontally · Hover or focus a step'))}</span>
       <div class="pw-flow-actions">
-        <div class="pw-flow-view-switch" role="group" aria-label="Workflow view">
-          <button class="pw-flow-view-button" type="button" data-flow-view-toggle="steps" aria-pressed="false">Steps</button>
-          <button class="pw-flow-view-button" type="button" data-flow-view-toggle="map" aria-pressed="true">Map</button>
+        <div class="pw-flow-view-switch" role="group" aria-label="${t('project.process.view',SITE_LOCALE)}">
+          <button class="pw-flow-view-button" type="button" data-flow-view-toggle="steps" aria-pressed="false">${t('project.process.steps',SITE_LOCALE)}</button>
+          <button class="pw-flow-view-button" type="button" data-flow-view-toggle="map" aria-pressed="true">${t('project.process.map',SITE_LOCALE)}</button>
         </div>
-        <div class="pw-flow-map-tools" role="group" aria-label="Map zoom controls">
-          <button type="button" data-flow-zoom="out" aria-label="Zoom out" title="Zoom out">−</button>
-          <button type="button" data-flow-zoom="fit" aria-label="Fit whole map" title="Fit whole map">Fit</button>
-          <button type="button" data-flow-zoom="in" aria-label="Zoom in" title="Zoom in">+</button>
+        <div class="pw-flow-map-tools" role="group" aria-label="${t('project.process.zoom',SITE_LOCALE)}">
+          <button type="button" data-flow-zoom="out" aria-label="${t('project.process.zoomOut',SITE_LOCALE)}" title="${t('project.process.zoomOut',SITE_LOCALE)}">−</button>
+          <button type="button" data-flow-zoom="fit" aria-label="${t('project.process.fit',SITE_LOCALE)}" title="${t('project.process.fit',SITE_LOCALE)}">${t('project.process.fitShort',SITE_LOCALE)}</button>
+          <button type="button" data-flow-zoom="in" aria-label="${t('project.process.zoomIn',SITE_LOCALE)}" title="${t('project.process.zoomIn',SITE_LOCALE)}">+</button>
         </div>
       </div>
     </header>
     <div class="pw-flow-stage" id="projectFlowStage">
-      <div class="pw-flow-map-view" data-flow-surface="map" aria-label="Workflow map">
+      <div class="pw-flow-map-view" data-flow-surface="map" aria-label="${t('project.process.mapLabel',SITE_LOCALE)}">
         <div class="pw-flow-viewport" id="projectFlowViewport" tabindex="0" aria-label="${escHTML(f.viewportLabel||f.title)}">
           <div class="pw-flow-map-space" style="width:${canvasW}px;height:${canvasH}px">
             <div class="pw-flow-canvas" data-layout="wide" style="width:${canvasW}px;height:${canvasH}px">
@@ -1829,7 +1828,7 @@ function openProjectFlow(opts={}){
   requestAnimationFrame(alignFlowStart);
   if(opts.syncRoute!==false) syncHash(`/projects/${p.id}/flow`);
   publishState();
-  announce(`${p.title} process view`);
+  announce(t('project.process.announce',SITE_LOCALE,p.title));
   if(opts.focus!==false) setTimeout(()=>$('projectFlowBack')?.focus({preventScroll:true}),60);
 }
 function closeProjectFlow(opts={}){
@@ -1922,14 +1921,14 @@ function showFlowTip(nodeId,opts={}){
     const expanded=button.dataset.flowNode===nodeId&&flowDetailsExpanded;
     button.setAttribute('aria-expanded',String(expanded));
     const expandLabel=button.querySelector('.pw-flow-step-expand');
-    if(expandLabel) expandLabel.innerHTML=expanded?'Hide explanation <span aria-hidden="true">−</span>':'Show explanation <span aria-hidden="true">＋</span>';
+    if(expandLabel) expandLabel.innerHTML=`${t(expanded?'project.process.hide':'project.process.show',SITE_LOCALE)} <span aria-hidden="true">${expanded?'−':'＋'}</span>`;
     const details=$(button.getAttribute('aria-controls'));
     if(details) details.hidden=!expanded;
   });
   const tip=$('projectFlowTip');
   if(!tip) return;
   if(flowView==='map'){
-    tip.innerHTML=`<span class="pw-flow-tip-kicker">Step ${escHTML(node.num)} / ${String(p.flow.nodes.length).padStart(2,'0')}</span><b>${escHTML(node.title)}</b><p>${escHTML(node.explanation)}</p>`;
+    tip.innerHTML=`<span class="pw-flow-tip-kicker">${t('project.process.step',SITE_LOCALE)} ${escHTML(node.num)} / ${String(p.flow.nodes.length).padStart(2,'0')}</span><b>${escHTML(node.title)}</b><p>${escHTML(node.explanation)}</p>`;
     tip.hidden=false;
     requestAnimationFrame(()=>positionFlowTip(nodeId));
   }else{
@@ -2079,7 +2078,7 @@ function bindProjectFlowControls(){
     if(viewButton){
       e.preventDefault();
       setProjectFlowView(viewButton.dataset.flowViewToggle);
-      announce(`${viewButton.textContent.trim()} workflow view`);
+      announce(t('project.process.viewAnnounce',SITE_LOCALE,viewButton.textContent.trim()));
       return;
     }
     const zoomButton=e.target.closest('[data-flow-zoom]');
@@ -2205,12 +2204,12 @@ function updateProjectNav(){
   const nextBtn=$('projectNext');
   if(count) count.textContent=`${pad(idx+1)} / ${pad(n)}`;
   if(prevBtn){
-    prevBtn.setAttribute('aria-label',`Previous project: ${prev.title}`);
-    prevBtn.title=`Previous project: ${prev.title} (←)`;
+    prevBtn.setAttribute('aria-label',t('project.previousNamed',SITE_LOCALE,prev.title));
+    prevBtn.title=`${t('project.previousNamed',SITE_LOCALE,prev.title)} (←)`;
   }
   if(nextBtn){
-    nextBtn.setAttribute('aria-label',`Next project: ${next.title}`);
-    nextBtn.title=`Next project: ${next.title} (→)`;
+    nextBtn.setAttribute('aria-label',t('project.nextNamed',SITE_LOCALE,next.title));
+    nextBtn.title=`${t('project.nextNamed',SITE_LOCALE,next.title)} (→)`;
   }
 }
 function navigateProject(dir){
@@ -2219,7 +2218,7 @@ function navigateProject(dir){
   const next=(idx+dir+n)%n;
   projectIndex=next;
   openProject(PROJECTS[next].id,{focusBack:false});
-  announce(`${PROJECTS[next].title}, project ${next+1} of ${n}`);
+  announce(t('project.navigationAnnounce',SITE_LOCALE,PROJECTS[next].title,next+1,n));
 }
 let projectClosing=false;
 let projectStageScale=1;
@@ -2513,7 +2512,7 @@ function closeProject(opts={}){
       if(activeEl) activeEl.focus({preventScroll:true});
     },30);
   };
-  if(!opts.silent) announce('Back to project deck');
+  if(!opts.silent) announce(t('project.backDeckAnnounce',SITE_LOCALE));
   if(opts.immediate||flowWasOpen||!canAnimateProject()){ finish(); return; }
   const slot=$('projectHeroSlot');
   const target=projectDeckCard(currentProjectId)||document.querySelector('.os-card.pos-0[data-deck="projects"]');
@@ -2749,7 +2748,7 @@ function showIntroGreeting(){
   const show=()=>{
     if(entered) return;
     document.body.classList.add('intro-greeting');
-    announce('Welcome to Nour’s Portfolio');
+    announce(t('intro.announce',SITE_LOCALE));
   };
   if(reduced) show();
   else setTimeout(show,WELCOME_DELAY_MS);
@@ -2763,7 +2762,7 @@ function finishIntro(){
   if(screen) screen.classList.add('done');
   document.body.classList.add('intro-reveal','ready');
   syncA11y();
-  announce('Nour OS ready. Use the arrow keys or the card navigation to explore.');
+  announce(t('app.ready',SITE_LOCALE));
   const main=$('mainContent');
   if(main) setTimeout(()=>main.focus({preventScroll:true}),reduced?0:120);
   if(pendingRoute){
@@ -2817,7 +2816,7 @@ if(initialRoute&&initialRoute.name==='reading'){
       pendingRoute=initialRoute.canonical;
     }
   }
-  announce('Loading Nour OS.');
+  announce(t('app.loading',SITE_LOCALE));
   document.addEventListener('click', event => {
     const button = event.target.closest?.('#introChoices [data-explore]');
     if (!button || entered) return;
@@ -2830,7 +2829,8 @@ if(initialRoute&&initialRoute.name==='reading'){
     }
     finishIntro();
   }, true);
-  showIntroGreeting();
+  if(RESUME_AFTER_LOCALE_CHANGE) finishIntro();
+  else showIntroGreeting();
 }
 function warmProjectArt(){
   const urls=[...new Set(PROJECTS.map(p=>p.cover))];
@@ -2943,13 +2943,13 @@ document.addEventListener('pointermove',e=>{
 },{passive:true});
 
 let projectFitTimer=null;
-let lastMobileDeckPairMode=usesMobileCardPairs();
+let lastCompactDeckLayout=usesCompactDeckLayout();
 window.addEventListener('resize',()=>{
   if(projectFitTimer) clearTimeout(projectFitTimer);
   projectFitTimer=setTimeout(()=>{
-    const pairMode=usesMobileCardPairs();
-    if(pairMode!==lastMobileDeckPairMode){
-      lastMobileDeckPairMode=pairMode;
+    const compactDeckLayout=usesCompactDeckLayout();
+    if(compactDeckLayout!==lastCompactDeckLayout){
+      lastCompactDeckLayout=compactDeckLayout;
       renderDots();
       updateCards();
       syncA11y();

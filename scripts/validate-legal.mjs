@@ -19,7 +19,8 @@ const readPage = read('read.html');
 for (const [name, html] of [['privacy', privacy], ['terms', terms]]) {
   check(`${name}: English section`, html.includes('id="english"'));
   check(`${name}: French section`, html.includes('id="francais"'));
-  check(`${name}: no script tag`, !/<script\b/i.test(html));
+  const scripts = html.match(/<script\b[^>]*>/gi) || [];
+  check(`${name}: only the shared locale module is loaded`, scripts.length === 1 && /<script type="module" src="\/src\/i18n\/site-locale\.js\?v=1"><\/script>/i.test(html));
   check(`${name}: no draft banner`, !/class="draft"|Final review copy|not published/i.test(html));
   check(`${name}: indexable`, /name="robots" content="index,follow"/i.test(html));
 }
@@ -57,6 +58,7 @@ check('legal current branding', !/AI Nour|AI-Nour/.test(privacy + terms) && /Nup
 check('legal footer', index.includes('class="legal-foot"') && index.includes('href="/privacy/"') && index.includes('href="/terms/"'));
 check('contact legal links', index.includes('class="contact-legal"'));
 check('reading legal links', readPage.includes('href="/privacy/"') && readPage.includes('href="/terms/"'));
+check('reading page has no French disclosure controls', !readPage.includes('Lire en français') && !readPage.includes('reading-french'));
 check('assistant consent gate', companion.includes("consent.id = 'ainourConsent'") && /Meet Nupa\./.test(companion) && /By selecting “Let’s explore”, you confirm you are 18 or older/.test(companion) && /agree to the/.test(companion));
 check('assistant no separate acceptance checkbox', !companion.includes('id="ainourAgree"') && !companion.includes('id="ainourAge"') && !companion.includes('age16'));
 check('assistant current consent version', companion.includes("2026-11-27-v1.4"));

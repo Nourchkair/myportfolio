@@ -157,8 +157,16 @@ async function main() {
           title: document.querySelector('#projectHero .card-body h2, #aboutMeContent h1, #proChapter h2')?.textContent.trim() || null,
           mainCard: rect('#cardStage .os-card.pos-0[data-deck="main"][data-type="profile"]'),
           mainCardBody: rect('#cardStage .os-card.pos-0[data-deck="main"][data-type="profile"] .card-body'),
+          mainProfileDescription: rect('#cardStage .os-card.pos-0[data-deck="main"][data-type="profile"] .card-position'),
           mainCardBodyHeight: getComputedStyle(document.querySelector('#cardStage .os-card.pos-0[data-deck="main"][data-type="profile"] .card-body') || document.body).height,
-          homeDeckArrows: [...document.querySelectorAll('.deck-arrow')].map((arrow) => rect(`#${arrow.id}`)),
+          homeDeckArrows: [...document.querySelectorAll('.deck-arrow')].map((arrow) => {
+            const box=arrow.getBoundingClientRect();
+            return {
+              id:arrow.id,
+              display:getComputedStyle(arrow).display,
+              x:box.x,y:box.y,width:box.width,height:box.height,bottom:box.bottom
+            };
+          }),
           projectDeckArrows: [...document.querySelectorAll('.deck-arrow')].map(arrow => {
             const box=arrow.getBoundingClientRect();
             return {
@@ -170,6 +178,7 @@ async function main() {
           projectCard: rect('#cardStage .os-card.pos-0[data-deck="projects"][data-type="project"]'),
           projectCardBody: rect('#cardStage .os-card.pos-0[data-deck="projects"][data-type="project"] .card-body'),
           projectCardDescription: rect('#cardStage .os-card.pos-0[data-deck="projects"][data-type="project"] .card-desc'),
+          projectCardBottomRow: rect('#cardStage .os-card.pos-0[data-deck="projects"][data-type="project"] .card-bottom-row'),
           projectCardAction: rect('#cardStage .os-card.pos-0[data-deck="projects"][data-type="project"] [data-open]'),
           projectCardBodyHeight: getComputedStyle(document.querySelector('#cardStage .os-card.pos-0[data-deck="projects"][data-type="project"] .card-body') || document.body).height,
           homeActions: [...document.querySelectorAll('#cardStage .os-card[data-deck="main"][data-type="profile"] .home-mobile-cta')].map((button) => {
@@ -239,10 +248,8 @@ async function main() {
           animations: 'disabled'
         });
         if (name === 'me') {
-          const french = page.locator('#aboutMeContent details[lang="fr"]').first();
-          await french.locator('summary').click();
-          assert.equal(await french.getAttribute('open'), '');
-          await french.locator('summary').click();
+          assert.equal(await page.locator('#aboutMeContent details[lang="fr"]').count(), 0,
+            'The About view should not use a section-specific French disclosure');
         }
       }
 
@@ -343,8 +350,23 @@ async function main() {
         box:{x:box.x,y:box.y,width:box.width,height:box.height,bottom:box.bottom}
       };
     }).filter(card => card.ariaHidden === 'false'));
-    assert.equal(visibleHomePanels.length, 2,
-      `Both Home cards should be visible together on a phone: ${JSON.stringify(visibleHomePanels)}`);
+    assert.equal(visibleHomePanels.length, 1,
+      `Home should show one card per page on a phone: ${JSON.stringify(visibleHomePanels)}`);
+    assert.equal(visibleHomePanels[0].type, 'profile');
+    const profileDescription=page.locator('#cardStage .os-card.pos-0[data-deck="main"][data-type="profile"] .card-position');
+    assert.match(await profileDescription.innerText(), /Nour Chkair/);
+    const profileDescriptionState=await profileDescription.evaluate(element=>{
+      const style=getComputedStyle(element),box=element.getBoundingClientRect();
+      const parentElement=element.parentElement,parent=parentElement.getBoundingClientRect(),parentStyle=getComputedStyle(parentElement);
+      return {text:element.innerText,display:style.display,visibility:style.visibility,opacity:style.opacity,
+        height:box.height,y:box.y,bottom:box.bottom,parentHeight:parent.height,parentBottom:parent.bottom,
+        parentOverflow:parentStyle.overflow,parentDisplay:parentStyle.display,parentHeightStyle:parentStyle.height,
+        parentMaxHeight:parentStyle.maxHeight,parentFlexDirection:parentStyle.flexDirection,parentPadding:parentStyle.padding,
+        children:[...parentElement.children].map(child=>({className:child.className,height:child.getBoundingClientRect().height,
+          y:child.getBoundingClientRect().y,bottom:child.getBoundingClientRect().bottom,margin:getComputedStyle(child).margin}))};
+    });
+    assert.ok(profileDescriptionState.height>0&&profileDescriptionState.display!=='none',
+      `The Me card introduction should remain visible beneath its greeting: ${JSON.stringify(profileDescriptionState)}`);
     const homeActions = await page.locator('#cardStage .os-card[data-deck="main"][data-type="profile"] .home-mobile-cta').evaluateAll(buttons =>
       buttons.map(button => ({
         label: button.textContent.trim().replace(/\s+/g, ' '),
@@ -361,12 +383,16 @@ async function main() {
       `Compact Home actions should retain a 44px pseudo hit region: ${JSON.stringify(homeActions)}`);
     assert.ok(homeActions[1].box.x >= homeActions[0].box.right,
       'Explore About and Explore My Journey should sit beside each other without overlap');
+    assert.ok(homeActions[0].box.y>=profileDescriptionState.bottom+6&&
+      homeActions.every(({box})=>box.bottom<=profileDescriptionState.parentBottom-4)&&
+      profileDescriptionState.parentBottom-homeActions[1].box.bottom<=16,
+    `Both Home actions should follow the copy and sit at the panel bottom: ${JSON.stringify({profileDescriptionState,homeActions})}`);
     assert.equal(await page.locator('#cardStage .os-card[data-deck="main"][data-type="journey"]').count(), 0,
       'My Journey should be opened from the Me card, not shown as its own Home card');
-    assert.equal(await page.locator('#cardStage .os-card[data-deck="main"][aria-hidden="false"]').count(), 2,
-      'Both Home cards should be visible together on a phone');
+    assert.equal(await page.locator('#cardStage .os-card[data-deck="main"][aria-hidden="false"]').count(), 1,
+      'Home should expose only the active card to sighted and assistive-technology users');
     assert.equal(await mobileNavigation.locator('a[data-nav="home"]').getAttribute('aria-current'), 'page',
-      'The Home card pair should keep Home selected instead of highlighting About or Projects');
+      'Home card paging should keep Home selected instead of highlighting About or Projects');
     const navigationTargets = await mobileNavigation.locator('a').evaluateAll((links) => links.map((link) => {
       const box = link.getBoundingClientRect();
       return { width: box.width, height: box.height, href: link.getAttribute('href') };
@@ -374,17 +400,81 @@ async function main() {
     assert.ok(navigationTargets.every((target) => target.width >= 44 && target.height >= 44));
     const homeBottomPillDisplay = await page.locator('.carousel-foot').evaluate(element => getComputedStyle(element).display);
     assert.equal(homeBottomPillDisplay, 'none', 'The bottom section-navigation pill should be removed from Home on phones');
-    await page.locator('#cardStage .os-card.pos-1[data-deck="main"] [data-open-deck]').click();
+    const homeArrows=await page.locator('.deck-arrow').evaluateAll(arrows=>arrows.map(arrow=>{
+      const box=arrow.getBoundingClientRect();
+      return {display:getComputedStyle(arrow).display,height:box.height,centerY:box.top+box.height/2};
+    }));
+    assert.ok(homeArrows.length===2&&homeArrows.every(arrow=>
+      arrow.display==='grid'&&arrow.height===40&&Math.abs(arrow.centerY-422)<=2
+    ),`Home arrows should remain visible and vertically centered: ${JSON.stringify(homeArrows)}`);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.locator('#deckNext').click();
+    await page.waitForFunction(() =>
+      document.querySelector('#cardStage .os-card.card-slide-in[data-deck="main"]')?.dataset.type === 'projects'
+    );
+    await page.waitForTimeout(70);
+    const forwardTransition=await page.locator('#cardStage .os-card.card-slide-in[data-deck="main"]').evaluate(card=>{
+      const box=card.getBoundingClientRect();
+      return {center:box.left+box.width/2,viewportCenter:innerWidth/2,running:card.getAnimations().some(animation=>animation.playState==='running')};
+    });
+    assert.ok(forwardTransition.running&&forwardTransition.center>forwardTransition.viewportCenter+24,
+      `The next card should slide in from the right: ${JSON.stringify(forwardTransition)}`);
+    await page.waitForFunction(() =>
+      document.querySelector('#cardStage .os-card.pos-0[data-deck="main"]')?.dataset.type === 'projects' &&
+      !document.querySelector('#cardStage .card-slide-in')
+    );
+    assert.equal(await page.locator('#cardStage .os-card[data-deck="main"][aria-hidden="false"]').count(), 1);
+    const mainProjectsDescription=page.locator('#cardStage .os-card.pos-0[data-deck="main"][data-type="projects"] .card-desc');
+    assert.ok((await mainProjectsDescription.innerText()).length>0&&
+      (await mainProjectsDescription.boundingBox())?.height>0,
+    'The Home Projects card description should remain visible');
+    const selectedWorkGeometry=await page.locator('#cardStage .os-card.pos-0[data-deck="main"][data-type="projects"]').evaluate(card=>{
+      const body=card.querySelector('.card-body').getBoundingClientRect();
+      const description=card.querySelector('.card-desc').getBoundingClientRect();
+      const action=card.querySelector('[data-open-deck]').getBoundingClientRect();
+      return {body:{left:body.left,bottom:body.bottom,height:body.height},
+        description:{bottom:description.bottom,height:description.height,text:card.querySelector('.card-desc').innerText},
+        action:{left:action.left,top:action.top,bottom:action.bottom}};
+    });
+    assert.ok(selectedWorkGeometry.description.height>0&&selectedWorkGeometry.description.text.length>=110&&
+      selectedWorkGeometry.action.left<=selectedWorkGeometry.body.left+20&&
+      selectedWorkGeometry.action.bottom<=selectedWorkGeometry.body.bottom-4&&
+      selectedWorkGeometry.action.top-selectedWorkGeometry.description.bottom>=4&&
+      selectedWorkGeometry.action.top-selectedWorkGeometry.description.bottom<=24,
+    `Selected Work should show its full-length summary above a compact bottom-left CTA: ${JSON.stringify(selectedWorkGeometry)}`);
+    await page.locator('#deckPrev').click();
+    await page.waitForFunction(() =>
+      document.querySelector('#cardStage .os-card.card-slide-in[data-deck="main"]')?.dataset.type === 'profile'
+    );
+    await page.waitForTimeout(70);
+    const backwardTransition=await page.locator('#cardStage .os-card.card-slide-in[data-deck="main"]').evaluate(card=>{
+      const box=card.getBoundingClientRect();
+      return {center:box.left+box.width/2,viewportCenter:innerWidth/2,running:card.getAnimations().some(animation=>animation.playState==='running')};
+    });
+    assert.ok(backwardTransition.running&&backwardTransition.center<backwardTransition.viewportCenter-24,
+      `The previous card should slide in from the left: ${JSON.stringify(backwardTransition)}`);
+    await page.waitForFunction(() =>
+      document.querySelector('#cardStage .os-card.pos-0[data-deck="main"]')?.dataset.type === 'profile' &&
+      !document.querySelector('#cardStage .card-slide-in')
+    );
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.locator('#deckNext').click();
+    await page.waitForFunction(() =>
+      document.querySelector('#cardStage .os-card.pos-0[data-deck="main"]')?.dataset.type === 'projects'
+    );
+    assert.equal(await page.locator('#cardStage .card-slide-in, #cardStage .card-slide-out').count(),0,
+      'Card paging should not animate when reduced motion is requested');
+    await page.locator('#cardStage .os-card.pos-0[data-deck="main"] [data-open-deck]').click();
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/projects');
     assert.equal(await mobileNavigation.locator('a[data-nav="projects"]').getAttribute('aria-current'), 'page');
     const visibleProjectIndexes = async () => page.locator('#cardStage .os-card[data-deck="projects"][aria-hidden="false"]')
       .evaluateAll(cards => cards.map(card => Number(card.dataset.deckIndex)));
-    assert.deepEqual(await visibleProjectIndexes(), [0, 1], 'The Projects deck should show its first pair');
+    assert.deepEqual(await visibleProjectIndexes(), [0], 'The Projects deck should show one project per page');
     await page.setViewportSize({ width: 844, height: 390 });
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: profiles[2].insets });
     await page.evaluate(() => window.dispatchEvent(new Event('orientationchange')));
     await page.waitForTimeout(100);
-    const landscapeProjectPair=await page.locator('#cardStage .os-card[data-deck="projects"][aria-hidden="false"]')
+    const landscapeProjectCard=await page.locator('#cardStage .os-card[data-deck="projects"][aria-hidden="false"]')
       .evaluateAll(cards=>cards.map(card=>{
         const box=card.getBoundingClientRect();
         return {index:Number(card.dataset.deckIndex),x:box.x,y:box.y,width:box.width,right:box.right};
@@ -393,20 +483,18 @@ async function main() {
       const box=arrow.getBoundingClientRect();
       return {display:getComputedStyle(arrow).display,x:box.x,right:box.right,y:box.y,height:box.height};
     }));
-    assert.deepEqual(landscapeProjectPair.map(card=>card.index),[0,1]);
-    assert.ok(landscapeProjectPair[1].x>=landscapeProjectPair[0].right&&
-      Math.abs(landscapeProjectPair[1].y-landscapeProjectPair[0].y)<2&&
-      landscapeProjectPair[1].right<=844);
+    assert.deepEqual(landscapeProjectCard.map(card=>card.index),[0]);
+    assert.ok(landscapeProjectCard[0].x>=0&&landscapeProjectCard[0].right<=844);
     assert.ok(landscapeProjectArrows.length===2&&landscapeProjectArrows.every(arrow=>
       arrow.display==='grid'&&arrow.height===40&&Math.abs(arrow.y+arrow.height/2-195)<=2
-    )&&landscapeProjectArrows[0].right<=landscapeProjectPair[0].x&&
-      landscapeProjectArrows[1].x>=landscapeProjectPair[1].right,
-    `Landscape Projects arrows should be centered outside the paired cards: ${JSON.stringify({landscapeProjectPair,landscapeProjectArrows})}`);
+    )&&landscapeProjectArrows[0].right<=landscapeProjectCard[0].x&&
+      landscapeProjectArrows[1].x>=landscapeProjectCard[0].right,
+    `Landscape Projects arrows should be centered outside the active card: ${JSON.stringify({landscapeProjectCard,landscapeProjectArrows})}`);
     await page.setViewportSize({ width: 390, height: 844 });
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: profiles[0].insets });
     await page.evaluate(() => window.dispatchEvent(new Event('orientationchange')));
     await page.waitForTimeout(100);
-    assert.deepEqual(await visibleProjectIndexes(),[0,1]);
+    assert.deepEqual(await visibleProjectIndexes(),[0]);
     const projectArrows = await page.locator('.deck-arrow').evaluateAll(arrows => arrows.map(arrow => {
       const box=arrow.getBoundingClientRect();
       return {
@@ -418,10 +506,12 @@ async function main() {
       arrow.display==='grid'&&arrow.height===40&&Math.abs(arrow.centerY-422)<=2
     ),`Projects arrows should remain visible and vertically centered: ${JSON.stringify(projectArrows)}`);
     await page.locator('#deckNext').click();
-    assert.deepEqual(await visibleProjectIndexes(), [2, 3], 'The next Projects page should advance by two cards');
+    assert.deepEqual(await visibleProjectIndexes(), [1], 'The next Projects page should advance by one card');
+    await page.locator('#deckNext').click();
+    assert.deepEqual(await visibleProjectIndexes(), [2], 'Each Projects page should expose exactly one project');
     await page.locator('#deckPrev').click();
-    assert.deepEqual(await visibleProjectIndexes(), [0, 1], 'The previous Projects page should return by two cards');
-    await page.locator('#cardStage .os-card.pos-1[data-deck="projects"] [data-open]').click();
+    assert.deepEqual(await visibleProjectIndexes(), [1], 'The previous Projects page should move back by one card');
+    await page.locator('#cardStage .os-card.pos-0[data-deck="projects"] [data-open]').click();
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/projects/h2ops');
     await mobileNavigation.locator('a[data-nav="home"]').click();
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/home');
@@ -509,11 +599,40 @@ async function main() {
     }));
     report.reading = reading;
     await page.screenshot({ path: join(output, 'phone-390x844-reading.jpg'), quality: 86, animations: 'disabled' });
-    await page.locator('.reading-french summary').first().click();
-    assert.equal(await page.locator('.reading-french').first().getAttribute('open'), '');
+    await page.locator('.reading-language-toggle').click();
+    await page.waitForFunction(() =>
+      document.documentElement.lang === 'fr' &&
+      document.querySelector('#reading-main h1')?.textContent.includes('Je transforme')
+    );
+    assert.equal(await page.locator('#reading-main .reading-project h3').first().innerText(), 'Acquisition de clients');
+    assert.equal(await page.locator('.reading-language-toggle').innerText(), 'EN');
+    assert.match(await page.locator('#reading-main').innerText(), /défis d’affaires/i);
+    assert.equal(await page.evaluate(() => localStorage.getItem('nour-os-locale')), 'fr');
+    await page.locator('.reading-language-toggle').click();
+    await page.waitForFunction(() =>
+      document.documentElement.lang === 'en' &&
+      document.querySelector('#reading-main h1')?.textContent.includes('I turn customer insight')
+    );
     await page.locator('.reading-exit').click();
     await page.waitForURL('**/index.html#/home');
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/home');
+    await page.locator('[data-explore="independent"]').click();
+    await page.waitForFunction(() => document.body.classList.contains('ready'));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: profiles[0].insets });
+    await routeTo('/projects');
+    await page.locator('.mobile-navigation-language').click();
+    await page.waitForFunction(() =>
+      document.documentElement.lang === 'fr' &&
+      window.NourOS?.getStatus().route === '/projects' &&
+      document.querySelector('#cardStage')?.textContent.includes('Projets choisis.')
+    );
+    assert.equal(await page.evaluate(() => localStorage.getItem('nour-os-locale')), 'fr');
+    assert.equal(await page.evaluate(() => localStorage.getItem('ainour:locale')), 'fr',
+      'Nupa should follow the persisted site language');
+    await routeTo('/projects/acquisition/flow');
+    assert.equal(await page.locator('[data-flow-view-toggle="steps"]').innerText(), 'Étapes');
+    assert.ok(await page.locator('#projectFlow').innerText().then(text => text.includes('Fonctionnement de l’acquisition')));
 
     report.pageErrors = [...new Set(report.pageErrors)];
     report.unexpectedRequests = [...new Set(report.unexpectedRequests)];
@@ -523,40 +642,42 @@ async function main() {
     assert.ok(report.pages.every((geometry) => geometry.nav.length === 5 && geometry.nav.every((item) => item.visible)));
     assert.ok(report.pages.every((geometry) => geometry.nav.every((item) => item.rect.width >= 44 && item.rect.height >= 44)));
     assert.ok(report.pages.filter((geometry) => geometry.pageName === 'home').every((geometry) => {
-      const { profile, content } = geometry;
-      const { mainCard, mainCardBody, homeActions } = content;
-      const paired=profile.width<=760||profile.name==='short-landscape-844x390';
-      return mainCard && mainCardBody &&
-        mainCardBody.height <= (paired?mainCard.height*.31:Math.max(250,mainCard.height*.49)) + 1 &&
+      const { profile, content, viewport } = geometry;
+      const { mainCard, mainCardBody, mainProfileDescription, homeActions } = content;
+      const compact=viewport.width<=760||profile==='short-landscape-844x390';
+      const maxBodyRatio=profile==='short-landscape-844x390'?0.42:0.31;
+      return mainCard && mainCardBody && mainProfileDescription?.height>0 &&
+        mainCardBody.height <= (compact?mainCard.height*maxBodyRatio:Math.max(250,mainCard.height*.49)) + 1 &&
         homeActions.length === 2 &&
         homeActions.every((action) => action.y >= mainCardBody.y && action.y + action.height <= mainCardBody.bottom) &&
-        content.homeDeckArrows.every((arrow) => !arrow || arrow.height === 0 || arrow.bottom <= mainCardBody.y);
+        (!compact||content.homeDeckArrows.length===2&&content.homeDeckArrows.every(arrow=>
+          arrow.display==='grid'&&arrow.height===40&&
+          Math.abs(arrow.y+arrow.height/2-viewport.height/2)<=2
+        ));
     }), 'The Home Me card should keep both actions inside its reduced text panel');
     assert.ok(report.pages.filter((geometry) => geometry.pageName === 'home').every((geometry) => {
-      const { profile, content } = geometry;
-      const paired=profile.width<=760||profile.name==='short-landscape-844x390';
-      if(!paired) return true;
+      const { profile, content, viewport } = geometry;
+      const compact=viewport.width<=760||profile==='short-landscape-844x390';
+      if(!compact) return true;
       const panels=content.mainPanels.filter(panel=>panel.ariaHidden==='false');
-      if(panels.length!==2) return false;
-      if(profile.name==='short-landscape-844x390'){
-        return panels[1].box.x>=panels[0].box.x+panels[0].box.width-1&&
-          Math.abs(panels[1].box.y-panels[0].box.y)<2;
-      }
-      return panels[1].box.y>=panels[0].box.bottom-1&&panels[1].box.bottom<=content.dock.y;
-    }), 'Compact Home layouts should show the Me and Projects cards together without colliding with Nupa');
+      return panels.length===1&&panels[0].type==='profile'&&
+        panels[0].box.bottom<=content.dock.y;
+    }), 'Compact Home layouts should show only the active card without colliding with Nupa');
     assert.ok(report.pages.filter((geometry) => geometry.pageName === 'projects').every((geometry) => {
-      const { profile, content } = geometry;
+      const { profile, content, viewport } = geometry;
       const { projectCard, projectCardBody, projectCardDescription, projectCardAction } = content;
-      const paired=profile.width<=760||profile.name==='short-landscape-844x390';
+      const compact=viewport.width<=760||profile==='short-landscape-844x390';
+      const maxBodyRatio=profile==='short-landscape-844x390'?0.56:0.31;
       return projectCard && projectCard.height <= 430 && projectCardBody &&
-        (!paired||projectCardBody.height<=projectCard.height*.31+1) &&
+        (!compact||projectCardBody.height<=projectCard.height*maxBodyRatio+1) &&
         projectCardDescription?.height > 0 && projectCardAction &&
         projectCardDescription.bottom <= projectCardAction.y &&
         projectCardDescription.y >= projectCardBody.y &&
         projectCardDescription.bottom <= projectCardBody.bottom &&
         projectCardAction.bottom <= projectCardBody.bottom &&
+        (!compact||projectCard.bottom-projectCardAction.bottom<=12) &&
         projectCardAction.bottom <= projectCard.bottom;
-    }), 'Mobile project cards should be compact, with descriptions above and actions inside the card footer');
+    }), 'Mobile project cards should be compact, with visible descriptions above a bottom-left action pill');
     assert.ok(report.pages.every((geometry) => {
       const dock = geometry.content.dock;
       return !dock || geometry.mobileNavigation.bottom < dock.y;
@@ -582,22 +703,20 @@ async function main() {
     ), 'Home Me-card actions should remain adjacent across responsive profiles');
     assert.ok(report.pages.filter((geometry) => geometry.pageName === 'projects').every((geometry) => {
       const { profile, content, viewport } = geometry;
-      const paired=profile.width<=760||profile.name==='short-landscape-844x390';
-      if(!paired) return true;
+      const compact=viewport.width<=760||profile==='short-landscape-844x390';
+      if(!compact) return true;
       if(content.projectDeckArrows.length!==2||!content.projectDeckArrows.every(arrow=>
         arrow.display==='grid'&&Math.abs(arrow.y+arrow.height/2-viewport.height/2)<=3
       )) return false;
       const panels=content.projectPanels;
-      if(panels.length===1) return panels[0].index===4;
-      if(panels.length!==2||panels[1].index!==panels[0].index+1||panels[0].index%2!==0) return false;
-      if(profile.name==='short-landscape-844x390'){
-        return panels[1].box.x>=panels[0].box.x+panels[0].box.width-1&&
-          Math.abs(panels[1].box.y-panels[0].box.y)<2&&
-          panels[1].box.x+panels[1].box.width<=viewport.width;
+      if(panels.length!==1||panels[0].index<0||panels[0].index>=projects.length||
+        panels[0].box.x<0||panels[0].box.x+panels[0].box.width>viewport.width) return false;
+      if(profile==='short-landscape-844x390'){
+        return content.projectDeckArrows[0].x+content.projectDeckArrows[0].width<=panels[0].box.x&&
+          content.projectDeckArrows[1].x>=panels[0].box.x+panels[0].box.width;
       }
-      return panels[1].box.y>=panels[0].box.bottom-1&&
-        panels[1].box.bottom<=content.dock.y;
-    }), 'Compact Projects layouts should show two project cards per page without colliding with Nupa');
+      return panels[0].box.bottom<=content.dock.y;
+    }), 'Compact Projects layouts should show one active project per page without colliding with Nupa');
     assert.equal(report.navigation.backRoute, '/contact');
     assert.ok(report.reading.nav.filter((link) => ['#about', '#experience', '#projects', '#contact'].includes(link.href)).every((link) => link.rect.height >= 44));
     console.log(`Mobile portfolio mock run completed across ${profiles.length} viewport profiles; report: ${join(output, 'measurements.json')}`);

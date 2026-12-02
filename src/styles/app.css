@@ -847,22 +847,6 @@
   @media(max-width:900px){
     .os-card[data-deck="main"] .card-desc{font-size:10.8px;margin-top:4px}
   }
-  .card-french-copy{margin-top:5px}
-  .card-french-copy summary,.me-french-copy summary{
-    width:max-content;max-width:100%;cursor:pointer;color:rgba(255,210,161,.76);
-    font-family:var(--mono);font-size:7px;letter-spacing:.08em;text-transform:uppercase
-  }
-  .card-french-copy summary:hover,.me-french-copy summary:hover{color:#fff}
-  @media(max-width:700px){
-    .card-french-copy summary,.me-french-copy summary{
-      box-sizing:border-box;min-height:44px;padding:12px 8px;font-size:10px;letter-spacing:.04em
-    }
-  }
-  .card-french-copy>div{padding-top:5px}
-  .card-french-copy h3,.me-french-copy h3{
-    margin:0 0 6px;color:rgba(255,255,255,.86);font-size:12px;font-weight:600
-  }
-  .card-french-copy p{margin:0;color:rgba(255,255,255,.62);font-size:9px;line-height:1.45}
 
   /* ============================================================
      CURVED MULTI-PANEL PAGES — shared depth language with Projects
@@ -925,6 +909,24 @@
   }
   .tb-read:hover,.tb-read:focus-visible{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.44);color:#fff}
   .tb-read svg{width:14px;height:14px;flex:none}
+  .tb-read.site-language-toggle{width:38px;padding:0 6px;font-size:8px;letter-spacing:.04em}
+  .site-language-toggle:not(.tb-read){
+    display:inline-flex;align-items:center;justify-content:center;min-width:42px;min-height:36px;
+    padding:0 10px;border:1px solid rgba(255,255,255,.28);border-radius:999px;
+    background:rgba(8,13,17,.72);color:rgba(255,255,255,.88);
+    font-size:9px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;
+    cursor:pointer;touch-action:manipulation
+  }
+  .site-language-toggle:not(.tb-read):hover,
+  .site-language-toggle:not(.tb-read):focus-visible{
+    background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.5);color:#fff
+  }
+  .intro-language-toggle{
+    position:fixed;top:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));
+    z-index:500;display:none
+  }
+  .enter-screen:not(.done) .intro-language-toggle{display:inline-flex}
+  .mobile-navigation-language{font-size:8.2px;letter-spacing:.06em}
   @media(max-width:1180px){
     .tb-read span{display:none}
     .tb-read{width:32px;padding:0}
@@ -1394,11 +1396,6 @@
   }
   .me-intro-copy p:first-child{font-size:15.2px;color:rgba(248,251,252,.85)}
   .me-intro-copy p:last-child{margin-bottom:0}
-  .me-french-copy{margin-top:18px;padding-top:10px;border-top:1px solid rgba(255,255,255,.09)}
-  .me-french-copy>div{padding-top:10px}
-  .me-french-copy p{margin:0 0 9px;color:rgba(248,251,252,.68);font-size:12px;line-height:1.62}
-  .me-french-copy p:last-child{margin-bottom:0}
-  .me-french-copy summary{font-size:7.5px}
   .me-intro-next{margin-top:clamp(24px,3vw,32px);display:flex}
   .me-brain-cta{
     display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 9px 0 18px;

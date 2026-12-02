@@ -47,5 +47,5 @@ export const ABOUT_ME_DIRECTION_FR = [
 
 export const SELECTED_WORK_TITLE = "Selected work.";
 export const SELECTED_WORK_TITLE_FR = "Projets choisis.";
-export const SELECTED_WORK_DESCRIPTION = "Five projects across customer growth, service operations and applied AI.";
-export const SELECTED_WORK_DESCRIPTION_FR = "Cinq projets en acquisition de clients, opérations de service et IA appliquée.";
+export const SELECTED_WORK_DESCRIPTION = "Five projects showing how I turn customer insight into growth, strengthen service operations and apply AI to build practical systems.";
+export const SELECTED_WORK_DESCRIPTION_FR = "Cinq projets où je transforme les besoins des clients en croissance, améliore les opérations de service et applique l’IA à des systèmes concrets.";

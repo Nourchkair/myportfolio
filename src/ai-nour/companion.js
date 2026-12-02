@@ -47,7 +47,7 @@ const state = {
   owner: localStorage.getItem(STORE.owner) || '',
   ownerReady: localStorage.getItem(OWNER_SOURCE_STORE) === 'server' && Boolean(localStorage.getItem(STORE.owner)),
   sessionId: localStorage.getItem(STORE.session) || null,
-  locale: localStorage.getItem(STORE.locale) || 'en',
+  locale: localStorage.getItem('nour-os-locale') || localStorage.getItem(STORE.locale) || 'en',
   conversationLocale: null,
   messages: [],
   notice: null,
@@ -306,7 +306,7 @@ function mountCss() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=39', import.meta.url).href;
+  link.href = new URL('./companion.css?v=42', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
@@ -392,7 +392,7 @@ function consentMarkup() {
     <section class="ainour-consent-modal" role="dialog" aria-modal="true" aria-labelledby="ainourConsentIntro" aria-describedby="ainourConsentPrivacy ainourConsentAccept">
       <div class="ainour-consent-head">
         <p class="ainour-consent-kicker" id="ainourConsentKicker">Nupa · AI portfolio companion</p>
-        <button class="ainour-consent-locale" id="ainourConsentLocale" type="button" aria-label="Switch language">EN</button>
+        <button class="ainour-consent-language site-language-toggle" type="button" data-site-language-toggle>FR</button>
       </div>
       <h2 class="ainour-consent-welcome" id="ainourConsentIntro">Meet Nupa.</h2>
       <p class="ainour-consent-lede" id="ainourConsentLede">Your intelligent portfolio companion. Explore, ask questions and discover Nour’s work at your own pace.</p>
@@ -410,7 +410,7 @@ function tourMarkup() {
     <section class="ainour-consent-modal ainour-tour-modal" role="dialog" aria-modal="true" aria-labelledby="ainourTourTitle" aria-describedby="ainourTourCopy ainourTourLegal">
       <div class="ainour-consent-head">
         <p class="ainour-consent-kicker" id="ainourTourKicker">Voice tour</p>
-        <button class="ainour-consent-locale" id="ainourTourLocale" type="button" aria-label="Switch language">EN</button>
+        <button class="ainour-consent-language site-language-toggle" type="button" data-site-language-toggle>FR</button>
       </div>
       <h2 class="ainour-consent-welcome" id="ainourTourTitle">Explore with Nupa.</h2>
       <p class="ainour-consent-lede" id="ainourTourLede">Let Nupa guide you through Nour’s work in a live, spoken presentation.</p>
@@ -508,7 +508,6 @@ function mount() {
     gateError: panel.querySelector('#ainourGateError'),
     consent,
     consentKicker: consent.querySelector('#ainourConsentKicker'),
-    consentLocale: consent.querySelector('#ainourConsentLocale'),
     consentIntro: consent.querySelector('#ainourConsentIntro'),
     consentLede: consent.querySelector('#ainourConsentLede'),
     consentPrivacy: consent.querySelector('#ainourConsentPrivacy'),
@@ -518,7 +517,6 @@ function mount() {
     consentError: consent.querySelector('#ainourConsentError'),
     tour,
     tourKicker: tour.querySelector('#ainourTourKicker'),
-    tourLocale: tour.querySelector('#ainourTourLocale'),
     tourTitle: tour.querySelector('#ainourTourTitle'),
     tourLede: tour.querySelector('#ainourTourLede'),
     tourCopy: tour.querySelector('#ainourTourCopy'),
@@ -574,7 +572,6 @@ function mount() {
     els.gateError.textContent = '';
     await init();
   });
-  els.consentLocale.addEventListener('click', () => toggleLocale());
   els.consentDismiss.addEventListener('click', () => {
     state.consentIntent = 'panel';
     state.exploreRequested = false;
@@ -606,7 +603,6 @@ function mount() {
     else if (intent === 'message') await submitDraft();
     else await openPanel();
   });
-  els.tourLocale.addEventListener('click', () => toggleLocale());
   els.tourStart.addEventListener('click', () => { void startVoiceTour(); });
   els.tourText.addEventListener('click', () => {
     hideTourPanel();
@@ -950,10 +946,6 @@ function updateVoiceAllowance() {
 function updateLegalCopy() {
   const fr = state.locale === 'fr';
   if (els.consentKicker) els.consentKicker.textContent = fr ? 'Nupa · compagnon de portfolio IA' : 'Nupa · AI portfolio companion';
-  if (els.consentLocale) {
-    els.consentLocale.textContent = fr ? 'FR' : 'EN';
-    els.consentLocale.setAttribute('aria-label', fr ? 'Changer de langue' : 'Switch language');
-  }
   if (els.consentIntro) {
     els.consentIntro.textContent = fr ? 'Voici Nupa.' : 'Meet Nupa.';
   }
@@ -980,10 +972,6 @@ function updateLegalCopy() {
       : 'Let’s explore: confirm you are 18 or older and agree to the Terms of Use and Privacy Policy');
   }
   if (els.tourKicker) els.tourKicker.textContent = fr ? 'Visite vocale' : 'Voice tour';
-  if (els.tourLocale) {
-    els.tourLocale.textContent = fr ? 'FR' : 'EN';
-    els.tourLocale.setAttribute('aria-label', fr ? 'Changer de langue' : 'Switch language');
-  }
   if (els.tourTitle) els.tourTitle.textContent = fr ? 'Explorez avec Nupa.' : 'Explore with Nupa.';
   if (els.tourLede) {
     els.tourLede.textContent = fr
@@ -2707,14 +2695,6 @@ async function handlePresentationControl(action) {
   }
 }
 
-function toggleLocale() {
-  state.locale = state.locale === 'fr' ? 'en' : 'fr';
-  localStorage.setItem(STORE.locale, state.locale);
-  applyLocale();
-  updateContext();
-  updatePill();
-}
-
 function applyLocale() {
   const fr = state.locale === 'fr';
   updateLegalCopy();
@@ -2724,6 +2704,7 @@ function applyLocale() {
   updateAvailability();
   updateVoiceAllowance();
   document.dispatchEvent(new CustomEvent('ainour:locale', { detail: { locale: state.locale } }));
+  document.dispatchEvent(new CustomEvent('site:locale-change', { detail: { locale: state.locale } }));
 }
 
 function updateStaticCopy() {

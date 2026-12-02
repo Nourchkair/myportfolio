@@ -725,6 +725,12 @@ async function main() {
       inputLabel: input.getAttribute('aria-label'),
       collapseLabel: collapse.getAttribute('aria-label'),
       collapseTarget: box(collapse),
+      zIndex: Number(getComputedStyle(pill).zIndex),
+      hitTestInsidePanel: (() => {
+        const rect=pill.getBoundingClientRect();
+        const hit=document.elementFromPoint(rect.left+18,rect.top+18);
+        return Boolean(hit&&pill.contains(hit));
+      })(),
       expandedState: pill.querySelector('[data-ainour="mode-text"]').getAttribute('aria-expanded'),
       threadOverflowY: getComputedStyle(thread).overflowY,
       historyText: thread.textContent.includes('The mock response confirms text remains available during voice.')
@@ -737,6 +743,8 @@ async function main() {
   assert.ok(openSheet.collapseTarget.width >= 44 && openSheet.collapseTarget.height >= 44,
     'Phone sheet collapse control is smaller than a 44px touch target');
   assert.equal(openSheet.expandedState, 'true');
+  assert.ok(openSheet.zIndex>340&&openSheet.hitTestInsidePanel,
+    'The expanded Nupa sheet should paint above the page and receive hits before the underlying content');
   assert.equal(openSheet.threadOverflowY, 'auto', 'Conversation thread is not independently scrollable');
   assert.equal(openSheet.historyText, true, 'Conversation history did not survive the earlier collapse');
   await capture(page, 'phase23-conversation-sheet-320x640');

@@ -5,7 +5,8 @@ import { PROJECTS, PROJECT_BY_ID } from '../src/data/projects.js';
 import { PROFESSIONAL_CHAPTERS } from '../src/data/journey.js';
 import { SCENES } from '../src/data/environments.js';
 import { parseRoute, normalizePath, routeForSection } from '../src/app/routes.js';
-import { renderReadingPage } from '../src/reading/render.js';
+import { renderReadingContent, renderReadingPage } from '../src/reading/render.js';
+import { localizedProjects, localizedJourney } from '../src/i18n/content.js';
 import { createStore, initialState } from '../src/app/store.js';
 import { createCommandApi, API_VERSION } from '../src/app/commands.js';
 
@@ -62,6 +63,12 @@ for(const chapter of PROFESSIONAL_CHAPTERS){
   check(`chapter ${chapter.id} has paragraphs`,Array.isArray(chapter.paragraphs)&&chapter.paragraphs.length>0);
   check(`chapter ${chapter.id} has no visual field`,!('visual' in chapter));
 }
+const frenchProjects=localizedProjects('fr');
+const frenchJourney=localizedJourney('fr');
+check('French project set preserves all five projects',frenchProjects.length===5&&frenchProjects.every((project,index)=>project.id===PROJECTS[index].id));
+check('French journey preserves all six chapters',frenchJourney.chapters.length===6&&frenchJourney.chapters.every((chapter,index)=>chapter.id===PROFESSIONAL_CHAPTERS[index].id));
+check('French project workflows localize their labels',frenchProjects.every((project,index)=>project.flow.labels.every((label,labelIndex)=>typeof label.text==='string'&&label.text!==PROJECTS[index].flow.labels[labelIndex]?.text)));
+check('French journey chapters have localized labels',frenchJourney.chapters.every(chapter=>chapter.label!=='Entering'&&chapter.label!=='Sales & Leadership'&&chapter.label!=='Commercial'&&chapter.label!=='Perspective'&&chapter.label!=='Business & Tech'&&chapter.label!=='Direction'));
 
 check('four environments',SCENES.length===4,`found ${SCENES.length}`);
 for(const scene of SCENES) check(`scene asset exists: ${scene.img}`,exists(scene.img),scene.img);
@@ -101,6 +108,10 @@ for(const file of buildFiles) check(`build file exists: ${file}`,exists(file));
 const indexHTML=read('index.html');
 const readHTML=read('read.html');
 const redirectHTML=read('spatial2.html');
+const frenchTemplateStart=readHTML.indexOf('<template id="reading-fr">');
+const frenchTemplateEnd=readHTML.indexOf('</template>',frenchTemplateStart);
+const readingEnglishHTML=readHTML.slice(readHTML.indexOf('<main id="reading-main"'),frenchTemplateStart);
+const readingFrenchHTML=readHTML.slice(frenchTemplateStart,frenchTemplateEnd);
 check('index uses module entry',/<script type="module" src="src\/main\.js(?:\?[^"]*)?"><\/script>/.test(indexHTML));
 check('index has no inline simple view',!indexHTML.includes('simpleView')&&!indexHTML.includes('simple-view'));
 check('index has no legacy project system',!indexHTML.includes('projectSystem')&&!indexHTML.includes('data-project-stage'));
@@ -110,15 +121,23 @@ check('index has skip link',indexHTML.includes('class="skip-link"'));
 check('index has no archive scripts',!/archive\/|three\.module|os-app2\.js/.test(indexHTML));
 check('spatial2 redirects with hash',redirectHTML.includes('location.hash')&&redirectHTML.includes('location.replace'));
 check('reading page is generated',readHTML.trim()===renderReadingPage().trim());
-check('reading page needs no JS',!/<script\b/i.test(readHTML));
-check('reading page has 5 projects',(readHTML.match(/class="reading-project"/g)||[]).length===5);
-check('reading page has 6 chapters',(readHTML.match(/class="reading-chapter"/g)||[]).length===6);
-check('reading page has flow explanations',(readHTML.match(/class="reading-flow"/g)||[]).length===5);
-check('reading page has contributions',(readHTML.match(/reading-project-block reading-contribution/g)||[]).length===5);
+check('reading page keeps its default reading content without waiting on JavaScript',readHTML.indexOf('<main id="reading-main"')<readHTML.indexOf('<template id="reading-fr">'));
+for(const [locale,html] of [['English',readingEnglishHTML],['French',readingFrenchHTML]]){
+  check(`${locale} reading page has 5 projects`,(html.match(/class="reading-project"/g)||[]).length===5);
+  check(`${locale} reading page has 6 chapters`,(html.match(/class="reading-chapter"/g)||[]).length===6);
+  check(`${locale} reading page has 5 flow explanations`,(html.match(/class="reading-flow"/g)||[]).length===5);
+  check(`${locale} reading page has 5 contributions`,(html.match(/reading-project-block reading-contribution/g)||[]).length===5);
+}
 check('reading page has skip link',readHTML.includes('class="skip-link"'));
 check('reading page has description',readHTML.includes('name="description"'));
 check('reading page has social preview',readHTML.includes('property="og:image"'));
-check('reading view includes French Me and Selected Work equivalents',readHTML.includes('Lire en français')&&readHTML.includes('Je transforme les besoins des clients')&&readHTML.includes('Cinq projets en acquisition de clients'));
+check('reading page includes a persisted language switch',readHTML.includes('data-site-language-toggle')&&readHTML.includes('src/i18n/reading-boot.js'));
+check('reading page localizes its header and footer chrome',['reading.brandSubtitle','reading.about','about.journey','reading.openImmersive','reading.footer','reading.privacy','reading.terms'].every(key=>readHTML.includes(`data-site-copy="${key}"`)));
+check('reading page ships both localized content views',readHTML.includes('id="reading-fr"')&&readHTML.includes('Mon parcours')&&readHTML.includes('Projets choisis.'));
+check('English reading content has 5 projects and 6 chapters',(renderReadingContent('en').match(/class="reading-project"/g)||[]).length===5&&(renderReadingContent('en').match(/class="reading-chapter"/g)||[]).length===6);
+check('French reading content has 5 projects and 6 chapters',(renderReadingContent('fr').match(/class="reading-project"/g)||[]).length===5&&(renderReadingContent('fr').match(/class="reading-chapter"/g)||[]).length===6);
+check('French reading content is fully rendered without disclosure controls',renderReadingContent('fr').includes('Je transforme les besoins des clients')&&renderReadingContent('fr').includes('Acquisition de clients')&&!renderReadingContent('fr').includes('Lire en français'));
+check('reading page removes section-specific French disclosures',!readHTML.includes('Lire en français')&&!readHTML.includes('reading-french'));
 check('immersive Me and Selected Work expose French equivalents',read('src/app/immersive.js').includes('ABOUT_ME_INTRO_FR')&&read('src/app/immersive.js').includes('SELECTED_WORK_DESCRIPTION_FR'));
 check('voice capture requires enabled metadata after anonymous session initialization',/await init\(\{ silent: true, consentIntent: tour \? 'explore' : 'voice' \}\)[\s\S]+flags\?\.live_enabled !== true[\s\S]+getUserMedia\(micConstraints\(\)\)/.test(read('src/ai-nour/companion.js')));
 check('dock uses one contextual send action and hides controls with the hidden attribute',read('src/ai-nour/companion.js').includes('els.send.hidden = !typing;')&&read('src/ai-nour/companion.css').includes('.ainour-compose-btn[hidden],\n.ainour-pill-action[hidden] { display: none; }'));

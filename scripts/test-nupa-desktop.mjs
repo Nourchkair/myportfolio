@@ -213,10 +213,19 @@ try {
   const me = page.locator('.os-card[data-type="profile"]');
   assert.match(await me.innerText(), /I’m Nour Chkair/);
   assert.doesNotMatch(await me.innerText(), /\$400K|coached|commercial strategy/i);
-  await me.locator('summary').click();
-  await visible(me.getByText(/les expériences qui m’ont façonné/));
-  await me.locator('summary').click();
+  assert.equal(await me.locator('details[lang="fr"]').count(), 0,
+    'The profile card should not expose a section-specific French disclosure');
   await wait(() => !document.body.classList.contains('intro-reveal'));
+  const collapsedGlass = await dock.evaluate(element => {
+    const style=getComputedStyle(element);
+    return { backgroundColor:style.backgroundColor, backgroundImage:style.backgroundImage, backdropFilter:style.backdropFilter };
+  });
+  const consentGlass = await page.locator('#ainourConsent .ainour-consent-modal').evaluate(element => {
+    const style=getComputedStyle(element);
+    return { backgroundColor:style.backgroundColor, backgroundImage:style.backgroundImage, backdropFilter:style.backdropFilter };
+  });
+  assert.deepEqual(collapsedGlass,consentGlass,
+    'Nupa’s glass surface should use the consent panel’s transparent color and blur');
   await capture('01-home-idle');
 
   await input.fill('   ');
@@ -240,6 +249,17 @@ try {
   assert.equal(await panel.locator('[data-ainour="expand"], [data-ainour="locale"], .ainour-orb').count(), 0);
   await visible(panel.getByText('Viewing', { exact: false }));
   assert.equal(await panel.locator('#ainourReset + [data-ainour="minimize"]').count(), 1);
+  await input.focus();
+  const expandedGlass = await dock.evaluate(element => {
+    const style=getComputedStyle(element);
+    return { backgroundColor:style.backgroundColor, backgroundImage:style.backgroundImage, backdropFilter:style.backdropFilter };
+  });
+  assert.deepEqual(expandedGlass,collapsedGlass,
+    'Expanding Nupa should preserve the pill’s translucent glass color and blur');
+  assert.ok(Number(await dock.evaluate(element => getComputedStyle(element).zIndex))>340,
+    'The expanded Nupa panel should layer above the presentation and page content');
+  assert.equal(await input.evaluate(element => getComputedStyle(element).boxShadow),'none',
+    'The focused Nupa composer should not show a white underline');
   await capture('02-text-thinking');
   assert.equal(await input.inputValue(), 'Tell me about Safiy.');
   await input.fill('Unfinished follow-up');
@@ -429,6 +449,31 @@ try {
   assert.equal(await dock.evaluate((element) => element.getAnimations().length), 0);
   await input.press('Escape');
   await hidden(panel);
+  await page.locator('#desktopLanguageToggle').click();
+  await wait(() =>
+    document.documentElement.lang === 'fr' &&
+    document.querySelector('#cardStage')?.textContent.includes('Projets choisis.')
+  );
+  assert.equal(await page.evaluate(() => localStorage.getItem('nour-os-locale')), 'fr');
+  assert.equal(await page.evaluate(() => localStorage.getItem('ainour:locale')), 'fr');
+  await page.evaluate(() => { location.hash = '#/me'; });
+  await wait(() => window.NourOS?.getStatus().route === '/me');
+  await visible(page.locator('[data-me-brain]'));
+  assert.match(await page.locator('[data-me-brain]').innerText(), /^Ma réflexion/i);
+  await page.goto(`${portfolio}/terms/index.html`);
+  await wait(() => document.documentElement.lang === 'fr' && getComputedStyle(document.querySelector('#francais')).display !== 'none');
+  assert.equal(await page.title(), 'Conditions d’utilisation — Nour Chkair / Nupa');
+  assert.equal(await page.locator('#english h1').isVisible(), false);
+  assert.equal(await page.locator('#francais h1').isVisible(), true);
+  await page.locator('[data-site-language-toggle]').click();
+  await wait(() => document.documentElement.lang === 'en' && getComputedStyle(document.querySelector('#english')).display !== 'none');
+  assert.equal(await page.title(), 'Terms of Use — Nour Chkair / Nupa');
+  await page.goto(`${portfolio}/privacy/index.html`);
+  await wait(() => document.documentElement.lang === 'en' && getComputedStyle(document.querySelector('#english')).display !== 'none');
+  assert.equal(await page.title(), 'Privacy Policy — Nour Chkair / Nupa');
+  await page.locator('[data-site-language-toggle]').click();
+  await wait(() => document.documentElement.lang === 'fr' && getComputedStyle(document.querySelector('#francais')).display !== 'none');
+  assert.equal(await page.title(), 'Politique de confidentialité — Nour Chkair / Nupa');
   assert.deepEqual(errors, []);
   assert.deepEqual(unexpectedRequests, []);
   console.log('Desktop mock checks passed; screenshots:', output);

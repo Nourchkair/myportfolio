@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-site-locale="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,7 +12,8 @@
   *{box-sizing:border-box}body{margin:0;background:radial-gradient(1000px 600px at 70% -10%,#1b2530,#080d11 60%);color:var(--text);font:16px/1.7 ui-sans-serif,system-ui,-apple-system,sans-serif}
   main{max-width:820px;margin:0 auto;padding:56px 22px 90px}h1{font-size:clamp(30px,5vw,50px);line-height:1;letter-spacing:-.05em;margin:0 0 10px}
   h2{font-size:1.18rem;letter-spacing:-.01em;margin:34px 0 8px}h3{font-size:1rem;margin:24px 0 6px}p,li{color:#c8d1d5}small,.meta{color:var(--muted)}a{color:var(--accent)}
-  .lang{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 26px;font-size:13px}.lang a{padding:7px 12px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--muted)}.lang a:hover{color:#fff;border-color:rgba(255,255,255,.4)}
+  .site-language-toggle{min-width:44px;min-height:36px;padding:0 11px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.055);color:var(--muted);font:700 11px ui-monospace,monospace;letter-spacing:.08em;cursor:pointer}.site-language-toggle:hover,.site-language-toggle:focus-visible{color:#fff;border-color:rgba(255,255,255,.4)}
+  html[data-site-locale="en"] #francais,html[data-site-locale="fr"] #english,.divider{display:none!important}
   .card{border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:20px 22px;margin:18px 0}
   table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.1)}th{color:#fff;font-weight:650}td{color:#c8d1d5}
   ul,ol{padding-left:22px}li{margin:4px 0}code{font-size:.88em;color:var(--blue)}
@@ -21,10 +22,9 @@
   @media(max-width:640px){main{padding:34px 16px 70px}table{font-size:12.5px}th,td{padding:7px 8px}}
 </style>
 </head>
-<body>
+<body data-legal-page>
 <main>
-  <div class="top"><a class="brand" href="/">Nour Chkair / Nupa</a><span class="meta">Version 1.4 · Effective 27 November 2026 · Updated 28 November 2026</span></div>
-  <nav class="lang" aria-label="Language"><a href="#english">English</a><a href="#francais" lang="fr">Français</a></nav>
+  <div class="top"><a class="brand" href="/">Nour Chkair / Nupa</a><span class="meta">Version 1.4 · Effective 27 November 2026 · Updated 28 November 2026</span><button class="site-language-toggle" type="button" data-site-language-toggle>FR</button></div>
 
   <section id="english" lang="en">
     <h1>Privacy Policy</h1>
@@ -76,9 +76,10 @@
     <table>
       <tr><th>Name</th><th>Where</th><th>Purpose</th><th>Lifetime</th></tr>
       <tr><td><code>nour-os-scene</code></td><td>localStorage</td><td>Visual environment preference</td><td>Until cleared</td></tr>
+      <tr><td><code>nour-os-locale</code></td><td>localStorage</td><td>Site-wide English/French preference</td><td>Until cleared</td></tr>
       <tr><td><code>ainour:owner</code></td><td>localStorage</td><td>Server-issued random pseudonymous owner token</td><td>Until cleared</td></tr>
       <tr><td><code>ainour:session</code></td><td>localStorage</td><td>Conversation session identifier</td><td>Until cleared or session expires</td></tr>
-      <tr><td><code>ainour:locale</code></td><td>localStorage</td><td>English/French preference</td><td>Until cleared</td></tr>
+      <tr><td><code>ainour:locale</code></td><td>localStorage</td><td>Nupa interface language, synchronized with the site preference</td><td>Until cleared</td></tr>
       <tr><td><code>ainour:consent</code></td><td>localStorage</td><td>Eligibility/terms/privacy consent version and timestamp</td><td>Until cleared or policy version changes</td></tr>
       <tr><td><code>ainour:mic-consent</code></td><td>sessionStorage</td><td>Microphone consent for this tab</td><td>Tab session</td></tr>
       <tr><td><code>ainour_admin</code></td><td>HttpOnly cookie</td><td>Administrator session only</td><td>Up to 8 hours</td></tr>
@@ -176,9 +177,10 @@
     <table>
       <tr><th>Nom</th><th>Emplacement</th><th>Fins</th><th>Durée</th></tr>
       <tr><td><code>nour-os-scene</code></td><td>localStorage</td><td>Préférence d'environnement visuel</td><td>Jusqu'à effacement</td></tr>
+      <tr><td><code>nour-os-locale</code></td><td>localStorage</td><td>Préférence linguistique globale du site (anglais/français)</td><td>Jusqu'à effacement</td></tr>
       <tr><td><code>ainour:owner</code></td><td>localStorage</td><td>Jeton de propriétaire pseudonyme aléatoire émis par le serveur</td><td>Jusqu'à effacement</td></tr>
       <tr><td><code>ainour:session</code></td><td>localStorage</td><td>Identifiant de session de conversation</td><td>Jusqu'à effacement ou expiration</td></tr>
-      <tr><td><code>ainour:locale</code></td><td>localStorage</td><td>Préférence français/anglais</td><td>Jusqu'à effacement</td></tr>
+      <tr><td><code>ainour:locale</code></td><td>localStorage</td><td>Langue de l'interface Nupa, synchronisée avec la préférence du site</td><td>Jusqu'à effacement</td></tr>
       <tr><td><code>ainour:consent</code></td><td>localStorage</td><td>Version et date du consentement admissibilité/conditions/confidentialité</td><td>Jusqu'à effacement ou changement de version</td></tr>
       <tr><td><code>ainour:mic-consent</code></td><td>sessionStorage</td><td>Consentement au microphone pour cet onglet</td><td>Session de l'onglet</td></tr>
       <tr><td><code>ainour_admin</code></td><td>Témoin HttpOnly</td><td>Session administrateur seulement</td><td>Jusqu'à 8 heures</td></tr>
@@ -226,5 +228,6 @@
 
   <p class="meta" style="margin-top:42px"><a href="/terms/">Terms of Use / Conditions d'utilisation</a> · <a href="/">Nour Chkair</a></p>
 </main>
+<script type="module" src="/src/i18n/site-locale.js?v=1"></script>
 </body>
 </html>

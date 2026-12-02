@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-site-locale="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,7 +12,8 @@
   *{box-sizing:border-box}body{margin:0;background:radial-gradient(1000px 600px at 70% -10%,#1b2530,#080d11 60%);color:var(--text);font:16px/1.7 ui-sans-serif,system-ui,-apple-system,sans-serif}
   main{max-width:820px;margin:0 auto;padding:56px 22px 90px}h1{font-size:clamp(30px,5vw,50px);line-height:1;letter-spacing:-.05em;margin:0 0 10px}
   h2{font-size:1.18rem;letter-spacing:-.01em;margin:34px 0 8px}p,li{color:#c8d1d5}small,.meta{color:var(--muted)}a{color:var(--accent)}
-  .lang{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 26px;font-size:13px}.lang a{padding:7px 12px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--muted)}.lang a:hover{color:#fff;border-color:rgba(255,255,255,.4)}
+  .site-language-toggle{min-width:44px;min-height:36px;padding:0 11px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.055);color:var(--muted);font:700 11px ui-monospace,monospace;letter-spacing:.08em;cursor:pointer}.site-language-toggle:hover,.site-language-toggle:focus-visible{color:#fff;border-color:rgba(255,255,255,.4)}
+  html[data-site-locale="en"] #francais,html[data-site-locale="fr"] #english,.divider{display:none!important}
   .card{border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:20px 22px;margin:18px 0}
   ul,ol{padding-left:22px}li{margin:4px 0}
   .divider{height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);margin:54px 0}
@@ -20,10 +21,9 @@
   @media(max-width:640px){main{padding:34px 16px 70px}}
 </style>
 </head>
-<body>
+<body data-legal-page>
 <main>
-  <div class="top"><a class="brand" href="/">Nour Chkair / Nupa</a><span class="meta">Version 1.4 · Effective 27 November 2026</span></div>
-  <nav class="lang" aria-label="Language"><a href="#english">English</a><a href="#francais" lang="fr">Français</a></nav>
+  <div class="top"><a class="brand" href="/">Nour Chkair / Nupa</a><span class="meta">Version 1.4 · Effective 27 November 2026</span><button class="site-language-toggle" type="button" data-site-language-toggle>FR</button></div>
 
   <section id="english" lang="en">
     <h1>Terms of Use</h1>
@@ -169,5 +169,6 @@
 
   <p class="meta" style="margin-top:42px"><a href="/privacy/">Privacy Policy / Politique de confidentialité</a> · <a href="/">Nour Chkair</a></p>
 </main>
+<script type="module" src="/src/i18n/site-locale.js?v=1"></script>
 </body>
 </html>
