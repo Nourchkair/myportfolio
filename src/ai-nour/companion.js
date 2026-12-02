@@ -306,7 +306,7 @@ function mountCss() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=38', import.meta.url).href;
+  link.href = new URL('./companion.css?v=39', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
@@ -827,6 +827,7 @@ function updatePill() {
     ? (voice.sources.length && !voice.userSpeaking ? 'speaking' : voice.awaitingReply ? 'processing' : 'listening')
     : state.voice;
   const notice = !expanded && (state.notice?.message || (!exhausted && state.voiceError)) || '';
+  const serviceAvailable=state.ready&&!chatAvailabilityError()&&state.meta?.flags?.assistant_enabled!==false;
   const label = !active && !voice.stopping && exhausted ? (fr ? 'Temps de voix écoulé' : 'Voice time used') :
     (voice.stopping ? (fr ? 'Fermeture…' : 'Ending…') :
       voice.presentationResume ? (fr ? 'Reprise en attente…' : 'Resume pending…') : {
@@ -846,6 +847,7 @@ function updatePill() {
   els.pill.dataset.unread = String(state.unread);
   els.pill.dataset.muted = String(muted);
   els.pill.dataset.presentation = !state.presentation.active ? 'inactive' : state.presentation.paused ? 'paused' : 'running';
+  els.pill.dataset.service = serviceAvailable ? 'ready' : 'unavailable';
   els.pill.dataset.sheet = String(isPhoneSheetViewport());
   updatePanelInteractionMode();
   const compactVoiceDock = matchMedia('(pointer: coarse), (max-width: 760px), (max-width: 1000px) and (max-height: 500px)').matches;
@@ -858,7 +860,11 @@ function updatePill() {
   }
   els.pillLabel.hidden = !label;
   if (els.pillLabel.textContent !== label) els.pillLabel.textContent = label;
-  if (els.statusIcon) els.statusIcon.title = label || (fr ? 'Nupa est prête' : 'Nupa is ready');
+  if (els.statusIcon) {
+    els.statusIcon.title = serviceAvailable
+      ? (fr ? 'Nupa fonctionne' : 'Nupa is working')
+      : (fr ? 'Nupa est indisponible' : 'Nupa is unavailable');
+  }
   els.dockNotice.hidden = !notice;
   if (els.dockNotice.textContent !== notice) els.dockNotice.textContent = notice;
   const conversationLabel = expanded ? (fr ? 'Réduire la conversation' : 'Collapse conversation') : (fr ? 'Ouvrir la conversation' : 'Open conversation');

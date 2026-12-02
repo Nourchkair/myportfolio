@@ -338,6 +338,36 @@ async function main() {
         await page.waitForFunction(nodeId => {
           return document.querySelector('#projectFlow .pw-flow-map-view .pw-flow-node.is-active')?.dataset.flowNode === nodeId;
         }, edge.to);
+        await page.waitForFunction(() => {
+          const space=document.querySelector('#projectFlow .pw-flow-map-space');
+          const canvas=document.querySelector('#projectFlow .pw-flow-map-view .pw-flow-canvas');
+          return space?.style.width&&canvas?.dataset.layout;
+        });
+        const initialMap = await page.evaluate(() => {
+          const viewport=document.getElementById('projectFlowViewport');
+          const space=document.querySelector('#projectFlow .pw-flow-map-space');
+          const canvas=document.querySelector('#projectFlow .pw-flow-map-view .pw-flow-canvas');
+          return {
+            layout:canvas.dataset.layout,
+            width:parseFloat(space.style.width),
+            height:parseFloat(space.style.height),
+            viewportWidth:viewport.clientWidth,
+            scrollWidth:viewport.scrollWidth,
+            nodes:[...canvas.querySelectorAll('.pw-flow-node')].map(node=>{
+              const rect=node.getBoundingClientRect();
+              return {id:node.dataset.flowNode,left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom};
+            })
+          };
+        });
+        assert.equal(initialMap.layout,'wide',`${profile.name}/${project.id}: mobile Map should restore the horizontal workflow`);
+        assert.ok(initialMap.width>initialMap.height,`${profile.name}/${project.id}: horizontal Map should be wider than it is tall`);
+        assert.ok(initialMap.scrollWidth>initialMap.viewportWidth+1,
+          `${profile.name}/${project.id}: horizontal Map should remain touch-scrollable before Fit`);
+        assert.ok(Math.max(...initialMap.nodes.map(node=>node.left))-Math.min(...initialMap.nodes.map(node=>node.left))>100,
+          `${profile.name}/${project.id}: workflow nodes did not preserve their horizontal positions`);
+        if(profile.name==='phone-390x844'&&project.id==='acquisition'){
+          await page.screenshot({path:resolve(output,`${profile.name}-${project.id}-horizontal-map-initial.png`)});
+        }
         await tapVisible(page.locator('#projectFlow [data-flow-zoom="fit"]'));
         await page.waitForTimeout(40);
         const mapBefore = await page.evaluate(() => {
@@ -346,31 +376,34 @@ async function main() {
           const canvas = document.querySelector('#projectFlow .pw-flow-canvas');
           const zoom = document.querySelector('#projectFlow [data-flow-zoom="in"]');
           const fit = document.querySelector('#projectFlow [data-flow-zoom="fit"]');
+          const fitRect=fit.getBoundingClientRect();
+          const fitHit=document.elementFromPoint(fitRect.left+fitRect.width/2,fitRect.top-4);
           return {
             touchAction: getComputedStyle(viewport).touchAction,
             width: parseFloat(space.style.width),
             height: parseFloat(space.style.height),
             zoomButtonHeight: zoom.getBoundingClientRect().height,
             fitButtonWidth: fit.getBoundingClientRect().width,
+            fitTouchHit: Boolean(fitHit&&(fitHit===fit||fit.contains(fitHit))),
             fitVisible: getComputedStyle(fit).display !== 'none',
             layout: canvas.dataset.layout,
             nodePositions: [...canvas.querySelectorAll('.pw-flow-node')].map(node => {
               const rect = node.getBoundingClientRect();
-              return { id: node.dataset.flowNode, top: rect.top, bottom: rect.bottom };
+              return { id: node.dataset.flowNode, left:rect.left,right:rect.right,top: rect.top, bottom: rect.bottom };
             })
           };
         });
         assert.equal(mapBefore.touchAction, 'none', `${profile.name}/${project.id}: touch gestures are not enabled on the map`);
         assert.ok(mapBefore.zoomButtonHeight >= 44, `${profile.name}/${project.id}: map zoom target is too small`);
         assert.equal(mapBefore.fitVisible, true, `${profile.name}/${project.id}: accessible Fit control is missing`);
-        assert.ok(mapBefore.fitButtonWidth >= 44 && mapBefore.fitButtonWidth < 48,
-          `${profile.name}/${project.id}: Fit control did not shrink while retaining its touch target`);
-        assert.equal(mapBefore.layout, 'vertical', `${profile.name}/${project.id}: mobile Map is not stacked vertically`);
-        assert.ok(mapBefore.height > mapBefore.width * 2,
-          `${profile.name}/${project.id}: vertical map should scroll through its steps`);
-        assert.ok(mapBefore.nodePositions.every((node, index, all) =>
-          index === 0 || node.top > all[index - 1].bottom + 20
-        ), `${profile.name}/${project.id}: mobile map nodes are not vertically stacked`);
+        const compactFit=profile.touch!==false;
+        assert.ok(compactFit
+          ?mapBefore.fitButtonWidth>=34&&mapBefore.fitButtonWidth<40&&mapBefore.fitTouchHit
+          :mapBefore.fitButtonWidth>=44&&mapBefore.fitButtonWidth<48,
+        `${profile.name}/${project.id}: Fit should be visually compact with a retained touch target (${JSON.stringify(mapBefore)})`);
+        assert.equal(mapBefore.layout, 'wide', `${profile.name}/${project.id}: mobile Map is not horizontal`);
+        assert.ok(mapBefore.width > 0 && mapBefore.height > 0,
+          `${profile.name}/${project.id}: Fit collapsed the horizontal map extent`);
         await page.screenshot({ path: resolve(output, `${profile.name}-${project.id}-map.png`) });
         await tapVisible(page.locator('#projectFlow [data-flow-zoom="in"]'));
         assert.equal(await page.locator('#ainourContextHint, [data-ainour="ask-context"]').count(), 0,

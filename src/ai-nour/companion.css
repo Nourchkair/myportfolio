@@ -157,19 +157,20 @@ body.minimal .ainour-pill[data-conversation="minimized"]:not([data-live="true"])
   width:7px;
   height:7px;
   flex:none;
-  border:1px solid rgba(255,255,255,.44);
+  border:1px solid rgba(255,184,92,.9);
   border-radius:50%;
-  background:rgba(255,255,255,.18);
-  box-shadow:0 0 0 2px rgba(255,255,255,.035);
+  background:#ffb85c;
+  box-shadow:0 0 0 2px rgba(255,184,92,.12),0 0 8px rgba(255,184,92,.38);
 }
+.ainour-pill[data-service="ready"] .ainour-status-icon,
 .ainour-pill[data-live="true"] .ainour-status-icon {
   border-color:rgba(126,231,196,.9);
   background:#7ee7c4;
   box-shadow:0 0 0 2px rgba(126,231,196,.12),0 0 9px rgba(126,231,196,.54);
 }
 .ainour-pill[data-state="connecting"] .ainour-status-icon {
-  border-color:rgba(255,210,161,.9);
-  background:var(--accent,#ffd2a1);
+  border-color:rgba(255,184,92,.9);
+  background:#ffb85c;
   animation:ainour-status-pulse 1s ease-in-out infinite
 }
 .ainour-pill[data-state="speaking"] .ainour-status-icon:after {
@@ -178,7 +179,8 @@ body.minimal .ainour-pill[data-conversation="minimized"]:not([data-live="true"])
 }
 .ainour-pill[data-state="error"] .ainour-status-icon,
 .ainour-pill[data-feedback="error"] .ainour-status-icon {
-  border-color:rgba(255,180,180,.9);background:#ffaaa7
+  border-color:rgba(255,184,92,.9);background:#ffb85c;
+  box-shadow:0 0 0 2px rgba(255,184,92,.12),0 0 8px rgba(255,184,92,.38)
 }
 @keyframes ainour-status-pulse {
   50%{opacity:.48;transform:scale(.78)}
@@ -757,9 +759,9 @@ body.minimal .ainour-pill[data-conversation="minimized"]:not([data-live="true"])
     background: none;
   }
   .ainour-pill .ainour-dock-entry {
-    width: 100%;
+    width: auto;
     min-width: 0;
-    flex: none;
+    flex: 1 1 0;
   }
   .ainour-pill .ainour-dock-entry .ainour-compose {
     padding: 0;
@@ -773,8 +775,21 @@ body.minimal .ainour-pill[data-conversation="minimized"]:not([data-live="true"])
     min-height: 50px;
     padding: 3px 4px 3px 10px;
     border: 1px solid rgba(255,255,255,.19);
-    border-radius: 16px;
+    border-radius: 999px;
     background: rgba(0,0,0,.2);
+  }
+  .ainour-pill[data-conversation="minimized"]:not([data-live="true"]) {
+    padding: 0;
+    border-radius: 999px;
+    border-color: transparent;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  .ainour-pill[data-conversation="minimized"]:not([data-live="true"]) .ainour-dock-row {
+    display: block;
+    margin: 0;
   }
   .ainour-pill .ainour-voice-controls { display: contents; }
   .ainour-pill .ainour-dock-identity {

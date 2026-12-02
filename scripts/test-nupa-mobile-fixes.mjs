@@ -15,6 +15,7 @@ let browser;
 let gateway;
 let socketReady = Promise.withResolvers();
 let remainingMs = 600_000;
+let mockChatUnavailable = false;
 const resetsAt = Date.now() + 3_600_000;
 const withTimeout = (promise, message) => Promise.race([
   promise,
@@ -244,12 +245,14 @@ async function main() {
     if (pathname.startsWith('/api/session/')) return json({
       session: { id: 'mobile-fixes-session', locale: 'en', messages: [] }
     });
-    if (pathname === '/api/chat') return json({
-      sessionId: 'mobile-fixes-session',
-      locale: 'en',
-      reply: 'The mock response confirms text remains available during voice.',
-      actions: []
-    });
+    if (pathname === '/api/chat') return mockChatUnavailable
+      ? json({ error: { code: 'TEMPORARY_UNAVAILABLE', message: 'Mock chat unavailable.' } }, 503)
+      : json({
+        sessionId: 'mobile-fixes-session',
+        locale: 'en',
+        reply: 'The mock response confirms text remains available during voice.',
+        actions: []
+      });
     if (pathname === '/api/live/gateway-ticket') return json({
       sessionId: 'mobile-fixes-session',
       gatewayId: 'mock-mobile-gateway',
@@ -290,6 +293,39 @@ async function main() {
     'Opening chat after consent should not focus the composer or summon the keyboard');
   await page.locator('#ainourPanel [data-ainour="minimize"]').tap();
   await hidden(page, '#ainourPanel');
+  await dockState(page, 'service', 'ready');
+  const collapsedReady = await page.evaluate(() => {
+    const pill=document.querySelector('#ainourPill');
+    const outer=getComputedStyle(pill);
+    const composer=getComputedStyle(pill.querySelector('.ainour-compose-bar'));
+    const status=getComputedStyle(pill.querySelector('.ainour-status-icon'));
+    return {
+      conversation:pill.dataset.conversation,
+      service:pill.dataset.service,
+      borderColor:outer.borderTopColor,
+      backgroundColor:outer.backgroundColor,
+      backdropFilter:outer.backdropFilter,
+      boxShadow:outer.boxShadow,
+      composerBorder:composer.borderTopColor,
+      statusDisplay:status.display,
+      statusColor:status.backgroundColor,
+      statusTitle:pill.querySelector('.ainour-status-icon').title,
+      placeholder:pill.querySelector('#ainourInput').placeholder
+    };
+  });
+  assert.equal(collapsedReady.conversation,'minimized');
+  assert.equal(collapsedReady.service,'ready');
+  assert.ok(['transparent','rgba(0, 0, 0, 0)'].includes(collapsedReady.borderColor),
+    `Collapsed composer retained an outer border: ${JSON.stringify(collapsedReady)}`);
+  assert.equal(collapsedReady.backgroundColor,'rgba(0, 0, 0, 0)');
+  assert.equal(collapsedReady.backdropFilter,'none');
+  assert.equal(collapsedReady.boxShadow,'none');
+  assert.notEqual(collapsedReady.composerBorder,'rgba(0, 0, 0, 0)',
+    'The single inner composer pill should remain visible');
+  assert.equal(collapsedReady.statusColor,'rgb(126, 231, 196)',
+    'A ready Nupa service should use a green status dot');
+  assert.equal(collapsedReady.statusTitle,'Nupa is working');
+  report.interactions.push({ name:'collapsed composer is a single pill with a green ready dot', ...collapsedReady });
 
   await mic.tap();
   await visible(page, '#ainourMicGate');
@@ -819,6 +855,37 @@ async function main() {
     .getByText('The mock response confirms text remains available during voice.', { exact: true })
     .first()
     .waitFor({ state: 'visible' });
+  mockChatUnavailable=true;
+  await input.fill('Check the unavailable status indicator.');
+  await visible(page,'#ainourSend');
+  await page.locator('#ainourSend').tap();
+  await dockState(page,'service','unavailable');
+  await page.locator('#ainourPanel [data-ainour="minimize"]').tap();
+  await hidden(page,'#ainourPanel');
+  const collapsedUnavailable=await page.evaluate(()=>{
+    const pill=document.querySelector('#ainourPill');
+    const outer=getComputedStyle(pill);
+    const status=pill.querySelector('.ainour-status-icon');
+    return {
+      conversation:pill.dataset.conversation,
+      service:pill.dataset.service,
+      borderColor:outer.borderTopColor,
+      backgroundColor:outer.backgroundColor,
+      boxShadow:outer.boxShadow,
+      statusColor:getComputedStyle(status).backgroundColor,
+      statusTitle:status.title
+    };
+  });
+  assert.equal(collapsedUnavailable.conversation,'minimized');
+  assert.equal(collapsedUnavailable.service,'unavailable');
+  assert.ok(['transparent','rgba(0, 0, 0, 0)'].includes(collapsedUnavailable.borderColor),
+    `Unavailable feedback added a second outer box: ${JSON.stringify(collapsedUnavailable)}`);
+  assert.equal(collapsedUnavailable.backgroundColor,'rgba(0, 0, 0, 0)');
+  assert.equal(collapsedUnavailable.boxShadow,'none');
+  assert.equal(collapsedUnavailable.statusColor,'rgb(255, 184, 92)',
+    'An unavailable Nupa service should use an orange status dot');
+  assert.equal(collapsedUnavailable.statusTitle,'Nupa is unavailable');
+  report.interactions.push({ name:'collapsed composer uses an orange dot when chat is unavailable', ...collapsedUnavailable });
   phase23.conversation.sheet = openSheet;
   phase23.conversation.keyboard = keyboardGeometry;
   phase23.conversation.rotation = landscapeSheet;

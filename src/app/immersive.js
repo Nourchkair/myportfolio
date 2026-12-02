@@ -26,6 +26,19 @@ const PROJECT_CARDS=PROJECTS.map(p=>({type:'project',id:p.id,deck:'projects'}));
 const ALL_CARDS=[...MAIN_CARDS,...PROJECT_CARDS];
 const HOME_MAIN=0;
 
+function usesMobileCardPairs(){
+  return matchMedia('(max-width:760px), (pointer:coarse) and (max-width:1020px) and (max-height:500px)').matches;
+}
+function mobileMainPanelsVisible(){
+  return usesMobileCardPairs()&&mode==='home'&&deck==='main';
+}
+function mobileProjectPairsVisible(){
+  return usesMobileCardPairs()&&mode==='home'&&deck==='projects';
+}
+function projectPageStart(index=projectIndex){
+  return mobileProjectPairsVisible()?Math.floor(index/2)*2:index;
+}
+
 let deck='main';
 let mainIndex=HOME_MAIN;
 let projectIndex=0;
@@ -225,6 +238,15 @@ function buildCards(){
     el.addEventListener('click',e=>{
       if(e.target.closest('button,a,details')) return;
       if(elDeck!==deck) return;
+      if(mobileMainPanelsVisible()){
+        if(item.type==='profile') openAbout(el);
+        else if(item.type==='projects') openProjectDeck();
+        return;
+      }
+      if(mobileProjectPairsVisible()&&item.type==='project'){
+        openProject(item.id);
+        return;
+      }
       if(idx===activeIndex()){
         if(item.type==='profile'){ openAbout(el); return; }
         if(item.type==='journey'){ goProfessional(); return; }
@@ -244,6 +266,8 @@ function buildCards(){
       }
       if(e.key==='Enter'||e.key===' '){
         e.preventDefault();
+        if(mobileMainPanelsVisible()&&item.type==='projects'){ openProjectDeck(); return; }
+        if(mobileProjectPairsVisible()&&item.type==='project'){ openProject(item.id); return; }
         goCard(idx);
       }
     });
@@ -268,10 +292,13 @@ function offsetFor(i,active,n){
 function updateCards(){
   const cards=currentCards();
   const ai=activeIndex();
+  const mainPair=mobileMainPanelsVisible();
+  const projectPair=mobileProjectPairsVisible();
+  const pairStart=projectPair?Math.floor(ai/2)*2:ai;
   cardEls.forEach(el=>{
     const elDeck=el.dataset.deck;
     if(elDeck!==deck){
-      el.classList.remove('pos-0','pos-1','pos--1','pos-2','pos--2','pos-hidden','is-active');
+      el.classList.remove('pos-0','pos-1','pos--1','pos-2','pos--2','pos-hidden','is-active','is-pair-visible');
       el.classList.add('pos-hidden');
       el.inert=true;
       el.setAttribute('aria-hidden','true');
@@ -281,11 +308,17 @@ function updateCards(){
     }
     const idx=+el.dataset.deckIndex;
     const d=offsetFor(idx,ai,cards.length);
-    const pos=d===0?'pos-0':d===1?'pos-1':d===-1?'pos--1':d===2?'pos-2':d===-2?'pos--2':'pos-hidden';
+    const pairVisible=mainPair||(projectPair&&idx>=pairStart&&idx<pairStart+2);
+    const pos=mainPair
+      ?(idx===0?'pos-0':idx===1?'pos-1':'pos-hidden')
+      :projectPair
+        ?(idx===pairStart?'pos-0':idx===pairStart+1?'pos-1':'pos-hidden')
+        :d===0?'pos-0':d===1?'pos-1':d===-1?'pos--1':d===2?'pos-2':d===-2?'pos--2':'pos-hidden';
     el.classList.remove('pos-0','pos-1','pos--1','pos-2','pos--2','pos-hidden');
     el.classList.add(pos);
-    const hidden=pos==='pos-hidden';
+    const hidden=pos==='pos-hidden'||((mainPair||projectPair)&&!pairVisible);
     const isActive=d===0;
+    el.classList.toggle('is-pair-visible',pairVisible&&!isActive);
     el.inert=hidden;
     el.setAttribute('aria-hidden',hidden?'true':'false');
     if(isActive) el.removeAttribute('role');
@@ -294,31 +327,52 @@ function updateCards(){
     el.tabIndex=hidden||isActive?-1:0;
     el.classList.toggle('is-active',isActive);
     const body=el.querySelector('.card-body');
-    if(body){ body.inert=!isActive; if(isActive) body.scrollTop=0; }
+    if(body){ body.inert=!pairVisible&&!isActive; if(pairVisible||isActive) body.scrollTop=0; }
   });
   updateDots();
 }
 function goCard(i,announceIt=true){
   const n=currentCards().length;
-  setActiveIndex(((i%n)+n)%n);
+  let next=((i%n)+n)%n;
+  if(mobileMainPanelsVisible()) next=HOME_MAIN;
+  else if(mobileProjectPairsVisible()) next=Math.floor(next/2)*2;
+  setActiveIndex(next);
   updateCards();
   if(document.body.classList.contains('ready')) setActiveNav(deckNavName());
-  if(announceIt&&document.body.classList.contains('ready')) announce(`${cardLabel(activeCard())}, ${activeIndex()+1} of ${n}`);
+  if(announceIt&&document.body.classList.contains('ready')){
+    if(mobileProjectPairsVisible()) announce(`Project page ${Math.floor(activeIndex()/2)+1} of ${Math.ceil(n/2)}`);
+    else announce(`${cardLabel(activeCard())}, ${activeIndex()+1} of ${n}`);
+  }
   if(deck==='projects') schedulePrewarm(PROJECT_CARDS[activeIndex()].id);
 }
 function navCard(dir){
   if(mode!=='home') setMode('home');
+  if(mobileProjectPairsVisible()){
+    const pages=Math.ceil(currentCards().length/2);
+    const page=(Math.floor(activeIndex()/2)+dir+pages)%pages;
+    goCard(page*2);
+    return;
+  }
   goCard(activeIndex()+dir);
 }
 function renderDots(){
   const cards=currentCards();
-  $('cardDots').innerHTML=cards.map((c,i)=>`<button class="card-dot" data-dot-index="${i}" aria-label="${cardLabel(c)}" aria-current="${i===activeIndex()}"><span>${escHTML(cardLabel(c))}</span></button>`).join('');
+  const paired=mobileProjectPairsVisible();
+  const starts=paired?Array.from({length:Math.ceil(cards.length/2)},(_,page)=>page*2):cards.map((_,i)=>i);
+  $('cardDots').innerHTML=starts.map(start=>{
+    const label=paired?`Projects ${start+1}–${Math.min(start+2,cards.length)}`:cardLabel(cards[start]);
+    const active=paired?start===Math.floor(activeIndex()/2)*2:start===activeIndex();
+    return `<button class="card-dot" data-dot-index="${start}" aria-label="${escHTML(label)}" aria-current="${active}"><span>${escHTML(label)}</span></button>`;
+  }).join('');
   $('cardDots').querySelectorAll('[data-dot-index]').forEach(el=>{
     el.addEventListener('click',()=>goCard(+el.dataset.dotIndex));
   });
 }
 function updateDots(){
-  $('cardDots').querySelectorAll('[data-dot-index]').forEach((el,i)=>el.setAttribute('aria-current',i===activeIndex()?'true':'false'));
+  const active=mobileProjectPairsVisible()?Math.floor(activeIndex()/2)*2:activeIndex();
+  $('cardDots').querySelectorAll('[data-dot-index]').forEach(el=>
+    el.setAttribute('aria-current',+el.dataset.dotIndex===active?'true':'false')
+  );
 }
 function updateDeckChrome(){
   document.body.dataset.deck=deck;
@@ -342,12 +396,8 @@ function setActiveNav(name){
     if(active) btn.setAttribute('aria-current','page'); else btn.removeAttribute('aria-current');
   });
 }
-function mainNavForCard(){
-  const card=activeCard();
-  return card&&card.type==='projects'?'projects':'me';
-}
 function deckNavName(){
-  return deck==='projects'?'projects':mainNavForCard();
+  return deck==='projects'?'projects':'home';
 }
 function syncUtilityToggleLabel(){}
 function resetToHomeChrome(){
@@ -1113,6 +1163,7 @@ function openProjectDeck(projectId,opts={}){
   if(mode!=='home'){ mode='home'; document.body.dataset.mode='home'; }
   deck='projects';
   projectIndex=projectId?projectIndexFor(projectId):0;
+  projectIndex=projectPageStart(projectIndex);
   updateDeckChrome();
   renderDots();
   updateCards();
@@ -1130,7 +1181,7 @@ function openMainDeck(){
   renderDots();
   updateCards();
   syncA11y();
-  setActiveNav('me');
+  setActiveNav('home');
   announce('Main panels');
 }
 
@@ -1197,6 +1248,10 @@ const PROJECT_CLOSE_EASE='cubic-bezier(.45,.05,.25,1)';
 function projectById(id){ return PROJECT_BY_ID[id]||null; }
 function currentProject(){ return projectById(currentProjectId); }
 function projectIndexFor(id){ return Math.max(0,PROJECTS.findIndex(p=>p.id===id)); }
+function projectDeckCard(id){
+  const index=projectIndexFor(id);
+  return document.querySelector(`#cardStage .os-card[data-deck="projects"][data-deck-index="${index}"]`);
+}
 /* ---------- Customer Acquisition overview + process view ---------- */
 function projectOverviewBriefHTML(p){
   const o=p.overview;
@@ -1451,7 +1506,7 @@ function applyFlowMapLayout(){
   const flow=project?.flow;
   const {viewport,canvas}=flowMapParts();
   if(!flow||!viewport||!canvas) return false;
-  const vertical=prefersFlowSteps();
+  const vertical=false;
   const originalWidth=flow.canvas?.width||2220;
   const originalHeight=flow.canvas?.height||640;
   const nodesById=new Map([...canvas.querySelectorAll('.pw-flow-node')].map(node=>[node.dataset.flowNode,node]));
@@ -1707,7 +1762,15 @@ function setProjectFlowView(view,opts={}){
     const firstMapView=!flowMapWasShown;
     flowMapWasShown=true;
     if(firstMapView&&opts.fit!==false&&prefersFlowSteps()){
-      requestAnimationFrame(()=>fitFlowMap());
+      requestAnimationFrame(()=>{
+        const {viewport,canvas}=flowMapParts();
+        if(canvas?.dataset.layout==='wide'&&viewport){
+          flowMapScale=matchMedia('(orientation:landscape)').matches ? 0.58 : 0.72;
+          updateFlowMapExtent(flowMapScale);
+          viewport.scrollLeft=0;
+          viewport.scrollTop=0;
+        }else fitFlowMap();
+      });
     }else if(opts.fit===true){
       requestAnimationFrame(()=>fitFlowMap());
     }
@@ -2371,7 +2434,7 @@ function openProject(id,opts={}){
   const p=projectById(id);
   if(!p) return;
   const wasOpen=$('project').classList.contains('open');
-  const activeEl=document.querySelector('.os-card.pos-0[data-deck="projects"]');
+  const activeEl=projectDeckCard(id)||document.querySelector('.os-card.pos-0[data-deck="projects"]');
   const fromRect=!wasOpen&&activeEl?activeEl.getBoundingClientRect():null;
   const willAnimate=!opts.noFlight&&!wasOpen&&canAnimateProject()&&!!activeEl;
   currentProjectId=id;
@@ -2446,14 +2509,14 @@ function closeProject(opts={}){
     schedulePrewarm(deck==='projects'?PROJECT_CARDS[activeIndex()].id:null);
     setActiveNav(deckNavName());
     if(restoreFocus) setTimeout(()=>{
-      const activeEl=document.querySelector('.os-card.pos-0[data-deck="projects"]');
+      const activeEl=projectDeckCard(currentProjectId)||document.querySelector('.os-card.pos-0[data-deck="projects"]');
       if(activeEl) activeEl.focus({preventScroll:true});
     },30);
   };
   if(!opts.silent) announce('Back to project deck');
   if(opts.immediate||flowWasOpen||!canAnimateProject()){ finish(); return; }
   const slot=$('projectHeroSlot');
-  const target=document.querySelector('.os-card.pos-0[data-deck="projects"]');
+  const target=projectDeckCard(currentProjectId)||document.querySelector('.os-card.pos-0[data-deck="projects"]');
   if(!slot||!target){ finish(); return; }
   const current=getComputedStyle(slot).transform;
   slot.getAnimations().forEach(a=>a.cancel());
@@ -2880,9 +2943,17 @@ document.addEventListener('pointermove',e=>{
 },{passive:true});
 
 let projectFitTimer=null;
+let lastMobileDeckPairMode=usesMobileCardPairs();
 window.addEventListener('resize',()=>{
   if(projectFitTimer) clearTimeout(projectFitTimer);
   projectFitTimer=setTimeout(()=>{
+    const pairMode=usesMobileCardPairs();
+    if(pairMode!==lastMobileDeckPairMode){
+      lastMobileDeckPairMode=pairMode;
+      renderDots();
+      updateCards();
+      syncA11y();
+    }
     if($('project').classList.contains('open')) positionProjectFlowCta();
     if($('project').classList.contains('open')&&!document.body.classList.contains('project-closing')) fitProjectStage();
     if($('project').classList.contains('project-flow-mode')&&!flowViewExplicit){
