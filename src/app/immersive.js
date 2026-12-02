@@ -1378,6 +1378,7 @@ function projectFlowHTML(p){
       <div class="pw-flow-heading">
         <span class="pw-flow-eyebrow">${escHTML(f.eyebrow)}</span>
         <b>${escHTML(f.title)}</b>
+        <span class="pw-flow-project-title">${escHTML(p.fullTitle||p.title)}</span>
       </div>
       <span class="pw-flow-hint">${escHTML(f.hint||'Drag or scroll horizontally · Hover or focus a step')}</span>
       <div class="pw-flow-actions">
@@ -1851,11 +1852,50 @@ function bindFlowMapTouchGestures(flow){
   viewport.addEventListener('pointerup',finish,{passive:true});
   viewport.addEventListener('pointercancel',finish,{passive:true});
 }
+function effectiveOverviewCarousel(){
+  return matchMedia('(max-width:760px), (pointer:coarse) and (max-width:1020px) and (max-height:540px)').matches;
+}
+function updateProjectOverviewPagination(){
+  const stage=$('projectStage');
+  const nav=$('projectOverviewPagination');
+  if(!stage||!nav||!effectiveOverviewCarousel()) return;
+  const panels=[...stage.querySelectorAll('.pw-overview-what,.pw-overview-challenges,.pw-overview-value')];
+  const center=stage.getBoundingClientRect().left+stage.clientWidth/2;
+  let active=0;
+  let distance=Infinity;
+  panels.forEach((panel,index)=>{
+    const rect=panel.getBoundingClientRect();
+    const next=Math.abs(rect.left+rect.width/2-center);
+    if(next<distance){distance=next;active=index;}
+  });
+  nav.querySelectorAll('[data-overview-panel]').forEach((button,index)=>
+    button.setAttribute('aria-pressed',String(index===active)));
+}
 function bindProjectFlowControls(){
   const root=$('project');
   if(!root||root.dataset.flowControlsBound==='true') return;
   root.dataset.flowControlsBound='true';
   root.addEventListener('click',e=>{
+    const overviewButton=e.target.closest('[data-overview-panel]');
+    if(overviewButton){
+      e.preventDefault();
+      const stage=$('projectStage');
+      const selector={
+        what:'.pw-overview-what',
+        challenges:'.pw-overview-challenges',
+        value:'.pw-overview-value'
+      }[overviewButton.dataset.overviewPanel];
+      const target=selector&&stage?.querySelector(selector);
+      if(stage&&target){
+        const stageRect=stage.getBoundingClientRect();
+        const targetRect=target.getBoundingClientRect();
+        stage.scrollTo({
+          left:stage.scrollLeft+targetRect.left+targetRect.width/2-(stageRect.left+stage.clientWidth/2),
+          behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'
+        });
+      }
+      return;
+    }
     if(suppressFlowClick&&e.target.closest('#projectFlowViewport')){
       suppressFlowClick=false;
       e.preventDefault();
@@ -1916,8 +1956,9 @@ function bindProjectFlowControls(){
       publishState();
     }
   });
-  root.addEventListener('scroll',()=>{
+  root.addEventListener('scroll',event=>{
     if(root.classList.contains('project-flow-mode')) updateFlowContentInset();
+    if(event.target===$('projectStage')) updateProjectOverviewPagination();
   },{capture:true,passive:true});
   const flow=$('projectFlow');
   if(!flow) return;
@@ -2087,6 +2128,15 @@ function primeProjectTemplates(){
 }
 function mountProject(id,hideCta=false){
   const t=PROJECT_TEMPLATES[id];
+  const p=projectById(id);
+  const overviewTitle=$('projectOverviewTitle');
+  const overviewTitleText=overviewTitle?.querySelector('h1');
+  if(overviewTitle){
+    overviewTitle.hidden=!p?.overview;
+    if(overviewTitleText) overviewTitleText.textContent=p?.fullTitle||p?.title||'';
+  }
+  const overviewPagination=$('projectOverviewPagination');
+  if(overviewPagination) overviewPagination.hidden=!p?.overview;
   $('projectMobileFlowSlot')?.replaceChildren();
   if(t){
     const heroFrag=t.hero.content.cloneNode(true);
@@ -2101,7 +2151,6 @@ function mountProject(id,hideCta=false){
     else $('projectFlow').replaceChildren();
     return;
   }
-  const p=projectById(id);
   $('projectHero').innerHTML=projectHeroHTML(p,id);
   if(hideCta){
     const f=$('projectHero').querySelector('.pw-project-frame');
@@ -2123,7 +2172,8 @@ function positionProjectFlowCta(){
   const value=$('projectGallery')?.querySelector('.pw-overview-value');
   const compactLandscape=matchMedia('(orientation:landscape) and (min-width:560px) and (max-width:1020px) and (max-height:540px)').matches;
   const touchTabletLandscape=matchMedia('(orientation:landscape) and (pointer:coarse) and (min-width:1021px) and (max-width:1280px) and (max-height:900px)').matches;
-  const target=(compactLandscape||touchTabletLandscape)&&landscapeSlot
+  const compactPhone=matchMedia('(max-width:760px)').matches;
+  const target=(compactLandscape||touchTabletLandscape||compactPhone)&&landscapeSlot
     ?landscapeSlot
     :window.innerWidth<=1020&&slot?slot:value;
   if(target&&footer.parentElement!==target) target.append(footer);
@@ -2132,6 +2182,9 @@ function resetProjectWorkspace(p){
   document.querySelectorAll('.pw-overview-body').forEach(el=>{ el.scrollTop=0; });
   const canvas=projectCanvasEl();
   if(canvas) canvas.scrollTop=0;
+  const stage=$('projectStage');
+  if(stage) stage.scrollLeft=0;
+  updateProjectOverviewPagination();
 }
 let prewarmedId=null;
 let prewarmKey='';
@@ -2214,6 +2267,7 @@ function openProject(id,opts={}){
   resetProjectWorkspace(p);
   $('project').classList.toggle('project-has-overview',!!p.overview);
   $('project').dataset.project=p.id;
+  updateProjectOverviewPagination();
   positionProjectFlowCta();
   $('project').classList.toggle('entering',willAnimate);
   $('project').classList.add('open');

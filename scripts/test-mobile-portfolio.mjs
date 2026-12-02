@@ -66,7 +66,14 @@ async function main() {
     const cdp = await context.newCDPSession(page);
     await page.goto(`${portfolio}/`);
     await page.locator('[data-explore="independent"]').click();
-    await page.waitForFunction(() => document.body.classList.contains('ready'));
+    await page.waitForFunction(() => document.body.classList.contains('ready')).catch(async error => {
+      const state = await page.evaluate(() => ({
+        body: document.body.className,
+        status: window.NourOS?.getStatus?.() || null,
+        intro: document.querySelector('#introChoices')?.outerHTML.slice(0, 600) || null
+      }));
+      throw new Error(`Portfolio entry did not finish: ${JSON.stringify({ state, pageErrors: report.pageErrors })}; ${error.message}`);
+    });
     report.contactPortraitDeferredUntilRoute = !await page.evaluate(() =>
       performance.getEntriesByType('resource')
         .some(entry => new URL(entry.name).pathname.includes('/portraits/nour-contact-'))
@@ -127,6 +134,7 @@ async function main() {
         content: {
           title: document.querySelector('#projectHero .card-body h2, #aboutMeContent h1, #proChapter h2')?.textContent.trim() || null,
           homeAboutCta: rect('.home-mobile-cta'),
+          homeBottomPillDisplay: getComputedStyle(document.querySelector('.carousel-foot')).display,
           homeSectionLinks: [...document.querySelectorAll('body[data-deck="main"] .card-dot')].map((button) => ({
             label: button.innerText.trim(),
             height: Math.round(button.getBoundingClientRect().height * 10) / 10
@@ -203,6 +211,24 @@ async function main() {
             route: window.NourOS?.getStatus().route,
             title: text('#projectHero .card-body h2'),
             description: text('#projectHero .card-body .card-desc'),
+            floatingTitle: text('#projectOverviewTitle h1'),
+            projectHeroDisplay: getComputedStyle(document.querySelector('#projectHeroSlot')).display,
+            overviewCarousel: {
+              display: getComputedStyle(document.querySelector('#projectStage')).display,
+              scrollWidth: document.querySelector('#projectStage')?.scrollWidth || 0,
+              clientWidth: document.querySelector('#projectStage')?.clientWidth || 0,
+              panels: [...document.querySelectorAll('#projectStage .pw-overview-window')].map(panel => ({
+                title: panel.querySelector('h2')?.textContent.trim() || '',
+                width: Math.round(panel.getBoundingClientRect().width)
+              })),
+              paginationDisplay: getComputedStyle(document.querySelector('#projectOverviewPagination')).display,
+              pagination: [...document.querySelectorAll('#projectOverviewPagination button')].map(button => ({
+                label: button.getAttribute('aria-label'),
+                pressed: button.getAttribute('aria-pressed'),
+                width: Math.round(button.getBoundingClientRect().width),
+                height: Math.round(button.getBoundingClientRect().height)
+              }))
+            },
             challenges: text('#pwOverviewChallengesTitle') && text('.pw-overview-challenges .pw-overview-list'),
             value: text('#pwOverviewValueTitle') && text('.pw-overview-list--value'),
             contribution: text('#pwContributionTitle') && text('.pw-overview-contribution'),
@@ -230,6 +256,14 @@ async function main() {
             dockBottom: document.querySelector('#ainourPill')?.getBoundingClientRect().bottom || 0
           };
         }, { profile: profile.name, id });
+        if (profile.width <= 760 || profile.name === 'short-landscape-844x390') {
+          assert.equal(overview.floatingTitle, overview.title, `${profile.name}/${id}: floating project title is missing`);
+          assert.equal(overview.projectHeroDisplay, 'none', `${profile.name}/${id}: original project card was not replaced`);
+          assert.equal(overview.overviewCarousel.panels.length, 3, `${profile.name}/${id}: expected three swipe panels`);
+          assert.ok(overview.overviewCarousel.scrollWidth > overview.overviewCarousel.clientWidth,
+            `${profile.name}/${id}: detail panels are not horizontally scrollable`);
+          assert.equal(overview.overviewCarousel.paginationDisplay, 'flex');
+        }
         report.projects.push(overview);
         if (id === 'acquisition') {
           await page.screenshot({
@@ -253,6 +287,8 @@ async function main() {
       return { width: box.width, height: box.height, href: link.getAttribute('href') };
     }));
     assert.ok(navigationTargets.every((target) => target.width >= 44 && target.height >= 44));
+    const homeBottomPillDisplay = await page.locator('.carousel-foot').evaluate(element => getComputedStyle(element).display);
+    assert.equal(homeBottomPillDisplay, 'none', 'The bottom section-navigation pill should be removed from Home on phones');
     await mobileNavigation.locator('a[data-nav="contact"]').click();
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/contact');
     await mobileNavigation.locator('a[data-nav="home"]').click();
@@ -273,6 +309,42 @@ async function main() {
     };
 
     await routeTo('/projects/acquisition');
+    const overviewCarousel = await page.evaluate(() => {
+      const stage = document.querySelector('#projectStage');
+      const panels = [...document.querySelectorAll('#projectStage .pw-overview-window')];
+      const title = document.querySelector('#projectOverviewTitle');
+      return {
+        title: title?.querySelector('h1')?.textContent.trim() || '',
+        titleVisible: Boolean(title && getComputedStyle(title).display !== 'none'),
+        heroVisible: getComputedStyle(document.querySelector('#projectHeroSlot')).display !== 'none',
+        panels: panels.map(panel => ({
+          title: panel.querySelector('h2')?.textContent.trim() || '',
+          width: panel.getBoundingClientRect().width
+        })),
+        stage: { scrollWidth: stage.scrollWidth, clientWidth: stage.clientWidth },
+        pagination: [...document.querySelectorAll('#projectOverviewPagination button')].map(button => ({
+          label: button.getAttribute('aria-label'),
+          pressed: button.getAttribute('aria-pressed'),
+          width: button.getBoundingClientRect().width,
+          height: button.getBoundingClientRect().height
+        }))
+      };
+    });
+    assert.equal(overviewCarousel.title, 'Customer Acquisition');
+    assert.equal(overviewCarousel.titleVisible, true);
+    assert.equal(overviewCarousel.heroVisible, false, 'The original project cover should be replaced on phone detail pages');
+    assert.equal(overviewCarousel.panels.length, 3, 'Expected the three project detail panels');
+    assert.ok(overviewCarousel.panels.every(panel => panel.width > 180));
+    assert.ok(overviewCarousel.stage.scrollWidth > overviewCarousel.stage.clientWidth,
+      'The project detail panels should form a horizontally swipeable carousel');
+    assert.ok(overviewCarousel.pagination.length === 3 &&
+      overviewCarousel.pagination.every(button => button.width >= 44 && button.height >= 40));
+    await page.locator('#projectOverviewPagination [data-overview-panel="value"]').tap();
+    await page.waitForFunction(() =>
+      document.querySelector('#projectOverviewPagination [data-overview-panel="value"]')?.getAttribute('aria-pressed') === 'true'
+    );
+    const carouselScroll = await page.locator('#projectStage').evaluate(element => element.scrollLeft);
+    assert.ok(carouselScroll > 0, 'Selecting a project detail panel should advance the carousel');
     await page.locator('[data-project-flow]').click();
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/projects/acquisition/flow');
     await page.keyboard.press('Escape');

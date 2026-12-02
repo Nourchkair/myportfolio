@@ -164,6 +164,20 @@ async function main() {
     const node = profile.mobile
       ? page.locator(`#projectFlow .pw-flow-steps-view .pw-flow-step-toggle[data-flow-node="${contextNode.id}"]`)
       : page.locator(`#projectFlow .pw-flow-map-view .pw-flow-node[data-flow-node="${contextNode.id}"]`);
+    if (profile.mobile) {
+      await page.locator('.pw-flow-steps-view').evaluate(surface => { surface.scrollTop = surface.scrollHeight; });
+      await page.waitForTimeout(300);
+      const passiveHint = await page.evaluate(() => ({
+        hidden: document.querySelector('#ainourContextHint')?.hidden ?? true,
+        label: document.querySelector('#ainourContextHintTarget')?.textContent || ''
+      }));
+      assert.equal(passiveHint.hidden, true,
+        `${profile.name}: scrolling without a click or text highlight should not show a contextual prompt`);
+      await node.evaluate(element => element.focus({ preventScroll: true }));
+      await page.waitForTimeout(20);
+      assert.equal(await page.locator('#ainourContextHint').evaluate(element => element.hidden), true,
+        `${profile.name}: keyboard focus alone should not show a contextual prompt`);
+    }
     if (profile.mobile) await revealInsideSteps(node);
     else await node.scrollIntoViewIfNeeded();
     await page.waitForTimeout(280);
@@ -206,6 +220,8 @@ async function main() {
       scrollHint = await page.locator('#ainourContextHintTarget').textContent();
       assert.ok(project.flow.nodes.some(({ title }) => (scrollHint || '').includes(title)),
         `${profile.name}: settled Steps scroll lost its visible semantic node`);
+      assert.equal(scrollHint, tapHint,
+        `${profile.name}: scrolling replaced the last intentional page-click context`);
     }
     const tapQuestion = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/chat');
     await activate(page, page.locator('[data-ainour="ask-context"]'), profile.mobile);

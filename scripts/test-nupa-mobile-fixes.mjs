@@ -78,6 +78,7 @@ async function liveGeometry(page, profile, state) {
     const pill = document.querySelector('#ainourPill');
     const input = document.querySelector('#ainourInput');
     const controls = document.querySelector('#ainourVoiceControls');
+    const composeBar = document.querySelector('#ainourPill .ainour-compose-bar');
     const timer = document.querySelector('#ainourVoiceAllowance');
     const selectors = [
       '[data-ainour="mode-voice"]',
@@ -108,6 +109,10 @@ async function liveGeometry(page, profile, state) {
       },
       safeInsets: insets,
       controls: box(controls),
+      composeBar: box(composeBar),
+      controlsInsideComposer: selectors.every((selector) =>
+        pill.querySelector(selector)?.closest('.ainour-compose-bar') === composeBar
+      ),
       composer: box(document.querySelector('#ainourDockEntry')),
       input: box(input),
       inputReceivesHit: hit(input)?.receivesHit,
@@ -119,16 +124,18 @@ async function liveGeometry(page, profile, state) {
       dockReserve: getComputedStyle(document.documentElement).getPropertyValue('--ainour-dock-reserve').trim(),
       expectedDockReserve: `${Math.ceil(pill.getBoundingClientRect().height +
         Math.max(0, innerHeight - pill.getBoundingClientRect().bottom) + 16)}px`,
-      compactVoiceLayout: getComputedStyle(controls).display !== 'contents'
+      compactVoiceLayout: getComputedStyle(controls).display === 'contents'
     };
   }, { profile: profile.name, state, insets: profile.insets || { top: 0, bottom: 0, left: 0, right: 0 } });
 
   assert.ok(result.input.width > 100, `${profile.name} ${state}: input width was ${result.input.width}px`);
-  assert.ok(result.composer.width >= result.dock.width - 28, `${profile.name} ${state}: composer did not fill the dock`);
+  assert.ok(result.composer.width >= result.dock.width - 28,
+    `${profile.name} ${state}: composer did not fill the dock (${JSON.stringify({ dock: result.dock, composer: result.composer, composeBar: result.composeBar })})`);
   assert.equal(result.dockReserve, result.expectedDockReserve, `${profile.name} ${state}: dock reserve is stale`);
   assert.equal(result.timerOverlapsButton, false,
     `${profile.name} ${state}: allowance overlaps a control: ${JSON.stringify({ dock: result.dock, controls: result.controls, allowance: result.allowance, buttons: result.buttons })}`);
   assert.ok(result.buttons.length >= 3, `${profile.name} ${state}: expected voice controls were hidden`);
+  assert.equal(result.controlsInsideComposer, true, `${profile.name} ${state}: voice controls escaped the composer capsule`);
   assert.deepEqual(result.overlappingControls, [], `${profile.name} ${state}: voice controls overlap`);
   assert.ok(result.dockEdgeClearance.left >= result.safeInsets.left,
     `${profile.name} ${state}: dock overlaps the left safe area`);
@@ -137,10 +144,11 @@ async function liveGeometry(page, profile, state) {
   assert.ok(result.dockEdgeClearance.bottom >= result.safeInsets.bottom,
     `${profile.name} ${state}: dock overlaps the bottom safe area`);
   if (state === 'listening-presenting') {
-    assert.ok(result.controls.height <= 48, `${profile.name}: compact voice controls wrapped to ${result.controls.height}px`);
+    assert.ok(result.composeBar.height <= 104, `${profile.name}: integrated voice bar grew to ${result.composeBar.height}px`);
   }
   for (const button of result.buttons) {
-    assert.equal(button.receivesHit, true, `${profile.name} ${state}: ${button.label} missed its center hit test`);
+    assert.equal(button.receivesHit, true,
+      `${profile.name} ${state}: ${button.label} missed its center hit test (${JSON.stringify(button)}; controls=${JSON.stringify(result.buttons)}; composer=${JSON.stringify(result.composeBar)})`);
   }
   report.profiles.push(result);
   return result;
@@ -278,6 +286,8 @@ async function main() {
   await visible(page, '#ainourConsentBtn');
   await page.locator('#ainourConsentBtn').tap();
   await visible(page, '#ainourBody');
+  assert.equal(await input.evaluate(element => document.activeElement === element), false,
+    'Opening chat after consent should not focus the composer or summon the keyboard');
   await page.locator('#ainourPanel [data-ainour="minimize"]').tap();
   await hidden(page, '#ainourPanel');
 
@@ -400,6 +410,8 @@ async function main() {
   await toggle.tap();
   await visible(page, '#ainourPanel');
   await visible(page, '[data-ainour="mode-text"]');
+  assert.equal(await input.evaluate(element => document.activeElement === element), false,
+    'Opening an existing conversation should not focus the composer');
   await page.locator('#ainourThread')
     .getByText('The mock response confirms text remains available during voice.', { exact: true })
     .first()
@@ -407,6 +419,9 @@ async function main() {
   const expanded = await liveGeometry(page, narrow, 'typing-and-expanded-chat');
   await capture(page, 'after-voice-expanded-chat-320x640');
   assert.ok(expanded.input.width > 100);
+  await input.tap();
+  assert.equal(await input.evaluate(element => document.activeElement === element), true,
+    'Tapping the composer should focus it and allow the visitor to type');
   await toggle.tap();
   await hidden(page, '#ainourPanel');
 
@@ -651,6 +666,9 @@ async function main() {
   await routeTo(page, '/home');
   await toggle.tap();
   await visible(page, '#ainourPanel');
+  assert.equal(await input.evaluate(element => document.activeElement === element), false,
+    'Opening the conversation sheet should not focus the composer');
+  await input.tap();
   await page.waitForFunction(() => document.activeElement === document.querySelector('#ainourInput'));
   const openSheet = await page.evaluate(() => {
     const pill = document.querySelector('#ainourPill');

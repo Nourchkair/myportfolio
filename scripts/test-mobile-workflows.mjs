@@ -166,7 +166,7 @@ async function main() {
             .map(link => `${link.dataset.flowLinkFrom}->${link.dataset.flowLinkTo}`);
           const rect = element => {
             const box = element.getBoundingClientRect();
-            return { x: box.x, y: box.y, width: box.width, height: box.height };
+            return { x: box.x, y: box.y, width: box.width, height: box.height, bottom: box.bottom };
           };
           const view = document.querySelector('[data-flow-view-toggle="steps"]');
           return {
@@ -174,6 +174,9 @@ async function main() {
             nodeIds: [...steps.querySelectorAll('.pw-flow-step-toggle')].map(node => node.dataset.flowNode),
             links: [...new Set(links)].sort(),
             viewButton: rect(view),
+            returnButton: rect(root.querySelector('.pw-flow-back')),
+            viewSwitch: rect(root.querySelector('.pw-flow-view-switch')),
+            projectTitle: rect(root.querySelector('.pw-flow-project-title')),
             stepScrollWidth: steps.scrollWidth,
             stepClientWidth: steps.clientWidth,
             stepPaddingBottom: parseFloat(getComputedStyle(steps).paddingBottom),
@@ -192,6 +195,14 @@ async function main() {
         assert.match(graph.intro, /neighboring cards are not implied to be connected/i);
         assert.ok(graph.stepScrollWidth <= graph.stepClientWidth + 1, `${profile.name}/${project.id}: Steps view overflows horizontally`);
         assert.ok(graph.stepPaddingBottom >= 110, `${profile.name}/${project.id}: Steps view does not reserve space above the Nupa dock`);
+        if (profile.width <= 560 || profile.name === 'short-landscape-844x390') {
+          assert.ok(graph.returnButton && graph.viewSwitch &&
+            Math.abs((graph.returnButton.y + graph.returnButton.height / 2) -
+              (graph.viewSwitch.y + graph.viewSwitch.height / 2)) <= 3,
+          `${profile.name}/${project.id}: Back and Steps/Map should share a compact row (${JSON.stringify({ back: graph.returnButton, switch: graph.viewSwitch, heading: graph.projectTitle, bar: graph.flowBar })})`);
+          assert.ok(graph.projectTitle && graph.projectTitle.y >= graph.returnButton.bottom - 1,
+            `${profile.name}/${project.id}: project title should sit beneath the control row`);
+        }
 
         const edge = flow.connections[0];
         const nodeTargetId = `flow-node:${project.id}:${edge.from}`;
@@ -326,6 +337,12 @@ async function main() {
         assert.equal(mapBefore.fitVisible, true, `${profile.name}/${project.id}: accessible Fit control is missing`);
         await page.screenshot({ path: resolve(output, `${profile.name}-${project.id}-map.png`) });
         await tapVisible(page.locator('#projectFlow [data-flow-zoom="in"]'));
+        const lastClickContext = await page.evaluate(() => ({
+          hidden: document.querySelector('#ainourContextHint')?.hidden ?? true,
+          label: document.querySelector('#ainourContextHintTarget')?.textContent || ''
+        }));
+        assert.equal(lastClickContext.hidden, false,
+          `${profile.name}/${project.id}: clicking a map control should expose contextual follow-up`);
 
         const touchGestures = await page.evaluate(() => {
           const viewport = document.getElementById('projectFlowViewport');
@@ -365,17 +382,17 @@ async function main() {
         assert.ok(touchGestures.widthAfterPinch > mapBefore.width, `${profile.name}/${project.id}: pinch did not update map extent`);
         await page.waitForFunction(() => {
           const hint = document.querySelector('#ainourContextHint');
-          return hint && !hint.hidden && /map/i.test(document.querySelector('#ainourContextHintTarget')?.textContent || '');
+          return hint && !hint.hidden;
         }, null, { timeout: 2500 }).catch(() => false);
         const mapGestureContext = await page.evaluate(() => ({
           hidden: document.querySelector('#ainourContextHint')?.hidden ?? true,
           label: document.querySelector('#ainourContextHintTarget')?.textContent || ''
         }));
-        assert.equal(mapGestureContext.hidden, false,
-          `${profile.name}/${project.id}: map pan/pinch did not retain a contextual scroll target`);
-        assert.match(mapGestureContext.label, /map/i,
-          `${profile.name}/${project.id}: map gesture context was misclassified as a tap target`);
-        profileReport.contextualChecks.push({ type: 'map-pan-pinch', ...mapGestureContext });
+        assert.equal(mapGestureContext.hidden, lastClickContext.hidden,
+          `${profile.name}/${project.id}: a map gesture invented a contextual prompt`);
+        assert.equal(mapGestureContext.label, lastClickContext.label,
+          `${profile.name}/${project.id}: pan/pinch replaced the last intentional click context`);
+        profileReport.contextualChecks.push({ type: 'map-pan-pinch-keeps-last-click', ...mapGestureContext });
 
         const mapPresentation = await page.evaluate(async ({ projectId, from, to }) => {
           const canvas = document.querySelector('#projectFlow .pw-flow-map-view .pw-flow-canvas');

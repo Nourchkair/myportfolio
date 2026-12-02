@@ -3,11 +3,14 @@
 .home-mobile-actions{display:none}
 .pw-overview-cta-slot{display:none}
 .card-dot span{display:none}
+.pw-overview-title,.pw-overview-pagination{display:none}
+.pw-overview-title[hidden],.pw-overview-pagination[hidden]{display:none!important}
 
 @media (pointer:coarse), (max-width:760px), (max-width:1000px) and (max-height:500px){
   :root{--mobile-nav-clearance:calc(64px + env(safe-area-inset-top,0px))}
 
   .toolbar{display:none!important}
+  body.ready[data-mode="home"][data-deck="main"] .carousel-foot{display:none!important}
   .mobile-navigation{
     position:fixed;top:max(6px,env(safe-area-inset-top,0px));left:50%;z-index:165;
     display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;
@@ -105,6 +108,71 @@
   }
 
   .reading-nav a,.reading-exit{min-height:44px}
+}
+
+/* Phone project pages become a compact, swipeable set of three detail panels. */
+@media (max-width:760px), (pointer:coarse) and (max-width:1020px) and (max-height:540px){
+  #project.project-has-overview:not(.project-flow-mode) .pw-shell{
+    height:var(--app-visual-height,100dvh);min-height:0;overflow:hidden;gap:7px
+  }
+  #project.project-has-overview:not(.project-flow-mode) .pw-overview-title{
+    position:relative;z-index:5;display:flex;flex:none;align-items:baseline;gap:9px;
+    width:min(100%,760px);margin:0 auto;padding:1px 3px 3px;
+    color:rgba(255,255,255,.54);text-shadow:0 2px 12px rgba(0,0,0,.7)
+  }
+  #project.project-has-overview:not(.project-flow-mode) .pw-overview-title>span{
+    flex:none;font:600 7px/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)
+  }
+  #project.project-has-overview:not(.project-flow-mode) .pw-overview-title h1{
+    min-width:0;margin:0;overflow:hidden;color:#fff;font-size:clamp(19px,5.8vw,25px);
+    font-weight:650;line-height:1.05;letter-spacing:-.04em;text-overflow:ellipsis;white-space:nowrap
+  }
+  #project.project-has-overview:not(.project-flow-mode) #projectHeroSlot{display:none!important}
+  #project.project-has-overview:not(.project-flow-mode) #projectMobileFlowSlot{flex:none}
+  #project.project-has-overview:not(.project-flow-mode) .pw-canvas{
+    display:flex!important;flex:1 1 0;flex-direction:column;min-height:0;overflow:hidden!important;
+    align-items:stretch!important;padding:0!important
+  }
+  #project.project-has-overview:not(.project-flow-mode) .pw-stage{
+    position:relative;display:flex!important;flex:1 1 0;flex-direction:row!important;align-items:stretch!important;
+    gap:12px;width:100%;height:auto;min-height:0;margin:0;padding:2px 20px 8px;
+    overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;
+    scroll-snap-stop:normal;scroll-padding-inline:20px;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+    touch-action:pan-x pan-y;transform:none!important
+  }
+  #project.project-has-overview:not(.project-flow-mode) .pw-stage::-webkit-scrollbar{display:none}
+  #project.project-has-overview:not(.project-flow-mode) .pw-middle,
+  #project.project-has-overview:not(.project-flow-mode) .pw-right{display:contents!important}
+  #project.project-has-overview:not(.project-flow-mode) .pw-middle [data-mobile-flow-slot]{display:none!important}
+  #project.project-has-overview:not(.project-flow-mode) .pw-overview-window{
+    flex:0 0 calc(100% - 36px)!important;width:calc(100% - 36px);height:100%!important;min-height:0;
+    overflow:hidden;scroll-snap-align:center;scroll-snap-stop:always
+  }
+  #project.project-has-overview:not(.project-flow-mode) .pw-overview-body{
+    flex:1 1 auto;min-height:0;overflow-y:auto!important;padding:19px 17px 22px;
+    overscroll-behavior:contain;-webkit-overflow-scrolling:touch
+  }
+  #project.project-has-overview:not(.project-flow-mode) .pw-overview-body h2{
+    margin-bottom:11px;font-size:clamp(22px,6vw,26px);line-height:1.04
+  }
+  #project.project-has-overview:not(.project-flow-mode) .pw-overview-value{height:100%!important}
+  #project.project-has-overview:not(.project-flow-mode) .pw-overview-pagination{
+    display:flex;flex:none;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 0 2px
+  }
+  #project.project-has-overview:not(.project-flow-mode) .pw-overview-pagination button{
+    position:relative;display:grid;place-items:center;width:44px;height:42px;min-width:44px;min-height:42px;
+    padding:0;border:0;border-radius:999px;background:transparent;cursor:pointer;touch-action:manipulation
+  }
+  #project.project-has-overview:not(.project-flow-mode) .pw-overview-pagination button:before{
+    content:"";display:block;width:6px;height:6px;border-radius:999px;background:rgba(255,255,255,.38);
+    transition:width .2s ease,background .2s ease
+  }
+  #project.project-has-overview:not(.project-flow-mode) .pw-overview-pagination button[aria-pressed="true"]:before{
+    width:22px;background:var(--accent);box-shadow:0 0 10px var(--accent-soft)
+  }
+  #project.project-has-overview:not(.project-flow-mode) .pw-overview-pagination button:focus-visible{
+    outline:2px solid var(--accent);outline-offset:-3px
+  }
 }
 
 @media (max-width:1020px){
@@ -235,4 +303,16 @@
 
 @media(prefers-reduced-motion:reduce){
   .mobile-navigation,.mobile-navigation-link{transition:none!important}
+}
+
+/* Keep the swipe cards at a fixed viewport height after the legacy stack rules. */
+@media (max-width:760px), (pointer:coarse) and (max-width:1020px) and (max-height:540px){
+  #project.project-has-overview:not(.project-flow-mode) .pw-middle>.pw-overview-window,
+  #project.project-has-overview:not(.project-flow-mode) .pw-right>.pw-overview-window{
+    flex:0 0 calc(100% - 36px)!important;height:100%!important;min-height:0!important
+  }
+  #project.project-has-overview:not(.project-flow-mode) .pw-overview-body{
+    flex:1 1 auto!important;min-height:0;max-height:none;overflow-y:auto!important
+  }
+  #project.project-has-overview:not(.project-flow-mode) .pw-overview-value{height:100%!important}
 }

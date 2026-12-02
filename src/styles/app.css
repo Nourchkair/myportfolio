@@ -1688,6 +1688,7 @@
   .pw-flow-back:focus-visible{outline:1px solid rgba(255,255,255,.62);outline-offset:2px}
   .pw-flow-back svg{width:13px;height:13px;flex:none}
   .pw-flow-heading{min-width:0;display:flex;flex-direction:column;gap:2px}
+  .pw-flow-project-title{display:none}
   .pw-flow-eyebrow{font-family:var(--mono);font-size:6.6px;letter-spacing:.13em;text-transform:uppercase;color:var(--accent)}
   .pw-flow-heading b{font-size:14px;line-height:1.15;font-weight:650;letter-spacing:-.02em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .pw-flow-hint{margin-left:auto;font-family:var(--mono);font-size:6.6px;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.35);white-space:nowrap}

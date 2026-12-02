@@ -307,7 +307,7 @@ function mountCss() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=36', import.meta.url).href;
+  link.href = new URL('./companion.css?v=37', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
@@ -325,6 +325,7 @@ function dockMarkup() {
       <div class="ainour-voice-controls" id="ainourVoiceControls">
         <div class="ainour-dock-identity">
           <span class="ainour-orb" aria-hidden="true"></span>
+          <span class="ainour-status-icon" aria-hidden="true"></span>
           <div><b>Nupa</b><small id="ainourPillLabel" role="status" hidden></small></div>
         </div>
         <span class="ainour-dock-time" id="ainourVoiceAllowance" hidden></span>
@@ -494,6 +495,7 @@ function mount() {
   els = {
     pill,
     voiceControls: pill.querySelector('#ainourVoiceControls'),
+    dockRow: pill.querySelector('.ainour-dock-row'),
     composeBar,
     pillText: pill.querySelector('[data-ainour="mode-text"]'),
     pillVoice: pill.querySelector('[data-ainour="mode-voice"]'),
@@ -502,6 +504,7 @@ function mount() {
     pillResume: pill.querySelector('[data-ainour="presentation-resume"]'),
     pillEnd: pill.querySelector('[data-ainour="end-live"]'),
     pillLabel: pill.querySelector('#ainourPillLabel'),
+    statusIcon: pill.querySelector('.ainour-status-icon'),
     contextHint: pill.querySelector('#ainourContextHint'),
     contextHintLead: pill.querySelector('#ainourContextHintLead'),
     contextHintTarget: pill.querySelector('#ainourContextHintTarget'),
@@ -556,7 +559,7 @@ function mount() {
   pill.addEventListener('click', (event) => {
     const action = event.target.closest('[data-ainour]')?.dataset.ainour;
     if (action === 'mode-text') {
-      if (els.panel.hidden) void openPanel();
+      if (els.panel.hidden) void openPanel({ focus: false });
       else closePanel();
     } else if (action === 'ask-context') {
       void askAboutCurrentContext();
@@ -865,13 +868,16 @@ function updatePill() {
   els.pill.dataset.sheet = String(isPhoneSheetViewport());
   updatePanelInteractionMode();
   const compactVoiceDock = matchMedia('(pointer: coarse), (max-width: 760px), (max-width: 1000px) and (max-height: 500px)').matches;
-  if (active && compactVoiceDock) {
-    els.voiceControls.insertBefore(els.pillVoice, els.voiceAllowance);
+  if (compactVoiceDock) {
+    els.composeBar.insertBefore(els.voiceControls, els.pillVoice);
+    els.composeBar.insertBefore(els.pillVoice, els.send);
   } else {
+    els.dockRow.insertBefore(els.voiceControls, els.dockEntry);
     els.composeBar.insertBefore(els.pillVoice, els.send);
   }
   els.pillLabel.hidden = !label;
   if (els.pillLabel.textContent !== label) els.pillLabel.textContent = label;
+  if (els.statusIcon) els.statusIcon.title = label || (fr ? 'Nupa est prête' : 'Nupa is ready');
   els.dockNotice.hidden = !notice;
   if (els.dockNotice.textContent !== notice) els.dockNotice.textContent = notice;
   const conversationLabel = expanded ? (fr ? 'Réduire la conversation' : 'Collapse conversation') : (fr ? 'Ouvrir la conversation' : 'Open conversation');
@@ -1442,7 +1448,7 @@ function animateDock(from) {
   });
 }
 
-async function openPanel({ focus = true } = {}) {
+async function openPanel({ focus = false } = {}) {
   if (!state.consent) {
     showConsent();
     return;
@@ -1538,7 +1544,7 @@ function currentContextReference() {
     };
   }
   const item = interfaceContext.recent.find((entry) =>
-    ['click', 'focus', 'scroll'].includes(entry.type) &&
+    entry.type === 'click' &&
     contextHintItemIsFresh(entry) && (entry.targetId || entry.label)
   );
   if (!item) return null;
