@@ -306,7 +306,7 @@ function mountCss() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=42', import.meta.url).href;
+  link.href = new URL('./companion.css?v=44', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
@@ -317,10 +317,8 @@ function dockMarkup() {
       <div class="ainour-voice-controls" id="ainourVoiceControls">
         <div class="ainour-dock-identity">
           <span class="ainour-orb" aria-hidden="true"></span>
-          <span class="ainour-status-icon" aria-hidden="true"></span>
           <div><b>Nupa</b><small id="ainourPillLabel" role="status" hidden></small></div>
         </div>
-        <span class="ainour-dock-time" id="ainourVoiceAllowance" hidden></span>
         <button class="ainour-pill-action" type="button" data-ainour="presentation-pause" aria-label="Pause presentation" title="Pause presentation" hidden>
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5.5 4v8M10.5 4v8"/></svg>
         </button>
@@ -346,6 +344,7 @@ function composerMarkup() {
   return `
     <form class="ainour-compose" id="ainourForm">
       <div class="ainour-compose-bar">
+        <span class="ainour-status-icon" aria-hidden="true"></span>
         <textarea id="ainourInput" rows="1" maxlength="2000" placeholder="Ask Nupa anything…" aria-label="Message Nupa"></textarea>
         <button class="ainour-compose-btn ainour-pill-mic" type="button" data-ainour="mode-voice" aria-label="Start voice with Nupa" title="Voice">
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7.1" y="3.1" width="5.8" height="9.2" rx="2.9"/><path d="M4.8 9.6a5.2 5.2 0 0 0 10.4 0M10 15v2.2M7.8 17.2h4.4"/><path class="ainour-mic-slash" d="M3 3l14 14"/></svg>
@@ -532,7 +531,6 @@ function mount() {
     micCancel: micGate.querySelector('#ainourMicCancel'),
     voiceError: panel.querySelector('#ainourVoiceError'),
     availability: panel.querySelector('#ainourAvailability'),
-    voiceAllowance: pill.querySelector('#ainourVoiceAllowance'),
     disclaimer: pill.querySelector('#ainourDisclaimer'),
     body: panel.querySelector('#ainourBody'),
     thread: panel.querySelector('#ainourThread'),
@@ -824,6 +822,7 @@ function updatePill() {
     : state.voice;
   const notice = !expanded && (state.notice?.message || (!exhausted && state.voiceError)) || '';
   const serviceAvailable=state.ready&&!chatAvailabilityError()&&state.meta?.flags?.assistant_enabled!==false;
+  const liveDock = active || voice.stopping;
   const label = !active && !voice.stopping && exhausted ? (fr ? 'Temps de voix écoulé' : 'Voice time used') :
     (voice.stopping ? (fr ? 'Fermeture…' : 'Ending…') :
       voice.presentationResume ? (fr ? 'Reprise en attente…' : 'Resume pending…') : {
@@ -839,7 +838,7 @@ function updatePill() {
   els.pill.dataset.conversation = state.conversation;
   els.pill.dataset.feedback = state.notice || state.voiceError ? 'error' : 'none';
   els.pill.dataset.allowance = exhausted ? 'exhausted' : 'available';
-  els.pill.dataset.live = String(active || voice.stopping);
+  els.pill.dataset.live = String(liveDock);
   els.pill.dataset.unread = String(state.unread);
   els.pill.dataset.muted = String(muted);
   els.pill.dataset.presentation = !state.presentation.active ? 'inactive' : state.presentation.paused ? 'paused' : 'running';
@@ -847,12 +846,27 @@ function updatePill() {
   els.pill.dataset.sheet = String(isPhoneSheetViewport());
   updatePanelInteractionMode();
   const compactVoiceDock = matchMedia('(pointer: coarse), (max-width: 760px), (max-width: 1000px) and (max-height: 500px)').matches;
-  if (compactVoiceDock) {
-    els.composeBar.insertBefore(els.voiceControls, els.pillVoice);
+  if (compactVoiceDock && !liveDock) {
+    els.composeBar.append(els.send);
+    els.send.removeAttribute('form');
     els.composeBar.insertBefore(els.pillVoice, els.send);
+    els.composeBar.insertBefore(els.voiceControls, els.pillVoice);
   } else {
     els.dockRow.insertBefore(els.voiceControls, els.dockEntry);
-    els.composeBar.insertBefore(els.pillVoice, els.send);
+    if (compactVoiceDock && liveDock) {
+      els.voiceControls.append(els.pillVoice);
+      if (typing) {
+        els.voiceControls.append(els.send);
+        els.send.setAttribute('form', els.form.id);
+      } else {
+        els.composeBar.append(els.send);
+        els.send.removeAttribute('form');
+      }
+    } else {
+      els.composeBar.append(els.send);
+      els.send.removeAttribute('form');
+      els.composeBar.insertBefore(els.pillVoice, els.send);
+    }
   }
   els.pillLabel.hidden = !label;
   if (els.pillLabel.textContent !== label) els.pillLabel.textContent = label;
@@ -883,7 +897,9 @@ function updatePill() {
     ? (active ? (muted ? 'Activer le microphone' : 'Couper le microphone') : 'Démarrer la voix avec Nupa')
     : (active ? (muted ? 'Unmute microphone' : 'Mute microphone') : 'Start voice with Nupa');
   els.pillVoice.setAttribute('aria-label', micLabel);
-  els.pillVoice.title = exhausted ? els.voiceAllowance.title : micLabel;
+  els.pillVoice.title = exhausted
+    ? (fr ? 'Temps de voix écoulé' : 'Voice time used')
+    : micLabel;
   els.send.hidden = !typing;
   els.send.disabled = state.busy || state.submitting || state.resetting;
   els.reset.disabled = state.busy || state.submitting || state.resetting || voice.stopping;
@@ -910,8 +926,6 @@ function updatePill() {
   updateDockReserve();
 }
 
-let allowanceExpiresAt = 0;
-let allowanceTick;
 let exhaustedNotice = '';
 
 function voiceAllowanceExhausted() {
@@ -919,28 +933,12 @@ function voiceAllowanceExhausted() {
 }
 
 function updateVoiceAllowance() {
-  clearTimeout(allowanceTick);
   const allowance = voice.allowance;
   const exhausted = voiceAllowanceExhausted();
   const notice = exhausted ? voiceErrorMessage({ code: 'VOICE_ALLOWANCE_EXHAUSTED', details: allowance }) : '';
   if (notice && notice !== exhaustedNotice) showVoiceError(notice);
   else if (!notice && exhaustedNotice && state.voiceError === exhaustedNotice) clearVoiceError();
   exhaustedNotice = notice;
-  els.voiceAllowance.hidden = !state.meta?.voiceGateway || !allowance ||
-    allowance.resetsAt <= Date.now() || (!voiceIsActive() && !exhausted);
-  if (els.voiceAllowance.hidden) return;
-  const remaining = voice.active && state.voice !== 'connecting' && allowanceExpiresAt
-    ? Math.max(0, Math.min(allowance.remainingMs, allowanceExpiresAt - performance.now()))
-    : allowance.remainingMs;
-  const seconds = Math.ceil(remaining / 1000);
-  const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-  els.voiceAllowance.textContent = time;
-  els.voiceAllowance.setAttribute('aria-label', state.locale === 'fr' ? `Voix : ${time} restantes` : `Voice: ${time} remaining`);
-  els.voiceAllowance.title = notice || formatVoiceReset(allowance.resetsAt);
-  allowanceTick = setTimeout(() => {
-    updateVoiceAllowance();
-    updatePill();
-  }, exhausted ? Math.max(1, allowance.resetsAt - Date.now()) : 1000);
 }
 
 function updateLegalCopy() {
@@ -4430,7 +4428,6 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
 function setVoiceAllowance(status) {
   if (!Number.isFinite(status.remainingMs) || !Number.isFinite(status.resetsAt)) return;
   voice.allowance = { remainingMs: status.remainingMs, resetsAt: status.resetsAt };
-  allowanceExpiresAt = status.ended ? 0 : performance.now() + status.remainingMs;
   updateVoiceAllowance();
   updatePill();
 }

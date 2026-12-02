@@ -324,7 +324,8 @@ try {
   sendFrame({ setupComplete: {} });
   await dockState('state', 'listening');
   await hidden(panel);
-  await visible(page.locator('#ainourVoiceAllowance'));
+  assert.equal(await page.locator('#ainourVoiceAllowance').count(), 0,
+    'Voice mode should not show a countdown');
   assert.equal(ticketSessions[0], chatSessions[0]);
   await mic.click();
   await dockState('muted', 'true');

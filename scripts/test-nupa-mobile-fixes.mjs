@@ -79,21 +79,18 @@ async function liveGeometry(page, profile, state) {
     const pill = document.querySelector('#ainourPill');
     const input = document.querySelector('#ainourInput');
     const controls = document.querySelector('#ainourVoiceControls');
+    const dockRow = pill.querySelector('.ainour-dock-row');
     const composeBar = document.querySelector('#ainourPill .ainour-compose-bar');
-    const timer = document.querySelector('#ainourVoiceAllowance');
+    const statusIcon = pill.querySelector('.ainour-status-icon');
     const selectors = [
       '[data-ainour="mode-voice"]',
       '[data-ainour="presentation-pause"]',
       '[data-ainour="presentation-resume"]',
       '[data-ainour="mode-text"]',
-      '[data-ainour="end-live"]'
+      '[data-ainour="end-live"]',
+      '#ainourSend'
     ];
     const buttons = selectors.map((selector) => hit(pill.querySelector(selector))).filter(Boolean);
-    const timerBox = timer.hidden ? null : timer.getBoundingClientRect();
-    const timerOverlapsButton = Boolean(timerBox && buttons.some(({ box: rect }) =>
-      timerBox.left < rect.x + rect.width && timerBox.right > rect.x &&
-      timerBox.top < rect.y + rect.height && timerBox.bottom > rect.y
-    ));
     const overlappingControls = buttons.flatMap((button, index) => buttons.slice(index + 1)
       .filter((next) => button.box.x < next.box.x + next.box.width && button.box.x + button.box.width > next.box.x &&
         button.box.y < next.box.y + next.box.height && button.box.y + button.box.height > next.box.y)
@@ -111,32 +108,52 @@ async function liveGeometry(page, profile, state) {
       safeInsets: insets,
       controls: box(controls),
       composeBar: box(composeBar),
-      controlsInsideComposer: selectors.every((selector) =>
-        pill.querySelector(selector)?.closest('.ainour-compose-bar') === composeBar
-      ),
+      controlsBesideComposer: controls.parentElement === dockRow &&
+        !composeBar.contains(controls) &&
+        controls.querySelector('[data-ainour="mode-voice"]') === pill.querySelector('[data-ainour="mode-voice"]') &&
+        (pill.querySelector('#ainourSend').hidden || controls.contains(pill.querySelector('#ainourSend'))),
+      statusInsideComposer: statusIcon.closest('.ainour-compose-bar') === composeBar,
+      composeBarChildren: [...composeBar.children]
+        .filter((element) => !element.hidden && getComputedStyle(element).display !== 'none')
+        .map((element) => element.id || element.className),
+      liveOuterSurface: {
+        borderWidth: getComputedStyle(pill).borderTopWidth,
+        background: getComputedStyle(pill).backgroundColor,
+        backdrop: getComputedStyle(pill).backdropFilter,
+        shadow: getComputedStyle(pill).boxShadow
+      },
       composer: box(document.querySelector('#ainourDockEntry')),
       input: box(input),
       inputReceivesHit: hit(input)?.receivesHit,
       inputFont: getComputedStyle(input).fontSize,
-      allowance: timer.hidden ? null : box(timer),
-      timerOverlapsButton,
+      countdownCount: pill.querySelectorAll('#ainourVoiceAllowance, .ainour-dock-time').length,
       overlappingControls,
       buttons,
       dockReserve: getComputedStyle(document.documentElement).getPropertyValue('--ainour-dock-reserve').trim(),
       expectedDockReserve: `${Math.ceil(pill.getBoundingClientRect().height +
         Math.max(0, innerHeight - pill.getBoundingClientRect().bottom) + 16)}px`,
-      compactVoiceLayout: getComputedStyle(controls).display === 'contents'
+      compactVoiceLayout: getComputedStyle(controls).display === 'flex'
     };
   }, { profile: profile.name, state, insets: profile.insets || { top: 0, bottom: 0, left: 0, right: 0 } });
 
-  assert.ok(result.input.width > 100, `${profile.name} ${state}: input width was ${result.input.width}px`);
-  assert.ok(result.composer.width >= result.dock.width - 28,
-    `${profile.name} ${state}: composer did not fill the dock (${JSON.stringify({ dock: result.dock, composer: result.composer, composeBar: result.composeBar })})`);
+  assert.ok(result.input.width > 60, `${profile.name} ${state}: input width was ${result.input.width}px`);
+  assert.ok(result.composeBar.width >= 90,
+    `${profile.name} ${state}: text bar is too narrow (${JSON.stringify({ dock: result.dock, composer: result.composer, composeBar: result.composeBar })})`);
   assert.equal(result.dockReserve, result.expectedDockReserve, `${profile.name} ${state}: dock reserve is stale`);
-  assert.equal(result.timerOverlapsButton, false,
-    `${profile.name} ${state}: allowance overlaps a control: ${JSON.stringify({ dock: result.dock, controls: result.controls, allowance: result.allowance, buttons: result.buttons })}`);
+  assert.equal(result.countdownCount, 0, `${profile.name} ${state}: voice countdown is still mounted`);
   assert.ok(result.buttons.length >= 3, `${profile.name} ${state}: expected voice controls were hidden`);
-  assert.equal(result.controlsInsideComposer, true, `${profile.name} ${state}: voice controls escaped the composer capsule`);
+  assert.equal(result.controlsBesideComposer, true, `${profile.name} ${state}: voice controls are not beside the text bar`);
+  assert.equal(result.statusInsideComposer, true, `${profile.name} ${state}: status dot escaped the text bar`);
+  assert.ok(result.composeBarChildren.every((child) =>
+    child === 'ainour-status-icon' || child === 'ainourInput'
+  ), `${profile.name} ${state}: a control was nested in the text bar (${JSON.stringify(result.composeBarChildren)})`);
+  if (state !== 'typing-and-expanded-chat') {
+    assert.equal(result.liveOuterSurface.borderWidth, '0px', `${profile.name} ${state}: voice dock retained an enclosing border`);
+    assert.equal(result.liveOuterSurface.background, 'rgba(0, 0, 0, 0)', `${profile.name} ${state}: voice dock retained an enclosing fill`);
+    assert.equal(result.liveOuterSurface.backdrop, 'none', `${profile.name} ${state}: voice dock retained an enclosing blur`);
+    assert.equal(result.liveOuterSurface.shadow, 'none', `${profile.name} ${state}: voice dock retained an enclosing shadow`);
+  }
+  assert.equal(result.compactVoiceLayout, true, `${profile.name} ${state}: voice controls are not separate from the text bar`);
   assert.deepEqual(result.overlappingControls, [], `${profile.name} ${state}: voice controls overlap`);
   assert.ok(result.dockEdgeClearance.left >= result.safeInsets.left,
     `${profile.name} ${state}: dock overlaps the left safe area`);
@@ -336,7 +353,8 @@ async function main() {
   sendFrame({ setupComplete: {} });
   await dockState(page, 'state', 'listening');
   await hidden(page, '#ainourPanel');
-  await visible(page, '#ainourVoiceAllowance');
+  assert.equal(await page.locator('#ainourVoiceAllowance').count(), 0,
+    'Voice mode should not show a countdown');
   report.interactions.push({ name: 'voice activation remains independent of chat expansion', chatExpanded: false });
 
   await cdp.send('Emulation.setSafeAreaInsetsOverride', {
@@ -426,7 +444,8 @@ async function main() {
   await visible(page, '#ainourSend');
   const typing = await liveGeometry(page, narrow, 'typing-during-presentation');
   assert.equal(await input.inputValue(), activeDraft, 'Draft was lost while measuring the active composer');
-  assert.ok(typing.input.width > 100);
+  assert.ok(typing.input.width > 100,
+    `Text input became too narrow while voice was active: ${JSON.stringify({ dock: typing.dock, controls: typing.controls, composeBar: typing.composeBar, input: typing.input, buttons: typing.buttons })}`);
   const sendHit = await page.evaluate(() => {
     const button = document.querySelector('#ainourSend');
     const rect = button.getBoundingClientRect();

@@ -24,6 +24,17 @@
   }
   body.ready .mobile-navigation{opacity:1;visibility:visible}
   body[data-mode="index"] .mobile-navigation{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+  body.ready .legal-foot{
+    left:50%;right:auto;bottom:calc(var(--ainour-dock-reserve,0px) + 8px);z-index:160;
+    gap:6px;transform:translateX(-50%);opacity:.9
+  }
+  .legal-foot a{
+    display:inline-flex;align-items:center;justify-content:center;min-width:76px;min-height:44px;padding:0 12px;
+    border:1px solid rgba(255,255,255,.2);border-bottom-color:rgba(255,255,255,.2);border-radius:999px;
+    background:rgba(255,255,255,.075);-webkit-backdrop-filter:blur(22px) saturate(1.15);
+    backdrop-filter:blur(22px) saturate(1.15);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)
+  }
+  .legal-foot>span{display:none}
   .pw-global-nav{display:none!important}
   .mobile-navigation-link{
     display:flex;min-width:0;min-height:46px;flex-direction:column;align-items:center;justify-content:center;gap:2px;
@@ -157,9 +168,9 @@
   }
   #project.project-has-overview:not(.project-flow-mode) .pw-stage{
     position:relative;display:flex!important;flex:1 1 0;flex-direction:row!important;align-items:stretch!important;
-    gap:12px;width:100%;height:auto;min-height:0;margin:0;padding:2px 20px 8px;
+    gap:12px;width:100%;height:auto;min-height:0;margin:0;padding:2px 32px 8px;justify-content:flex-start!important;
     overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;
-    scroll-snap-stop:normal;scroll-padding-inline:20px;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+    scroll-behavior:smooth;scroll-snap-stop:normal;scroll-padding-inline:32px;scrollbar-width:none;-webkit-overflow-scrolling:touch;
     touch-action:pan-x pan-y;transform:none!important
   }
   #project.project-has-overview:not(.project-flow-mode) .pw-stage::-webkit-scrollbar{display:none}
@@ -167,9 +178,9 @@
   #project.project-has-overview:not(.project-flow-mode) .pw-right{display:contents!important}
   #project.project-has-overview:not(.project-flow-mode) .pw-middle [data-mobile-flow-slot]{display:none!important}
   #project.project-has-overview:not(.project-flow-mode) .pw-overview-window{
-    display:flex;flex:0 0 calc(100% - 36px)!important;flex-direction:column;
-    width:calc(100% - 36px);height:100%!important;min-height:0;
-    overflow:hidden;scroll-snap-align:center;scroll-snap-stop:always
+    display:flex;flex:0 0 100%!important;flex-direction:column;
+    width:100%;height:100%!important;min-height:0;
+    overflow:hidden;scroll-snap-align:center;scroll-snap-stop:normal
   }
   #project.project-has-overview:not(.project-flow-mode) .pw-overview-body{
     position:relative;z-index:0;flex:1 1 auto;min-height:0;overflow-y:auto!important;padding:16px 13px 18px;
@@ -333,7 +344,7 @@
 @media (max-width:760px), (pointer:coarse) and (max-width:1020px) and (max-height:540px){
   #project.project-has-overview:not(.project-flow-mode) .pw-middle>.pw-overview-window,
   #project.project-has-overview:not(.project-flow-mode) .pw-right>.pw-overview-window{
-    flex:0 0 calc(100% - 36px)!important;width:calc(100% - 36px);height:100%!important;min-height:0!important
+    flex:0 0 100%!important;width:100%;height:100%!important;min-height:0!important
   }
   #project.project-has-overview:not(.project-flow-mode) .pw-overview-body{
     flex:1 1 auto!important;min-height:0;max-height:none;overflow-y:auto!important

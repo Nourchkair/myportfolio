@@ -201,7 +201,27 @@ async function main() {
             height: Math.round(button.getBoundingClientRect().height * 10) / 10
           })),
           projectFlowCta: rect('[data-project-flow]'),
-          dock: rect('#ainourPill')
+          dock: rect('#ainourPill'),
+          legalFootVisible: (() => {
+            const element = document.querySelector('.legal-foot');
+            const style = element && getComputedStyle(element);
+            return Boolean(element && style.display !== 'none' && style.visibility === 'visible' && Number(style.opacity) > 0);
+          })(),
+          legalFoot: rect('.legal-foot'),
+          legalLinks: [...document.querySelectorAll('.legal-foot a')].map(link => {
+            const box = link.getBoundingClientRect();
+            const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+            return {
+              text: link.textContent.trim(),
+              x: Math.round(box.x * 10) / 10,
+              y: Math.round(box.y * 10) / 10,
+              width: Math.round(box.width * 10) / 10,
+              height: Math.round(box.height * 10) / 10,
+              right: Math.round(box.right * 10) / 10,
+              bottom: Math.round(box.bottom * 10) / 10,
+              receivesHit: Boolean(hit && (hit === link || link.contains(hit)))
+            };
+          })
         }
       };
     }, { profile: profile.name, pageName });
@@ -242,6 +262,21 @@ async function main() {
         const geometry = await measure(profile, name);
         profileResult.pages.push(geometry);
         report.pages.push(geometry);
+        if (name === 'home' && (profile.width <= 1020 || profile.height <= 500)) {
+          const legal = geometry.content;
+          assert.equal(legal.legalFootVisible, true, `${profile.name}: mobile legal links are hidden`);
+          assert.deepEqual(legal.legalLinks.map(link => link.text), ['Privacy', 'Terms']);
+          assert.ok(Math.abs(legal.legalFoot.x + legal.legalFoot.width / 2 - profile.width / 2) <= 1,
+            `${profile.name}: legal links are not centered (${JSON.stringify(legal.legalFoot)})`);
+          assert.ok(legal.legalLinks.every(link => link.height >= 44 && link.receivesHit),
+            `${profile.name}: legal links need clear 44px tap targets (${JSON.stringify(legal.legalLinks)})`);
+          assert.ok(legal.legalLinks[0].right <= legal.legalLinks[1].x,
+            `${profile.name}: legal link buttons overlap`);
+          if (legal.dock?.width > 0) {
+            assert.ok(legal.legalFoot.bottom + 8 <= legal.dock.y,
+              `${profile.name}: legal links overlap the text dock (${JSON.stringify({ legal: legal.legalFoot, dock: legal.dock })})`);
+          }
+        }
         await page.screenshot({
           path: join(output, `${profile.name}-${name}.jpg`),
           quality: 86,
@@ -539,8 +574,11 @@ async function main() {
     };
 
     await routeTo('/projects/acquisition');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.locator('#projectStage').evaluate(stage => stage.scrollTo({ left: 0, behavior: 'instant' }));
     const overviewCarousel = await page.evaluate(() => {
       const stage = document.querySelector('#projectStage');
+      const stageBox = stage.getBoundingClientRect();
       const panels = [...document.querySelectorAll('#projectStage .pw-overview-window')];
       const title = document.querySelector('#projectOverviewTitle');
       return {
@@ -550,9 +588,18 @@ async function main() {
         heroVisible: getComputedStyle(document.querySelector('#projectHeroSlot')).display !== 'none',
         panels: panels.map(panel => ({
           title: panel.querySelector('h2')?.textContent.trim() || '',
-          width: panel.getBoundingClientRect().width
+          width: panel.getBoundingClientRect().width,
+          peek: Math.max(0, Math.min(panel.getBoundingClientRect().right, stageBox.right) -
+            Math.max(panel.getBoundingClientRect().left, stageBox.left))
         })),
-        stage: { scrollWidth: stage.scrollWidth, clientWidth: stage.clientWidth },
+        stage: {
+          scrollWidth: stage.scrollWidth,
+          clientWidth: stage.clientWidth,
+          scrollLeft: stage.scrollLeft,
+          scrollBehavior: getComputedStyle(stage).scrollBehavior
+        },
+        activePanel: [...document.querySelectorAll('#projectOverviewPagination button')]
+          .find(button => button.getAttribute('aria-pressed') === 'true')?.dataset.overviewPanel || null,
         pagination: [...document.querySelectorAll('#projectOverviewPagination button')].map(button => ({
           label: button.getAttribute('aria-label'),
           pressed: button.getAttribute('aria-pressed'),
@@ -569,14 +616,68 @@ async function main() {
     assert.ok(overviewCarousel.panels.every(panel => panel.width > 180));
     assert.ok(overviewCarousel.stage.scrollWidth > overviewCarousel.stage.clientWidth,
       'The project detail panels should form a horizontally swipeable carousel');
+    assert.ok(overviewCarousel.panels[1].peek >= 16,
+      `The incoming project panel should visibly peek beside the active panel: ${JSON.stringify(overviewCarousel.panels)}`);
+    assert.equal(overviewCarousel.stage.scrollBehavior, 'smooth');
     assert.ok(overviewCarousel.pagination.length === 3 &&
       overviewCarousel.pagination.every(button => button.width >= 44 && button.height >= 40));
-    await page.locator('#projectOverviewPagination [data-overview-panel="value"]').tap();
-    await page.waitForFunction(() =>
-      document.querySelector('#projectOverviewPagination [data-overview-panel="value"]')?.getAttribute('aria-pressed') === 'true'
-    );
-    const carouselScroll = await page.locator('#projectStage').evaluate(element => element.scrollLeft);
-    assert.ok(carouselScroll > 0, 'Selecting a project detail panel should advance the carousel');
+    assert.equal(overviewCarousel.activePanel, 'what',
+      `A newly opened project carousel should start at the first panel: ${JSON.stringify(overviewCarousel)}`);
+    const panelOrder = ['what', 'challenges', 'value'];
+    const currentPanelIndex = Math.max(0, panelOrder.indexOf(overviewCarousel.activePanel));
+    const incomingPanel = panelOrder[currentPanelIndex === panelOrder.length - 1 ? currentPanelIndex - 1 : currentPanelIndex + 1];
+    const outgoingPanel = panelOrder[currentPanelIndex];
+    assert.ok(overviewCarousel.panels[panelOrder.indexOf(incomingPanel)].peek >= 16 &&
+      overviewCarousel.panels[panelOrder.indexOf(incomingPanel)].peek < overviewCarousel.panels[panelOrder.indexOf(incomingPanel)].width,
+    `The incoming project panel should visibly peek beside the active panel: ${JSON.stringify(overviewCarousel)}`);
+    await page.locator(`#projectOverviewPagination [data-overview-panel="${incomingPanel}"]`).tap();
+    await page.waitForFunction(start => {
+      const stage = document.querySelector('#projectStage');
+      return stage && Math.abs(stage.scrollLeft - start) > 1;
+    }, overviewCarousel.stage.scrollLeft).catch(async error => {
+      const state = await page.evaluate(() => {
+        const stage = document.querySelector('#projectStage');
+        return {
+          scrollLeft: stage?.scrollLeft,
+          scrollWidth: stage?.scrollWidth,
+          clientWidth: stage?.clientWidth,
+          buttons: [...document.querySelectorAll('#projectOverviewPagination button')].map(button => ({
+            panel: button.dataset.overviewPanel,
+            pressed: button.getAttribute('aria-pressed')
+          })),
+          panels: [...stage.querySelectorAll('.pw-overview-window')].map(panel => {
+            const box = panel.getBoundingClientRect();
+            return { title: panel.querySelector('h2')?.textContent.trim(), left: box.left, right: box.right };
+          })
+        };
+      });
+      throw new Error(`Carousel navigation did not start: ${JSON.stringify(state)}; ${error.message}`);
+    });
+    const carouselTransition = await page.evaluate(() => {
+      const stage = document.querySelector('#projectStage');
+      const stageBox = stage.getBoundingClientRect();
+      const visibleWidths = [...stage.querySelectorAll('.pw-overview-window')].map(panel => {
+        const box = panel.getBoundingClientRect();
+        return Math.max(0, Math.min(box.right, stageBox.right) - Math.max(box.left, stageBox.left));
+      });
+      return { scrollLeft: stage.scrollLeft, maxScroll: stage.scrollWidth - stage.clientWidth, visibleWidths };
+    });
+    assert.ok(carouselTransition.scrollLeft >= 0 && carouselTransition.scrollLeft <= carouselTransition.maxScroll,
+      `The panel navigation should travel through the carousel instead of swapping content: ${JSON.stringify(carouselTransition)}`);
+    assert.ok(carouselTransition.visibleWidths[panelOrder.indexOf(outgoingPanel)] > 0 &&
+      carouselTransition.visibleWidths[panelOrder.indexOf(incomingPanel)] > 0,
+      `Both outgoing and incoming panels should remain visible during the transition: ${JSON.stringify(carouselTransition)}`);
+    await page.waitForFunction(panel =>
+      document.querySelector(`#projectOverviewPagination [data-overview-panel="${panel}"]`)?.getAttribute('aria-pressed') === 'true',
+    incomingPanel);
+    if (incomingPanel !== 'value') {
+      await page.locator('#projectOverviewPagination [data-overview-panel="value"]').tap();
+      await page.waitForFunction(() =>
+        document.querySelector('#projectOverviewPagination [data-overview-panel="value"]')?.getAttribute('aria-pressed') === 'true'
+      );
+    }
+    assert.equal(await page.locator('#projectOverviewPagination [data-overview-panel="value"]').getAttribute('aria-pressed'),
+      'true', 'Selecting a project detail panel should advance the carousel');
     await page.locator('[data-project-flow]').click();
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/projects/acquisition/flow');
     await page.keyboard.press('Escape');
