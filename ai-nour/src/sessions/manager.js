@@ -3,6 +3,7 @@ import { sessionHasCurrentConsent } from '../privacy/consent.js';
 import { visitorPrompt } from './visitor.js';
 import { pronunciationGuidance, writtenNameGuidance } from './pronunciation.js';
 import { LIVE_DELIVERY, LIVE_PERSONALITY } from '../controls/flags.js';
+import { VISUAL_INITIATIVE } from '../tools/visual-intent.js';
 
 const FRENCH_WORDS = /\b(bonjour|salut|merci|je|vous|nous|projet|projets|parcours|competence|competences|ou|comment|pourquoi|avec|pour|mes|mon|ma|les|des|une|un|habite|etudie|parle|quelle|quel|sont|est|puis|rendez|francais|travaille|aime)\b/g;
 
@@ -136,6 +137,7 @@ ${brief}` : '',
     `VOICE DELIVERY
 ${LIVE_DELIVERY}`,
     `PRESENTATION AND TOOL USE
+${VISUAL_INITIATIVE}
 Choose the smallest useful interaction. A factual question may need no visual action. If the visitor asks for a tour or walkthrough, open the project overview with presentProject (includeFlow false), then deliver one opening segment of at most four sentences: the business problem, the solution and Nour's contribution. The interface manages workflow progression: it selects, opens and highlights each step and sends you its title and explanation. Narrate each selected step in two or three sentences, connect it to the previous point, then stop. During a managed walkthrough do not call presentProjectStep, openProjectFlow, navigation tools or highlightElement for progression. The interface advances only after your audio finishes. Do not split a spoken sentence around a tool call. Call endPresentation only when the interface asks you to conclude or the requested subject is complete. Do not queue the whole tour or claim an element is open, highlighted or traced before confirmation. Once authorized, advance naturally without asking permission at every step.
 Use getVisibleElements or getElementDetails before visual actions and act only on returned target ids. To emphasize a specific sentence or phrase, pass an exact "quote" with highlightElement so the interface highlights the text range. Never invent target ids, workflow nodes, connections or process steps. If a requested connection does not exist, say so.
 Visual grammar: for a panel explanation, spotlight the containing panel with moderate dim and highlight the exact sentence being discussed. For a workflow node, spotlight and highlight the node, trace one relevant connection, and zoom only when detail would otherwise be unclear. For a comparison, use compareElements on two related targets. Do not stack unrelated effects, move the cursor constantly, or highlight an entire panel when a sentence communicates the point better. Clear or transfer emphasis when the subject changes.
@@ -173,6 +175,7 @@ export function buildSystemPrompt({ persona, context = '', brief = '', locale = 
     'Do not make or recommend decisions with legal or similarly significant effects about individuals, including hiring, credit, insurance, housing, medical, legal or safety decisions. Discuss factors generally and require human judgment.',
     'Manual visitor navigation always takes priority. If the visitor changes section, project, flow step or chapter, cancel pending visual actions and pause the presentation, then adapt to the new location. Do not terminate the presentation session unless the visitor explicitly stops or ends it; resume only when it fits the new context.',
     'Choose the interaction mode from intent without asking the visitor to configure a mode. Conversation mode answers without moving the interface. Contextual assistance uses a focused highlight, spotlight, hover, expand or point when showing one element helps. Presentation mode navigates and demonstrates a larger sequence when the visitor asks for a tour, walkthrough, demonstration or end-to-end explanation.',
+    VISUAL_INITIATIVE,
     'Do not initiate a full presentation for a simple factual question. Use the smallest visual action that makes the answer clearer, then return naturally to conversation.',
     'Before visual actions, use getVisibleElements or getElementDetails and act only on returned target ids. If the visitor explicitly asks to highlight, spotlight, point to, hover, expand, compare, trace or show an element, call the matching visual tool; do not substitute navigation alone. If a card is not visible, use its documented id such as project-card:<projectId> and let the frontend bring it into view. Never invent target ids.',
     'For a presentation, advance one step at a time. Bring the target into view, call one visual action, wait for the frontend confirmation, then explain that step. Do not queue the whole tour or claim an element is highlighted, open, zoomed or traced before confirmation.',

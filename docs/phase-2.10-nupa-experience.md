@@ -26,6 +26,13 @@
 - HTTP chat keeps the same ID for a draft retry; chat/relay derive the same scoped turn ID and commit stable message pairs atomically with D1. Completed replays send no action effects and incur no second model call or reservation. Indeterminate commits are fail-closed. No schema or retention change; `db/index.js` has disjoint edits from the current 2.9 receptionist DB changes. The browser records the submission view revision and skips late navigation after a route change.
 - Validation: local workerd gateway exercises accepted typed turn, same-ID replay, one persisted input, and strips browser metadata upstream. Browser fixture verifies one written answer, no secondary HTTP model request, and manual `/me` navigation wins against stale HTTP navigation. SQLite test validates one reservation and one stored message pair for a lost-response retry. No real-provider cross-modal recall or audio delivery receipt is proved; multiple-tab concurrent HTTP turns still need an explicit admission/order design. Existing action-ledger claims are not a receptionist authorization contract.
 
+## 2.10.5 — Proactive visual intent
+
+**Starting commit:** `9a8efb8`. **Status:** implemented and unit-validated for the supported policy; real-model initiative and broader section/implicit comparison accuracy unmeasured. See “Select restrained visual guidance for portfolio intent”.
+
+- `tools/visual-intent.js` adds a no-model-call text fallback for substantive questions about the five projects or sales experience, and deictic questions tied to visible intentional selection/click/focus. It prefers visible emphasis, then one project/chapter navigation, and only starts a managed plan for depth signals. The existing tool registry validates every action; no new privileges or external actions. Explicit no-movement intent suppresses text effects. Voice stays model-driven with the same proactive guidance added to the shared prompts.
+- Worker suite 157/157, including bilingual project, sales, selected-node, no-action, opt-out and walkthrough fixtures. These verify policy decisions, not natural conversation or broader proactive accuracy. Request-bound stale navigation covered in 2.10.4.
+
 ## 2.10.1 — Baseline audit (2026-12-03)
 
 **Scope:** audit and architecture proposal only. No runtime, schema, layout, provider, billing, or deployment changes. After fetching `origin`, the dedicated branch `feature/nupa-experience-reliability` was created in the sibling worktree `nupa-experience-reliability` at `origin/main` (`2ea073b`). Phase 2.9 was reviewed from its committed ref `phase2/phase-2.9-secure-data-foundations` (`18b6fee`), not from its working files. No merge, push, or deployment. This report is the sole audit commit; subsequent phases are not started.

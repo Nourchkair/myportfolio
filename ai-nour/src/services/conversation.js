@@ -17,6 +17,7 @@ import { updateVisitorProfile } from '../sessions/visitor.js';
 import { normalizeConsent } from '../privacy/consent.js';
 import { concurrentTokenBudget } from '../live/token-budget.js';
 import { sha256Hex } from '../auth/secure.js';
+import { visualIntent } from '../tools/visual-intent.js';
 
 function cleanText(value, max) {
   const text = String(value || '').replace(/\s+/g, ' ').trim();
@@ -191,7 +192,8 @@ export async function handleChat({
   }
 
   let reply = plainText(response?.text || '');
-  const uniqueActions = dedupeActions(actions);
+  const guidance = visualIntent(message, portfolioContext || {});
+  const uniqueActions = guidance.noEffects ? [] : dedupeActions(actions.length ? actions : reply ? guidance.actions || [] : []);
   if (!reply && uniqueActions.length) {
     const presentation = uniqueActions.find((action) => action.type === 'presentationStart');
     const visual = uniqueActions.find((action) => action.type === 'highlightElement' || action.type === 'spotlightElement' || action.type === 'compareElements');
