@@ -88,10 +88,11 @@ export function loadConfig(env = {}) {
     },
     email: {
       provider: env.EMAIL_PROVIDER || 'resend',
-      sendEnabled: bool(env, 'EMAIL_SEND_ENABLED', false),
+      sendEnabled: env.APP_ENV !== 'production' && bool(env, 'EMAIL_SEND_ENABLED', false),
       resendApiKey: env.RESEND_API_KEY || '',
       resendFrom: env.RESEND_FROM || '',
       internalTo: env.EMAIL_INTERNAL_TO || env.ADMIN_EMAIL || '',
+      approvedVisitors: String(env.RECEPTIONIST_APPROVED_VISITORS || '').split(',').map((email) => email.trim().toLowerCase()).filter(Boolean),
       webhookSecret: env.RESEND_WEBHOOK_SECRET || '',
       maxAttempts: number(env, 'EMAIL_MAX_ATTEMPTS', 5),
       retryBaseMs: number(env, 'EMAIL_RETRY_BASE_SECONDS', 60) * 1000

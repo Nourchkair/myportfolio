@@ -146,11 +146,17 @@
 
     <section id="tab-crm" class="panel hidden">
       <h2>CRM &amp; appointments</h2>
+      <h3>Receptionist preferences</h3>
+      <form id="receptionist-form">
+        <div id="receptionist-fields"></div>
+        <button type="submit" disabled>Save preferences</button>
+      </form>
+      <p id="receptionist-result" class="muted" role="status"></p>
       <div id="crm-summary" class="cards"></div>
       <div class="row">
         <button id="sync-crm-sheet" class="secondary">Sync D1 → Google Sheet</button>
       </div>
-      <p id="crm-sync-result" class="muted">Exports all approved D1 CRM rows to the live Sheet. Local synthetic test rows are included.</p>
+      <p id="crm-sync-result" class="muted">Sheet exports are disabled in production for this phase.</p>
       <h3>Inquiries</h3>
       <div id="inquiry-list" class="table-wrap"></div>
       <h3>D1 appointments</h3>

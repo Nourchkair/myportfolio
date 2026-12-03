@@ -371,7 +371,8 @@ export function createDb(d1) {
   }
 
   async function listBookingsForOwner(ownerHash, limit = 50) {
-    const result = await d1.prepare('SELECT * FROM bookings WHERE owner_hash=? ORDER BY start_utc DESC LIMIT ?').bind(ownerHash, limit).all();
+    const result = await d1.prepare(`SELECT b.*, EXISTS (SELECT 1 FROM crm_operations o WHERE o.target_id=b.id AND o.state IN ('applying','uncertain')) AS change_pending
+      FROM bookings b WHERE b.owner_hash=? ORDER BY b.start_utc DESC LIMIT ?`).bind(ownerHash, limit).all();
     return result.results || [];
   }
 
@@ -426,19 +427,19 @@ export function createDb(d1) {
 
   async function markEmailJobSent({ id, status = 'sent', sentAt = null, providerMessageId = null, now }) {
     await d1.prepare(
-      'UPDATE email_jobs SET status=?, sent_at=?, provider_message_id=?, error=NULL, next_attempt_at=NULL, last_event_at=?, updated_at=? WHERE id=?'
+      "UPDATE email_jobs SET status=?, sent_at=?, provider_message_id=?, error=NULL, next_attempt_at=NULL, last_event_at=?, updated_at=? WHERE id=? AND status='sending'"
     ).bind(status, sentAt, providerMessageId, now, now, id).run();
   }
 
   async function markEmailJobFailure({ id, status = 'queued', error = null, nextAttemptAt = null, now }) {
     await d1.prepare(
-      'UPDATE email_jobs SET status=?, error=?, next_attempt_at=?, updated_at=? WHERE id=?'
+      "UPDATE email_jobs SET status=?, error=?, next_attempt_at=?, updated_at=? WHERE id=? AND status='sending'"
     ).bind(status, error, nextAttemptAt, now, id).run();
   }
 
   async function retryEmailJob({ id, now }) {
     const result = await d1.prepare(
-      "UPDATE email_jobs SET status='queued', attempts=0, next_attempt_at=?, error=NULL, updated_at=? WHERE id=? AND status IN ('failed','dead_letter','cancelled')"
+      "UPDATE email_jobs SET status='queued', attempts=0, next_attempt_at=?, error=NULL, updated_at=? WHERE id=? AND status IN ('failed','dead_letter') AND policy_version=1"
     ).bind(now, now, id).run();
     return (result.meta?.changes || 0) > 0;
   }
@@ -488,13 +489,15 @@ export function createDb(d1) {
     return (result.meta?.changes || 0) > 0;
   }
 
-  async function listBookingsForReminder({ from, to }) {
+  async function listBookingsForReminder({ from, to, now = Date.now() }) {
     const result = await d1.prepare(`
       SELECT b.*, c.full_name, c.email, c.locale
       FROM bookings b JOIN contacts c ON c.id=b.contact_id
       WHERE b.status='confirmed' AND b.start_utc>=? AND b.start_utc<=? AND c.email IS NOT NULL
+        AND (SELECT COUNT(*) FROM consent_current WHERE contact_id=c.id AND scope IN ('store','contact','transactional_email')
+             AND status='granted' AND (expires_at IS NULL OR expires_at>?))=3
       ORDER BY b.start_utc
-    `).bind(from, to).all();
+    `).bind(from, to, now).all();
     return result.results || [];
   }
 

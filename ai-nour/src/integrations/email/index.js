@@ -1,5 +1,6 @@
 import { IntegrationError } from '../errors.js';
 import { timingSafeEqual } from '../../auth/secure.js';
+import { approvedMessage, outbox, queueDaily } from './receptionist.js';
 import {
   appointmentCancelled,
   appointmentConfirmation,
@@ -39,7 +40,7 @@ function backoffMs(baseMs, attempt) {
   return Math.min(Math.max(baseMs, 1000) * 2 ** Math.max(0, attempt - 1), 6 * 3_600_000);
 }
 
-export function createEmailService({ config, gmail = null, fetchImpl = fetch }) {
+export function createEmailService({ config, gmail = null, fetchImpl = fetch, clock = Date.now }) {
   const provider = config.email.provider;
 
   async function deliver({ to, subject, text, html = null, dedupeKey = null }) {
@@ -130,11 +131,16 @@ export function createEmailService({ config, gmail = null, fetchImpl = fetch }) 
       if (!claimed) continue;
       const attempts = Number(job.attempts || 0) + 1;
       try {
+        const message = await approvedMessage(db, config, job, clock());
+        if (!message) {
+          await db.markEmailJobFailure({ id: job.id, status: 'cancelled', error: 'DELIVERY_NOT_AUTHORIZED', now });
+          results.push({ id: job.id, status: 'cancelled', attempts });
+          continue;
+        }
+        if ((await db.getEmailJob(job.id))?.status !== 'sending') continue;
         const result = await deliver({
           to: job.to_email,
-          subject: job.subject,
-          text: job.body,
-          html: job.html || null,
+          ...message,
           dedupeKey: job.dedupe_key || null
         });
         await db.markEmailJobSent({
@@ -152,7 +158,7 @@ export function createEmailService({ config, gmail = null, fetchImpl = fetch }) 
         await db.markEmailJobFailure({
           id: job.id,
           status,
-          error: String(error?.code || error?.message || error).slice(0, 240),
+          error: 'EMAIL_FAILED',
           nextAttemptAt,
           now
         });
@@ -169,30 +175,15 @@ export function createEmailService({ config, gmail = null, fetchImpl = fetch }) 
     ];
     const queued = [];
     for (const window of windows) {
-      const rows = await db.listBookingsForReminder({ from: window.from, to: window.to });
+      const rows = await db.listBookingsForReminder({ from: window.from, to: window.to, now });
       for (const row of rows) {
-        if (!row.email) continue;
-        const contact = { full_name: row.full_name, email: row.email };
-        const booking = {
-          id: row.id,
-          startUtc: Number(row.start_utc),
-          timezone: row.timezone || 'America/Toronto',
-          meetLink: row.meet_link || null
-        };
-        const template = appointmentReminder({ contact, booking, leadHours: window.leadHours });
-        const result = await enqueue({
-          db,
-          kind: `appointment_reminder_${window.leadHours}h`,
-          to: contact.email,
-          subject: template.subject,
-          text: template.text,
-          html: template.html,
-          dedupeKey: `appointment-reminder:${window.leadHours}h:${booking.id}:${booking.startUtc}`,
-          inquiryId: row.inquiry_id || null,
-          appointmentId: booking.id,
-          now
-        });
-        if (result?.queued) queued.push({ id: result.id, appointmentId: booking.id, leadHours: window.leadHours });
+        if (!config.email.approvedVisitors?.includes(row.email)) continue;
+        const result = await outbox(db.raw, {
+          kind: `appointment_reminder_${window.leadHours}h`, to: row.email,
+          key: `reminder:${window.leadHours}:${row.id}:${row.revision}`,
+          inquiry: row.inquiry_id, appointment: row.id, revision: row.revision, maxAttempts: config.email.maxAttempts, now
+        }).run();
+        if (result.meta.changes) queued.push({ appointmentId: row.id, leadHours: window.leadHours });
       }
     }
     return queued;
@@ -240,6 +231,7 @@ export function createEmailService({ config, gmail = null, fetchImpl = fetch }) 
     enqueue,
     processQueued,
     scheduleReminders,
+    queueDaily: ({ db, now }) => queueDaily(db, config, now),
     verifyWebhook,
     recordEvent,
     templates: {

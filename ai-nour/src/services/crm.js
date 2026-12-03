@@ -1,526 +1,201 @@
-import { AppError } from '../http/errors.js';
+import { receptionistDb } from '../db/receptionist.js';
+import { sha256Hex } from '../auth/secure.js';
 import { badRequest, conflict, forbidden, notFound, unavailable } from '../http/errors.js';
-import {
-  appointmentCancelled,
-  appointmentConfirmation,
-  appointmentRescheduled,
-  inquiryAcknowledgement,
-  internalAppointment,
-  internalInquiry
-} from '../integrations/email/templates.js';
+import { sessionHasCurrentConsent } from '../privacy/consent.js';
+import { DAY, SCOPES, object, readPolicy, validateSlot } from './receptionist-policy.js';
+import { INTERNAL, NOTICES, outbox } from '../integrations/email/receptionist.js';
 
-const INQUIRY_TYPES = new Set(['general', 'consulting', 'recruitment', 'partnership', 'media', 'other']);
-const TIMEZONE_MAX = 64;
+const ACTIONS = ['inquiry', 'booking', 'reschedule', 'cancel'];
+const TYPES = ['general', 'consulting', 'recruitment', 'partnership', 'media', 'other'];
+const ID = /^[a-z0-9_-]{8,80}$/i;
+const TOKEN = /^[a-f0-9]{64}$/;
+const iso = (time) => new Date(time).toISOString();
+const meetLink = (value) => typeof value === 'string' && /^https:\/\/meet\.google\.com\/[a-z0-9-]+$/.test(value) ? value : null;
+const confirmationDigest = (details, policy) => sha256Hex(JSON.stringify([details, ...(details.startUtc === undefined ? [] : [policy.timezone, policy.meet, policy.durationMinutes, policy.weekdays, policy.opens, policy.closes, policy.noticeHours, policy.bufferMinutes, policy.horizonDays])]));
 
-function clean(value, max) {
-  return String(value || '').replace(/\s+/g, ' ').trim().slice(0, max);
+function text(value, max) {
+  if (typeof value !== 'string' || value.length > max || !value.trim() || /[\p{Cc}\p{Cf}]/u.test(value)) throw badRequest('Invalid inquiry text');
+  return value.normalize('NFC').trim().replace(/\s+/g, ' ');
 }
 
-function normalizeEmail(value) {
-  const address = clean(value, 254).toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) throw badRequest('A valid email address is required');
-  return address;
+function detailsFor(action, input) {
+  if (action === 'inquiry') {
+    const d = object(input, ['fullName', 'email', 'summary', 'inquiryType', 'consent']);
+    const email = text(d.email, 254).toLowerCase();
+    if (!/^[a-z0-9_+%-]+(?:\.[a-z0-9_+%-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$/.test(email)) throw badRequest('Invalid email address');
+    if (!TYPES.includes(d.inquiryType)) throw badRequest('Invalid inquiry type');
+    const consent = object(d.consent, SCOPES);
+    if (SCOPES.some((s) => typeof consent[s] !== 'boolean') || !consent.store || !consent.contact) throw badRequest('Provide separate consent choices; storage and contact are required for an inquiry');
+    return { fullName: text(d.fullName, 120), email, summary: text(d.summary, 1200), inquiryType: d.inquiryType, consent: Object.fromEntries(SCOPES.map((s) => [s, consent[s]])) };
+  }
+  const d = object(input, action === 'booking' ? ['inquiryId', 'startUtc', 'endUtc'] : action === 'reschedule' ? ['appointmentId', 'revision', 'startUtc', 'endUtc'] : ['appointmentId', 'revision']);
+  const target = action === 'booking' ? d.inquiryId : d.appointmentId;
+  if (typeof target !== 'string' || !ID.test(target)) throw badRequest('Invalid reference');
+  if (action !== 'booking' && (!Number.isSafeInteger(d.revision) || d.revision < 0)) throw badRequest('Invalid appointment revision');
+  if (action !== 'cancel' && (!Number.isSafeInteger(d.startUtc) || !Number.isSafeInteger(d.endUtc))) throw badRequest('Invalid time');
+  if (action === 'booking') return { inquiryId: target, startUtc: d.startUtc, endUtc: d.endUtc };
+  return { appointmentId: target, revision: d.revision, ...(action === 'reschedule' ? { startUtc: d.startUtc, endUtc: d.endUtc } : {}) };
 }
 
-function timeMs(value) {
-  if (typeof value === 'number' && Number.isFinite(value)) return value;
-  const parsed = Date.parse(String(value || ''));
-  if (!Number.isFinite(parsed)) throw badRequest('A valid date/time is required');
-  return parsed;
-}
+const bookingView = (row) => ({ id: row.id, inquiryId: row.inquiry_id, startUtc: row.start_utc, endUtc: row.end_utc, timezone: row.timezone, revision: row.revision, status: row.change_pending ? 'change_pending' : row.status, meetLink: row.change_pending || row.status !== 'confirmed' ? null : meetLink(row.meet_link) });
 
-function bookingView(row) {
-  if (!row) return null;
-  return {
-    id: row.id,
-    inquiryId: row.inquiry_id || null,
-    contactId: row.contact_id || null,
-    startUtc: Number(row.start_utc),
-    endUtc: Number(row.end_utc),
-    timezone: row.timezone || 'America/Toronto',
-    status: row.status,
-    calendarEventId: row.calendar_event_id || null,
-    meetLink: row.meet_link || null,
-    statusDetail: row.status_detail || null,
-    createdAt: Number(row.created_at),
-    updatedAt: Number(row.updated_at)
-  };
-}
-
-export function createCrmService({ db, config, google, email }) {
+export function createCrmService({ db, config, google, clock = Date.now }) {
+  const store = receptionistDb(db.raw);
   function requireWrites() {
-    if (!config.crmWritesEnabled) throw forbidden('CRM writes are disabled in this prototype');
+    if (!config.crmWritesEnabled || config.appEnv === 'production') throw forbidden('Receptionist actions are disabled');
   }
-
-  async function hasActiveConsent(contactId, scope, now = Date.now()) {
-    const consents = await db.listConsents(contactId);
-    return consents.some((item) => item.scope === scope
-      && item.status === 'granted'
-      && (!item.expires_at || Number(item.expires_at) > now));
+  async function requireSession(owner, session) {
+    if (typeof session !== 'string' || !ID.test(session) || !sessionHasCurrentConsent(await db.getSessionForOwner(session, owner, clock()))) throw forbidden('A current, owned session is required');
   }
-
-  async function hasEmailConsent(contactId, now = Date.now()) {
-    return hasActiveConsent(contactId, 'email', now);
+  function parse(body, executing) {
+    const input = object(body, ['sessionId', 'action', 'requestKey', 'details', ...(executing ? ['confirmationToken'] : [])]);
+    if (!ACTIONS.includes(input.action) || typeof input.requestKey !== 'string' || !ID.test(input.requestKey)) throw badRequest('Invalid action or request key');
+    if (executing && (typeof input.confirmationToken !== 'string' || !TOKEN.test(input.confirmationToken))) throw forbidden('Confirmation required');
+    return { ...input, details: detailsFor(input.action, input.details) };
   }
-
-  async function calendarGuests(contact, now = Date.now()) {
-    if (!config.google.calendarInvitesEnabled || !contact?.email) return [];
-    if (!(await hasEmailConsent(contact.id, now))) return [];
-    return [contact.email];
+  async function lookup(owner, action, d) {
+    if (action === 'inquiry') return {};
+    if (action === 'booking') {
+      const inquiry = await db.getInquiry(d.inquiryId);
+      if (inquiry?.owner_hash !== owner) throw notFound('Inquiry not found');
+      return { inquiry: inquiry.id, contactId: inquiry.contact_id };
+    }
+    const booking = await db.getBookingForOwner(d.appointmentId, owner);
+    if (!booking) throw notFound('Appointment not found');
+    return { booking, inquiry: booking.inquiry_id, contactId: booking.contact_id };
   }
-
-  async function enqueue({ kind, to, template, dedupeKey, inquiryId = null, appointmentId = null, now }) {
-    if (!to || !template) return null;
-    return email.enqueue({
-      db,
-      kind,
-      to,
-      subject: template.subject,
-      text: template.text,
-      html: template.html,
-      dedupeKey,
-      inquiryId,
-      appointmentId,
-      now
-    });
-  }
-
-  async function visitorEmail({ contact, kind, template, dedupeKey, inquiryId = null, appointmentId = null, now }) {
-    if (!contact?.email) return null;
-    if (!(await hasEmailConsent(contact.id, now))) return null;
-    return enqueue({ kind, to: contact.email, template, dedupeKey, inquiryId, appointmentId, now });
-  }
-
-  async function internalEmail({ kind, template, dedupeKey, inquiryId = null, appointmentId = null, now }) {
-    if (!config.email.internalTo) return null;
-    return enqueue({ kind, to: config.email.internalTo, template, dedupeKey, inquiryId, appointmentId, now });
-  }
-
-  async function createInquiry({ ownerHash, body, now = Date.now() }) {
+  async function prepare({ owner, body }) {
     requireWrites();
-    const fullName = clean(body.fullName || body.name, 120);
-    const address = normalizeEmail(body.email);
-    const summary = clean(body.summary, 1200);
-    const type = INQUIRY_TYPES.has(body.inquiryType) ? body.inquiryType : 'general';
-    const consent = body.consent || {};
-    if (!fullName) throw badRequest('Full name is required');
-    if (!summary) throw badRequest('Inquiry summary is required');
-    if (consent.store !== true || consent.contact !== true) {
-      throw badRequest('Consent to store the inquiry and contact the visitor is required');
-    }
-    const clientRequestId = clean(body.clientRequestId, 80) || null;
-    if (clientRequestId) {
-      const existing = await db.findInquiryByClientRequest(ownerHash, clientRequestId);
-      if (existing) return { duplicate: true, inquiry: existing, contact: await db.getContact(existing.contact_id) };
-    }
-
-    let contact = await db.findContactByEmail(ownerHash, address);
-    if (!contact) {
-      contact = await db.createContact({
-        id: crypto.randomUUID(),
-        ownerHash,
-        fullName,
-        email: address,
-        phone: clean(body.phone, 40) || null,
-        organization: clean(body.organization, 160) || null,
-        role: clean(body.role, 120) || null,
-        locale: body.locale === 'fr' ? 'fr' : 'en',
-        timezone: clean(body.timezone, TIMEZONE_MAX) || null,
-        source: clean(body.source, 40) || 'portfolio',
-        consentStatus: 'granted',
-        now
-      });
-    }
-
-    const scopes = ['store', 'contact', 'email', 'followup'];
-    let firstConsentId = null;
-    for (const scope of scopes) {
-      if (consent[scope] !== true) continue;
-      const id = crypto.randomUUID();
-      if (!firstConsentId) firstConsentId = id;
-      await db.createConsent({
-        id,
-        contactId: contact.id,
-        scope,
-        status: 'granted',
-        capturedAt: now,
-        source: 'portfolio',
-        evidence: clean(body.consentEvidence, 240) || null
-      });
-    }
-
-    const inquiry = await db.createInquiry({
-      id: crypto.randomUUID(),
-      ownerHash,
-      contactId: contact.id,
-      inquiryType: type,
-      summary,
-      requestedService: clean(body.requestedService, 160) || null,
-      budgetRange: clean(body.budgetRange, 80) || null,
-      timeline: clean(body.timeline, 120) || null,
-      source: clean(body.source, 40) || 'portfolio',
-      sourceUrl: clean(body.sourceUrl, 240) || null,
-      consentId: firstConsentId,
-      clientRequestId,
-      now
-    });
-
-    const acknowledgement = inquiryAcknowledgement({ contact, inquiry });
-    await visitorEmail({
-      contact,
-      kind: 'inquiry_acknowledgement',
-      template: acknowledgement,
-      dedupeKey: `inquiry-ack:${inquiry.id}`,
-      inquiryId: inquiry.id,
-      now
-    });
-    await internalEmail({
-      kind: 'inquiry_internal',
-      template: internalInquiry({ contact, inquiry }),
-      dedupeKey: `inquiry-internal:${inquiry.id}`,
-      inquiryId: inquiry.id,
-      now
-    });
-
-    return { inquiry, contact, duplicate: false };
+    const { sessionId, action, requestKey, details } = parse(body, false);
+    await requireSession(owner, sessionId);
+    const { booking } = await lookup(owner, action, details);
+    const policy = await readPolicy(db);
+    if (details.startUtc !== undefined) validateSlot(details.startUtc, details.endUtc, policy, clock());
+    if (booking && (!policy.selfService || booking.status !== 'confirmed' || booking.revision !== details.revision || booking.start_utc <= clock())) throw conflict('Appointment cannot be changed');
+    const token = [...crypto.getRandomValues(new Uint8Array(32))].map((v) => v.toString(16).padStart(2, '0')).join('');
+    const expiresAt = clock() + 120_000;
+    await store.issue({ token: await sha256Hex(token), owner, session: sessionId, action, key: requestKey, hash: await confirmationDigest(details, policy), expires: expiresAt });
+    return { confirmationToken: token, expiresAt, action, requestKey, details, ...(booking ? { appointment: bookingView(booking) } : {}), ...(details.startUtc !== undefined ? { timezone: policy.timezone, meet: action === 'booking' ? policy.meet : Boolean(booking?.meet_link) } : {}) };
   }
 
-  async function availability({ fromUtc, toUtc, timezone = 'America/Toronto', now = Date.now() }) {
-    const from = fromUtc ? timeMs(fromUtc) : now;
-    const to = toUtc ? timeMs(toUtc) : now + 7 * 86_400_000;
-    if (to <= from) throw badRequest('Availability window is invalid');
-    if (to - from > 30 * 86_400_000) throw badRequest('Availability window is too large');
-    const busy = (await db.listOverlappingBookings(from, to)).map((row) => ({
-      startUtc: Number(row.start_utc),
-      endUtc: Number(row.end_utc),
-      status: row.status,
-      source: 'd1'
-    }));
-    let calendarWarning = null;
-    if (google?.configured) {
-      try {
-        const blocks = await google.calendar.freeBusy(new Date(from).toISOString(), new Date(to).toISOString());
-        busy.push(...blocks.map((block) => ({
-          startUtc: Date.parse(block.start),
-          endUtc: Date.parse(block.end),
-          status: 'busy',
-          source: 'google_calendar'
-        })));
-      } catch (error) {
-        calendarWarning = error?.code || 'CALENDAR_UNAVAILABLE';
-      }
-    }
-    return { fromUtc: from, toUtc: to, timezone: clean(timezone, TIMEZONE_MAX) || 'America/Toronto', busy, calendarWarning };
-  }
-
-  async function createAppointment({ ownerHash, body, flags, now = Date.now() }) {
-    requireWrites();
-    const inquiry = await db.getInquiry(body.inquiryId);
-    if (!inquiry || inquiry.owner_hash !== ownerHash) throw notFound('Inquiry not found');
-    const contact = await db.getContact(inquiry.contact_id);
-    if (!contact) throw notFound('Contact not found');
-    if (!(await hasActiveConsent(contact.id, 'store', now)) || !(await hasActiveConsent(contact.id, 'contact', now))) {
-      throw forbidden('Consent to store the inquiry and contact the visitor is required before booking');
-    }
-    const startUtc = timeMs(body.startUtc);
-    const endUtc = timeMs(body.endUtc);
-    if (endUtc <= startUtc) throw badRequest('Appointment window is invalid');
-    if (endUtc - startUtc > 4 * 3_600_000) throw badRequest('Appointment is too long');
-    const timezone = clean(body.timezone, TIMEZONE_MAX) || 'America/Toronto';
-    const idempotencyKey = clean(body.idempotencyKey, 100);
-    if (!idempotencyKey) throw badRequest('idempotencyKey is required');
-    const existing = await db.findBookingByOwnerIdempotency(ownerHash, idempotencyKey);
-    if (existing) return { duplicate: true, booking: bookingView(existing) };
-
-    const overlap = await db.listOverlappingBookings(startUtc, endUtc);
-    if (overlap.length) throw conflict('That time is no longer available');
-
-    const calendarWrites = Boolean(flags.google_writes_enabled && google?.configured);
-    if (calendarWrites) {
-      try {
-        const busy = await google.calendar.freeBusy(new Date(startUtc).toISOString(), new Date(endUtc).toISOString());
-        if (busy.length) throw conflict('That time is no longer available');
-      } catch (error) {
-        if (error instanceof AppError) throw error;
-        // Calendar availability failure is recoverable; the D1 lock is still authoritative.
-      }
-    }
-
-    const slotKey = `${startUtc}-${endUtc}`;
-    const created = await db.createBooking({
-      id: crypto.randomUUID(),
-      ownerHash,
-      slotKey,
-      startUtc,
-      endUtc,
-      inquiryId: inquiry.id,
-      contactId: contact.id,
-      timezone,
-      idempotencyKey,
-      now
-    });
-    if (!created.ok) {
-      if (created.code === 'IDEMPOTENCY_TAKEN') {
-        const duplicate = await db.findBookingByOwnerIdempotency(ownerHash, idempotencyKey);
-        return { duplicate: true, booking: bookingView(duplicate) };
-      }
-      throw conflict('That time is no longer available');
-    }
-
-    let booking = await db.getBookingForOwner(created.id, ownerHash);
-    if (!calendarWrites) {
-      return { booking: bookingView(booking), calendarPending: true, reason: 'google_writes_disabled' };
-    }
-
+  async function freeBusy(from, to) {
+    if (!google?.configured || !google.calendar) throw unavailable('Calendar availability cannot be verified');
     try {
-      const event = await google.calendar.createEvent({
-        summary: `Nupa — ${contact.full_name}`,
-        description: 'Appointment requested through Nupa. Nupa is an independent AI portfolio assistant, not Nour Chkair.',
-        start: new Date(startUtc).toISOString(),
-        end: new Date(endUtc).toISOString(),
-        timeZone: timezone,
-        withMeet: true,
-        attendees: await calendarGuests(contact, now)
+      const blocks = await google.calendar.freeBusy(iso(from), iso(to));
+      if (!Array.isArray(blocks)) throw new Error();
+      return blocks.map((block) => {
+        const startUtc = Date.parse(block.start);
+        const endUtc = Date.parse(block.end);
+        if (!Number.isFinite(startUtc) || !Number.isFinite(endUtc) || endUtc <= startUtc) throw new Error();
+        return { startUtc, endUtc };
       });
-      booking = await db.updateBookingCalendar({
-        id: booking.id,
-        status: 'confirmed',
-        calendarEventId: event.id,
-        meetLink: event.meetLink,
-        statusDetail: 'calendar_confirmed',
-        now
-      });
-      const view = bookingView(booking);
-      const mail = appointmentConfirmation({ contact, booking: view });
-      const emailJob = await visitorEmail({
-        contact,
-        kind: 'appointment_confirmation',
-        template: mail,
-        dedupeKey: `appointment-confirmation:${booking.id}`,
-        inquiryId: inquiry.id,
-        appointmentId: booking.id,
-        now
-      });
-      await internalEmail({
-        kind: 'appointment_internal',
-        template: internalAppointment({ contact, booking: view, event: 'confirmed' }),
-        dedupeKey: `appointment-internal:${booking.id}:confirmed`,
-        inquiryId: inquiry.id,
-        appointmentId: booking.id,
-        now
-      });
-      return { booking: view, calendarPending: false, emailJobId: emailJob?.id || null };
-    } catch (error) {
-      booking = await db.updateBookingCalendar({
-        id: booking.id,
-        status: 'calendar_pending',
-        calendarEventId: null,
-        meetLink: null,
-        statusDetail: error?.code || 'CALENDAR_FAILED',
-        now
-      });
-      const view = bookingView(booking);
-      await internalEmail({
-        kind: 'appointment_internal',
-        template: internalAppointment({ contact, booking: view, event: 'calendar_pending' }),
-        dedupeKey: `appointment-internal:${booking.id}:calendar_pending`,
-        inquiryId: inquiry.id,
-        appointmentId: booking.id,
-        now
-      });
-      return {
-        booking: view,
-        calendarPending: true,
-        recoverable: true,
-        recovery: `/api/crm/appointments/${booking.id}/reconcile`,
-        warning: error?.code || 'CALENDAR_FAILED'
-      };
-    }
+    } catch { throw unavailable('Calendar availability cannot be verified'); }
+  }
+  async function availability({ fromUtc, toUtc }) {
+    requireWrites();
+    const now = clock();
+    const policy = await readPolicy(db);
+    if (!Number.isSafeInteger(fromUtc) || !Number.isSafeInteger(toUtc) || fromUtc < now || toUtc <= fromUtc || toUtc > now + policy.horizonDays * DAY) throw badRequest('Invalid availability window');
+    const buffer = policy.bufferMinutes * 60_000;
+    const busy = [...(await store.busy(fromUtc - buffer, toUtc + buffer, now)).results.map((r) => ({ startUtc: r.start_utc - Math.max(buffer, r.buffer_ms), endUtc: r.end_utc + Math.max(buffer, r.buffer_ms) })), ...(await freeBusy(fromUtc - buffer, toUtc + buffer)).map((r) => ({ startUtc: r.startUtc - buffer, endUtc: r.endUtc + buffer }))];
+    return { timezone: policy.timezone, fromUtc, toUtc, busy: busy.map((r) => ({ startUtc: Math.max(fromUtc, r.startUtc), endUtc: Math.min(toUtc, r.endUtc) })).filter((r) => r.startUtc < r.endUtc) };
   }
 
-  async function reschedule({ ownerHash, id, body, flags, now = Date.now() }) {
-    requireWrites();
-    const booking = await db.getBookingForOwner(id, ownerHash);
-    if (!booking) throw notFound('Appointment not found');
-    if (booking.status === 'cancelled') throw conflict('Appointment is already cancelled');
-    const startUtc = timeMs(body.startUtc);
-    const endUtc = timeMs(body.endUtc);
-    if (endUtc <= startUtc) throw badRequest('Appointment window is invalid');
-    const overlap = (await db.listOverlappingBookings(startUtc, endUtc)).filter((row) => row.id !== id);
-    if (overlap.length) throw conflict('That time is no longer available');
-    const timezone = clean(body.timezone, TIMEZONE_MAX) || booking.timezone || 'America/Toronto';
-    const contact = (await db.getContact(booking.contact_id)) || { id: null, full_name: 'there', email: null };
-    const guests = await calendarGuests(contact, now);
-    const calendarWrites = Boolean(flags.google_writes_enabled && google?.configured && booking.calendar_event_id);
-
-    if (calendarWrites) {
-      try {
-        await google.calendar.reschedule(booking.calendar_event_id, new Date(startUtc).toISOString(), new Date(endUtc).toISOString(), timezone, { sendUpdates: guests.length ? 'all' : 'none' });
-      } catch (error) {
-        await db.logEvent({
-          level: 'error',
-          event: 'google.calendar.reschedule_failed',
-          detail: { bookingId: id, message: String(error?.message || error).slice(0, 240) },
-          now
-        }).catch(() => {});
-        throw new AppError(502, 'CALENDAR_RESCHEDULE_FAILED', 'The calendar could not be rescheduled; the existing appointment is unchanged', {
-          bookingId: id,
-          recoverable: true
-        });
-      }
-    }
-
-    const result = await db.rescheduleBooking({
-      id,
-      startUtc,
-      endUtc,
-      slotKey: `${startUtc}-${endUtc}`,
-      timezone,
-      calendarEventId: booking.calendar_event_id,
-      meetLink: booking.meet_link,
-      status: booking.status === 'calendar_pending' ? 'calendar_pending' : 'confirmed',
-      statusDetail: 'rescheduled',
-      now
-    });
-    if (!result.ok) {
-      if (calendarWrites) {
-        await google.calendar.reschedule(booking.calendar_event_id, new Date(booking.start_utc).toISOString(), new Date(booking.end_utc).toISOString(), booking.timezone || 'America/Toronto').catch(() => {});
-      }
-      throw conflict('That time is no longer available');
-    }
-    const view = bookingView(result.booking);
-    await db.cancelEmailJobsForAppointment({
-      appointmentId: id,
-      kinds: ['appointment_reminder_24h', 'appointment_reminder_1h'],
-      now
-    });
-    await visitorEmail({
-      contact,
-      kind: 'appointment_rescheduled',
-      template: appointmentRescheduled({ contact, booking: view }),
-      dedupeKey: `appointment-rescheduled:${id}:${view.startUtc}`,
-      inquiryId: booking.inquiry_id,
-      appointmentId: id,
-      now
-    });
-    await internalEmail({
-      kind: 'appointment_internal',
-      template: internalAppointment({ contact, booking: view, event: 'rescheduled' }),
-      dedupeKey: `appointment-internal:${id}:rescheduled:${view.startUtc}`,
-      inquiryId: booking.inquiry_id,
-      appointmentId: id,
-      now
-    });
-    return { booking: view };
+  function result(row) {
+    if (row.state === 'done') return { status: 'done', ...(row.action === 'inquiry' ? { inquiryId: row.outcome } : { appointmentId: row.outcome }) };
+    if (row.state === 'failed' || (row.state === 'held' && row.expires_at <= clock())) return { status: 'failed', reason: row.outcome || 'expired' };
+    return { status: 'pending', confirmed: false };
   }
 
-  async function cancel({ ownerHash, id, flags, now = Date.now() }) {
-    requireWrites();
-    const booking = await db.getBookingForOwner(id, ownerHash);
-    if (!booking) throw notFound('Appointment not found');
-    if (booking.status === 'cancelled') return { duplicate: true, booking: bookingView(booking) };
-    const contact = (await db.getContact(booking.contact_id)) || { id: null, full_name: 'there', email: null };
-    const guests = await calendarGuests(contact, now);
-    const calendarWrites = Boolean(flags.google_writes_enabled && google?.configured && booking.calendar_event_id);
-    if (calendarWrites) {
-      try {
-        await google.calendar.cancel(booking.calendar_event_id, { sendUpdates: guests.length ? 'all' : 'none' });
-      } catch (error) {
-        throw new AppError(502, 'CALENDAR_CANCEL_FAILED', 'The calendar event could not be cancelled; the appointment is unchanged', {
-          bookingId: id,
-          recoverable: true
-        });
-      }
-    }
-    const changed = await db.cancelBooking({ id, ownerHash, now });
-    const updated = await db.getBookingForOwner(id, ownerHash);
-    if (!changed) {
-      if (updated?.status === 'cancelled') return { duplicate: true, booking: bookingView(updated) };
-      throw conflict('The appointment could not be cancelled in its current state');
-    }
-    const view = bookingView(updated);
-    await db.cancelEmailJobsForAppointment({
-      appointmentId: id,
-      kinds: ['appointment_confirmation', 'appointment_reminder_24h', 'appointment_reminder_1h', 'appointment_rescheduled'],
-      now
-    });
-    await visitorEmail({
-      contact,
-      kind: 'appointment_cancelled',
-      template: appointmentCancelled({ contact, booking: view }),
-      dedupeKey: `appointment-cancelled:${id}`,
-      inquiryId: booking.inquiry_id,
-      appointmentId: id,
-      now
-    });
-    await internalEmail({
-      kind: 'appointment_internal',
-      template: internalAppointment({ contact, booking: view, event: 'cancelled' }),
-      dedupeKey: `appointment-internal:${id}:cancelled`,
-      inquiryId: booking.inquiry_id,
-      appointmentId: id,
-      now
-    });
-    return { booking: view };
+  async function status({ owner, body }) {
+    const { sessionId, requestKey } = object(body, ['sessionId', 'requestKey']);
+    await requireSession(owner, sessionId);
+    if (typeof requestKey !== 'string' || !ID.test(requestKey)) throw badRequest('Invalid request key');
+    const row = await store.op(owner, requestKey);
+    if (!row) throw notFound('Operation not found');
+    return result(row);
   }
 
-  async function reconcile({ ownerHash, id, flags, now = Date.now() }) {
+  async function execute({ owner, body, flags }) {
     requireWrites();
-    const booking = await db.getBookingForOwner(id, ownerHash);
-    if (!booking) throw notFound('Appointment not found');
-    if (booking.status !== 'calendar_pending') return { booking: bookingView(booking), reconciled: false };
-    if (!flags.google_writes_enabled || !google?.configured) throw unavailable('Google writes are disabled');
-    const contact = (await db.getContact(booking.contact_id)) || { id: null, full_name: 'there', email: null };
+    const { sessionId, action, requestKey, details, confirmationToken } = parse(body, true);
+    await requireSession(owner, sessionId);
+    const { booking, inquiry, contactId } = await lookup(owner, action, details);
+    const policy = await readPolicy(db);
+    if (booking && !policy.selfService) throw forbidden('Self-service is disabled');
+    const start = details.startUtc ?? null;
+    const end = details.endUtc ?? null;
+    const buffer = policy.bufferMinutes * 60_000;
+    const target = booking?.id || crypto.randomUUID();
+    const hash = await sha256Hex(JSON.stringify(details));
+    const confirmationHash = await confirmationDigest(details, policy);
+    const token = await sha256Hex(confirmationToken);
+    const now = clock();
+    const claimed = await store.claim({ token, owner, session: sessionId, action, key: requestKey, hash, confirmationHash, target, start, end, buffer, revision: details.revision, inquiry, now });
+    if (!claimed.valid) throw forbidden('Invalid, expired, or already used confirmation');
+    if (!claimed.row || claimed.row.details_hash !== hash || claimed.row.action !== action) throw conflict('Operation conflicts with an existing request or appointment');
+    if (!claimed.inserted) return { ...result(claimed.row), duplicate: true };
+    const op = claimed.row;
+    function jobs({ inquiryId, appointment = null, revision = null, address, optedIn }) {
+      const internal = `${action}_internal`;
+      const params = { inquiry: inquiryId, appointment, revision, maxAttempts: config.email.maxAttempts, now: clock() };
+      return [
+        ...(policy[INTERNAL[internal]] && config.email.internalTo ? [outbox(db.raw, { ...params, kind: internal, to: config.email.internalTo, key: `internal:${op.id}` })] : []),
+        ...(optedIn && address && config.email.approvedVisitors?.includes(address) ? [outbox(db.raw, { ...params, kind: NOTICES[action], to: address, key: `visitor:${op.id}` })] : [])
+      ];
+    }
+    let contact;
     try {
-      const event = await google.calendar.createEvent({
-        summary: `Nupa — ${contact?.full_name || 'Appointment'}`,
-        description: 'Appointment requested through Nupa. Nupa is an independent AI portfolio assistant, not Nour Chkair.',
-        start: new Date(booking.start_utc).toISOString(),
-        end: new Date(booking.end_utc).toISOString(),
-        timeZone: booking.timezone || 'America/Toronto',
-        withMeet: true,
-        attendees: await calendarGuests(contact, now)
-      });
-      const updated = await db.updateBookingCalendar({
-        id,
-        status: 'confirmed',
-        calendarEventId: event.id,
-        meetLink: event.meetLink,
-        statusDetail: 'calendar_reconciled',
-        now
-      });
-      const view = bookingView(updated);
-      await visitorEmail({
-        contact,
-        kind: 'appointment_confirmation',
-        template: appointmentConfirmation({ contact, booking: view }),
-        dedupeKey: `appointment-confirmation:${id}`,
-        inquiryId: booking.inquiry_id,
-        appointmentId: id,
-        now
-      });
-      await internalEmail({
-        kind: 'appointment_internal',
-        template: internalAppointment({ contact, booking: view, event: 'reconciled' }),
-        dedupeKey: `appointment-internal:${id}:reconciled`,
-        inquiryId: booking.inquiry_id,
-        appointmentId: id,
-        now
-      });
-      return { booking: view, reconciled: true };
+      if (booking && booking.revision !== details.revision) throw conflict('Appointment has changed');
+      if (start !== null) validateSlot(start, end, policy, now);
+      if (action !== 'inquiry' && (!flags?.google_writes_enabled || !google?.configured || !google.calendar || (booking && !booking.calendar_event_id))) throw unavailable('Calendar writes are disabled or unavailable');
+      if (contactId) contact = await db.getContact(contactId);
+      if (action !== 'inquiry' && action !== 'cancel' && contact?.owner_hash !== owner) throw forbidden('Contact is unavailable');
+      if (start !== null) {
+        // FreeBusy does not identify events. If the previous event overlaps the
+        // padded new slot, reject instead of subtracting a potentially merged block.
+        const blocks = await freeBusy(start - buffer, end + buffer);
+        if (blocks.some((b) => b.startUtc < end + buffer && b.endUtc > start - buffer)) throw conflict('That time is unavailable');
+      }
+      if ((await store.begin(op.id, clock(), action === 'cancel' ? null : contactId ?? null)).meta.changes !== 1) throw conflict('Reservation expired or required consent is no longer active');
     } catch (error) {
-      throw new AppError(502, 'CALENDAR_RECONCILE_FAILED', 'The calendar event still could not be created', { bookingId: id });
+      await store.settle(op.id, 'failed', error.code || 'UNAVAILABLE', clock(), 'held');
+      throw error;
+    }
+    if (action === 'inquiry') {
+      await store.saveInquiry({ opId: op.id, owner, id: target, contactId: crypto.randomUUID(), details, now: clock(), jobs: jobs({ inquiryId: target, address: details.email, optedIn: details.consent.transactional_email }) });
+      return { status: 'done', inquiryId: target };
+    }
+    try {
+      let eventId = booking?.calendar_event_id;
+      let meet = meetLink(booking?.meet_link);
+      if (action === 'booking') {
+        eventId = op.id.replaceAll('-', '');
+        const event = await google.calendar.createEvent({ id: eventId, summary: 'Nupa appointment', start: iso(start), end: iso(end), timeZone: policy.timezone, withMeet: policy.meet });
+        meet = meetLink(event?.meetLink);
+        if (event?.id !== eventId || Date.parse(event.start?.dateTime) !== start || Date.parse(event.end?.dateTime) !== end || (policy.meet && !meet)) throw new Error();
+      } else if (action === 'reschedule') {
+        const event = await google.calendar.reschedule(eventId, iso(start), iso(end), policy.timezone);
+        if (event?.id !== eventId || Date.parse(event.start?.dateTime) !== start || Date.parse(event.end?.dateTime) !== end) throw new Error();
+      } else if (await google.calendar.cancel(eventId, { strict: true }) !== true) throw new Error();
+      await store.saveBooking({ action, opId: op.id, id: target, owner, inquiry, contactId, start, end, buffer, timezone: policy.timezone, eventId, meet, now: clock(), jobs: jobs({ inquiryId: inquiry, appointment: target, revision: (booking?.revision ?? 0) + 1, address: contact?.email, optedIn: contact && (await db.raw.prepare("SELECT 1 FROM consent_current WHERE contact_id=? AND scope='transactional_email' AND status='granted' AND (expires_at IS NULL OR expires_at>?)").bind(contact.id, clock()).first()) }) });
+      return { status: 'done', appointmentId: target };
+    } catch {
+      await store.settle(op.id, 'uncertain', 'calendar_outcome_unknown', clock(), 'applying');
+      return { status: 'pending', confirmed: false };
     }
   }
 
-  return {
-    createInquiry,
-    availability,
-    createAppointment,
-    reschedule,
-    cancel,
-    reconcile,
-    listInquiries: (ownerHash) => db.listInquiries({ ownerHash }),
-    listAppointments: (ownerHash) => db.listBookingsForOwner(ownerHash).then((rows) => rows.map(bookingView))
-  };
+  async function withdraw({ owner, body }) {
+    const { sessionId, contactId, scopes } = object(body, ['sessionId', 'contactId', 'scopes']);
+    await requireSession(owner, sessionId);
+    if (typeof contactId !== 'string' || !ID.test(contactId) || !Array.isArray(scopes) || !scopes.length || scopes.length > SCOPES.length || scopes.some((s) => !SCOPES.includes(s))) throw badRequest('Invalid consent withdrawal');
+    if ((await db.getContact(contactId))?.owner_hash !== owner) throw notFound('Contact not found');
+    await store.withdraw({ owner, contactId, scopes: [...new Set(scopes)], now: clock() });
+    return { ok: true };
+  }
+
+  return { prepare, execute, status, withdraw, availability, cleanup: () => store.cleanup(clock()),
+    listInquiries: async (owner) => (await db.listInquiries({ ownerHash: owner })).map((r) => ({ id: r.id, contactId: r.contact_id, type: r.inquiry_type, status: r.status })),
+    listAppointments: async (owner) => (await db.listBookingsForOwner(owner)).map(bookingView) };
 }

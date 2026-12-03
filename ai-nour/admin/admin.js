@@ -274,7 +274,45 @@ async function syncCrmSheet() {
   await loadCRM();
 }
 
+const receptionistFields = {
+  durationMinutes: 'Meeting duration (minutes)', weekdays: 'Days (0=Sunday, 6=Saturday; comma-separated)',
+  opens: 'Opening time', closes: 'Closing time', timezone: 'Scheduling time zone',
+  noticeHours: 'Minimum notice (hours)', bufferMinutes: 'Buffer (minutes)', horizonDays: 'Booking horizon (days)',
+  meet: 'Google Meet', inquiryNotice: 'New inquiry notice', bookingNotice: 'Booking notice',
+  rescheduleNotice: 'Reschedule notice', cancelNotice: 'Cancellation notice', dailySummary: 'Daily UTC aggregate summary',
+  selfService: 'Owner-authorized rescheduling and cancellation', retentionDays: 'Proposed retention (days; blank = unset, not enforced)'
+};
+
+function renderReceptionist({ policy, recipientConfigured }) {
+  const entries = Object.entries(receptionistFields).map(([key, title]) => {
+    const label = document.createElement('label');
+    label.textContent = title;
+    const input = document.createElement('input');
+    input.name = key;
+    const value = policy[key];
+    input.type = typeof value === 'boolean' ? 'checkbox' : ['opens', 'closes'].includes(key) ? 'time' : typeof value === 'number' || key === 'retentionDays' ? 'number' : 'text';
+    if (input.type === 'checkbox') input.checked = value;
+    else { input.value = value ?? ''; input.required = key !== 'retentionDays'; }
+    label.append(input);
+    return label;
+  });
+  $('#receptionist-fields').replaceChildren(...entries);
+  $('#receptionist-form button').disabled = false;
+  $('#receptionist-result').textContent = `Resend · private inbox ${recipientConfigured ? 'configured' : 'not configured'} · saving preferences does not activate production writes or delivery.`;
+}
+
+$('#receptionist-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const fields = [...$('#receptionist-fields').querySelectorAll('input')];
+  const policy = Object.fromEntries(fields.map((input) => [input.name, input.type === 'checkbox' ? input.checked : input.name === 'weekdays' ? input.value.split(',').map((value) => value.trim() ? Number(value) : null) : input.type === 'number' ? (input.value === '' ? null : input.valueAsNumber) : input.value]));
+  try {
+    renderReceptionist(await api('/api/admin/receptionist', { method: 'PATCH', body: JSON.stringify(policy) }));
+    $('#receptionist-result').textContent = `Saved. ${$('#receptionist-result').textContent}`;
+  } catch (error) { showError(error.message); }
+});
+
 async function loadCRM() {
+  renderReceptionist(await api('/api/admin/receptionist'));
   const [crm, bookings, inquiries, emails] = await Promise.all([
     api('/api/admin/crm'),
     api('/api/admin/bookings'),
@@ -305,7 +343,7 @@ async function loadCRM() {
   $('#email-jobs').innerHTML = table(
     ['Created', 'Kind', 'To', 'Status', 'Attempts', 'Next attempt', 'Provider ID', 'Last event', ''],
     (emails.jobs || []).map((job) => {
-      const retryable = ['failed', 'dead_letter', 'cancelled'].includes(job.status);
+      const retryable = job.policy_version === 1 && ['failed', 'dead_letter'].includes(job.status);
       return [
         time(job.created_at), esc(job.kind), esc(job.to_email), esc(job.status), esc(job.attempts || 0),
         job.next_attempt_at ? time(job.next_attempt_at) : '—',

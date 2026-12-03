@@ -3,9 +3,24 @@ import { requireAdmin, sha256Hex } from '../auth/secure.js';
 import { BOOLEAN_FLAGS, readFlags, setBooleanFlag, setPersona } from '../controls/flags.js';
 import { getCorpusMeta, listChunks, search } from '../knowledge/retrieval.js';
 import { badRequest, forbidden } from '../http/errors.js';
+import { readPolicy, validatePolicy } from '../services/receptionist-policy.js';
 
 export function registerAdminRoutes(router, services) {
-  const { db, config, cost, google, email, crm, crmSheets } = services;
+  const { db, config, cost, google, email, crmSheets } = services;
+
+  router.get('/api/admin/receptionist', async ({ request }) => {
+    requireAdmin(request, config);
+    return json({ policy: await readPolicy(db), provider: 'resend', recipientConfigured: Boolean(config.email.internalTo) });
+  });
+
+  router.patch('/api/admin/receptionist', async ({ request }) => {
+    requireAdmin(request, config);
+    const policy = validatePolicy(await readJson(request));
+    const now = Date.now();
+    await db.setControl('receptionist_policy', JSON.stringify(policy), now);
+    await db.audit({ actor: 'admin-token', action: 'receptionist.policy.update', now });
+    return json({ policy, provider: 'resend', recipientConfigured: Boolean(config.email.internalTo) });
+  });
 
   router.get('/api/admin/status', async ({ request }) => {
     requireAdmin(request, config);
@@ -287,7 +302,7 @@ export function registerAdminRoutes(router, services) {
 
   router.post('/api/admin/integrations/synthetic', async ({ request }) => {
     requireAdmin(request, config);
-    if (!config.google.allowSyntheticWrites) throw forbidden('Synthetic Google writes are disabled');
+    if (config.appEnv === 'production' || !config.google.allowSyntheticWrites) throw forbidden('Synthetic Google writes are disabled');
     const result = await google.syntheticTest();
     await db.audit({ actor: 'admin-token', action: 'google.synthetic_test', detail: result, now: Date.now() });
     return json({ ok: Object.values(result).every((item) => item.ok), result });
@@ -320,6 +335,7 @@ export function registerAdminRoutes(router, services) {
 
   router.post('/api/admin/email/:id/retry', async ({ request, params }) => {
     requireAdmin(request, config);
+    if (config.appEnv === 'production') throw forbidden('Receptionist email processing is disabled');
     const changed = await db.retryEmailJob({ id: params.id, now: Date.now() });
     if (!changed) throw badRequest('Email job is not in a retryable state');
     await db.audit({ actor: 'admin-token', action: 'email.retry', detail: { id: params.id }, now: Date.now() });
@@ -328,26 +344,17 @@ export function registerAdminRoutes(router, services) {
 
   router.post('/api/admin/email/reminders', async ({ request }) => {
     requireAdmin(request, config);
+    if (config.appEnv === 'production') throw forbidden('Receptionist email processing is disabled');
     const queued = await email.scheduleReminders({ db, now: Date.now() });
     await db.audit({ actor: 'admin-token', action: 'email.reminders', detail: { queued: queued.length }, now: Date.now() });
     return json({ ok: true, queued });
   });
 
-  router.post('/api/admin/appointments/:id/cancel', async ({ request, params }) => {
-    requireAdmin(request, config);
-    const bookings = await db.listBookings(200);
-    const booking = bookings.find((item) => item.id === params.id);
-    if (!booking) throw badRequest('Appointment not found');
-    const flags = await readFlags(db);
-    const result = await crm.cancel({ ownerHash: booking.owner_hash, id: params.id, flags, now: Date.now() });
-    await db.audit({ actor: 'admin-token', action: 'appointment.cancel', detail: { id: params.id }, now: Date.now() });
-    return json(result);
-  });
-
   router.post('/api/admin/email/process', async ({ request }) => {
     requireAdmin(request, config);
+    if (config.appEnv === 'production') throw forbidden('Receptionist email processing is disabled');
     const results = await email.processQueued({ db, limit: 10, now: Date.now() });
-    await db.audit({ actor: 'admin-token', action: 'email.process', detail: { results }, now: Date.now() });
+    await db.audit({ actor: 'admin-token', action: 'email.process', detail: { count: results.length }, now: Date.now() });
     return json({ results, sendEnabled: config.email.sendEnabled, provider: email.provider });
   });
 }

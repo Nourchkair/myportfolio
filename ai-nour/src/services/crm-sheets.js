@@ -31,7 +31,7 @@ export function createCrmSheetsService({ db, config, google }) {
   }
 
   async function sync({ now = Date.now(), limit = 5000 } = {}) {
-    if (!config.google.crmSheetsSyncEnabled) throw unavailable('CRM Sheet synchronization is disabled');
+    if (config.appEnv === 'production' || !config.google.crmSheetsSyncEnabled) throw unavailable('CRM Sheet synchronization is disabled');
     if (!config.google.configured || !google?.sheets) throw unavailable('Google Sheets is not configured');
 
     const results = [];

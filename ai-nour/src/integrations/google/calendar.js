@@ -13,12 +13,15 @@ export function createCalendarAdapter({ auth, calendarId }) {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ timeMin, timeMax, items: [{ id: calendarId }] })
     });
-    return data.calendars?.[calendarId]?.busy || [];
+    const result = data.calendars?.[calendarId];
+    if (!Array.isArray(result?.busy) || (result.errors !== undefined && (!Array.isArray(result.errors) || result.errors.length))) throw new Error('Calendar availability is incomplete');
+    return result.busy;
   }
 
-  async function createEvent({ summary, description, start, end, timeZone = 'America/Toronto', withMeet = true, attendees = [] }) {
+  async function createEvent({ id, summary, description, start, end, timeZone = 'America/Toronto', withMeet = true, attendees = [] }) {
     const guests = attendees.map((email) => ({ email })).filter((item) => item.email);
     const body = {
+      ...(id ? { id } : {}),
       summary,
       description,
       start: { dateTime: start, timeZone },
@@ -27,7 +30,7 @@ export function createCalendarAdapter({ auth, calendarId }) {
       ...(withMeet ? {
         conferenceData: {
           createRequest: {
-            requestId: `ainour-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+            requestId: id || crypto.randomUUID(),
             conferenceSolutionKey: { type: 'hangoutsMeet' }
           }
         }
@@ -56,9 +59,9 @@ export function createCalendarAdapter({ auth, calendarId }) {
     });
   }
 
-  async function cancel(id, { sendUpdates = 'none' } = {}) {
+  async function cancel(id, { sendUpdates = 'none', strict = false } = {}) {
     const response = await auth.request(`${base}/events/${encodeURIComponent(id)}?sendUpdates=${sendUpdates}`, { method: 'DELETE' });
-    if (![200, 204, 404, 410].includes(response.status)) {
+    if (!(strict ? [200, 204] : [200, 204, 404, 410]).includes(response.status)) {
       throw new Error(`Calendar cancel failed with HTTP ${response.status}`);
     }
     return true;

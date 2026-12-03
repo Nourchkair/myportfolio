@@ -66,7 +66,7 @@ export function createApp(env) {
     retrieval,
     google,
     email: emailService,
-    crm: createCrmService({ db, config, google, email: emailService }),
+    crm: createCrmService({ db, config, google }),
     crmSheets: createCrmSheetsService({ db, config, google }),
     clientKey
   };
@@ -152,7 +152,7 @@ export function createApp(env) {
           await db.logEvent({
             level: 'error',
             event: 'api.error',
-            detail: { message: String(error?.message || error).slice(0, 240), requestId, path: url.pathname },
+            detail: url.pathname.startsWith('/api/crm') ? { requestId, area: 'receptionist' } : { message: String(error?.message || error).slice(0, 240), requestId, path: url.pathname },
             now: started
           });
         } catch {}
@@ -172,10 +172,15 @@ export function createApp(env) {
     try {
       if (env.VOICE_GATEWAY) await createGatewayLedger(env.DB, config).cleanup(now);
       const result = await db.cleanup({ now, rateWindowMs: config.limits.rateLimitWindowMs });
-      const reminders = await emailService.scheduleReminders({ db, now });
-      const emails = await emailService.processQueued({ db, limit: 20, now });
       const liveSettlement = await services.cost.settleExpiredLiveTokens({ now });
       const textSettlement = await services.cost.settleExpiredTextReservations({ now });
+      let reminders = [], emails = [];
+      if (config.crmWritesEnabled && config.appEnv !== 'production') {
+        await services.crm.cleanup();
+        await emailService.queueDaily({ db, now });
+        reminders = await emailService.scheduleReminders({ db, now });
+        emails = await emailService.processQueued({ db, limit: 20, now });
+      }
       await db.logEvent({
         level: 'info',
         event: 'scheduled.cleanup',

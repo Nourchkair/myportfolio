@@ -60,7 +60,7 @@ npm run retrieval        # bilingual retrieval benchmark
 npm run test:real        # real Gemini text + Live smoke test (costs a few cents)
 npm run test:fr          # French text + Live smoke test
 npm run test:recovery    # text → new Live session → shared context recovery
-npm run test:crm:google  # authorized synthetic Google Calendar appointment and consenting attendee
+npm run test:crm:google  # historical harness; not compatible with Phase 2.9.2 and not for local validation
 npm run apply:crm-schema # idempotent live Sheet header apply
 npm run test:crm:sheet-live  # live Sheet write/read round-trip with cleanup
 npm run test:crm:sheet-sync  # live D1 → Sheet sync with cleanup
