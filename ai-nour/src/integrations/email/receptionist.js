@@ -1,4 +1,6 @@
 import { DAY, localParts, readPolicy } from '../../services/receptionist-policy.js';
+import { readFlags } from '../../controls/flags.js';
+import { readNotificationPreferences } from '../../services/receptionist-policy.js';
 import { appointmentCancelled, appointmentConfirmation, appointmentReminder, appointmentRescheduled, inquiryAcknowledgement } from './templates.js';
 
 export const INTERNAL = { inquiry_internal: 'inquiryNotice', booking_internal: 'bookingNotice', reschedule_internal: 'rescheduleNotice', cancel_internal: 'cancelNotice', daily_internal: 'dailySummary' };
@@ -19,14 +21,29 @@ export async function approvedMessage(db, config, job, now) {
   if (job.policy_version !== 1 || config.email.provider !== 'resend' || !job.dedupe_key || !isSingleAddress(job.to_email)) return null;
   const d1 = db.raw;
   const internal = Object.hasOwn(INTERNAL, job.kind);
+  const [flags, preferences] = await Promise.all([readFlags(db), readNotificationPreferences(db)]);
   if (internal) {
     const policy = await readPolicy(db);
     if (!policy[INTERNAL[job.kind]] || !config.email.internalTo || job.to_email !== config.email.internalTo) return null;
     if (job.kind === 'daily_internal') {
+      if (!flags.receptionist_activity_summaries_enabled || !preferences.activitySummaryEnabled) return null;
       if (!/^Inquiries: \d+\nBookings: \d+\nReschedules: \d+\nCancellations: \d+$/.test(job.body)) return null;
       return { subject: 'Nupa — daily activity totals', text: job.body };
     }
-  } else if (!Object.hasOwn(VISITOR, job.kind) || !config.email.approvedVisitors?.includes(job.to_email)) return null;
+    if (!flags.receptionist_owner_notifications_enabled) return null;
+    const actionPreference = { inquiry_internal: 'inquiryImmediate', booking_internal: 'bookingImmediate', reschedule_internal: 'reschedulingImmediate', cancel_internal: 'cancellationImmediate' }[job.kind];
+    if (!actionPreference || !preferences[actionPreference]) return null;
+  } else {
+    if (!Object.hasOwn(VISITOR, job.kind) || !config.email.approvedVisitors?.includes(job.to_email)) return null;
+    if (job.kind.startsWith('appointment_reminder_')) {
+      if (!flags.receptionist_reminders_enabled || !preferences.remindersEnabled) return null;
+      const lead = job.kind === 'appointment_reminder_24h' ? 24 : 1;
+      if (!preferences.reminderLeadHours.includes(lead)) return null;
+    } else {
+      const actionPreference = { inquiry_acknowledgement: 'inquiryImmediate', appointment_confirmation: 'bookingImmediate', appointment_rescheduled: 'reschedulingImmediate', appointment_cancelled: 'cancellationImmediate' }[job.kind];
+      if (!flags.receptionist_transactional_emails_enabled || !actionPreference || !preferences[actionPreference]) return null;
+    }
+  }
   const booking = job.appointment_id ? await d1.prepare('SELECT * FROM bookings WHERE id=?').bind(job.appointment_id).first() : null;
   const inquiry = job.inquiry_id ? await db.getInquiry(job.inquiry_id) : null;
   if (job.appointment_id && (!booking || booking.revision !== job.booking_revision || booking.status !== (['appointment_cancelled', 'cancel_internal'].includes(job.kind) ? 'cancelled' : 'confirmed'))) return null;
@@ -46,12 +63,18 @@ export async function approvedMessage(db, config, job, now) {
 
 export async function queueDaily(db, config, now) {
   const policy = await readPolicy(db);
-  if (!policy.dailySummary || !config.email.internalTo) return;
-  // A stable UTC reporting day avoids duplicate/missing batches on DST or
-  // a time zone preference change. Mail contains only four counts.
-  const end = Math.floor(now / DAY) * DAY;
-  const { results } = await db.raw.prepare("SELECT action,COUNT(*) AS total FROM crm_operations WHERE state='done' AND finished_at>=? AND finished_at<? GROUP BY action").bind(end - DAY, end).all();
+  const [flags, preferences] = await Promise.all([readFlags(db), readNotificationPreferences(db)]);
+  if (!flags.receptionist_activity_summaries_enabled || !preferences.activitySummaryEnabled || !policy.dailySummary || !config.email.internalTo) return;
+  const local = localParts(now, preferences.activitySummaryTimezone);
+  const [hour, minute] = preferences.activitySummaryTime.split(':').map(Number);
+  const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(local.weekday) + 1;
+  if (Number(local.hour) !== hour || Number(local.minute) !== minute || (preferences.activitySummaryFrequency === 'weekly' && weekday !== preferences.activitySummaryDay)) return;
+  // Report only aggregate counts for the preceding 24 hours or 7 days. The
+  // local date in the idempotency key keeps cron retries safe across DST.
+  const end = now;
+  const period = preferences.activitySummaryFrequency === 'weekly' ? 7 * DAY : DAY;
+  const { results } = await db.raw.prepare("SELECT action,COUNT(*) AS total FROM crm_operations WHERE state='done' AND finished_at>=? AND finished_at<? GROUP BY action").bind(end - period, end).all();
   const counts = new Map(results.map((r) => [r.action, r.total]));
-  const previous = localParts(end - DAY, 'UTC');
-  await outbox(db.raw, { kind: 'daily_internal', to: config.email.internalTo, key: `daily:${previous.year}-${previous.month}-${previous.day}`, maxAttempts: config.email.maxAttempts, now, aggregate: ['Inquiries', 'Bookings', 'Reschedules', 'Cancellations'].map((label, i) => `${label}: ${counts.get(['inquiry', 'booking', 'reschedule', 'cancel'][i]) || 0}`).join('\n') }).run();
+  const frequency = preferences.activitySummaryFrequency;
+  await outbox(db.raw, { kind: 'daily_internal', to: config.email.internalTo, key: `summary:${frequency}:${local.year}-${local.month}-${local.day}`, maxAttempts: config.email.maxAttempts, now, aggregate: ['Inquiries', 'Bookings', 'Reschedules', 'Cancellations'].map((label, i) => `${label}: ${counts.get(['inquiry', 'booking', 'reschedule', 'cancel'][i]) || 0}`).join('\n') }).run();
 }

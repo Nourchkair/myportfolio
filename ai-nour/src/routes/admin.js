@@ -3,19 +3,126 @@ import { requireAdmin, sha256Hex } from '../auth/secure.js';
 import { BOOLEAN_FLAGS, readFlags, setBooleanFlag, setPersona } from '../controls/flags.js';
 import { getCorpusMeta, listChunks, search } from '../knowledge/retrieval.js';
 import { badRequest, forbidden } from '../http/errors.js';
-import { readPolicy, validatePolicy } from '../services/receptionist-policy.js';
+import { DAY, readNotificationPreferences, readPolicy, validateNotificationPreferences, validatePolicy } from '../services/receptionist-policy.js';
+
+const notificationTemplates = [
+  { id: 'inquiry_acknowledgement', status: 'approved', audience: 'visitor', editable: false },
+  { id: 'appointment_confirmation', status: 'approved', audience: 'visitor', editable: false },
+  { id: 'appointment_rescheduled', status: 'approved', audience: 'visitor', editable: false },
+  { id: 'appointment_cancelled', status: 'approved', audience: 'visitor', editable: false },
+  { id: 'appointment_reminder_24h', status: 'approved', audience: 'visitor', editable: false },
+  { id: 'appointment_reminder_1h', status: 'approved', audience: 'visitor', editable: false },
+  { id: 'operator_activity_notice', status: 'approved', audience: 'operator', editable: false }
+];
+
+export function receptionistIntegrationHealth({ config, flags, googleStatus, d1Operational }) {
+  const g = googleStatus || {};
+  const configured = Boolean(config.google.clientId && config.google.clientSecret && config.google.refreshToken);
+  const tokenError = g.token?.error;
+  const authorizationExpired = tokenError === 'GOOGLE_AUTH_REQUIRED';
+  const calendarConfigured = Boolean(config.google.calendarId);
+  const authorized = Boolean(g.token?.ok);
+  const calendarAuthorized = Boolean(g.calendarAuthorization?.ok);
+  const resendConfigured = Boolean(config.email.provider === 'resend' && config.email.resendApiKey && config.email.resendFrom);
+  const emailFeatureEnabled = flags.receptionist_transactional_emails_enabled || flags.receptionist_owner_notifications_enabled || flags.receptionist_reminders_enabled || flags.receptionist_activity_summaries_enabled;
+  const calendarState = !flags.receptionist_availability_enabled ? 'disabled'
+    : !calendarConfigured ? 'unavailable'
+      : authorizationExpired ? 'authorization_expired'
+        : !authorized ? (configured ? 'unavailable' : 'unverified')
+          : !calendarAuthorized ? 'missing_permission'
+            : g.calendar?.ok ? 'operational' : 'unavailable';
+  const oauthState = !configured ? (config.google.clientId ? 'unavailable' : 'disabled')
+    : authorizationExpired ? 'authorization_expired'
+      : !authorized ? 'unavailable'
+        : g.calendarAuthorization?.ok ? 'operational' : 'missing_permission';
+  return {
+    googleOAuth: {
+      state: oauthState, configured, authorized: authorized ? 'authorized' : authorizationExpired ? 'authorization_expired' : 'unverified',
+      oauthMode: config.google.oauthMode, grantedScopes: g.token?.scopes || [],
+      requiredCalendarScopes: g.calendarAuthorization?.requiredScopes || config.google.calendarScopes,
+      missingCalendarScopes: g.calendarAuthorization?.missingScopes || [],
+      refreshTokenHealth: authorized ? 'refresh check succeeded; long-term token durability unverified' : authorizationExpired ? 'authorization expired or revoked' : 'unverified'
+    },
+    calendar: { state: calendarState, configured: calendarConfigured, availabilityCheck: g.calendar?.availabilityCheck || 'not run', eventDetailsExposed: false },
+    googleMeet: { state: !config.google.calendarId ? 'unavailable' : !flags.receptionist_booking_enabled ? 'disabled' : 'unverified', reason: 'No Calendar write or Meet creation health test was run' },
+    resend: {
+      state: !emailFeatureEnabled ? 'disabled' : !resendConfigured ? 'unavailable' : config.email.sendEnabled ? 'unverified' : 'disabled',
+      configured: resendConfigured, operational: 'unverified', deliveryEnabled: Boolean(config.email.sendEnabled), recipientConfigured: Boolean(config.email.internalTo),
+      reason: config.email.sendEnabled ? 'Provider delivery has not been probed' : 'Delivery is disabled by server configuration'
+    },
+    d1: { state: d1Operational ? 'operational' : 'unavailable', configured: true, operational: Boolean(d1Operational) },
+    googleSheets: {
+      state: !config.google.spreadsheetId ? 'disabled' : config.google.crmSheetsSyncEnabled && g.sheets?.ok ? 'operational' : config.google.crmSheetsSyncEnabled ? 'unavailable' : 'disabled',
+      configured: Boolean(config.google.spreadsheetId), syncEnabled: Boolean(config.google.crmSheetsSyncEnabled), verified: Boolean(g.sheets?.ok)
+    }
+  };
+}
 
 export function registerAdminRoutes(router, services) {
   const { db, config, cost, google, email, crm, crmSheets } = services;
+  const reconciliationEnabled = async () => config.appEnv !== 'production' && config.crmWritesEnabled && (await readFlags(db)).google_writes_enabled;
 
   router.get('/api/admin/receptionist', async ({ request }) => {
     requireAdmin(request, config);
-    return json({ policy: await readPolicy(db), provider: 'resend', recipientConfigured: Boolean(config.email.internalTo), reconciliationEnabled: config.appEnv !== 'production' && config.crmWritesEnabled });
+    return json({ policy: await readPolicy(db), provider: 'resend', recipientConfigured: Boolean(config.email.internalTo), reconciliationEnabled: await reconciliationEnabled() });
+  });
+
+  router.get('/api/admin/receptionist/overview', async ({ request }) => {
+    requireAdmin(request, config);
+    return json({ source: 'D1 records', generatedAt: Date.now(), counts: await db.receptionistOverview(Date.now()) });
+  });
+
+  router.get('/api/admin/receptionist/health', async ({ request }) => {
+    requireAdmin(request, config);
+    const flags = await readFlags(db);
+    let googleStatus = null;
+    let d1Operational = false;
+    try { googleStatus = await google?.status?.({ force: true }); } catch {}
+    try { await db.getControls(); d1Operational = true; } catch {}
+    return json({ generatedAt: Date.now(), integrations: receptionistIntegrationHealth({ config, flags, googleStatus, d1Operational }) });
+  });
+
+  router.get('/api/admin/receptionist/notifications', async ({ request }) => {
+    requireAdmin(request, config);
+    return json({
+      preferences: await readNotificationPreferences(db), flags: await readFlags(db),
+      delivery: { provider: config.email.provider, enabled: Boolean(config.email.sendEnabled), internalRecipientConfigured: Boolean(config.email.internalTo), senderConfigured: Boolean(config.email.resendApiKey && config.email.resendFrom) },
+      templates: notificationTemplates
+    });
+  });
+
+  router.patch('/api/admin/receptionist/notifications', async ({ request }) => {
+    requireAdmin(request, config);
+    const preferences = validateNotificationPreferences({ ...(await readNotificationPreferences(db)), ...await readJson(request) });
+    const now = Date.now();
+    await db.setControl('receptionist_notifications', JSON.stringify(preferences), now);
+    await db.audit({ actor: 'admin-token', action: 'receptionist.notifications.update', detail: { keys: Object.keys(preferences), reminderLeadHours: preferences.reminderLeadHours, activitySummaryFrequency: preferences.activitySummaryFrequency, activitySummaryDay: preferences.activitySummaryDay, activitySummaryTime: preferences.activitySummaryTime, activitySummaryTimezone: preferences.activitySummaryTimezone }, now });
+    return json({ preferences, templates: notificationTemplates, deliveryEnabled: Boolean(config.email.sendEnabled) });
+  });
+
+  router.get('/api/admin/receptionist/privacy', async ({ request }) => {
+    requireAdmin(request, config);
+    const policy = await readPolicy(db);
+    return json({
+      inventory: await db.receptionistPrivacyInventory(),
+      retention: { days: policy.retentionDays, state: policy.retentionDays === null ? 'unset' : 'proposed_not_enforced', enforced: false },
+      deletion: { available: false, mode: 'preview_only', ownerApprovalRequired: true }
+    });
+  });
+
+  router.post('/api/admin/receptionist/privacy/retention-preview', async ({ request }) => {
+    requireAdmin(request, config);
+    const body = await readJson(request);
+    if (!body || Object.keys(body).some((key) => key !== 'retentionDays') || !Number.isInteger(body.retentionDays) || body.retentionDays < 1 || body.retentionDays > 3650) throw badRequest('Provide a proposed retention period from 1 to 3650 days');
+    const now = Date.now();
+    const records = await db.receptionistRetentionPreview(now - body.retentionDays * DAY);
+    await db.audit({ actor: 'admin-token', action: 'receptionist.retention.preview', detail: { proposedDays: body.retentionDays, deletionPerformed: false, recordCounts: records }, now });
+    return json({ proposedDays: body.retentionDays, recordsOlderThanCutoff: records, deletionPerformed: false, ownerApprovalRequired: true, retentionPolicyChanged: false });
   });
 
   router.get('/api/admin/receptionist/operations', async ({ request }) => {
     requireAdmin(request, config);
-    return json({ operations: await crm.uncertainOperations(), reconciliationEnabled: config.appEnv !== 'production' && config.crmWritesEnabled });
+    return json({ operations: await crm.uncertainOperations(), reconciliationEnabled: await reconciliationEnabled() });
   });
 
   router.post('/api/admin/receptionist/operations/:id/reconcile', async ({ request, params }) => {
@@ -30,8 +137,8 @@ export function registerAdminRoutes(router, services) {
     const policy = validatePolicy(await readJson(request));
     const now = Date.now();
     await db.setControl('receptionist_policy', JSON.stringify(policy), now);
-    await db.audit({ actor: 'admin-token', action: 'receptionist.policy.update', now });
-    return json({ policy, provider: 'resend', recipientConfigured: Boolean(config.email.internalTo), reconciliationEnabled: config.appEnv !== 'production' && config.crmWritesEnabled });
+    await db.audit({ actor: 'admin-token', action: 'receptionist.policy.update', detail: { bookingSuspended: policy.bookingSuspended, unavailableDateCount: policy.unavailableDates.length, vacationPeriodCount: policy.vacationPeriods.length, scheduleExceptionCount: policy.scheduleExceptions.length }, now });
+    return json({ policy, provider: 'resend', recipientConfigured: Boolean(config.email.internalTo), reconciliationEnabled: await reconciliationEnabled() });
   });
 
   router.get('/api/admin/status', async ({ request }) => {
@@ -298,7 +405,7 @@ export function registerAdminRoutes(router, services) {
 
   router.get('/api/admin/bookings', async ({ request }) => {
     requireAdmin(request, config);
-    return json({ bookings: await db.listBookings(50) });
+    return json({ bookings: await db.listAdminBookings({ period: 'upcoming', status: 'all', now: Date.now(), limit: 100 }) });
   });
 
   router.get('/api/admin/integrations', async ({ request, url }) => {
@@ -327,12 +434,34 @@ export function registerAdminRoutes(router, services) {
 
   router.get('/api/admin/inquiries', async ({ request }) => {
     requireAdmin(request, config);
-    return json({ inquiries: await db.listInquiries({ ownerHash: null, limit: 100 }) });
+    const status = new URL(request.url).searchParams.get('status') || 'all';
+    if (!['all', 'new', 'reviewed', 'follow_up', 'resolved'].includes(status)) throw badRequest('Invalid inquiry status filter');
+    return json({ inquiries: await db.listAdminInquiries({ status, limit: 100, now: Date.now() }) });
   });
 
-  router.get('/api/admin/appointments', async ({ request }) => {
+  router.patch('/api/admin/inquiries/:id', async ({ request, params }) => {
     requireAdmin(request, config);
-    return json({ appointments: await db.listBookings(100) });
+    const body = await readJson(request);
+    if (!body || Object.keys(body).some((key) => !['followUpStatus', 'internalNotes'].includes(key))) throw badRequest('Invalid inquiry fields');
+    const existing = await db.getInquiry(params.id);
+    if (!existing) throw badRequest('Inquiry not found');
+    const followUpStatus = body.followUpStatus ?? existing.follow_up_status ?? 'new';
+    const internalNotes = body.internalNotes === undefined ? existing.internal_notes : body.internalNotes;
+    if (!['new', 'reviewed', 'follow_up', 'resolved'].includes(followUpStatus)) throw badRequest('Invalid inquiry follow-up status');
+    if (internalNotes !== null && (typeof internalNotes !== 'string' || internalNotes.length > 4000)) throw badRequest('Internal notes must be 4000 characters or fewer');
+    const now = Date.now();
+    await db.updateAdminInquiry({ id: params.id, followUpStatus, internalNotes: internalNotes?.trim() || null, now });
+    await db.audit({ actor: 'admin-token', action: 'receptionist.inquiry.update', detail: { inquiryId: params.id, followUpStatus, notesLength: internalNotes?.trim().length || 0 }, now });
+    return json({ ok: true, inquiry: (await db.listAdminInquiries({ status: 'all', limit: 100, now })).find((item) => item.id === params.id) || null });
+  });
+
+  router.get('/api/admin/appointments', async ({ request, url }) => {
+    requireAdmin(request, config);
+    const period = url.searchParams.get('period') || 'all';
+    const status = url.searchParams.get('status') || 'all';
+    if (!['all', 'upcoming', 'historical'].includes(period)) throw badRequest('Invalid appointment period filter');
+    if (!['all', 'confirmed', 'cancelled', 'rescheduled', 'pending', 'sync_problem'].includes(status)) throw badRequest('Invalid appointment status filter');
+    return json({ appointments: await db.listAdminBookings({ period, status, now: Date.now(), limit: 100 }) });
   });
 
   router.get('/api/admin/email', async ({ request }) => {

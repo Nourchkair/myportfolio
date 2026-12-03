@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Nupa — Private admin</title>
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/styles.css?v=3">
 </head>
 <body>
   <aside class="sidebar">
@@ -14,14 +14,21 @@
     </div>
     <nav>
       <button data-tab="overview" class="active">Overview</button>
+      <button data-tab="inquiries">Inquiries</button>
+      <button data-tab="appointments">Appointments</button>
+      <button data-tab="scheduling">Availability &amp; scheduling</button>
+      <button data-tab="notifications">Notifications</button>
+      <button data-tab="integrations">Integration health</button>
+      <button data-tab="reconciliation">Pending reconciliation</button>
+      <button data-tab="privacy">Privacy &amp; data</button>
+      <span class="nav-label">Platform</span>
       <button data-tab="controls">Controls</button>
       <button data-tab="beta">Legacy keys</button>
       <button data-tab="persona">Personality</button>
       <button data-tab="cost">Usage &amp; cost</button>
       <button data-tab="sessions">Sessions</button>
       <button data-tab="knowledge">Knowledge</button>
-      <button data-tab="integrations">Integrations</button>
-      <button data-tab="crm">CRM &amp; appointments</button>
+      <button data-tab="crm">CRM &amp; Sheets</button>
       <button data-tab="audit">Audit</button>
     </nav>
     <p class="local-note">Local-only surface. Bind to 127.0.0.1. Do not expose this port publicly.</p>
@@ -43,13 +50,96 @@
     <div id="error" class="error hidden"></div>
 
     <section id="tab-overview" class="panel">
+      <div class="section-heading">
+        <div><h2>Receptionist activity</h2><p id="receptionist-overview-note" class="muted">Counts are sourced from D1 records.</p></div>
+        <button id="refresh-receptionist-overview" class="secondary">Refresh activity</button>
+      </div>
+      <div id="receptionist-summary-cards" class="cards"></div>
       <div id="overview-cards" class="cards"></div>
       <div id="overview-flags" class="block"></div>
     </section>
 
+    <section id="tab-inquiries" class="panel hidden">
+      <div class="section-heading"><div><h2>Professional inquiries</h2><p class="muted">Private administrator view. Contact details and submitted messages are visible only here.</p></div>
+        <label class="filter-label">Follow-up status<select id="inquiry-filter"><option value="all">All inquiries</option><option value="new">New</option><option value="reviewed">Reviewed</option><option value="follow_up">Follow-up</option><option value="resolved">Resolved</option></select></label>
+      </div>
+      <div id="inquiry-admin-list" class="inquiry-list"></div>
+    </section>
+
+    <section id="tab-appointments" class="panel hidden">
+      <div class="section-heading"><div><h2>Appointments</h2><p class="muted">D1 records only; Calendar titles, attendees, event IDs and Meet links are not shown.</p></div>
+        <div class="row filter-row"><label class="filter-label">Period<select id="appointment-period"><option value="upcoming">Upcoming</option><option value="historical">Historical</option><option value="all">All</option></select></label>
+          <label class="filter-label">Status<select id="appointment-filter"><option value="all">All statuses</option><option value="confirmed">Confirmed</option><option value="cancelled">Cancelled</option><option value="rescheduled">Rescheduled</option><option value="pending">Pending</option><option value="sync_problem">Sync problems</option></select></label></div>
+      </div>
+      <div id="appointment-admin-list" class="table-wrap"></div>
+    </section>
+
+    <section id="tab-scheduling" class="panel hidden">
+      <h2>Availability and scheduling</h2>
+      <p class="muted">These preferences are validated server-side. Capability flags and production/provider gates remain independently enforced.</p>
+      <form id="schedule-form">
+        <div id="schedule-fields" class="limit-grid"></div>
+        <div class="block">
+          <h3>Unavailable dates</h3>
+          <div class="row"><input id="unavailable-date" type="date" aria-label="Unavailable date"><button id="add-unavailable-date" type="button" class="secondary">Add date</button></div>
+          <ul id="unavailable-date-list" class="chip-list"></ul>
+        </div>
+        <div class="block">
+          <h3>Vacation periods</h3>
+          <div class="row"><label class="filter-label">From<input id="vacation-start" type="date"></label><label class="filter-label">Through<input id="vacation-end" type="date"></label><button id="add-vacation" type="button" class="secondary">Add period</button></div>
+          <ul id="vacation-list" class="chip-list"></ul>
+        </div>
+        <div class="block">
+          <h3>Schedule exceptions</h3>
+          <p class="muted">Override regular hours for a single date, or close it. Exceptions cannot overlap unavailable dates or vacation periods.</p>
+          <div class="row exception-row"><label class="filter-label">Date<input id="exception-date" type="date"></label><label class="check-label"><input id="exception-closed" type="checkbox"> Closed all day</label><label class="filter-label">Opens<input id="exception-opens" type="time" value="09:00"></label><label class="filter-label">Closes<input id="exception-closes" type="time" value="17:00"></label><button id="add-exception" type="button" class="secondary">Add exception</button></div>
+          <ul id="exception-list" class="chip-list"></ul>
+        </div>
+        <div class="row"><button type="submit">Save scheduling preferences</button><span id="schedule-result" class="muted" role="status"></span></div>
+      </form>
+    </section>
+
+    <section id="tab-notifications" class="panel hidden">
+      <h2>Notification preferences</h2>
+      <p id="notification-delivery-note" class="muted">Delivery remains controlled by server configuration and independent feature flags.</p>
+      <form id="notification-form">
+        <div id="notification-fields" class="controls"></div>
+        <div class="limit-grid">
+          <label>Reminder lead times<select id="reminder-leads" multiple size="2"><option value="24">24 hours</option><option value="1">1 hour</option></select></label>
+          <label>Summary frequency<select id="summary-frequency"><option value="daily">Daily</option><option value="weekly">Weekly</option></select></label>
+          <label>Summary weekday<select id="summary-day"><option value="1">Sunday</option><option value="2">Monday</option><option value="3">Tuesday</option><option value="4">Wednesday</option><option value="5">Thursday</option><option value="6">Friday</option><option value="7">Saturday</option></select></label>
+          <label>Summary time<input id="summary-time" type="time" step="600"></label>
+          <label>Summary time zone<input id="summary-timezone" type="text"></label>
+        </div>
+        <button type="submit">Save notification preferences</button><span id="notification-result" class="muted" role="status"></span>
+      </form>
+      <h3>Approved templates</h3><p class="muted">Templates are fixed and not editable from this dashboard. No message contains a visitor's submitted inquiry.</p>
+      <div id="notification-templates" class="table-wrap"></div>
+    </section>
+
+    <section id="tab-reconciliation" class="panel hidden">
+      <h2>Pending Calendar reconciliation</h2>
+      <p class="muted">Uncertain outcomes remain reserved until the existing idempotent reconciliation process verifies them. Reconciliation may retry a deterministic provider operation; production and provider gates remain in force.</p>
+      <div id="reconciliation-list" class="table-wrap"></div>
+      <p id="reconciliation-note" class="muted"></p>
+    </section>
+
+    <section id="tab-privacy" class="panel hidden">
+      <h2>Privacy and data management</h2>
+      <p class="muted">Inventory is aggregate. Deletion and retention are preview-only; no retention period is assumed or enforced. Owner approval is required before any destructive policy is implemented.</p>
+      <div id="privacy-inventory" class="cards"></div>
+      <div id="privacy-retention-state" class="block"></div>
+      <form id="retention-preview-form" class="block">
+        <h3>Preview older records</h3>
+        <div class="row"><label class="filter-label">Proposed age in days<input id="retention-days" type="number" min="1" max="3650" required></label><button type="submit" class="secondary">Preview only</button></div>
+        <p id="retention-preview-note" class="muted" role="status">This will not delete records or change the configured policy.</p>
+        <div id="retention-preview-results"></div>
+      </form>
+    </section>
+
     <section id="tab-controls" class="panel hidden">
       <h2>Feature controls</h2>
-      <p class="muted">Changes take effect immediately and are audited. Google writes remain disabled by default.</p>
+      <p class="muted">Changes are audited. Receptionist controls are independent capability flags, but cannot bypass production activation gates, Google authorization, consent, or server-side configuration.</p>
       <div id="flag-controls" class="controls"></div>
       <button id="save-flags">Save controls</button>
       <p id="flags-result" class="muted"></p>
@@ -134,42 +224,21 @@
     </section>
 
     <section id="tab-integrations" class="panel hidden">
-      <h2>Integrations</h2>
-      <p class="muted">Read-only status. Synthetic write tests are available only when explicitly enabled.</p>
-      <button id="refresh-integrations" class="secondary">Refresh integration status</button>
+      <h2>Integration health</h2>
+      <p class="muted">Read-only health states. Google checks use authorization, metadata and FreeBusy reads only; Calendar writes and email delivery are never used as probes.</p>
+      <button id="refresh-integrations" class="secondary">Refresh health</button>
       <div id="integration-status" class="cards"></div>
-      <div class="row">
-        <button id="synthetic-test" class="danger" disabled>Run synthetic write test</button>
-      </div>
-      <pre id="synthetic-result" class="detail"></pre>
+      <div id="integration-scope-details" class="block"></div>
     </section>
 
     <section id="tab-crm" class="panel hidden">
-      <h2>CRM &amp; appointments</h2>
-      <h3>Receptionist preferences</h3>
-      <form id="receptionist-form">
-        <div id="receptionist-fields"></div>
-        <button type="submit" disabled>Save preferences</button>
-      </form>
-      <p id="receptionist-result" class="muted" role="status"></p>
-      <h3>Uncertain Calendar operations</h3>
-      <div id="receptionist-operations"></div>
+      <h2>CRM &amp; Sheets</h2>
+      <p class="muted">Legacy D1-to-Sheets operations. New inquiry, appointment and notification administration is available in the receptionist sections above.</p>
       <div id="crm-summary" class="cards"></div>
       <div class="row">
-        <button id="sync-crm-sheet" class="secondary">Sync D1 → Google Sheet</button>
+        <button id="sync-crm-sheet" class="secondary" disabled title="External writes are disabled during Phase 2.9.4 validation">D1 → Google Sheet sync disabled during this phase</button>
       </div>
-      <p id="crm-sync-result" class="muted">Sheet exports are disabled in production for this phase.</p>
-      <h3>Inquiries</h3>
-      <div id="inquiry-list" class="table-wrap"></div>
-      <h3>D1 appointments</h3>
-      <div id="booking-list" class="table-wrap"></div>
-      <h3>Email jobs</h3>
-      <div class="row">
-        <button id="process-email" class="secondary">Process due jobs (dry run unless enabled)</button>
-        <button id="schedule-reminders" class="secondary">Schedule appointment reminders</button>
-      </div>
-      <p id="email-result" class="muted"></p>
-      <div id="email-jobs" class="table-wrap"></div>
+      <p id="crm-sync-result" class="muted">Sync is an external write and is not run as part of this validation.</p>
     </section>
 
     <section id="tab-audit" class="panel hidden">
@@ -180,6 +249,6 @@
       <div id="ops-list" class="table-wrap"></div>
     </section>
   </main>
-  <script type="module" src="/admin.js?v=2"></script>
+  <script type="module" src="/admin.js?v=3"></script>
 </body>
 </html>

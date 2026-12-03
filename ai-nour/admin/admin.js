@@ -3,6 +3,10 @@ const state = {
   flags: null,
   limits: null,
   cost: null,
+  receptionistOverview: null,
+  receptionistHealth: null,
+  receptionistPolicy: null,
+  notificationPreferences: null,
   active: 'overview'
 };
 
@@ -11,6 +15,7 @@ const $$ = (selector) => [...document.querySelectorAll(selector)];
 const money = (micros) => `$${(Number(micros || 0) / 1_000_000).toFixed(4)}`;
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const time = (value) => value ? new Date(Number(value)).toLocaleString() : '—';
+const humanize = (value) => String(value || 'unavailable').replaceAll('_', ' ').replaceAll('-', ' ').replace(/\b\w/g, (char) => char.toUpperCase());
 
 function showError(message) {
   const node = $('#error');
@@ -76,6 +81,28 @@ function table(headers, rows) {
 function renderOverview() {
   const s = state.status;
   if (!s) return;
+  const receptionist = state.receptionistOverview?.counts;
+  if (receptionist) {
+    const health = state.receptionistHealth?.integrations || {};
+    const policy = state.receptionistPolicy;
+    $('#receptionist-summary-cards').innerHTML = cards([
+      { label: 'New inquiries', value: String(receptionist.new_inquiries), sub: 'D1 records awaiting review' },
+      { label: 'Unanswered inquiries', value: String(receptionist.unanswered_inquiries), sub: 'new or follow-up required' },
+      { label: 'Upcoming meetings', value: String(receptionist.upcoming_appointments), sub: 'confirmed D1 appointments' },
+      { label: 'Confirmed appointments', value: String(receptionist.confirmed_appointments), sub: 'D1 records' },
+      { label: 'Cancelled appointments', value: String(receptionist.cancelled_appointments), sub: 'D1 records' },
+      { label: 'Rescheduled appointments', value: String(receptionist.rescheduled_appointments), sub: 'confirmed records with revisions' },
+      { label: 'Pending Calendar operations', value: String(receptionist.pending_calendar_operations), sub: 'uncertain provider outcomes' },
+      { label: 'Failed notifications', value: String(receptionist.failed_notifications), sub: 'failed, bounced or complained jobs' },
+      { label: 'Visitor activity · 7 days', value: `${receptionist.visitors_7d} visitors`, sub: `${receptionist.sessions_7d} sessions · ${receptionist.inquiries_7d} inquiries · ${receptionist.appointments_7d} appointments` },
+      { label: 'Calendar availability', value: health.calendar ? humanize(health.calendar.state) : 'Unavailable', sub: health.calendar?.availabilityCheck || 'Health state not available' },
+      { label: 'Booking status', value: policy?.bookingSuspended ? 'Suspended' : 'Not suspended', sub: policy ? 'Scheduling policy' : 'Policy unavailable' },
+      { label: 'D1', value: health.d1 ? humanize(health.d1.state) : 'Unavailable', sub: 'Operational data store' }
+    ]);
+    $('#receptionist-overview-note').textContent = `${state.receptionistOverview.source || 'Source unavailable'} · generated ${time(state.receptionistOverview.generatedAt)}. No provider totals are inferred.`;
+  } else {
+    $('#receptionist-summary-cards').innerHTML = cards([{ label: 'Receptionist activity', value: 'Unavailable', sub: 'D1 aggregate query did not return data' }]);
+  }
   $('#overview-cards').innerHTML = cards([
     { label: 'Environment', value: s.environment, sub: s.version },
     { label: 'Access', value: s.security?.publicAccess ? 'Public beta' : s.security?.betaAccessRequired ? 'Private beta' : 'Key not enforced', sub: '18+ consent required' },
@@ -97,11 +124,208 @@ function renderOverview() {
   $('#overview-flags').innerHTML = `<h3>Active controls</h3>${table(['Flag', 'Value'], Object.entries(flags).filter(([key]) => key !== 'persona').map(([key, value]) => [esc(key), value ? 'on' : 'off']))}`;
 }
 
+async function loadReceptionistOverview() {
+  const [overview, health, preferences] = await Promise.allSettled([
+    api('/api/admin/receptionist/overview'), api('/api/admin/receptionist/health'), api('/api/admin/receptionist')
+  ]);
+  state.receptionistOverview = overview.status === 'fulfilled' ? overview.value : null;
+  state.receptionistHealth = health.status === 'fulfilled' ? health.value : null;
+  state.receptionistPolicy = preferences.status === 'fulfilled' ? preferences.value.policy : null;
+  if (overview.status === 'rejected') $('#receptionist-overview-note').textContent = 'D1 aggregate counts are unavailable; no statistics are estimated.';
+  renderOverview();
+}
+
+const followUpOptions = [['new', 'New'], ['reviewed', 'Reviewed'], ['follow_up', 'Follow-up'], ['resolved', 'Resolved']];
+
+async function loadInquiries() {
+  const status = $('#inquiry-filter').value;
+  const data = await api(`/api/admin/inquiries?status=${encodeURIComponent(status)}`);
+  const items = data.inquiries || [];
+  $('#inquiry-admin-list').innerHTML = items.length ? items.map((item) => {
+    const consents = ['store', 'contact', 'transactional_email', 'followup'].map((scope) => `<span class="consent-chip ${item[`consent_${scope}`] ? 'granted' : ''}">${esc(scope.replaceAll('_', ' '))}: ${item[`consent_${scope}`] ? 'granted' : 'not granted'}</span>`).join('');
+    const options = followUpOptions.map(([value, label]) => `<option value="${value}" ${item.follow_up_status === value ? 'selected' : ''}>${label}</option>`).join('');
+    return `<article class="inquiry-card" data-inquiry-card="${esc(item.id)}">
+      <div class="section-heading"><div><h3>${esc(item.inquiry_type || 'General inquiry')} · ${esc(humanize(item.follow_up_status))}</h3><p class="muted">Submitted ${esc(time(item.created_at))} · ${item.reviewed_at ? `reviewed ${esc(time(item.reviewed_at))}` : 'not yet reviewed'}</p></div><span class="status-pill">${esc(humanize(item.status))}</span></div>
+      <div class="contact-line"><strong>${esc(item.full_name || 'Name not provided')}</strong><span>${esc(item.email || 'No email')}</span><span>${esc(item.phone || 'No phone')}</span>${item.organization ? `<span>${esc(item.organization)}</span>` : ''}${item.role ? `<span>${esc(item.role)}</span>` : ''}</div>
+      <div class="consent-list">${consents}</div>
+      <blockquote>${esc(item.summary || 'No message recorded')}</blockquote>
+      <label class="notes-field">Internal notes<textarea data-inquiry-notes rows="3" maxlength="4000" placeholder="Administrator-only follow-up notes">${esc(item.internal_notes || '')}</textarea></label>
+      <div class="row"><label class="filter-label">Follow-up status<select data-inquiry-status>${options}</select></label><button data-save-inquiry="${esc(item.id)}">Save inquiry</button><span class="muted">Resolved ${item.resolved_at ? esc(time(item.resolved_at)) : '—'}</span></div>
+    </article>`;
+  }).join('') : `<div class="empty-state">No inquiries match this filter.</div>`;
+  $$('#inquiry-admin-list button[data-save-inquiry]').forEach((button) => button.addEventListener('click', async () => {
+    const card = button.closest('[data-inquiry-card]');
+    button.disabled = true;
+    try {
+      await api(`/api/admin/inquiries/${encodeURIComponent(button.dataset.saveInquiry)}`, {
+        method: 'PATCH', body: JSON.stringify({ followUpStatus: card.querySelector('[data-inquiry-status]').value, internalNotes: card.querySelector('[data-inquiry-notes]').value })
+      });
+      await loadInquiries();
+      $('#receptionist-overview-note').textContent = 'Inquiry changes saved and audited without recording contact details in the audit log.';
+    } catch (error) { showError(error.message); button.disabled = false; }
+  }));
+}
+
+function appointmentTime(booking) {
+  const zone = booking.timezone || 'UTC';
+  try {
+    const formatter = new Intl.DateTimeFormat(undefined, { timeZone: zone, dateStyle: 'medium', timeStyle: 'short' });
+    return `${formatter.format(Number(booking.start_utc))} – ${formatter.format(Number(booking.end_utc))} (${zone})`;
+  } catch { return `${time(booking.start_utc)} – ${time(booking.end_utc)} (${zone})`; }
+}
+
+async function loadAppointments() {
+  const period = $('#appointment-period').value;
+  const status = $('#appointment-filter').value;
+  const data = await api(`/api/admin/appointments?period=${encodeURIComponent(period)}&status=${encodeURIComponent(status)}`);
+  const items = data.appointments || [];
+  $('#appointment-admin-list').innerHTML = items.length ? table(
+    ['Meeting', 'Contact', 'Status', 'Calendar sync', 'Revision', 'Pending operation', 'Last updated'],
+    items.map((booking) => [
+      esc(appointmentTime(booking)), esc(booking.full_name || 'Contact unavailable'), esc(humanize(booking.status)),
+      esc(humanize(booking.calendar_sync_state)), esc(booking.revision ?? 0), booking.operation_pending ? 'Pending reconciliation' : '—', time(booking.updated_at)
+    ])
+  ) : `<div class="empty-state">No appointments match these filters.</div>`;
+}
+
+async function loadReconciliation() {
+  const data = await api('/api/admin/receptionist/operations');
+  const operations = data.operations || [];
+  $('#reconciliation-note').textContent = data.reconciliationEnabled
+    ? 'Reconciliation is available only while the environment, CRM-write, and Google-write gates permit it.'
+    : 'Read-only: reconciliation is disabled by the environment, CRM-write, or Google-write gate.';
+  $('#reconciliation-list').innerHTML = operations.length ? table(
+    ['Operation', 'Action', 'State', 'Created', 'Last checked', 'Attempts', 'Appointment window', ''],
+    operations.map((item) => [
+      `<code>${esc(item.operationId.slice(0, 12))}…</code>`, esc(humanize(item.action)), esc(humanize(item.status)), time(item.createdAt), time(item.lastCheckedAt), esc(item.attempts),
+      item.startUtc ? `${esc(time(item.startUtc))} – ${esc(time(item.endUtc))}` : '—',
+      data.reconciliationEnabled ? `<button data-reconcile-operation="${esc(item.operationId)}">Verify / reconcile</button>` : 'Read only'
+    ])
+  ) : `<div class="empty-state">No uncertain Calendar operations.</div>`;
+  $$('[data-reconcile-operation]').forEach((button) => button.addEventListener('click', async () => {
+    button.disabled = true;
+    try {
+      const result = await api(`/api/admin/receptionist/operations/${encodeURIComponent(button.dataset.reconcileOperation)}/reconcile`, { method: 'POST', body: '{}' });
+      $('#reconciliation-note').textContent = `Reconciliation result: ${humanize(result.result.status)}${result.result.reason ? ` · ${humanize(result.result.reason)}` : ''}`;
+      await loadReconciliation();
+      await loadAppointments();
+    } catch (error) { showError(error.message); button.disabled = false; }
+  }));
+}
+
+const scheduleLabels = {
+  durationMinutes: 'Meeting duration (minutes)', opens: 'Working day starts', closes: 'Working day ends', timezone: 'Scheduling time zone',
+  noticeHours: 'Advance notice (hours)', bufferMinutes: 'Meeting buffer (minutes)', horizonDays: 'Booking horizon (days)', meet: 'Google Meet enabled', bookingSuspended: 'Temporarily suspend new bookings'
+};
+
+function renderScheduleLists() {
+  const policy = state.receptionistPolicy;
+  if (!policy) return;
+  $('#unavailable-date-list').innerHTML = policy.unavailableDates.length ? policy.unavailableDates.map((date) => `<li>${esc(date)} <button type="button" class="secondary" data-remove-unavailable="${esc(date)}">Remove</button></li>`).join('') : '<li class="muted">No unavailable dates.</li>';
+  $('#vacation-list').innerHTML = policy.vacationPeriods.length ? policy.vacationPeriods.map((period, index) => `<li>${esc(period.startDate)} through ${esc(period.endDate)} <button type="button" class="secondary" data-remove-vacation="${index}">Remove</button></li>`).join('') : '<li class="muted">No vacation periods.</li>';
+  $('#exception-list').innerHTML = policy.scheduleExceptions.length ? policy.scheduleExceptions.map((exception, index) => `<li>${esc(exception.date)} · ${exception.closed ? 'closed' : `${esc(exception.opens)}–${esc(exception.closes)}`} <button type="button" class="secondary" data-remove-exception="${index}">Remove</button></li>`).join('') : '<li class="muted">No schedule exceptions.</li>';
+  $$('[data-remove-unavailable]').forEach((button) => button.addEventListener('click', () => { policy.unavailableDates = policy.unavailableDates.filter((date) => date !== button.dataset.removeUnavailable); renderScheduleLists(); }));
+  $$('[data-remove-vacation]').forEach((button) => button.addEventListener('click', () => { policy.vacationPeriods.splice(Number(button.dataset.removeVacation), 1); renderScheduleLists(); }));
+  $$('[data-remove-exception]').forEach((button) => button.addEventListener('click', () => { policy.scheduleExceptions.splice(Number(button.dataset.removeException), 1); renderScheduleLists(); }));
+}
+
+function renderScheduleForm() {
+  const policy = state.receptionistPolicy;
+  if (!policy) return;
+  const fields = Object.entries(scheduleLabels).map(([key, label]) => {
+    const type = typeof policy[key] === 'boolean' ? 'checkbox' : ['opens', 'closes'].includes(key) ? 'time' : key === 'timezone' ? 'text' : 'number';
+    const control = type === 'checkbox'
+      ? `<input name="${key}" type="checkbox" ${policy[key] ? 'checked' : ''}>`
+      : `<input name="${key}" type="${type}" value="${esc(policy[key] ?? '')}" ${type === 'number' ? `min="${key === 'durationMinutes' ? 5 : key === 'bufferMinutes' ? 0 : 1}" max="${key === 'durationMinutes' ? 120 : key === 'bufferMinutes' ? 120 : key === 'noticeHours' ? 168 : 30}"` : ''} required>`;
+    return `<label class="schedule-field">${esc(label)}${control}</label>`;
+  }).join('');
+  const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((day, index) => `<label class="weekday-choice"><input type="checkbox" name="weekday" value="${index}" ${policy.weekdays.includes(index) ? 'checked' : ''}>${day}</label>`).join('');
+  $('#schedule-fields').innerHTML = `${fields}<fieldset class="weekday-field"><legend>Available days</legend><div class="weekday-grid">${weekdays}</div></fieldset>`;
+  renderScheduleLists();
+}
+
+async function loadScheduling() {
+  const data = await api('/api/admin/receptionist');
+  state.receptionistPolicy = data.policy;
+  renderScheduleForm();
+  $('#schedule-result').textContent = `Current baseline: ${data.policy.durationMinutes} minutes · ${data.policy.timezone} · ${data.policy.bookingSuspended ? 'booking suspended' : 'booking not suspended'}. Saving does not activate public booking.`;
+}
+
+async function saveScheduling(event) {
+  event.preventDefault();
+  const policy = { ...state.receptionistPolicy };
+  for (const input of $$('#schedule-fields input[name]')) {
+    if (input.name === 'weekday') continue;
+    policy[input.name] = input.type === 'checkbox' ? input.checked : input.type === 'number' ? input.valueAsNumber : input.value;
+  }
+  policy.weekdays = $$('#schedule-fields input[name="weekday"]:checked').map((input) => Number(input.value));
+  const result = await api('/api/admin/receptionist', { method: 'PATCH', body: JSON.stringify(policy) });
+  state.receptionistPolicy = result.policy;
+  renderScheduleForm();
+  $('#schedule-result').textContent = `Saved and audited · ${result.policy.bookingSuspended ? 'new bookings suspended' : 'booking suspension off'}.`;
+  await loadReceptionistOverview();
+}
+
+function renderNotifications(data) {
+  state.notificationPreferences = data.preferences;
+  const labels = {
+    inquiryImmediate: 'Immediate inquiry notifications', bookingImmediate: 'Booking notifications',
+    cancellationImmediate: 'Cancellation notifications', reschedulingImmediate: 'Rescheduling notifications',
+    remindersEnabled: 'Appointment reminders', activitySummaryEnabled: 'Aggregate activity summaries'
+  };
+  $('#notification-fields').innerHTML = Object.entries(labels).map(([key, label]) => `<label><span>${esc(label)}</span><input type="checkbox" data-notification="${key}" ${data.preferences[key] ? 'checked' : ''}></label>`).join('');
+  $$('#reminder-leads option').forEach((option) => { option.selected = data.preferences.reminderLeadHours.includes(Number(option.value)); });
+  $('#summary-frequency').value = data.preferences.activitySummaryFrequency;
+  $('#summary-day').value = String(data.preferences.activitySummaryDay);
+  $('#summary-time').value = data.preferences.activitySummaryTime;
+  $('#summary-timezone').value = data.preferences.activitySummaryTimezone;
+  $('#notification-delivery-note').textContent = `Provider: ${data.delivery.provider} · delivery ${data.delivery.enabled ? 'enabled by server configuration' : 'disabled by server configuration'} · private recipient ${data.delivery.internalRecipientConfigured ? 'configured' : 'not configured'} · sender ${data.delivery.senderConfigured ? 'configured' : 'not configured'}. Public callers cannot choose recipients.`;
+  $('#notification-templates').innerHTML = table(['Template', 'Audience', 'Approval', 'Editable'], (data.templates || []).map((item) => [esc(humanize(item.id)), esc(item.audience), esc(item.status), item.editable ? 'Yes' : 'No (fixed)']));
+}
+
+async function loadNotifications() {
+  renderNotifications(await api('/api/admin/receptionist/notifications'));
+}
+
+async function saveNotifications(event) {
+  event.preventDefault();
+  const preferences = Object.fromEntries($$('#notification-fields input[data-notification]').map((input) => [input.dataset.notification, input.checked]));
+  preferences.reminderLeadHours = $$('#reminder-leads option:checked').map((option) => Number(option.value));
+  preferences.activitySummaryFrequency = $('#summary-frequency').value;
+  preferences.activitySummaryDay = Number($('#summary-day').value);
+  preferences.activitySummaryTime = $('#summary-time').value;
+  preferences.activitySummaryTimezone = $('#summary-timezone').value.trim();
+  await api('/api/admin/receptionist/notifications', { method: 'PATCH', body: JSON.stringify(preferences) });
+  renderNotifications(await api('/api/admin/receptionist/notifications'));
+  $('#notification-result').textContent = 'Preferences saved and audited. Email delivery remains subject to server gates.';
+}
+
+async function loadPrivacy() {
+  const data = await api('/api/admin/receptionist/privacy');
+  $('#privacy-inventory').innerHTML = cards(Object.entries(data.inventory || {}).map(([key, value]) => ({ label: humanize(key), value: String(value), sub: 'D1 records' })));
+  $('#privacy-retention-state').innerHTML = `<h3>Retention policy</h3><p>Current value: <strong>${data.retention.days === null ? 'unset' : `${esc(data.retention.days)} days (not enforced)`}</strong> · ${esc(humanize(data.retention.state))}</p><p class="muted">Deletion available: no · preview only · owner approval required.</p>`;
+  $('#retention-preview-results').innerHTML = '';
+  $('#retention-preview-note').textContent = 'This will not delete records or change the configured policy.';
+}
+
+async function previewRetention(event) {
+  event.preventDefault();
+  const result = await api('/api/admin/receptionist/privacy/retention-preview', { method: 'POST', body: JSON.stringify({ retentionDays: Number($('#retention-days').value) }) });
+  $('#retention-preview-results').innerHTML = `<p>Records older than ${esc(result.proposedDays)} days · deletion performed: no</p>${table(['Data category', 'Matching records'], Object.entries(result.recordsOlderThanCutoff || {}).map(([key, value]) => [esc(humanize(key)), esc(value)]))}`;
+  $('#retention-preview-note').textContent = 'Preview recorded in the admin audit log. No deletion occurred and no retention setting changed.';
+}
+
 function renderControls() {
   const flags = state.flags;
   if (!flags) return;
-  const keys = ['assistant_enabled', 'text_enabled', 'live_enabled', 'prototype_enabled', 'google_writes_enabled'];
-  $('#flag-controls').innerHTML = keys.map((key) => `<label><span>${esc(key)}${key === 'google_writes_enabled' ? ' <span class="muted">(leave off in the prototype)</span>' : ''}</span><input type="checkbox" data-flag="${esc(key)}" ${flags[key] ? 'checked' : ''}></label>`).join('');
+  const labels = {
+    assistant_enabled: 'Assistant', text_enabled: 'Text conversations', live_enabled: 'Live voice', prototype_enabled: 'Prototype', google_writes_enabled: 'Google Calendar writes',
+    receptionist_inquiries_enabled: 'Public inquiry submission', receptionist_availability_enabled: 'Calendar availability', receptionist_booking_enabled: 'Appointment booking',
+    receptionist_changes_enabled: 'Rescheduling and cancellation', receptionist_transactional_emails_enabled: 'Transactional emails', receptionist_reminders_enabled: 'Appointment reminders',
+    receptionist_owner_notifications_enabled: 'Owner notifications', receptionist_activity_summaries_enabled: 'Aggregate activity summaries'
+  };
+  const keys = Object.keys(labels);
+  $('#flag-controls').innerHTML = keys.map((key) => `<label><span>${esc(labels[key])}<code class="flag-key">${esc(key)}</code></span><input type="checkbox" data-flag="${esc(key)}" ${flags[key] ? 'checked' : ''}></label>`).join('');
   renderLimits();
 }
 
@@ -232,165 +456,34 @@ async function searchKnowledge() {
 }
 
 async function loadIntegrations() {
-  const data = await api('/api/admin/integrations?force=1');
-  const g = data.google || {};
-  const section = (name, item) => ({
-    label: name,
-    value: item?.ok ? 'OK' : 'FAILED',
-    sub: item?.ok
-      ? [item.title, item.summary, item.draftCount !== undefined ? `${item.draftCount} drafts` : '', item.knowledgeFolder ? 'folders found' : ''].filter(Boolean).join(' · ')
-      : (item?.error || 'not configured')
-  });
+  const data = await api('/api/admin/receptionist/health');
+  const items = data.integrations || {};
+  const oauth = items.googleOAuth || {};
   $('#integration-status').innerHTML = cards([
-    { label: 'Configured OAuth mode', value: g.oauthMode || 'unknown', sub: 'Verify publishing status in Google Cloud Console' },
-    { label: 'OAuth token', value: g.token?.ok ? 'OK' : 'FAILED', sub: g.token?.ok ? `${g.token.scopes?.length || 0} scopes` : (g.token?.error || '') },
-    section('Sheets', g.sheets),
-    section('Calendar', g.calendar),
-    { label: 'Calendar permissions', value: g.calendarAuthorization?.ok ? 'Sufficient' : 'Missing / unverified', sub: `${g.calendarAuthorization?.requiredScopes?.length || 0} required scopes` },
-    section('Drive', g.drive),
-    section('Gmail', g.gmail)
+    { label: 'Google OAuth', value: humanize(oauth.state), sub: `${oauth.configured ? 'configured' : 'not configured'} · ${oauth.authorized || 'authorization unverified'} · ${oauth.refreshTokenHealth || 'refresh-token health unverified'}` },
+    { label: 'Calendar availability', value: humanize(items.calendar?.state), sub: `${items.calendar?.configured ? 'calendar configured' : 'calendar unavailable'} · ${items.calendar?.availabilityCheck || 'availability check not run'} · no event content exposed` },
+    { label: 'Google Meet', value: humanize(items.googleMeet?.state), sub: items.googleMeet?.reason || 'Meet creation unverified' },
+    { label: 'Resend', value: humanize(items.resend?.state), sub: `${items.resend?.configured ? 'configured' : 'not configured'} · delivery ${items.resend?.deliveryEnabled ? 'enabled by server config' : 'disabled'} · recipient ${items.resend?.recipientConfigured ? 'configured' : 'not configured'}` },
+    { label: 'D1', value: humanize(items.d1?.state), sub: items.d1?.operational ? 'read query succeeded' : 'health query unavailable' },
+    { label: 'Google Sheets', value: humanize(items.googleSheets?.state), sub: `${items.googleSheets?.configured ? 'configured' : 'not configured'} · sync ${items.googleSheets?.syncEnabled ? 'enabled' : 'disabled'} · state ${items.googleSheets?.verified ? 'verified' : 'unverified'}` }
   ]);
-  const allow = Boolean(state.status?.google?.allowSyntheticWrites);
-  $('#synthetic-test').disabled = !allow;
-  $('#synthetic-test').title = allow ? 'Runs and cleans up synthetic Google objects' : 'Disabled by ALLOW_SYNTHETIC_WRITES';
+  const granted = oauth.grantedScopes || [];
+  const required = oauth.requiredCalendarScopes || [];
+  const missing = oauth.missingCalendarScopes || [];
+  $('#integration-scope-details').innerHTML = `<h3>Calendar authorization scopes</h3>${table(['Granted scopes', 'Required scopes', 'Missing scopes'], [[
+    granted.length ? granted.map(esc).join('<br>') : 'Unavailable / unverified',
+    required.length ? required.map(esc).join('<br>') : 'Unavailable',
+    missing.length ? missing.map(esc).join('<br>') : (oauth.authorized === 'authorized' ? 'None reported' : 'Unverified')
+  ]])}<p class="muted">OAuth mode: ${esc(oauth.oauthMode || 'unverified')}. No credentials, token values, Calendar content, or provider writes are shown.</p>`;
 }
-
-async function runSynthetic() {
-  $('#synthetic-result').textContent = 'Running synthetic test…';
-  try {
-    const result = await api('/api/admin/integrations/synthetic', { method: 'POST', body: '{}' });
-    $('#synthetic-result').textContent = JSON.stringify(result, null, 2);
-  } catch (error) {
-    $('#synthetic-result').textContent = String(error.message || error);
-  }
-}
-
-async function syncCrmSheet() {
-  if (!window.confirm('Export all D1 CRM rows to the approved Google Sheet? Local synthetic test rows will be included.')) return;
-  $('#crm-sync-result').textContent = 'Syncing…';
-  const result = await api('/api/admin/crm/sync', { method: 'POST', body: '{}' });
-  const totals = result.totals || {};
-  $('#crm-sync-result').textContent = result.ok
-    ? `Synced · ${totals.inserted || 0} inserted · ${totals.updated || 0} updated · ${totals.unchanged || 0} unchanged`
-    : `Sync completed with errors · ${(result.tabs || []).filter((item) => item.error).map((item) => item.tab).join(', ')}`;
-  await loadCRM();
-}
-
-const receptionistFields = {
-  durationMinutes: 'Meeting duration (minutes)', weekdays: 'Days (0=Sunday, 6=Saturday; comma-separated)',
-  opens: 'Opening time', closes: 'Closing time', timezone: 'Scheduling time zone',
-  noticeHours: 'Minimum notice (hours)', bufferMinutes: 'Buffer (minutes)', horizonDays: 'Booking horizon (days)',
-  meet: 'Google Meet', inquiryNotice: 'New inquiry notice', bookingNotice: 'Booking notice',
-  rescheduleNotice: 'Reschedule notice', cancelNotice: 'Cancellation notice', dailySummary: 'Daily UTC aggregate summary',
-  selfService: 'Owner-authorized rescheduling and cancellation', retentionDays: 'Proposed retention (days; blank = unset, not enforced)'
-};
-
-function renderReceptionist({ policy, recipientConfigured }) {
-  const entries = Object.entries(receptionistFields).map(([key, title]) => {
-    const label = document.createElement('label');
-    label.textContent = title;
-    const input = document.createElement('input');
-    input.name = key;
-    const value = policy[key];
-    input.type = typeof value === 'boolean' ? 'checkbox' : ['opens', 'closes'].includes(key) ? 'time' : typeof value === 'number' || key === 'retentionDays' ? 'number' : 'text';
-    if (input.type === 'checkbox') input.checked = value;
-    else { input.value = value ?? ''; input.required = key !== 'retentionDays'; }
-    label.append(input);
-    return label;
-  });
-  $('#receptionist-fields').replaceChildren(...entries);
-  $('#receptionist-form button').disabled = false;
-  $('#receptionist-result').textContent = `Resend · private inbox ${recipientConfigured ? 'configured' : 'not configured'} · saving preferences does not activate production writes or delivery.`;
-}
-
-$('#receptionist-form').addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const fields = [...$('#receptionist-fields').querySelectorAll('input')];
-  const policy = Object.fromEntries(fields.map((input) => [input.name, input.type === 'checkbox' ? input.checked : input.name === 'weekdays' ? input.value.split(',').map((value) => value.trim() ? Number(value) : null) : input.type === 'number' ? (input.value === '' ? null : input.valueAsNumber) : input.value]));
-  try {
-    renderReceptionist(await api('/api/admin/receptionist', { method: 'PATCH', body: JSON.stringify(policy) }));
-    $('#receptionist-result').textContent = `Saved. ${$('#receptionist-result').textContent}`;
-  } catch (error) { showError(error.message); }
-});
 
 async function loadCRM() {
-  const [preferences, operations] = await Promise.all([api('/api/admin/receptionist'), api('/api/admin/receptionist/operations')]);
-  renderReceptionist(preferences);
-  $('#receptionist-operations').innerHTML = table(['Operation', 'Action', 'State', 'Started', 'Last checked', 'Attempts', ''], (operations.operations || []).map((item) => [
-    `<code>${esc(item.operationId.slice(0, 12))}…</code>`, esc(item.action), esc(item.status), time(item.createdAt), time(item.lastCheckedAt), esc(item.attempts),
-    operations.reconciliationEnabled ? `<button data-reconcile="${esc(item.operationId)}">Verify Calendar state</button>` : 'Read only'
-  ]));
-  $$('#receptionist-operations button[data-reconcile]').forEach((button) => button.addEventListener('click', async () => {
-    const result = await api(`/api/admin/receptionist/operations/${encodeURIComponent(button.dataset.reconcile)}/reconcile`, { method: 'POST', body: '{}' });
-    await loadCRM();
-    $('#receptionist-result').textContent = `Reconciliation status: ${result.result.status}${result.result.reason ? ` · ${result.result.reason}` : ''}`;
-  }));
-  const [crm, bookings, inquiries, emails] = await Promise.all([
-    api('/api/admin/crm'),
-    api('/api/admin/bookings'),
-    api('/api/admin/inquiries'),
-    api('/api/admin/email')
-  ]);
+  const crm = await api('/api/admin/crm');
   const counts = crm.crm?.counts || {};
   $('#crm-summary').innerHTML = cards([
-    { label: 'CRM', value: crm.crm?.title || 'not configured', sub: `${crm.crm?.tabs?.length || 0} tabs` },
-    ...Object.entries(counts).map(([tab, count]) => ({ label: tab, value: String(count), sub: 'records' })),
-    { label: 'Inquiries (D1)', value: String(inquiries.inquiries?.length || 0), sub: 'synthetic/local' },
-    { label: 'Email jobs', value: String(emails.jobs?.length || 0), sub: `${emails.provider} · ${emails.sendEnabled ? 'send enabled' : 'dry-run'} · ${emails.webhookConfigured ? 'webhook verified' : 'webhook not configured'}` }
+    { label: 'Google Sheets CRM', value: crm.configured ? crm.crm?.title || 'configured' : 'Unavailable', sub: `${crm.crm?.tabs?.length || 0} tabs` },
+    ...Object.entries(counts).map(([tab, count]) => ({ label: tab, value: String(count), sub: 'records (provider summary)' }))
   ]);
-  $('#inquiry-list').innerHTML = table(
-    ['Created', 'Type', 'Status', 'Summary', 'Contact', 'Owner'],
-    (inquiries.inquiries || []).map((item) => [
-      time(item.created_at), esc(item.inquiry_type), esc(item.status), esc(String(item.summary).slice(0, 90)),
-      `<code>${esc(String(item.contact_id).slice(0, 8))}…</code>`, `<code>${esc(String(item.owner_hash).slice(0, 8))}…</code>`
-    ])
-  );
-  $('#booking-list').innerHTML = table(
-    ['Slot', 'Status', 'Meet link', 'Owner hash', 'Created'],
-    (bookings.bookings || []).map((booking) => [
-      esc(`${new Date(Number(booking.start_utc)).toLocaleString()} → ${new Date(Number(booking.end_utc)).toLocaleTimeString()}`),
-      esc(booking.status), booking.meet_link ? '<span class="muted">present</span>' : '—', `<code>${esc(String(booking.owner_hash).slice(0, 12))}…</code>`, time(booking.created_at)
-    ])
-  );
-  $('#email-jobs').innerHTML = table(
-    ['Created', 'Kind', 'To', 'Status', 'Attempts', 'Next attempt', 'Provider ID', 'Last event', ''],
-    (emails.jobs || []).map((job) => {
-      const retryable = job.policy_version === 1 && ['failed', 'dead_letter'].includes(job.status);
-      return [
-        time(job.created_at), esc(job.kind), esc(job.to_email), esc(job.status), esc(job.attempts || 0),
-        job.next_attempt_at ? time(job.next_attempt_at) : '—',
-        job.provider_message_id ? `<code>${esc(String(job.provider_message_id).slice(0, 12))}…</code>` : '—',
-        job.last_event_at ? time(job.last_event_at) : '—',
-        retryable ? `<button data-retry-email="${esc(job.id)}">Retry</button>` : ''
-      ];
-    })
-  );
-  $$('#email-jobs button[data-retry-email]').forEach((button) => button.addEventListener('click', async () => {
-    await api(`/api/admin/email/${encodeURIComponent(button.dataset.retryEmail)}/retry`, { method: 'POST', body: '{}' });
-    await loadCRM();
-  }));
-}
-
-async function processEmail() {
-  $('#email-result').textContent = 'Processing due jobs…';
-  try {
-    const result = await api('/api/admin/email/process', { method: 'POST', body: '{}' });
-    $('#email-result').textContent = `${result.results?.length || 0} jobs processed · send enabled: ${result.sendEnabled}`;
-    await loadCRM();
-  } catch (error) {
-    $('#email-result').textContent = String(error.message || error);
-  }
-}
-
-async function scheduleReminders() {
-  $('#email-result').textContent = 'Scheduling reminders…';
-  try {
-    const result = await api('/api/admin/email/reminders', { method: 'POST', body: '{}' });
-    $('#email-result').textContent = `${result.queued?.length || 0} reminders queued`;
-    await loadCRM();
-  } catch (error) {
-    $('#email-result').textContent = String(error.message || error);
-  }
 }
 
 async function loadAudit() {
@@ -448,7 +541,20 @@ async function loadTab(tab) {
     if (tab === 'overview') {
       state.status = await api('/api/admin/status');
       state.flags = state.status.flags;
-      renderOverview();
+      $('#worker-note').textContent = `${state.status.environment} · ${state.status.version} · ${state.status.models.text} / ${state.status.models.live}`;
+      await loadReceptionistOverview();
+    } else if (tab === 'inquiries') {
+      await loadInquiries();
+    } else if (tab === 'appointments') {
+      await loadAppointments();
+    } else if (tab === 'scheduling') {
+      await loadScheduling();
+    } else if (tab === 'notifications') {
+      await loadNotifications();
+    } else if (tab === 'reconciliation') {
+      await loadReconciliation();
+    } else if (tab === 'privacy') {
+      await loadPrivacy();
     } else if (tab === 'controls') {
       if (!state.flags) state.flags = (await api('/api/admin/flags')).flags;
       state.limits = await api('/api/admin/limits');
@@ -478,6 +584,7 @@ async function loadTab(tab) {
 
 $$('nav button').forEach((button) => button.addEventListener('click', () => loadTab(button.dataset.tab)));
 $('#refresh').addEventListener('click', () => loadTab(state.active));
+$('#refresh-receptionist-overview').addEventListener('click', () => loadReceptionistOverview().catch((error) => showError(error.message)));
 $('#save-flags').addEventListener('click', () => saveFlags().catch((error) => showError(error.message)));
 $('#create-beta').addEventListener('click', () => createBeta().catch((error) => showError(error.message)));
 $('#copy-beta-key').addEventListener('click', async () => {
@@ -494,19 +601,52 @@ $('#save-persona').addEventListener('click', () => savePersona().catch((error) =
 $('#knowledge-search').addEventListener('click', () => searchKnowledge().catch((error) => showError(error.message)));
 $('#save-override').addEventListener('click', () => saveOverride().catch((error) => showError(error.message)));
 $('#refresh-integrations').addEventListener('click', () => loadIntegrations().catch((error) => showError(error.message)));
-$('#synthetic-test').addEventListener('click', () => runSynthetic());
-$('#process-email').addEventListener('click', () => processEmail());
-$('#schedule-reminders').addEventListener('click', () => scheduleReminders());
+$('#inquiry-filter').addEventListener('change', () => loadInquiries().catch((error) => showError(error.message)));
+$('#appointment-period').addEventListener('change', () => loadAppointments().catch((error) => showError(error.message)));
+$('#appointment-filter').addEventListener('change', () => loadAppointments().catch((error) => showError(error.message)));
+$('#schedule-form').addEventListener('submit', (event) => saveScheduling(event).catch((error) => showError(error.message)));
+$('#notification-form').addEventListener('submit', (event) => saveNotifications(event).catch((error) => showError(error.message)));
+$('#retention-preview-form').addEventListener('submit', (event) => previewRetention(event).catch((error) => showError(error.message)));
+$('#add-unavailable-date').addEventListener('click', () => {
+  const date = $('#unavailable-date').value;
+  if (!date) return showError('Select an unavailable date.');
+  if (!state.receptionistPolicy.unavailableDates.includes(date)) state.receptionistPolicy.unavailableDates.push(date);
+  state.receptionistPolicy.unavailableDates.sort();
+  $('#unavailable-date').value = '';
+  renderScheduleLists();
+});
+$('#add-vacation').addEventListener('click', () => {
+  const startDate = $('#vacation-start').value;
+  const endDate = $('#vacation-end').value;
+  if (!startDate || !endDate || endDate < startDate) return showError('Select a valid vacation start and end date.');
+  state.receptionistPolicy.vacationPeriods.push({ startDate, endDate });
+  state.receptionistPolicy.vacationPeriods.sort((a, b) => a.startDate.localeCompare(b.startDate));
+  $('#vacation-start').value = '';
+  $('#vacation-end').value = '';
+  renderScheduleLists();
+});
+$('#exception-closed').addEventListener('change', () => {
+  $('#exception-opens').disabled = $('#exception-closed').checked;
+  $('#exception-closes').disabled = $('#exception-closed').checked;
+});
+$('#add-exception').addEventListener('click', () => {
+  const date = $('#exception-date').value;
+  const closed = $('#exception-closed').checked;
+  if (!date) return showError('Select an exception date.');
+  const exception = closed ? { date, closed } : { date, closed, opens: $('#exception-opens').value, closes: $('#exception-closes').value };
+  if (!closed && (!exception.opens || !exception.closes || exception.closes <= exception.opens)) return showError('Provide valid exception hours.');
+  if (state.receptionistPolicy.scheduleExceptions.some((item) => item.date === date)) return showError('Only one schedule exception is allowed per date.');
+  state.receptionistPolicy.scheduleExceptions.push(exception);
+  state.receptionistPolicy.scheduleExceptions.sort((a, b) => a.date.localeCompare(b.date));
+  $('#exception-date').value = '';
+  $('#exception-closed').checked = false;
+  $('#exception-opens').disabled = false;
+  $('#exception-closes').disabled = false;
+  renderScheduleLists();
+});
 $('#reauth').addEventListener('click', () => { location.href = '/auth/google/start?reauth=1'; });
 $('#logout').addEventListener('click', () => logout().catch((error) => showError(error.message)));
 $('#revoke-all').addEventListener('click', () => revokeAll().catch((error) => showError(error.message)));
 
 loadSession();
-api('/api/admin/status').then((status) => {
-  state.status = status;
-  state.flags = status.flags;
-  $('#worker-note').textContent = `${status.environment} · ${status.version} · ${status.models.text} / ${status.models.live}`;
-  renderOverview();
-}).catch((error) => showError(String(error.message || error)));
-
 loadTab('overview');

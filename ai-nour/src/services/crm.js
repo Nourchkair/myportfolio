@@ -2,7 +2,8 @@ import { receptionistDb } from '../db/receptionist.js';
 import { sha256Hex } from '../auth/secure.js';
 import { badRequest, conflict, forbidden, notFound, unavailable } from '../http/errors.js';
 import { sessionHasCurrentConsent } from '../privacy/consent.js';
-import { DAY, SCOPES, object, readPolicy, validateSlot, localSlot, candidateStarts } from './receptionist-policy.js';
+import { readFlags } from '../controls/flags.js';
+import { DAY, SCOPES, object, readPolicy, readNotificationPreferences, validateSlot, localSlot, candidateStarts } from './receptionist-policy.js';
 import { INTERNAL, NOTICES, outbox } from '../integrations/email/receptionist.js';
 
 const ACTIONS = ['inquiry', 'booking', 'reschedule', 'cancel'];
@@ -11,7 +12,7 @@ const ID = /^[a-z0-9_-]{8,80}$/i;
 const TOKEN = /^[a-f0-9]{64}$/;
 const iso = (time) => new Date(time).toISOString();
 const meetLink = (value) => typeof value === 'string' && /^https:\/\/meet\.google\.com\/[a-z0-9-]+$/.test(value) ? value : null;
-const confirmationDigest = (details, policy) => sha256Hex(JSON.stringify([details, ...(details.startUtc === undefined ? [] : [policy.timezone, policy.meet, policy.durationMinutes, policy.weekdays, policy.opens, policy.closes, policy.noticeHours, policy.bufferMinutes, policy.horizonDays])]));
+const confirmationDigest = (details, policy) => sha256Hex(JSON.stringify([details, ...(details.startUtc === undefined ? [] : [policy.timezone, policy.meet, policy.durationMinutes, policy.weekdays, policy.opens, policy.closes, policy.noticeHours, policy.bufferMinutes, policy.horizonDays, policy.bookingSuspended, policy.unavailableDates, policy.vacationPeriods, policy.scheduleExceptions])]));
 
 function text(value, max) {
   if (typeof value !== 'string' || value.length > max || !value.trim() || /[\p{Cc}\p{Cf}]/u.test(value)) throw badRequest('Invalid inquiry text');
@@ -68,6 +69,10 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
     requireWrites();
     const { sessionId, action, requestKey, details } = parse(body, false);
     await requireSession(owner, sessionId);
+    const capabilities = await readFlags(db);
+    const capability = action === 'inquiry' ? 'receptionist_inquiries_enabled' : action === 'booking' ? 'receptionist_booking_enabled' : 'receptionist_changes_enabled';
+    if (!capabilities[capability]) throw unavailable('This receptionist action is disabled');
+    if ((action === 'booking' || action === 'reschedule') && !capabilities.receptionist_availability_enabled) throw unavailable('Calendar availability is disabled');
     const { booking } = await lookup(owner, action, details);
     const policy = await readPolicy(db);
     if (details.startUtc !== undefined) validateSlot(details.startUtc, details.endUtc, policy, clock());
@@ -80,6 +85,7 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
 
   async function freeBusy(from, to) {
     if (!google?.configured || !google.calendar) throw unavailable('Calendar availability cannot be verified');
+    if (!(await readFlags(db)).receptionist_availability_enabled) throw unavailable('Calendar availability is disabled');
     if (google.calendarAuthorized && !(await google.calendarAuthorized())) throw unavailable('Calendar permission is incomplete');
     try {
       const blocks = await google.calendar.freeBusy(iso(from), iso(to));
@@ -94,6 +100,7 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
   }
   async function availability({ fromUtc, toUtc }) {
     requireWrites();
+    if (!(await readFlags(db)).receptionist_availability_enabled) throw unavailable('Calendar availability is disabled');
     const now = clock();
     const policy = await readPolicy(db);
     if (!Number.isSafeInteger(fromUtc) || !Number.isSafeInteger(toUtc) || fromUtc < now || toUtc <= fromUtc || toUtc > now + policy.horizonDays * DAY) throw badRequest('Invalid availability window');
@@ -110,7 +117,7 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
       const localEnd = localSlot(end, policy.timezone);
       slots.push({ startUtc: start, endUtc: end, timezone: policy.timezone, localTime: `${local.date} ${local.time}`, localEndTime: `${localEnd.date} ${localEnd.time}`, utcOffset: local.offset, endUtcOffset: localEnd.offset });
     }
-    return { timezone: policy.timezone, fromUtc, toUtc, slots };
+    return { timezone: policy.timezone, fromUtc, toUtc, suspended: policy.bookingSuspended, slots };
   }
 
   function result(row) {
@@ -129,6 +136,7 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
 
   async function reconcileOperation({ operationId }) {
     requireWrites();
+    if (!(await readFlags(db)).google_writes_enabled) throw unavailable('Calendar reconciliation is disabled with Google writes');
     if (!google?.configured || !google.calendar) throw unavailable('Calendar reconciliation is unavailable');
     const op = await store.getOperation(operationId);
     if (!op) throw notFound('Operation not found');
@@ -222,10 +230,12 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
   async function notificationJobs({ action, operation, policy, inquiryId = null, appointmentId = null, revision = null, contact = null, visitorOptIn = false }) {
     const internalKind = `${action}_internal`;
     const params = { inquiry: inquiryId, appointment: appointmentId, revision, maxAttempts: config.email.maxAttempts, now: clock() };
-    let eligible = Boolean(visitorOptIn && contact?.email && config.email.approvedVisitors?.includes(contact.email));
+    const [controls, preferences] = await Promise.all([readFlags(db), readNotificationPreferences(db)]);
+    const preference = { inquiry: 'inquiryImmediate', booking: 'bookingImmediate', reschedule: 'reschedulingImmediate', cancel: 'cancellationImmediate' }[action];
+    let eligible = Boolean(controls.receptionist_transactional_emails_enabled && preferences[preference] && visitorOptIn && contact?.email && config.email.approvedVisitors?.includes(contact.email));
     if (eligible && contact?.id) eligible = Boolean(await db.raw.prepare("SELECT 1 FROM consent_current WHERE contact_id=? AND scope='transactional_email' AND status='granted' AND (expires_at IS NULL OR expires_at>?)").bind(contact.id, clock()).first());
     return [
-      ...(policy[INTERNAL[internalKind]] && config.email.internalTo ? [outbox(db.raw, { ...params, kind: internalKind, to: config.email.internalTo, key: `internal:${operation.id}` })] : []),
+      ...(controls.receptionist_owner_notifications_enabled && preferences[preference] && policy[INTERNAL[internalKind]] && config.email.internalTo ? [outbox(db.raw, { ...params, kind: internalKind, to: config.email.internalTo, key: `internal:${operation.id}` })] : []),
       ...(eligible ? [outbox(db.raw, { ...params, kind: NOTICES[action], to: contact.email, key: `visitor:${operation.id}` })] : []),
     ];
   }
@@ -234,6 +244,10 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
     requireWrites();
     const { sessionId, action, requestKey, details, confirmationToken } = parse(body, true);
     await requireSession(owner, sessionId);
+    const capabilities = await readFlags(db);
+    const capability = action === 'inquiry' ? 'receptionist_inquiries_enabled' : action === 'booking' ? 'receptionist_booking_enabled' : 'receptionist_changes_enabled';
+    if (!capabilities[capability]) throw unavailable('This receptionist action is disabled');
+    if ((action === 'booking' || action === 'reschedule') && !capabilities.receptionist_availability_enabled) throw unavailable('Calendar availability is disabled');
     const { booking, inquiry, contactId } = await lookup(owner, action, details);
     const policy = await readPolicy(db);
     if (booking && !policy.selfService) throw forbidden('Self-service is disabled');
@@ -254,7 +268,7 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
     try {
       if (booking && booking.revision !== details.revision) throw conflict('Appointment has changed');
       if (start !== null) validateSlot(start, end, policy, now);
-      if (action !== 'inquiry' && (!flags?.google_writes_enabled || !google?.configured || !google.calendar || (booking && !booking.calendar_event_id))) throw unavailable('Calendar writes are disabled or unavailable');
+      if (action !== 'inquiry' && (!capabilities.google_writes_enabled || !google?.configured || !google.calendar || (booking && !booking.calendar_event_id))) throw unavailable('Calendar writes are disabled or unavailable');
       if (action !== 'inquiry' && google.calendarAuthorized && !(await google.calendarAuthorized())) throw unavailable('Calendar permission is incomplete');
       if (contactId) contact = await db.getContact(contactId);
       if (action !== 'inquiry' && action !== 'cancel' && contact?.owner_hash !== owner) throw forbidden('Contact is unavailable');

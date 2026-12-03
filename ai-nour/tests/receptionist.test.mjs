@@ -10,8 +10,10 @@ import { CONSENT_VERSION } from '../src/privacy/consent.js';
 import { createRouter } from '../src/http/router.js';
 import { registerCrmRoutes } from '../src/routes/crm.js';
 import { registerAdminRoutes } from '../src/routes/admin.js';
+import { receptionistIntegrationHealth } from '../src/routes/admin.js';
 import { sha256Hex } from '../src/auth/secure.js';
-import { DEFAULT_POLICY, candidateStarts, validateSlot, localSlot } from '../src/services/receptionist-policy.js';
+import { DEFAULT_POLICY, candidateStarts, validateSlot, localSlot, validatePolicy, validateNotificationPreferences } from '../src/services/receptionist-policy.js';
+import { readFlags } from '../src/controls/flags.js';
 
 const H = 3_600_000;
 const start = Date.UTC(2026, 11, 9, 15); // Wednesday, 10 AM in Toronto.
@@ -19,7 +21,17 @@ const address = 'visitor@example.invalid';
 const inquiry = { fullName: 'Synthetic Visitor', email: address, summary: 'Discuss a portfolio project', inquiryType: 'consulting', consent: { store: true, contact: true, transactional_email: true, followup: false } };
 const period = (startUtc) => ({ startUtc, endUtc: startUtc + 20 * 60_000 });
 const inputs = (action, details, sessionId = 'session-a', requestKey = crypto.randomUUID()) => ({ action, details, sessionId, requestKey });
-const flags = { google_writes_enabled: true };
+const flags = {
+  google_writes_enabled: true,
+  receptionist_inquiries_enabled: true,
+  receptionist_availability_enabled: true,
+  receptionist_booking_enabled: true,
+  receptionist_changes_enabled: true,
+  receptionist_transactional_emails_enabled: true,
+  receptionist_reminders_enabled: true,
+  receptionist_owner_notifications_enabled: true,
+  receptionist_activity_summaries_enabled: true
+};
 
 async function fixture(t) {
   const sqlite = new DatabaseSync(':memory:');
@@ -45,6 +57,12 @@ async function fixture(t) {
     }
   };
   const db = createDb(d1);
+  for (const [key, value] of Object.entries(flags)) await db.setControl(key, String(value), Date.now());
+  await db.setControl('receptionist_notifications', JSON.stringify({
+    inquiryImmediate: true, bookingImmediate: true, reschedulingImmediate: true, cancellationImmediate: true,
+    remindersEnabled: true, reminderLeadHours: [24, 1], activitySummaryEnabled: true,
+    activitySummaryFrequency: 'daily', activitySummaryDay: 1, activitySummaryTime: '10:00', activitySummaryTimezone: 'America/Toronto'
+  }), Date.now());
   let now = start - 48 * H;
   const clock = () => now;
   const calls = [];
@@ -252,6 +270,10 @@ test('operator reconciliation finds a created event after timeout without duplic
   assert.deepEqual(await f.act(request), { status: 'pending', confirmed: false });
   const before = f.sqlite.prepare("SELECT id,calendar_event_id FROM crm_operations WHERE action='booking'").get();
   assert.equal(before.calendar_event_id, before.id.replaceAll('-', ''));
+  await f.db.setControl('google_writes_enabled', 'false', f.clock());
+  await assert.rejects(f.crm.reconcileOperation({ operationId: before.id }), { status: 503 });
+  assert.equal(f.events.size, 1);
+  await f.db.setControl('google_writes_enabled', 'true', f.clock());
   const reconciled = await f.crm.reconcileOperation({ operationId: before.id });
   assert.equal(reconciled.result.status, 'done');
   assert.equal((await f.crm.listAppointments('owner-a')).length, 1);
@@ -364,8 +386,13 @@ test('admin reconciliation endpoints require admin auth, expose minimal metadata
   const listed = await invoke('GET', '/api/admin/receptionist/operations', adminHeaders);
   const data = await listed.json();
   assert.equal(data.operations.length, 1);
+  assert.equal(data.reconciliationEnabled, true);
   assert.equal(data.operations[0].operationId, summary.operationId);
   assert.equal(JSON.stringify(data).includes('private@example'), false);
+  await f.db.setControl('google_writes_enabled', 'false', f.clock());
+  const readOnly = await invoke('GET', '/api/admin/receptionist/operations', adminHeaders);
+  assert.equal((await readOnly.json()).reconciliationEnabled, false);
+  await f.db.setControl('google_writes_enabled', 'true', f.clock());
   const checked = await invoke('POST', `/api/admin/receptionist/operations/${summary.operationId}/reconcile`, adminHeaders);
   assert.equal((await checked.json()).result.status, 'pending');
   const audit = await f.db.listAudit(5);
@@ -373,4 +400,178 @@ test('admin reconciliation endpoints require admin auth, expose minimal metadata
 
   const productionCrm = createCrmService({ db: f.db, config: { ...f.config, appEnv: 'production' }, google: f.google, clock: f.clock });
   await assert.rejects(productionCrm.reconcileOperation({ operationId: summary.operationId }), { status: 403 });
+});
+
+test('schedule exceptions, closures, unavailable dates and vacations are validated and applied', () => {
+  const exceptionPolicy = validatePolicy({
+    ...DEFAULT_POLICY,
+    scheduleExceptions: [{ date: '2026-12-09', closed: false, opens: '11:00', closes: '15:00' }],
+    unavailableDates: ['2026-12-10'],
+    vacationPeriods: [{ startDate: '2026-12-11', endDate: '2026-12-12' }]
+  });
+  assert.throws(() => validateSlot(start, start + 20 * 60_000, exceptionPolicy, start - 48 * H), { status: 400 });
+  assert.doesNotThrow(() => validateSlot(Date.UTC(2026, 11, 9, 16), Date.UTC(2026, 11, 9, 16, 20), exceptionPolicy, start - 48 * H));
+  assert.throws(() => validateSlot(Date.UTC(2026, 11, 10, 15), Date.UTC(2026, 11, 10, 15, 20), exceptionPolicy, start - 48 * H), { status: 400 });
+  assert.throws(() => validatePolicy({ ...DEFAULT_POLICY, unavailableDates: ['2026-02-30'] }), { status: 400 });
+  assert.throws(() => validatePolicy({ ...DEFAULT_POLICY, scheduleExceptions: [{ date: '2026-12-11', closed: true }], vacationPeriods: [{ startDate: '2026-12-10', endDate: '2026-12-12' }] }), { status: 400 });
+  assert.throws(() => validateSlot(start, start + 20 * 60_000, { ...DEFAULT_POLICY, bookingSuspended: true }, start - 48 * H), { status: 400 });
+});
+
+test('receptionist capability flags are independent and cannot bypass Calendar or production gates', async (t) => {
+  const f = await fixture(t);
+  const inquiryId = await f.add();
+  const booking = await f.act(inputs('booking', { inquiryId, ...period(start) }));
+  assert.equal(booking.status, 'done');
+  await f.db.setControl('receptionist_availability_enabled', 'false', f.clock());
+  await assert.rejects(f.crm.availability({ fromUtc: start, toUtc: start + H }), { status: 503 });
+  const secondInquiry = await f.add('owner-a', { ...inquiry, summary: 'A second synthetic inquiry.' });
+  await assert.rejects(f.preview(inputs('booking', { inquiryId: secondInquiry, ...period(start + 2 * H) })), { status: 503 });
+  const cancel = inputs('cancel', { appointmentId: booking.appointmentId, revision: 1 });
+  assert.equal((await f.act(cancel)).status, 'done');
+
+  await f.db.setControl('receptionist_availability_enabled', 'true', f.clock());
+  await f.db.setControl('receptionist_booking_enabled', 'false', f.clock());
+  await assert.rejects(f.preview(inputs('booking', { inquiryId: secondInquiry, ...period(start + 2 * H) })), { status: 503 });
+  await f.db.setControl('receptionist_booking_enabled', 'true', f.clock());
+  await f.db.setControl('receptionist_changes_enabled', 'false', f.clock());
+  await assert.rejects(f.preview(inputs('cancel', { appointmentId: booking.appointmentId, revision: 2 })), { status: 503 });
+
+  await f.db.setControl('receptionist_changes_enabled', 'true', f.clock());
+  await f.db.setControl('google_writes_enabled', 'false', f.clock());
+  const guarded = inputs('booking', { inquiryId: secondInquiry, ...period(start + 2 * H) });
+  const token = (await f.preview(guarded)).confirmationToken;
+  await assert.rejects(f.finish(guarded, token), { status: 503 });
+  assert.equal(f.calls.filter(([action]) => action === 'create').length, 1); // no second Calendar event was created.
+});
+
+test('receptionist capabilities default off and owner notification shutdown does not disable activity summaries', async (t) => {
+  const f = await fixture(t);
+  f.sqlite.exec("DELETE FROM controls WHERE key LIKE 'receptionist_%_enabled'");
+  const defaults = await readFlags(f.db);
+  for (const key of Object.keys(flags).filter((key) => key.startsWith('receptionist_'))) assert.equal(defaults[key], false, `${key} should default off`);
+  await assert.rejects(f.crm.prepare({ owner: 'owner-a', body: inputs('inquiry', inquiry) }), { status: 503 });
+
+  const enabled = { ...flags, receptionist_owner_notifications_enabled: false, receptionist_transactional_emails_enabled: false, receptionist_reminders_enabled: false, receptionist_activity_summaries_enabled: true };
+  for (const [key, value] of Object.entries(enabled)) await f.db.setControl(key, String(value), f.clock());
+  await f.book();
+  const delivered = [];
+  const email = createEmailService({ config: f.config, clock: f.clock, fetchImpl: async (_, options) => { delivered.push(JSON.parse(options.body)); return Response.json({ id: 'mock-resend-id' }); } });
+  assert.deepEqual(await email.scheduleReminders({ db: f.db, now: f.clock() }), []);
+  await email.queueDaily({ db: f.db, now: f.clock() });
+  await email.processQueued({ db: f.db, now: f.clock() });
+  assert.equal(delivered.length, 1);
+  assert.match(delivered[0].subject, /daily activity totals/i);
+  assert.equal(delivered[0].to[0], f.config.email.internalTo);
+});
+
+test('admin receptionist APIs protect inquiry data and support filters, preferences, health and preview-only privacy', async (t) => {
+  const f = await fixture(t);
+  const inquiryId = await f.add();
+  const appointmentId = (await f.act(inputs('booking', { inquiryId, ...period(start) }))).appointmentId;
+  const move = inputs('reschedule', { appointmentId, revision: 1, ...period(start + H) });
+  assert.equal((await f.act(move)).status, 'done');
+
+  const router = createRouter();
+  const config = {
+    ...f.config,
+    google: { clientId: 'synthetic-client', clientSecret: 'not-a-real-secret', refreshToken: 'synthetic-token', calendarId: 'primary', calendarScopes: ['https://www.googleapis.com/auth/calendar.events'], oauthMode: 'external-testing', spreadsheetId: '', crmSheetsSyncEnabled: false }
+  };
+  const google = {
+    ...f.google,
+    status: async () => ({
+      token: { ok: true, scopes: config.google.calendarScopes },
+      calendarAuthorization: { ok: true, requiredScopes: config.google.calendarScopes, missingScopes: [] },
+      calendar: { ok: true, availabilityCheck: 'passed' },
+      sheets: { ok: false, error: 'SHEETS_NOT_CONFIGURED' }
+    })
+  };
+  registerAdminRoutes(router, { db: f.db, config, google, crm: f.crm });
+  const headers = { authorization: `Bearer ${config.adminToken}` };
+  const invoke = async (method, path, body, requestHeaders = headers) => {
+    const url = new URL(path, 'http://localhost');
+    const match = router.match(method, url.pathname);
+    return match.handler({
+      request: new Request(url, { method, headers: requestHeaders, body: body === undefined ? undefined : JSON.stringify(body) }),
+      params: match.params, url
+    });
+  };
+
+  await assert.rejects(invoke('GET', '/api/admin/receptionist/overview', undefined, {}), { status: 401 });
+  const overview = await (await invoke('GET', '/api/admin/receptionist/overview')).json();
+  assert.equal(overview.counts.new_inquiries, 1);
+  assert.equal(overview.counts.rescheduled_appointments, 1);
+  assert.equal(overview.source, 'D1 records');
+
+  const inquiryList = await (await invoke('GET', '/api/admin/inquiries?status=new')).json();
+  assert.equal(inquiryList.inquiries.some((item) => item.id === inquiryId), true);
+  const record = inquiryList.inquiries.find((item) => item.id === inquiryId);
+  assert.equal(record.email, address);
+  assert.equal(record.consent_contact, 1);
+  const updated = await (await invoke('PATCH', `/api/admin/inquiries/${inquiryId}`, { followUpStatus: 'reviewed', internalNotes: 'Synthetic note for operator follow-up.' })).json();
+  assert.equal(updated.inquiry.follow_up_status, 'reviewed');
+  assert.equal(updated.inquiry.internal_notes, 'Synthetic note for operator follow-up.');
+  await assert.rejects(invoke('PATCH', `/api/admin/inquiries/${inquiryId}`, { followUpStatus: 'deleted' }), { status: 400 });
+  const inquiryAudit = (await f.db.listAudit(20)).find((item) => item.action === 'receptionist.inquiry.update');
+  assert.equal(inquiryAudit.detail.includes(address), false);
+  assert.equal(inquiryAudit.detail.includes('Synthetic Visitor'), false);
+
+  const appointments = await (await invoke('GET', '/api/admin/appointments?period=all&status=rescheduled')).json();
+  assert.equal(appointments.appointments.length, 1);
+  assert.equal(appointments.appointments[0].revision, 2);
+  assert.equal(appointments.appointments[0].calendar_sync_state, 'linked_not_reverified');
+  assert.equal(JSON.stringify(appointments).includes('owner_hash'), false);
+  assert.equal(JSON.stringify(appointments).includes('meet.google.com'), false);
+  assert.equal(JSON.stringify(appointments).includes('calendar_event_id'), false);
+
+  const policy = {
+    ...DEFAULT_POLICY,
+    scheduleExceptions: [{ date: '2026-12-09', closed: true }],
+    unavailableDates: ['2026-12-10'],
+    vacationPeriods: [{ startDate: '2026-12-11', endDate: '2026-12-12' }]
+  };
+  assert.equal((await (await invoke('PATCH', '/api/admin/receptionist', policy)).json()).policy.unavailableDates[0], '2026-12-10');
+  await assert.rejects(invoke('PATCH', '/api/admin/receptionist', { ...DEFAULT_POLICY, unavailableDates: ['not-a-date'] }), { status: 400 });
+
+  const notifications = await (await invoke('GET', '/api/admin/receptionist/notifications')).json();
+  assert.equal(notifications.delivery.enabled, true);
+  await assert.rejects(invoke('PATCH', '/api/admin/receptionist/notifications', { remindersEnabled: false, activitySummaryFrequency: 'monthly' }), { status: 400 });
+  const validPrefs = validateNotificationPreferences({ remindersEnabled: false, activitySummaryFrequency: 'weekly', activitySummaryDay: 2, activitySummaryTime: '09:10' });
+  const saved = await (await invoke('PATCH', '/api/admin/receptionist/notifications', validPrefs)).json();
+  assert.equal(saved.preferences.activitySummaryFrequency, 'weekly');
+  assert.equal(saved.deliveryEnabled, true); // still only a config report; no message was sent.
+
+  const health = await (await invoke('GET', '/api/admin/receptionist/health')).json();
+  assert.equal(health.integrations.googleOAuth.state, 'operational');
+  assert.equal(health.integrations.calendar.state, 'operational');
+  assert.equal(health.integrations.resend.deliveryEnabled, true);
+  assert.equal(JSON.stringify(health).includes('not-a-real-secret'), false);
+  const preview = await (await invoke('POST', '/api/admin/receptionist/privacy/retention-preview', { retentionDays: 30 })).json();
+  assert.equal(preview.deletionPerformed, false);
+  assert.equal(preview.retentionPolicyChanged, false);
+  assert.equal(preview.ownerApprovalRequired, true);
+  assert.equal(typeof preview.recordsOlderThanCutoff.session_messages, 'number');
+  assert.equal(typeof preview.recordsOlderThanCutoff.email_delivery_events, 'number');
+  assert.equal(typeof preview.recordsOlderThanCutoff.receptionist_operations, 'number');
+  const inventory = await (await invoke('GET', '/api/admin/receptionist/privacy')).json();
+  assert.equal(typeof inventory.inventory.session_messages, 'number');
+  assert.equal(typeof inventory.inventory.email_delivery_events, 'number');
+  assert.equal(typeof inventory.inventory.receptionist_operations, 'number');
+  assert.ok((await f.db.listAudit(50)).some((item) => item.action === 'receptionist.retention.preview'));
+});
+
+test('integration health distinguishes disabled, expired, missing permission and unverified states without provider writes', () => {
+  const config = { google: { clientId: 'id', clientSecret: 'secret', refreshToken: 'refresh', calendarId: 'primary', calendarScopes: ['calendar.events'], oauthMode: 'external-testing', spreadsheetId: '', crmSheetsSyncEnabled: false }, email: { provider: 'resend', resendApiKey: '', resendFrom: '', internalTo: '', sendEnabled: false } };
+  const flags = { receptionist_availability_enabled: true, receptionist_booking_enabled: true, receptionist_transactional_emails_enabled: false, receptionist_owner_notifications_enabled: false, receptionist_reminders_enabled: false, receptionist_activity_summaries_enabled: false };
+  const unavailable = receptionistIntegrationHealth({ config, flags, googleStatus: { token: { ok: false, error: 'GOOGLE_AUTH_REQUIRED' }, calendarAuthorization: { ok: false }, calendar: { ok: false } }, d1Operational: true });
+  assert.equal(unavailable.googleOAuth.state, 'authorization_expired');
+  assert.equal(unavailable.calendar.state, 'authorization_expired');
+  assert.equal(unavailable.resend.state, 'disabled');
+  const missing = receptionistIntegrationHealth({ config, flags, googleStatus: { token: { ok: true, scopes: [] }, calendarAuthorization: { ok: false, requiredScopes: ['calendar.events'], missingScopes: ['calendar.events'] }, calendar: { ok: false } }, d1Operational: false });
+  assert.equal(missing.calendar.state, 'missing_permission');
+  assert.equal(missing.d1.state, 'unavailable');
+  const disabled = receptionistIntegrationHealth({ config, flags: { ...flags, receptionist_availability_enabled: false }, googleStatus: null, d1Operational: true });
+  assert.equal(disabled.calendar.state, 'disabled');
+  const unverified = receptionistIntegrationHealth({ config, flags, googleStatus: { token: { ok: false, error: 'TOKEN_ERROR' }, calendarAuthorization: { ok: false }, calendar: { ok: false } }, d1Operational: true });
+  assert.equal(unverified.googleOAuth.state, 'unavailable');
+  assert.equal(unverified.googleOAuth.refreshTokenHealth, 'unverified');
 });

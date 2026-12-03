@@ -215,6 +215,101 @@ export function createDb(d1) {
     return result.results || [];
   }
 
+  async function listAdminBookings({ period = 'all', status = 'all', now = Date.now(), limit = 100 } = {}) {
+    const filters = [];
+    const values = [];
+    if (period === 'upcoming') { filters.push("b.status!='cancelled' AND b.start_utc>=?"); values.push(now); }
+    if (period === 'historical') { filters.push('b.start_utc<?'); values.push(now); }
+    if (status === 'confirmed') filters.push("b.status='confirmed' AND NOT EXISTS (SELECT 1 FROM crm_operations o WHERE o.target_id=b.id AND o.state IN ('applying','uncertain'))");
+    if (status === 'cancelled') filters.push("b.status='cancelled'");
+    if (status === 'rescheduled') filters.push("b.status='confirmed' AND b.revision>1");
+    if (status === 'pending') filters.push("(b.status IN ('reserved','calendar_pending') OR EXISTS (SELECT 1 FROM crm_operations o WHERE o.target_id=b.id AND o.state IN ('applying','uncertain')))");
+    if (status === 'sync_problem') filters.push("(b.status_detail IS NOT NULL OR b.status IN ('reserved','calendar_pending') OR EXISTS (SELECT 1 FROM crm_operations o WHERE o.target_id=b.id AND o.state IN ('applying','uncertain')))");
+    const order = period === 'upcoming' ? 'ASC' : 'DESC';
+    const result = await d1.prepare(`
+      SELECT b.id,b.start_utc,b.end_utc,b.timezone,b.status,b.revision,b.status_detail,b.created_at,b.updated_at,
+        c.full_name,i.inquiry_type,
+        EXISTS (SELECT 1 FROM crm_operations o WHERE o.target_id=b.id AND o.state IN ('applying','uncertain')) AS operation_pending,
+        CASE WHEN EXISTS (SELECT 1 FROM crm_operations o WHERE o.target_id=b.id AND o.state IN ('applying','uncertain')) THEN 'pending'
+          WHEN b.status_detail IS NOT NULL THEN 'problem'
+          WHEN b.calendar_event_id IS NULL THEN 'not_linked'
+          ELSE 'linked_not_reverified' END AS calendar_sync_state
+      FROM bookings b LEFT JOIN contacts c ON c.id=b.contact_id LEFT JOIN inquiries i ON i.id=b.inquiry_id
+      ${filters.length ? `WHERE ${filters.join(' AND ')}` : ''}
+      ORDER BY b.start_utc ${order},b.created_at DESC LIMIT ?`).bind(...values, Math.max(1, Math.min(200, Number(limit) || 100))).all();
+    return result.results || [];
+  }
+
+  async function listAdminInquiries({ status = 'all', limit = 100, now = Date.now() } = {}) {
+    const allowedStatuses = ['new', 'reviewed', 'follow_up', 'resolved'];
+    const values = [];
+    const where = allowedStatuses.includes(status) ? 'WHERE i.follow_up_status=?' : '';
+    if (where) values.push(status);
+    const result = await d1.prepare(`
+      SELECT i.id,i.inquiry_type,i.summary,i.status,i.follow_up_status,i.internal_notes,i.created_at,i.updated_at,i.reviewed_at,i.resolved_at,
+        c.full_name,c.email,c.phone,c.organization,c.role,c.locale,
+        EXISTS (SELECT 1 FROM consent_current cc WHERE cc.contact_id=c.id AND cc.scope='store' AND cc.status='granted' AND (cc.expires_at IS NULL OR cc.expires_at>?)) AS consent_store,
+        EXISTS (SELECT 1 FROM consent_current cc WHERE cc.contact_id=c.id AND cc.scope='contact' AND cc.status='granted' AND (cc.expires_at IS NULL OR cc.expires_at>?)) AS consent_contact,
+        EXISTS (SELECT 1 FROM consent_current cc WHERE cc.contact_id=c.id AND cc.scope='transactional_email' AND cc.status='granted' AND (cc.expires_at IS NULL OR cc.expires_at>?)) AS consent_transactional_email,
+        EXISTS (SELECT 1 FROM consent_current cc WHERE cc.contact_id=c.id AND cc.scope='followup' AND cc.status='granted' AND (cc.expires_at IS NULL OR cc.expires_at>?)) AS consent_followup
+      FROM inquiries i JOIN contacts c ON c.id=i.contact_id ${where}
+      ORDER BY i.created_at DESC LIMIT ?`).bind(now, now, now, now, ...values, Math.max(1, Math.min(200, Number(limit) || 100))).all();
+    return result.results || [];
+  }
+
+  async function updateAdminInquiry({ id, followUpStatus, internalNotes, now }) {
+    const result = await d1.prepare(`UPDATE inquiries SET follow_up_status=?,internal_notes=?,updated_at=?,
+      reviewed_at=CASE WHEN ? IN ('reviewed','follow_up','resolved') THEN COALESCE(reviewed_at,?) ELSE reviewed_at END,
+      resolved_at=CASE WHEN ?='resolved' THEN COALESCE(resolved_at,?) WHEN ?!='resolved' THEN NULL ELSE resolved_at END
+      WHERE id=?`).bind(followUpStatus, internalNotes, now, followUpStatus, now, followUpStatus, now, followUpStatus, id).run();
+    return (result.meta?.changes || 0) > 0;
+  }
+
+  async function receptionistOverview(now = Date.now()) {
+    const row = await d1.prepare(`SELECT
+      (SELECT COUNT(*) FROM inquiries WHERE follow_up_status='new') AS new_inquiries,
+      (SELECT COUNT(*) FROM inquiries WHERE follow_up_status!='resolved') AS unanswered_inquiries,
+      (SELECT COUNT(*) FROM bookings WHERE status='confirmed') AS confirmed_appointments,
+      (SELECT COUNT(*) FROM bookings WHERE status='cancelled') AS cancelled_appointments,
+      (SELECT COUNT(*) FROM bookings WHERE status='confirmed' AND revision>1) AS rescheduled_appointments,
+      (SELECT COUNT(*) FROM bookings WHERE status='confirmed' AND start_utc>=?) AS upcoming_appointments,
+      (SELECT COUNT(*) FROM crm_operations WHERE state IN ('applying','uncertain')) AS pending_calendar_operations,
+      (SELECT COUNT(*) FROM email_jobs WHERE status IN ('failed','dead_letter','bounced','complained')) AS failed_notifications,
+      (SELECT COUNT(*) FROM sessions WHERE created_at>=?) AS sessions_7d,
+      (SELECT COUNT(DISTINCT owner_hash) FROM sessions WHERE created_at>=?) AS visitors_7d,
+      (SELECT COUNT(*) FROM inquiries WHERE created_at>=?) AS inquiries_7d,
+      (SELECT COUNT(*) FROM bookings WHERE created_at>=?) AS appointments_7d`).bind(now, now - 7 * 86_400_000, now - 7 * 86_400_000, now - 7 * 86_400_000, now - 7 * 86_400_000).first();
+    return Object.fromEntries(Object.entries(row || {}).map(([key, value]) => [key, Number(value || 0)]));
+  }
+
+  async function receptionistPrivacyInventory() {
+    const row = await d1.prepare(`SELECT
+      (SELECT COUNT(*) FROM contacts) AS contacts,
+      (SELECT COUNT(*) FROM inquiries) AS inquiries,
+      (SELECT COUNT(*) FROM bookings) AS appointments,
+      (SELECT COUNT(*) FROM consents) AS consent_records,
+      (SELECT COUNT(*) FROM email_jobs) AS notification_jobs,
+      (SELECT COUNT(*) FROM email_webhook_events) AS email_delivery_events,
+      (SELECT COUNT(*) FROM sessions) AS sessions,
+      (SELECT COUNT(*) FROM session_messages) AS session_messages,
+      (SELECT COUNT(*) FROM crm_operations) AS receptionist_operations`).first();
+    return Object.fromEntries(Object.entries(row || {}).map(([key, value]) => [key, Number(value || 0)]));
+  }
+
+  async function receptionistRetentionPreview(cutoff) {
+    const row = await d1.prepare(`SELECT
+      (SELECT COUNT(*) FROM contacts WHERE created_at<?) AS contacts,
+      (SELECT COUNT(*) FROM inquiries WHERE created_at<?) AS inquiries,
+      (SELECT COUNT(*) FROM bookings WHERE created_at<?) AS appointments,
+      (SELECT COUNT(*) FROM consents WHERE captured_at<?) AS consent_records,
+      (SELECT COUNT(*) FROM email_jobs WHERE created_at<?) AS notification_jobs,
+      (SELECT COUNT(*) FROM email_webhook_events WHERE created_at<?) AS email_delivery_events,
+      (SELECT COUNT(*) FROM sessions WHERE created_at<?) AS sessions,
+      (SELECT COUNT(*) FROM session_messages WHERE created_at<?) AS session_messages,
+      (SELECT COUNT(*) FROM crm_operations WHERE created_at<?) AS receptionist_operations`).bind(cutoff, cutoff, cutoff, cutoff, cutoff, cutoff, cutoff, cutoff, cutoff).first();
+    return Object.fromEntries(Object.entries(row || {}).map(([key, value]) => [key, Number(value || 0)]));
+  }
+
   async function claimAction({ key, type = 'action', now }) {
     const result = await d1.prepare(
       "INSERT INTO action_ledger(action_key,action_type,status,payload,created_at) VALUES(?,?,'claimed','{}',?) ON CONFLICT(action_key) DO NOTHING"
@@ -408,6 +503,13 @@ export function createDb(d1) {
 
   async function listEmailJobs(limit = 50) {
     const result = await d1.prepare('SELECT * FROM email_jobs ORDER BY created_at DESC LIMIT ?').bind(limit).all();
+    return result.results || [];
+  }
+
+  async function listAdminEmailJobs(limit = 100) {
+    const result = await d1.prepare(`SELECT id,kind,status,provider,attempts,max_attempts,created_at,updated_at,next_attempt_at,last_attempt_at,last_event_at,sent_at,
+      CASE WHEN provider_message_id IS NULL THEN 0 ELSE 1 END AS provider_accepted
+      FROM email_jobs ORDER BY created_at DESC LIMIT ?`).bind(Math.max(1, Math.min(200, Number(limit) || 100))).all();
     return result.results || [];
   }
 
@@ -806,6 +908,11 @@ export function createDb(d1) {
     getInquiry,
     findInquiryByClientRequest,
     listInquiries,
+    listAdminInquiries,
+    updateAdminInquiry,
+    receptionistOverview,
+    receptionistPrivacyInventory,
+    receptionistRetentionPreview,
     createBooking,
     getBookingForOwner,
     findBookingByOwnerIdempotency,
@@ -816,6 +923,7 @@ export function createDb(d1) {
     addEmailJob,
     getEmailJob,
     listEmailJobs,
+    listAdminEmailJobs,
     listDueEmailJobs,
     claimEmailJob,
     markEmailJobSent,
@@ -853,6 +961,7 @@ export function createDb(d1) {
     markLiveTokenExpired,
     cancelBooking,
     listBookings,
+    listAdminBookings,
     audit,
     listAudit,
     listKnowledgeOverrides,

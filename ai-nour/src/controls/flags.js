@@ -45,7 +45,15 @@ const BOOLEAN_FLAGS = [
   'text_enabled',
   'live_enabled',
   'prototype_enabled',
-  'google_writes_enabled'
+  'google_writes_enabled',
+  'receptionist_inquiries_enabled',
+  'receptionist_availability_enabled',
+  'receptionist_booking_enabled',
+  'receptionist_changes_enabled',
+  'receptionist_transactional_emails_enabled',
+  'receptionist_reminders_enabled',
+  'receptionist_owner_notifications_enabled',
+  'receptionist_activity_summaries_enabled'
 ];
 
 const DEFAULTS = {
@@ -53,7 +61,15 @@ const DEFAULTS = {
   text_enabled: true,
   live_enabled: true,
   prototype_enabled: true,
-  google_writes_enabled: false
+  google_writes_enabled: false,
+  receptionist_inquiries_enabled: false,
+  receptionist_availability_enabled: false,
+  receptionist_booking_enabled: false,
+  receptionist_changes_enabled: false,
+  receptionist_transactional_emails_enabled: false,
+  receptionist_reminders_enabled: false,
+  receptionist_owner_notifications_enabled: false,
+  receptionist_activity_summaries_enabled: false
 };
 
 export function parseBool(value, fallback = false) {
