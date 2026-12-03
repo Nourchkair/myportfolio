@@ -2,7 +2,7 @@ import { receptionistDb } from '../db/receptionist.js';
 import { sha256Hex } from '../auth/secure.js';
 import { badRequest, conflict, forbidden, notFound, unavailable } from '../http/errors.js';
 import { sessionHasCurrentConsent } from '../privacy/consent.js';
-import { DAY, SCOPES, object, readPolicy, validateSlot } from './receptionist-policy.js';
+import { DAY, SCOPES, object, readPolicy, validateSlot, localSlot, candidateStarts } from './receptionist-policy.js';
 import { INTERNAL, NOTICES, outbox } from '../integrations/email/receptionist.js';
 
 const ACTIONS = ['inquiry', 'booking', 'reschedule', 'cancel'];
@@ -80,6 +80,7 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
 
   async function freeBusy(from, to) {
     if (!google?.configured || !google.calendar) throw unavailable('Calendar availability cannot be verified');
+    if (google.calendarAuthorized && !(await google.calendarAuthorized())) throw unavailable('Calendar permission is incomplete');
     try {
       const blocks = await google.calendar.freeBusy(iso(from), iso(to));
       if (!Array.isArray(blocks)) throw new Error();
@@ -98,13 +99,115 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
     if (!Number.isSafeInteger(fromUtc) || !Number.isSafeInteger(toUtc) || fromUtc < now || toUtc <= fromUtc || toUtc > now + policy.horizonDays * DAY) throw badRequest('Invalid availability window');
     const buffer = policy.bufferMinutes * 60_000;
     const busy = [...(await store.busy(fromUtc - buffer, toUtc + buffer, now)).results.map((r) => ({ startUtc: r.start_utc - Math.max(buffer, r.buffer_ms), endUtc: r.end_utc + Math.max(buffer, r.buffer_ms) })), ...(await freeBusy(fromUtc - buffer, toUtc + buffer)).map((r) => ({ startUtc: r.startUtc - buffer, endUtc: r.endUtc + buffer }))];
-    return { timezone: policy.timezone, fromUtc, toUtc, busy: busy.map((r) => ({ startUtc: Math.max(fromUtc, r.startUtc), endUtc: Math.min(toUtc, r.endUtc) })).filter((r) => r.startUtc < r.endUtc) };
+    const slots = [];
+    // Convert local opening-hour slots to zero, one (DST gap), or two (DST fold)
+    // UTC instants. Private event data never leaves the FreeBusy projection.
+    for (const start of candidateStarts(fromUtc, toUtc, policy)) {
+      try { validateSlot(start, start + policy.durationMinutes * 60_000, policy, now); } catch { continue; }
+      const end = start + policy.durationMinutes * 60_000;
+      if (busy.some((item) => item.startUtc < end && item.endUtc > start)) continue;
+      const local = localSlot(start, policy.timezone);
+      const localEnd = localSlot(end, policy.timezone);
+      slots.push({ startUtc: start, endUtc: end, timezone: policy.timezone, localTime: `${local.date} ${local.time}`, localEndTime: `${localEnd.date} ${localEnd.time}`, utcOffset: local.offset, endUtcOffset: localEnd.offset });
+    }
+    return { timezone: policy.timezone, fromUtc, toUtc, slots };
   }
 
   function result(row) {
     if (row.state === 'done') return { status: 'done', ...(row.action === 'inquiry' ? { inquiryId: row.outcome } : { appointmentId: row.outcome }) };
     if (row.state === 'failed' || (row.state === 'held' && row.expires_at <= clock())) return { status: 'failed', reason: row.outcome || 'expired' };
     return { status: 'pending', confirmed: false };
+  }
+
+  function operationSummary(row) {
+    return { operationId: row.id, action: row.action, status: row.state, createdAt: Number(row.created_at), lastCheckedAt: row.last_checked_at ? Number(row.last_checked_at) : null, attempts: Number(row.reconcile_attempts || 0), hasCalendarEvent: Boolean(row.calendar_event_id), startUtc: row.start_utc === null ? null : Number(row.start_utc), endUtc: row.end_utc === null ? null : Number(row.end_utc) };
+  }
+
+  async function uncertainOperations() {
+    return (await store.listUncertain(50)).results.map(operationSummary);
+  }
+
+  async function reconcileOperation({ operationId }) {
+    requireWrites();
+    if (!google?.configured || !google.calendar) throw unavailable('Calendar reconciliation is unavailable');
+    const op = await store.getOperation(operationId);
+    if (!op) throw notFound('Operation not found');
+    if (op.state !== 'uncertain') return { operation: operationSummary(op), result: result(op) };
+    const noted = await store.noteReconcile(op.id, clock());
+    if (noted.meta.changes !== 1) throw conflict('Reconciliation attempt limit reached or operation is changing');
+    const eventId = op.calendar_event_id || op.id.replaceAll('-', '');
+    const policy = await readPolicy(db);
+    const find = async () => google.calendar.findEvent ? google.calendar.findEvent(eventId) : { found: true, event: await google.calendar.getEvent(eventId) };
+    let located;
+    try { located = await find(); } catch { return { operation: operationSummary(await store.getOperation(op.id)), result: { status: 'pending', reason: 'calendar_unavailable' } }; }
+
+    if (op.action === 'booking' && !located.found) {
+      try {
+        await google.calendar.createEvent({
+          id: eventId, summary: 'Nupa appointment', start: iso(Number(op.start_utc)), end: iso(Number(op.end_utc)),
+          timeZone: op.calendar_timezone || policy.timezone, withMeet: Boolean(op.meet_required)
+        });
+      } catch {
+        // A duplicate-ID response means the first create may have succeeded;
+        // subsequent lookup resolves it without creating a second event.
+      }
+
+      try { located = await find(); } catch { return { operation: operationSummary(await store.getOperation(op.id)), result: { status: 'pending', reason: 'calendar_unavailable' } }; }
+    }
+
+    if (op.action === 'booking' && located.found && located.event?.status === 'cancelled') {
+      await store.markSettled(op.id, 'failed', 'calendar_event_cancelled', clock());
+      return { operation: operationSummary(await store.getOperation(op.id)), result: { status: 'failed', reason: 'calendar_event_cancelled' } };
+    }
+
+    if (op.action === 'cancel') {
+      if (located.found && located.event?.status !== 'cancelled') {
+        try { await google.calendar.cancel(eventId, { strict: true }); } catch {}
+        try { located = await find(); } catch { return { operation: operationSummary(await store.getOperation(op.id)), result: { status: 'pending', reason: 'calendar_unavailable' } }; }
+      }
+      if (located.found && located.event?.status !== 'cancelled') return { operation: operationSummary(await store.getOperation(op.id)), result: { status: 'pending', reason: 'calendar_event_still_active' } };
+    } else {
+      const expectedStart = Number(op.start_utc);
+      const expectedEnd = Number(op.end_utc);
+      const matches = (event) => event?.status !== 'cancelled' && Date.parse(event?.start?.dateTime || event?.start?.date) === expectedStart && Date.parse(event?.end?.dateTime || event?.end?.date) === expectedEnd;
+      if (op.action === 'reschedule' && located.found && !matches(located.event)) {
+        const booking = await db.getBookingForOwner(op.booking_id, op.owner_hash);
+        const original = booking && Date.parse(located.event?.start?.dateTime || located.event?.start?.date) === Number(booking.start_utc)
+          && Date.parse(located.event?.end?.dateTime || located.event?.end?.date) === Number(booking.end_utc);
+        if (original) {
+          try { await google.calendar.reschedule(eventId, iso(expectedStart), iso(expectedEnd), op.calendar_timezone || policy.timezone); } catch {}
+          try { located = await find(); } catch { return { operation: operationSummary(await store.getOperation(op.id)), result: { status: 'pending', reason: 'calendar_unavailable' } }; }
+        }
+      }
+      if (!located.found || !matches(located.event)) return { operation: operationSummary(await store.getOperation(op.id)), result: { status: 'pending', reason: 'calendar_state_unverified' } };
+      let meet = meetLink(located.event.meetLink);
+      if (op.meet_required && !meet) {
+        // Three bounded status reads and the same conference request key make
+        // repeated operator checks idempotent without inserting another event.
+        for (let i = 0; i < 3 && !meet; i += 1) {
+          if ((located.event.conferenceStatus === 'failure' || !located.event.conferenceStatus) && google.calendar.requestMeet) {
+            try { await google.calendar.requestMeet(eventId, eventId); } catch {}
+          }
+          try { located = await find(); } catch { break; }
+          meet = meetLink(located.event?.meetLink);
+          if (located.event?.conferenceStatus === 'failure') break;
+        }
+        if (!meet) return { operation: operationSummary(await store.getOperation(op.id)), result: { status: 'pending', reason: 'meet_provisioning' } };
+      }
+    }
+
+    const contact = op.contact_id ? await db.getContact(op.contact_id) : null;
+    if (!contact || contact.owner_hash !== op.owner_hash) return { operation: operationSummary(await store.getOperation(op.id)), result: { status: 'pending', reason: 'contact_unavailable' } };
+    const booking = op.booking_id ? await db.getBookingForOwner(op.booking_id, op.owner_hash) : null;
+    const revision = (Number(booking?.revision) || 0) + 1;
+    const meet = op.action === 'cancel' ? null : meetLink(located.event?.meetLink);
+    const jobs = await notificationJobs({ action: op.action, operation: op, policy, inquiryId: op.inquiry_id, appointmentId: op.booking_id, revision, contact, visitorOptIn: true });
+    await store.saveBooking({
+      action: op.action, opId: op.id, id: op.booking_id, owner: op.owner_hash, inquiry: op.inquiry_id, contactId: op.contact_id,
+      start: op.start_utc, end: op.end_utc, buffer: Number(booking?.buffer_ms) || policy.bufferMinutes * 60_000,
+      timezone: op.calendar_timezone || booking?.timezone || policy.timezone, eventId, meet, now: clock(), jobs, fromState: 'uncertain'
+    });
+    return { operation: operationSummary(await store.getOperation(op.id)), result: { status: 'done', appointmentId: op.booking_id } };
   }
 
   async function status({ owner, body }) {
@@ -114,6 +217,17 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
     const row = await store.op(owner, requestKey);
     if (!row) throw notFound('Operation not found');
     return result(row);
+  }
+
+  async function notificationJobs({ action, operation, policy, inquiryId = null, appointmentId = null, revision = null, contact = null, visitorOptIn = false }) {
+    const internalKind = `${action}_internal`;
+    const params = { inquiry: inquiryId, appointment: appointmentId, revision, maxAttempts: config.email.maxAttempts, now: clock() };
+    let eligible = Boolean(visitorOptIn && contact?.email && config.email.approvedVisitors?.includes(contact.email));
+    if (eligible && contact?.id) eligible = Boolean(await db.raw.prepare("SELECT 1 FROM consent_current WHERE contact_id=? AND scope='transactional_email' AND status='granted' AND (expires_at IS NULL OR expires_at>?)").bind(contact.id, clock()).first());
+    return [
+      ...(policy[INTERNAL[internalKind]] && config.email.internalTo ? [outbox(db.raw, { ...params, kind: internalKind, to: config.email.internalTo, key: `internal:${operation.id}` })] : []),
+      ...(eligible ? [outbox(db.raw, { ...params, kind: NOTICES[action], to: contact.email, key: `visitor:${operation.id}` })] : []),
+    ];
   }
 
   async function execute({ owner, body, flags }) {
@@ -131,29 +245,24 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
     const confirmationHash = await confirmationDigest(details, policy);
     const token = await sha256Hex(confirmationToken);
     const now = clock();
-    const claimed = await store.claim({ token, owner, session: sessionId, action, key: requestKey, hash, confirmationHash, target, start, end, buffer, revision: details.revision, inquiry, now });
+    const claimed = await store.claim({ token, owner, session: sessionId, action, key: requestKey, hash, confirmationHash, target, bookingId: target, contactId, start, end, buffer, revision: details.revision, inquiry, now });
     if (!claimed.valid) throw forbidden('Invalid, expired, or already used confirmation');
     if (!claimed.row || claimed.row.details_hash !== hash || claimed.row.action !== action) throw conflict('Operation conflicts with an existing request or appointment');
     if (!claimed.inserted) return { ...result(claimed.row), duplicate: true };
     const op = claimed.row;
-    function jobs({ inquiryId, appointment = null, revision = null, address, optedIn }) {
-      const internal = `${action}_internal`;
-      const params = { inquiry: inquiryId, appointment, revision, maxAttempts: config.email.maxAttempts, now: clock() };
-      return [
-        ...(policy[INTERNAL[internal]] && config.email.internalTo ? [outbox(db.raw, { ...params, kind: internal, to: config.email.internalTo, key: `internal:${op.id}` })] : []),
-        ...(optedIn && address && config.email.approvedVisitors?.includes(address) ? [outbox(db.raw, { ...params, kind: NOTICES[action], to: address, key: `visitor:${op.id}` })] : [])
-      ];
-    }
     let contact;
     try {
       if (booking && booking.revision !== details.revision) throw conflict('Appointment has changed');
       if (start !== null) validateSlot(start, end, policy, now);
       if (action !== 'inquiry' && (!flags?.google_writes_enabled || !google?.configured || !google.calendar || (booking && !booking.calendar_event_id))) throw unavailable('Calendar writes are disabled or unavailable');
+      if (action !== 'inquiry' && google.calendarAuthorized && !(await google.calendarAuthorized())) throw unavailable('Calendar permission is incomplete');
       if (contactId) contact = await db.getContact(contactId);
       if (action !== 'inquiry' && action !== 'cancel' && contact?.owner_hash !== owner) throw forbidden('Contact is unavailable');
       if (start !== null) {
         // FreeBusy does not identify events. If the previous event overlaps the
         // padded new slot, reject instead of subtracting a potentially merged block.
+        // Recheck immediately before mutation. Google and D1 cannot participate
+        // in one transaction; deterministic event IDs make create retries safe.
         const blocks = await freeBusy(start - buffer, end + buffer);
         if (blocks.some((b) => b.startUtc < end + buffer && b.endUtc > start - buffer)) throw conflict('That time is unavailable');
       }
@@ -163,24 +272,41 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
       throw error;
     }
     if (action === 'inquiry') {
-      await store.saveInquiry({ opId: op.id, owner, id: target, contactId: crypto.randomUUID(), details, now: clock(), jobs: jobs({ inquiryId: target, address: details.email, optedIn: details.consent.transactional_email }) });
+      await store.saveInquiry({ opId: op.id, owner, id: target, contactId: crypto.randomUUID(), details, now: clock(), jobs: await notificationJobs({ action, operation: op, policy, inquiryId: target, visitorOptIn: details.consent.transactional_email, contact: { email: details.email } }) });
       return { status: 'done', inquiryId: target };
     }
+    let calendarWriteStarted = false;
     try {
       let eventId = booking?.calendar_event_id;
       let meet = meetLink(booking?.meet_link);
       if (action === 'booking') {
         eventId = op.id.replaceAll('-', '');
+        await store.setEventId(op.id, eventId, policy.timezone, policy.meet, clock());
+        const finalBlocks = await freeBusy(start - buffer, end + buffer);
+        if (finalBlocks.some((b) => b.startUtc < end + buffer && b.endUtc > start - buffer)) throw conflict('That time is no longer available');
+        calendarWriteStarted = true;
         const event = await google.calendar.createEvent({ id: eventId, summary: 'Nupa appointment', start: iso(start), end: iso(end), timeZone: policy.timezone, withMeet: policy.meet });
         meet = meetLink(event?.meetLink);
-        if (event?.id !== eventId || Date.parse(event.start?.dateTime) !== start || Date.parse(event.end?.dateTime) !== end || (policy.meet && !meet)) throw new Error();
+        if (event?.id !== eventId || Date.parse(event.start?.dateTime) !== start || Date.parse(event.end?.dateTime) !== end || (policy.meet && (!meet || event.conferenceStatus === 'pending'))) throw new Error();
       } else if (action === 'reschedule') {
+        await store.setEventId(op.id, eventId, policy.timezone, Boolean(booking?.meet_link), clock());
+        const finalBlocks = await freeBusy(start - buffer, end + buffer);
+        if (finalBlocks.some((b) => b.startUtc < end + buffer && b.endUtc > start - buffer)) throw conflict('That time is no longer available');
+        calendarWriteStarted = true;
         const event = await google.calendar.reschedule(eventId, iso(start), iso(end), policy.timezone);
         if (event?.id !== eventId || Date.parse(event.start?.dateTime) !== start || Date.parse(event.end?.dateTime) !== end) throw new Error();
-      } else if (await google.calendar.cancel(eventId, { strict: true }) !== true) throw new Error();
-      await store.saveBooking({ action, opId: op.id, id: target, owner, inquiry, contactId, start, end, buffer, timezone: policy.timezone, eventId, meet, now: clock(), jobs: jobs({ inquiryId: inquiry, appointment: target, revision: (booking?.revision ?? 0) + 1, address: contact?.email, optedIn: contact && (await db.raw.prepare("SELECT 1 FROM consent_current WHERE contact_id=? AND scope='transactional_email' AND status='granted' AND (expires_at IS NULL OR expires_at>?)").bind(contact.id, clock()).first()) }) });
+      } else {
+        await store.setEventId(op.id, eventId, policy.timezone, Boolean(booking?.meet_link), clock());
+        calendarWriteStarted = true;
+        if (await google.calendar.cancel(eventId, { strict: true }) !== true) throw new Error();
+      }
+      await store.saveBooking({ action, opId: op.id, id: target, owner, inquiry, contactId, start, end, buffer, timezone: policy.timezone, eventId, meet, now: clock(), jobs: await notificationJobs({ action, operation: op, policy, inquiryId: inquiry, appointmentId: target, revision: (booking?.revision ?? 0) + 1, contact, visitorOptIn: true }) });
       return { status: 'done', appointmentId: target };
-    } catch {
+    } catch (error) {
+      if (!calendarWriteStarted) {
+        await store.settle(op.id, 'failed', error?.code || 'CALENDAR_PRECHECK_FAILED', clock(), 'applying');
+        throw error;
+      }
       await store.settle(op.id, 'uncertain', 'calendar_outcome_unknown', clock(), 'applying');
       return { status: 'pending', confirmed: false };
     }
@@ -195,7 +321,7 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
     return { ok: true };
   }
 
-  return { prepare, execute, status, withdraw, availability, cleanup: () => store.cleanup(clock()),
+  return { prepare, execute, status, withdraw, availability, uncertainOperations, reconcileOperation, cleanup: () => store.cleanup(clock()),
     listInquiries: async (owner) => (await db.listInquiries({ ownerHash: owner })).map((r) => ({ id: r.id, contactId: r.contact_id, type: r.inquiry_type, status: r.status })),
     listAppointments: async (owner) => (await db.listBookingsForOwner(owner)).map(bookingView) };
 }

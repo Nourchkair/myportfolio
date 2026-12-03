@@ -1,27 +1,27 @@
 # Production OAuth — Phase 4 approval and configuration package
 
-Status: **production Worker deployed with the existing development OAuth credentials. The legal pages are published. The current Testing-mode refresh token expires in about 6.5 days; publishing/verification and durable reauthorization remain the manual actions.**
+Status: **Last recorded production deployment used the development OAuth credentials. The legal pages were recorded as published. Last recorded refresh-token check (27 November 2026) showed about 6.5 days remaining; current validity is unverified in this worktree. Publishing/verification and durable reauthorization remain manual actions.**
 
 ## Production status
 
 - Production Worker: `https://api.nourchkair.com`
-- Google operations use the existing client ID/secret and refresh token, installed as Workers Secrets.
+- The last recorded production configuration used the existing client ID/secret and refresh token, installed as Workers Secrets; no current token check was possible in this worktree.
 - Sheets and Calendar were validated in production with synthetic rows/events and cleaned up.
-- The refresh token currently works, but Google reports `refresh_token_expires_in` of about **565,769 seconds (~6.55 days)** because the app is External/Testing.
+- The last recorded refresh-token check (27 November 2026) showed `refresh_token_expires_in` of about **565,769 seconds (~6.55 days)** because the app was External/Testing. Current validity is unverified.
 - No production OAuth callback route is implemented. Reauthorization uses the local helper, then the new refresh token is installed as a Worker secret.
 - A production redirect URI such as `https://api.nourchkair.com/oauth/google/callback` is **not configured** because the Worker does not implement that callback. Do not add it until the route exists.
 
-**Next manual action:** publish and verify the OAuth app out of Testing, then reauthorize once for a durable refresh token.
+**Next manual action:** review the scope/client choices in `docs/phase-2.9.3-google-calendar-scheduling.md`. Only after approval, complete brand/scope verification and publish out of Testing, then reauthorize once for a durable refresh token. Do not add a production redirect until a protected production OAuth callback is implemented.
 
 ## 1. Current state
 
 - Google Cloud project: `ai-nour` (development).
 - OAuth app: External, **Testing**.
-- Development scopes: Sheets, Calendar events/read-only, Drive file, optional Gmail compose.
+- Prior runtime status listed Sheets, Calendar events plus broad Calendar read-only, Drive file, and optional Gmail compose. It is historical, not a fresh Console audit; current Calendar implementation additionally requires `calendar.events.freebusy` and fails closed until that scope is granted.
 - Development redirects:
   - `http://127.0.0.1:8791/auth/google/callback` (admin login)
   - `http://localhost:8787/oauth/google/callback` (local operational helper)
-- Operational refresh token is stored server-side in `.dev.vars`; it never reaches the browser.
+- The prior local operational flow used a server-side `.dev.vars` file; no such credential file is present in this worktree, and credentials must never reach the browser.
 - Admin login uses a separate OAuth flow with basic `openid`, `email`, `profile` scopes and a signed HttpOnly session cookie.
 - Bilingual policies are published at `https://nourchkair.com/privacy/` and `https://nourchkair.com/terms/`. Version 1.4 (paid Gemini processing, public beta, simplified onboarding, effective 27 November 2026) is prepared for the next approved deployment; version 1.3 remains live until then. The portfolio and Nupa are both covered. Nupa eligibility is 18+.
 
@@ -29,7 +29,7 @@ Status: **production Worker deployed with the existing development OAuth credent
 
 | Authorization | Purpose | OAuth client | Scopes | Token storage | User consent |
 | --- | --- | --- | --- | --- | --- |
-| **Operational Google data** | Read/write the approved CRM Sheet, Calendar availability/events, app-created Drive files/backups | `AI Nour Operations` (production web client; internal OAuth client name retained) | `spreadsheets`, `calendar.events`, `calendar.readonly`, `drive.file` | Refresh token in Worker secret store | Nour authorizes once; no visitor Google login |
+| **Operational Google data** | Read/write the approved CRM Sheet, Calendar availability/events, app-created Drive files/backups | `AI Nour Operations` (production web client; internal OAuth client name retained) | `spreadsheets`, `calendar.events`, `calendar.events.freebusy`, `drive.file` | Refresh token in Worker secret store | Nour authorizes once; no visitor Google login |
 | **Administrator authentication** | Prove the administrator is Nour before opening the private dashboard | `AI Nour Admin` (production web client; internal OAuth client name retained) | `openid`, `email`, `profile` | Short-lived Google access token; signed admin session cookie | Nour signs in; email allowlist; 8-hour session |
 
 Do not use the operational client for admin login, and do not give the admin client Sheets/Calendar/Drive scopes. Separate clients allow independent revocation and keep the public login surface minimal.
@@ -180,22 +180,23 @@ Operational facts reflected in the policies:
   - `http://127.0.0.1:8791/auth/google/callback`
 - No production redirect URI is configured because the Worker has no OAuth callback route.
 
-Data Access currently lists unused scopes that would complicate verification:
+The prior runtime status artifact and Console notes recorded scopes that should be reviewed against current Data Access; neither is a fresh Console audit:
 
 - Sensitive: `gmail.send`, `documents.readonly` (not used by the production path).
 - Restricted: `gmail.compose` (optional draft fallback only; not enabled; triggers a third-party security assessment).
-- Keep: `spreadsheets`, `calendar.events`, `calendar.calendarlist.readonly`, `calendar.events.freebusy`, `drive.file`.
+- Existing code requires: `spreadsheets`, `calendar.events`, `calendar.events.freebusy`, and `drive.file`. The prior runtime artifact showed `calendar.events` and broad `calendar.readonly`, but not `calendar.events.freebusy`.
+- A prior Console note mentioned `calendar.calendarlist.readonly`; verify its current presence and other integration consumers before removing it.
 
-**Next manual action:** remove `gmail.send`, `gmail.compose`, and `documents.readonly` from Data Access, then save. Do not publish yet. After that, the remaining flow is verification (Calendar/Sheets/Drive), publishing out of Testing, and one reauthorization with the reduced scopes.
+**Current manual-action package:** review `docs/phase-2.9.3-google-calendar-scheduling.md` before changing Data Access. Confirm whether Calendar event access can be narrowed to `calendar.events.owned`, and check that removing `calendar.calendarlist.readonly` does not affect any separately approved integration. Do not publish or reauthorize until the remaining scopes and project/client choice are approved.
 
 ## 8. Remaining Google Console actions requiring the user
 
 1. Confirm whether to keep the existing `ai-nour` OAuth project or create a separate production project/client.
-2. Add the production redirect URIs.
+2. Implement and review the production OAuth callback and its state/CSRF protections; only then add the exact matching production redirect URI. The callback does not currently exist.
 3. Complete/publish brand verification.
 4. Submit sensitive-scope verification with the scope justifications and demo.
 5. Provide the production client ID/secret and operational refresh token through the secret store.
 6. Decide whether the admin remains local/private or gets an approved private hostname.
 7. Approve publishing the app out of Testing.
 
-No publish, verification submission, redirect change, or reauthorization has been performed. **Next manual action:** in Google Cloud Console → Google Auth Platform → Data Access, remove the unused `gmail.send`, `gmail.compose`, and `documents.readonly` scopes; keep Sheets, Calendar, and Drive. Save, but do not publish yet.
+No publish, verification submission, redirect change, or reauthorization has been performed. See the Phase 2.9.3 report for the current scope cleanup and narrowing proposal. Save no Console changes until Nour approves the scope/project choices.

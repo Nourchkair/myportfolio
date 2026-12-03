@@ -15,7 +15,7 @@
   .site-language-toggle{min-width:44px;min-height:36px;padding:0 11px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.055);color:var(--muted);font:700 11px ui-monospace,monospace;letter-spacing:.08em;cursor:pointer}.site-language-toggle:hover,.site-language-toggle:focus-visible{color:#fff;border-color:rgba(255,255,255,.4)}
   html[data-site-locale="en"] #francais,html[data-site-locale="fr"] #english,.divider{display:none!important}
   .card{border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:20px 22px;margin:18px 0}
-  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.1)}th{color:#fff;font-weight:650}td{color:#c8d1d5}
+  .table-scroll{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;margin:14px 0}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.1)}th{color:#fff;font-weight:650}td{color:#c8d1d5}
   ul,ol{padding-left:22px}li{margin:4px 0}code{font-size:.88em;color:var(--blue)}
   .divider{height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);margin:54px 0}
   .top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}.brand{font:11px/1.4 ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-decoration:none}
@@ -73,7 +73,7 @@
     <p>Where Canadian privacy law applies, we rely on consent for AI/voice processing and optional contact information, and on reasonable purposes for operating and securing the service. Where the GDPR applies, we rely on: consent for AI processing, microphone use, and optional contact/appointment data; performance of a requested service or steps before a contract for inquiries/appointments; legitimate interests in security, abuse prevention, cost control, reliability, and service improvement; and legal obligations. You may withdraw consent at any time, subject to legal limitations.</p>
 
     <h2>5. Cookies and browser storage</h2>
-    <table>
+    <div class="table-scroll" role="region" aria-label="Browser storage details" tabindex="0"><table>
       <tr><th>Name</th><th>Where</th><th>Purpose</th><th>Lifetime</th></tr>
       <tr><td><code>nour-os-scene</code></td><td>localStorage</td><td>Visual environment preference</td><td>Until cleared</td></tr>
       <tr><td><code>nour-os-locale</code></td><td>localStorage</td><td>Site-wide English/French preference</td><td>Until cleared</td></tr>
@@ -83,7 +83,7 @@
       <tr><td><code>ainour:consent</code></td><td>localStorage</td><td>Eligibility/terms/privacy consent version and timestamp</td><td>Until cleared or policy version changes</td></tr>
       <tr><td><code>ainour:mic-consent</code></td><td>sessionStorage</td><td>Microphone consent for this tab</td><td>Tab session</td></tr>
       <tr><td><code>ainour_admin</code></td><td>HttpOnly cookie</td><td>Administrator session only</td><td>Up to 8 hours</td></tr>
-    </table>
+    </table></div>
     <p>We do not use advertising or cross-site tracking cookies. Because only essential storage and an admin-session cookie are used, there is no cookie-consent banner. Google may set its own cookies on accounts.google.com during administrator sign-in.</p>
 
     <h2>6. Retention</h2>
@@ -174,7 +174,7 @@
     <p>Lorsque la loi canadienne sur la protection de la vie privée s'applique, nous nous appuyons sur le consentement pour le traitement par IA/voix et les coordonnées facultatives, ainsi que sur des fins raisonnables pour exploiter et sécuriser le service. Lorsque le RGPD s'applique, nous nous appuyons sur : le consentement pour le traitement par IA, le microphone et les données facultatives de contact/rendez-vous; l'exécution d'un service demandé ou de mesures précontractuelles pour les demandes/rendez-vous; nos intérêts légitimes en matière de sécurité, de prévention des abus, de contrôle des coûts, de fiabilité et d'amélioration du service; et les obligations légales. Vous pouvez retirer votre consentement en tout temps, sous réserve des limites légales.</p>
 
     <h2>5. Témoins et stockage du navigateur</h2>
-    <table>
+    <div class="table-scroll" role="region" aria-label="Détails du stockage du navigateur" tabindex="0"><table>
       <tr><th>Nom</th><th>Emplacement</th><th>Fins</th><th>Durée</th></tr>
       <tr><td><code>nour-os-scene</code></td><td>localStorage</td><td>Préférence d'environnement visuel</td><td>Jusqu'à effacement</td></tr>
       <tr><td><code>nour-os-locale</code></td><td>localStorage</td><td>Préférence linguistique globale du site (anglais/français)</td><td>Jusqu'à effacement</td></tr>
@@ -184,7 +184,7 @@
       <tr><td><code>ainour:consent</code></td><td>localStorage</td><td>Version et date du consentement admissibilité/conditions/confidentialité</td><td>Jusqu'à effacement ou changement de version</td></tr>
       <tr><td><code>ainour:mic-consent</code></td><td>sessionStorage</td><td>Consentement au microphone pour cet onglet</td><td>Session de l'onglet</td></tr>
       <tr><td><code>ainour_admin</code></td><td>Témoin HttpOnly</td><td>Session administrateur seulement</td><td>Jusqu'à 8 heures</td></tr>
-    </table>
+    </table></div>
     <p>Nous n'utilisons pas de témoins publicitaires ou de suivi inter-sites. Comme seuls un stockage essentiel et un témoin de session administrateur sont utilisés, aucun bandeau de consentement aux témoins n'est nécessaire. Google peut déposer ses propres témoins sur accounts.google.com lors de la connexion de l'administrateur.</p>
 
     <h2>6. Conservation</h2>

@@ -47,5 +47,54 @@ export function validateSlot(start, end, policy, now) {
   if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start % 60_000 || end - start !== policy.durationMinutes * 60_000 || start < now + policy.noticeHours * 3_600_000 || end > now + policy.horizonDays * DAY) throw badRequest('Time does not match the booking window');
   const a = localParts(start, policy.timezone);
   const b = localParts(end, policy.timezone);
-  if (a.year !== b.year || a.month !== b.month || a.day !== b.day || !policy.weekdays.includes(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(a.weekday)) || `${a.hour}:${a.minute}` < policy.opens || `${b.hour}:${b.minute}` > policy.closes || `${b.hour}:${b.minute}` <= `${a.hour}:${a.minute}`) throw badRequest('Time is outside business hours');
+  const startMinute = Number(a.hour) * 60 + Number(a.minute);
+  const opensMinute = Number(policy.opens.slice(0, 2)) * 60 + Number(policy.opens.slice(3));
+  if (a.year !== b.year || a.month !== b.month || a.day !== b.day || !policy.weekdays.includes(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(a.weekday)) || (startMinute - opensMinute) % policy.durationMinutes !== 0 || `${a.hour}:${a.minute}` < policy.opens || `${b.hour}:${b.minute}` > policy.closes || `${b.hour}:${b.minute}` <= `${a.hour}:${a.minute}`) throw badRequest('Time is outside business hours');
+}
+
+export function localSlot(time, timezone) {
+  const parts = localParts(time, timezone);
+  const offset = new Intl.DateTimeFormat('en', { timeZone: timezone, timeZoneName: 'shortOffset' }).formatToParts(time).find((part) => part.type === 'timeZoneName')?.value || 'UTC';
+  return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}`, weekday: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parts.weekday), offset };
+}
+
+function offsetAt(time, timezone) {
+  const minute = Math.floor(time / 60_000) * 60_000;
+  const parts = localParts(minute, timezone);
+  return Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute)) - minute;
+}
+
+function offsetsForWallDate(year, month, day, timezone) {
+  const noon = Date.UTC(year, month - 1, day, 12);
+  return new Set([-36, -12, 12, 36].map((hours) => offsetAt(noon + hours * 3_600_000, timezone)));
+}
+
+function instantsForWallTime(year, month, day, minuteOfDay, timezone, offsets) {
+  const wall = Date.UTC(year, month - 1, day, Math.floor(minuteOfDay / 60), minuteOfDay % 60);
+  return [...new Set([...offsets].map((offset) => wall - offset))].filter((instant) => {
+    const p = localParts(instant, timezone);
+    return Number(p.year) === year && Number(p.month) === month && Number(p.day) === day
+      && Number(p.hour) * 60 + Number(p.minute) === minuteOfDay;
+  }).sort((a, b) => a - b);
+}
+
+export function candidateStarts(fromUtc, toUtc, policy) {
+  const dates = new Map();
+  for (let time = fromUtc - 12 * 3_600_000; time <= toUtc + 12 * 3_600_000; time += 12 * 3_600_000) {
+    const p = localParts(time, policy.timezone);
+    dates.set(`${p.year}-${p.month}-${p.day}`, { year: Number(p.year), month: Number(p.month), day: Number(p.day), weekday: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday) });
+  }
+  const open = Number(policy.opens.slice(0, 2)) * 60 + Number(policy.opens.slice(3));
+  const close = Number(policy.closes.slice(0, 2)) * 60 + Number(policy.closes.slice(3));
+  const starts = [];
+  for (const date of dates.values()) {
+    if (!policy.weekdays.includes(date.weekday)) continue;
+    const offsets = offsetsForWallDate(date.year, date.month, date.day, policy.timezone);
+    for (let minute = open; minute + policy.durationMinutes <= close; minute += policy.durationMinutes) {
+      for (const instant of instantsForWallTime(date.year, date.month, date.day, minute, policy.timezone, offsets)) {
+        if (instant >= fromUtc && instant + policy.durationMinutes * 60_000 <= toUtc) starts.push(instant);
+      }
+    }
+  }
+  return [...new Set(starts)].sort((a, b) => a - b);
 }

@@ -10,11 +10,11 @@ export function receptionistDb(d1) {
     await sql('INSERT INTO crm_confirmations(token_hash,owner_hash,session_id,action,request_key,details_hash,expires_at) VALUES(?,?,?,?,?,?,?)', token, owner, session, action, key, hash, expires).run();
   }
 
-  async function claim({ token, owner, session, action, key, hash, confirmationHash, target, start, end, buffer, revision, inquiry, now }) {
+  async function claim({ token, owner, session, action, key, hash, confirmationHash, target, bookingId, contactId, start, end, buffer, revision, inquiry, now }) {
     const id = crypto.randomUUID();
     const guard = action === 'inquiry' ? `AND NOT EXISTS (SELECT 1 FROM crm_operations WHERE owner_hash=? AND action='inquiry' AND details_hash=? AND created_at>? AND state IN ('held','applying','done'))`
       : action === 'booking' ? `AND NOT EXISTS (SELECT 1 FROM bookings WHERE inquiry_id=? AND ${activeBooking} AND end_utc>?)
-          AND NOT EXISTS (SELECT 1 FROM crm_operations WHERE action='booking' AND target_id=? AND ${activeOp})`
+          AND NOT EXISTS (SELECT 1 FROM crm_operations WHERE action='booking' AND inquiry_id=? AND ${activeOp})`
         : `AND EXISTS (SELECT 1 FROM bookings WHERE id=? AND owner_hash=? AND revision=? AND status='confirmed' AND start_utc>?)
           AND NOT EXISTS (SELECT 1 FROM crm_operations WHERE target_id=? AND ${activeOp})`;
     const bindings = action === 'inquiry' ? [owner, hash, now - HOLD_MS] : action === 'booking' ? [inquiry, now, inquiry, now] : [target, owner, revision, now, target, now];
@@ -25,9 +25,9 @@ export function receptionistDb(d1) {
     const result = await d1.batch([
       sql(`UPDATE crm_confirmations SET claim_id=? WHERE token_hash=? AND owner_hash=? AND session_id=? AND action=? AND request_key=? AND details_hash=? AND claim_id IS NULL AND expires_at>?
            AND EXISTS (SELECT 1 FROM sessions WHERE id=? AND owner_hash=? AND expires_at>?)`, id, token, owner, session, action, key, confirmationHash, now, session, owner, now),
-      sql(`INSERT INTO crm_operations(id,owner_hash,request_key,action,details_hash,target_id,state,start_utc,end_utc,buffer_ms,expires_at,created_at)
-           SELECT ?,?,?,?,?,?,'held',?,?,?,?,? WHERE EXISTS (SELECT 1 FROM crm_confirmations WHERE token_hash=? AND claim_id=?)
-           ${guard} ${interval} ON CONFLICT(owner_hash,request_key) DO NOTHING`, id, owner, key, action, hash, action === 'booking' ? inquiry : target, start, end, buffer, now + HOLD_MS, now, token, id, ...bindings,
+      sql(`INSERT INTO crm_operations(id,owner_hash,request_key,action,details_hash,target_id,state,start_utc,end_utc,buffer_ms,expires_at,created_at,booking_id,inquiry_id,contact_id)
+           SELECT ?,?,?,?,?,?,'held',?,?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM crm_confirmations WHERE token_hash=? AND claim_id=?)
+           ${guard} ${interval} ON CONFLICT(owner_hash,request_key) DO NOTHING`, id, owner, key, action, hash, target, start, end, buffer, now + HOLD_MS, now, action === 'booking' ? bookingId : action === 'inquiry' ? null : target, inquiry || null, contactId || null, token, id, ...bindings,
         ...(start === null ? [] : [target, end, buffer, start, buffer, now, end, buffer, start, buffer]))
     ]);
     return { valid: result[0].meta.changes === 1, inserted: result[1].meta.changes === 1, row: await op(owner, key) };
@@ -47,14 +47,23 @@ export function receptionistDb(d1) {
     ]);
   }
 
-  const done = (id, outcome, now) => sql("UPDATE crm_operations SET state='done',outcome=?,finished_at=? WHERE id=? AND state='applying'", outcome, now, id);
-  async function saveBooking({ action, opId, id, owner, inquiry, contactId, start, end, buffer, timezone, eventId, meet, now, jobs }) {
+  const done = (id, outcome, now, from = 'applying') => sql("UPDATE crm_operations SET state='done',outcome=?,finished_at=?,last_checked_at=? WHERE id=? AND state=?", outcome, now, now, id, from);
+  const getOperation = (id) => sql('SELECT * FROM crm_operations WHERE id=?', id).first();
+  const listUncertain = (limit = 50) => sql("SELECT id,action,state,created_at,finished_at,last_checked_at,reconcile_attempts,calendar_event_id FROM crm_operations WHERE state='uncertain' ORDER BY created_at LIMIT ?", limit).all();
+  async function noteReconcile(id, now) {
+    return sql("UPDATE crm_operations SET reconcile_attempts=reconcile_attempts+1,last_checked_at=? WHERE id=? AND state='uncertain' AND reconcile_attempts<20", now, id).run();
+  }
+  async function setEventId(id, eventId, timezone, meetRequired, now) {
+    return sql("UPDATE crm_operations SET calendar_event_id=?,calendar_timezone=?,meet_required=?,last_checked_at=? WHERE id=? AND state='applying'", eventId, timezone, Number(meetRequired), now, id).run();
+  }
+  const markSettled = (id, state, outcome, now) => sql('UPDATE crm_operations SET state=?,outcome=?,finished_at=?,last_checked_at=? WHERE id=? AND state=\'uncertain\'', state, outcome, now, now, id).run();
+  async function saveBooking({ action, opId, id, owner, inquiry, contactId, start, end, buffer, timezone, eventId, meet, now, jobs, fromState = 'applying' }) {
     const mutation = action === 'booking'
       ? sql(`INSERT INTO bookings(id,owner_hash,slot_key,start_utc,end_utc,status,calendar_event_id,meet_link,created_at,updated_at,inquiry_id,contact_id,timezone,buffer_ms,revision) VALUES(?,?,?,?,?,'confirmed',?,?,?,?,?,?,?,?,1)`, id, owner, `${start}-${end}`, start, end, eventId, meet, now, now, inquiry, contactId, timezone, buffer)
       : action === 'reschedule'
         ? sql('UPDATE bookings SET start_utc=?,end_utc=?,slot_key=?,timezone=?,buffer_ms=?,updated_at=?,revision=revision+1 WHERE id=? AND owner_hash=?', start, end, `${start}-${end}`, timezone, buffer, now, id, owner)
         : sql("UPDATE bookings SET status='cancelled',updated_at=?,revision=revision+1 WHERE id=? AND owner_hash=?", now, id, owner);
-    await d1.batch([mutation, sql("UPDATE email_jobs SET status='cancelled',updated_at=? WHERE appointment_id=? AND status IN ('queued','sending')", now, id), ...jobs, done(opId, id, now)]);
+    await d1.batch([mutation, sql("UPDATE email_jobs SET status='cancelled',updated_at=? WHERE appointment_id=? AND status IN ('queued','sending')", now, id), ...jobs, done(opId, id, now, fromState)]);
   }
 
   const busy = (from, to, now) => sql(`SELECT start_utc,end_utc,buffer_ms FROM bookings WHERE ${activeBooking} AND start_utc-buffer_ms<? AND end_utc+buffer_ms>?
@@ -77,5 +86,5 @@ export function receptionistDb(d1) {
       sql("UPDATE crm_operations SET state='failed',outcome='expired',finished_at=? WHERE state='held' AND expires_at<=?", now, now)
     ]);
   }
-  return { op, issue, claim, begin, settle, saveInquiry, saveBooking, busy, withdraw, cleanup };
+  return { op, issue, claim, begin, settle, getOperation, listUncertain, noteReconcile, setEventId, markSettled, saveInquiry, saveBooking, busy, withdraw, cleanup };
 }

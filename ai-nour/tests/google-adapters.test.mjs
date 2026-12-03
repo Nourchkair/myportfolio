@@ -47,6 +47,28 @@ test('Google auth retries once after a 401', async () => {
   assert.equal(apiCalls, 2);
 });
 
+test('Google token refresh is single-flight and refreshes before cached expiry', async () => {
+  let now = 0;
+  let tokenCalls = 0;
+  const auth = createGoogleAuth({
+    clientId: 'c', clientSecret: 's', refreshToken: 'synthetic-only', clock: () => now,
+    fetchImpl: async (url) => {
+      if (url.includes('oauth2')) { tokenCalls += 1; return Response.json({ access_token: `access-${tokenCalls}`, expires_in: 120, scope: 'scope-a' }); }
+      return Response.json({ ok: true });
+    }
+  });
+  await Promise.all([auth.json('https://example.invalid/a'), auth.json('https://example.invalid/b')]);
+  assert.equal(tokenCalls, 1);
+  now = 61_000;
+  await auth.json('https://example.invalid/c');
+  assert.equal(tokenCalls, 2);
+});
+
+test('revoked/expired OAuth refresh fails closed without returning token endpoint details', async () => {
+  const auth = createGoogleAuth({ clientId: 'c', clientSecret: 's', refreshToken: 'synthetic-only', fetchImpl: async () => Response.json({ error: 'invalid_grant', error_description: 'private token metadata' }, { status: 400 }) });
+  await assert.rejects(auth.refresh(), (error) => error.code === 'GOOGLE_AUTH_REQUIRED' && error.status === 503 && !error.message.includes('private token metadata') && !JSON.stringify(error.details).includes('private token metadata'));
+});
+
 test('Sheets adapter reads metadata and appends a synthetic row', async () => {
   const calls = [];
   const auth = {
@@ -89,7 +111,45 @@ test('Calendar adapter creates a no-attendee Meet event with no updates and canc
   assert.equal(await calendar.cancel('evt-1'), true);
 });
 
-test('Calendar adapter adds consenting attendees and requests all updates', async () => {
+test('Calendar uses deterministic event/conference identifiers and projects no private event fields', async () => {
+  const calls = [];
+  const auth = { json: async (url, options = {}) => {
+    calls.push({ url, options });
+    if (options.method === 'PATCH') return { id: 'event-id', status: 'confirmed', start: { dateTime: '2027-03-15T13:00:00Z' }, end: { dateTime: '2027-03-15T13:20:00Z' }, hangoutLink: 'https://meet.google.com/test-link', summary: 'private title', attendees: [{ email: 'private@example.invalid' }] };
+    if (url.includes('events/event-id?fields')) return { id: 'event-id', status: 'confirmed', start: { dateTime: '2027-03-15T13:00:00Z' }, end: { dateTime: '2027-03-15T13:20:00Z' }, hangoutLink: 'https://meet.google.com/test-link', summary: 'private title', attendees: [{ email: 'private@example.invalid' }] };
+    return { id: 'event-id', status: 'confirmed', start: {}, end: {}, conferenceData: { createRequest: { status: { statusCode: 'pending' } } } };
+  } };
+  const calendar = createCalendarAdapter({ auth, calendarId: 'calendar-id' });
+  const event = await calendar.createEvent({ id: 'a'.repeat(32), summary: 'Nupa appointment', start: '2027-03-15T13:00:00Z', end: '2027-03-15T13:20:00Z', timeZone: 'America/Toronto' });
+  const insert = calls.find((call) => call.options.method === 'POST');
+  assert.equal(JSON.parse(insert.options.body).id, 'a'.repeat(32));
+  assert.equal(JSON.parse(insert.options.body).conferenceData.createRequest.requestId, 'a'.repeat(32));
+  assert.equal(insert.options.body.includes('attendees'), false);
+  assert.equal(event.conferenceStatus, 'pending');
+  const meet = await calendar.requestMeet('event-id', 'stable-request-id');
+  assert.equal(meet.meetLink, 'https://meet.google.com/test-link');
+  assert.equal(JSON.parse(calls.at(-1).options.body).conferenceData.createRequest.requestId, 'stable-request-id');
+  const found = await calendar.findEvent('event-id');
+  assert.equal(found.found, true);
+  assert.equal(JSON.stringify(found).includes('private title'), false);
+  assert.equal(JSON.stringify(found).includes('private@example.invalid'), false);
+});
+
+test('Calendar lookup distinguishes a definitive not-found response', async () => {
+  const calendar = createCalendarAdapter({ calendarId: 'calendar-id', auth: { json: async () => { throw Object.assign(new Error('not found'), { status: 404, details: { providerStatus: 404, error: 'NOT_FOUND' } }); } } });
+  assert.deepEqual(await calendar.findEvent('missing-event'), { found: false, event: null });
+});
+
+test('Google API errors preserve only provider status metadata needed for safe not-found handling', async () => {
+  const auth = createGoogleAuth({ clientId: 'c', clientSecret: 's', refreshToken: 'synthetic-only', fetchImpl: async (url) => url.includes('oauth2')
+    ? Response.json({ access_token: 'synthetic-access', expires_in: 3600, scope: 'scope-a' })
+    : Response.json({ error: { status: 'NOT_FOUND', message: 'private resource detail' } }, { status: 404 }) });
+  await assert.rejects(auth.json('https://example.invalid/private'), (error) => error.status === 404
+    && error.details.providerStatus === 404 && error.details.error === 'NOT_FOUND'
+    && !JSON.stringify(error.details).includes('private resource detail'));
+});
+
+test('Calendar attendee invitations require explicit opt-in and request provider updates only then', async () => {
   const calls = [];
   const auth = {
     json: async (url, options = {}) => {
@@ -104,7 +164,12 @@ test('Calendar adapter adds consenting attendees and requests all updates', asyn
     }
   };
   const calendar = createCalendarAdapter({ auth, calendarId: 'cal-id' });
-  await calendar.createEvent({
+  await assert.rejects(calendar.createEvent({
+    summary: 'test', start: '2026-12-01T15:00:00Z', end: '2026-12-01T15:15:00Z', attendees: ['synthetic.visitor@example.invalid']
+  }), /invitations are disabled/);
+  await assert.rejects(calendar.reschedule('evt-2', '2026-12-01T16:00:00Z', '2026-12-01T16:15:00Z', 'America/Toronto', { sendUpdates: 'all' }), /invitations are disabled/);
+  const invitedCalendar = createCalendarAdapter({ auth, calendarId: 'cal-id', allowInvites: true });
+  await invitedCalendar.createEvent({
     summary: 'test',
     description: 'synthetic',
     start: '2026-12-01T15:00:00Z',
@@ -115,9 +180,10 @@ test('Calendar adapter adds consenting attendees and requests all updates', asyn
   const body = JSON.parse(createCall.options.body);
   assert.deepEqual(body.attendees, [{ email: 'synthetic.visitor@example.invalid' }]);
   assert.match(createCall.url, /sendUpdates=all/);
-  await calendar.reschedule('evt-2', '2026-12-01T16:00:00Z', '2026-12-01T16:15:00Z', 'America/Toronto', { sendUpdates: 'all' });
+  await invitedCalendar.reschedule('evt-2', '2026-12-01T16:00:00Z', '2026-12-01T16:15:00Z', 'America/Toronto', { sendUpdates: 'all' });
   assert.match(calls.at(-1).url, /sendUpdates=all/);
-  assert.equal(await calendar.cancel('evt-2', { sendUpdates: 'all' }), true);
+  await assert.rejects(calendar.cancel('evt-2', { sendUpdates: 'all' }), /invitations are disabled/);
+  assert.equal(await invitedCalendar.cancel('evt-2', { sendUpdates: 'all' }), true);
 });
 
 test('Gmail adapter creates drafts and exposes no send method', async () => {
@@ -154,4 +220,24 @@ test('Google services report not configured cleanly', async () => {
   const status = await services.status();
   assert.equal(status.configured, false);
   await assert.rejects(() => services.syntheticTest(), /not configured/);
+});
+
+test('operational authorization verifies the minimal Calendar scopes and hides calendar event data', async () => {
+  const required = ['https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/calendar.events.freebusy'];
+  for (const scopes of [required, [required[0]]]) {
+    const services = createGoogleServices({ google: {
+      configured: true, clientId: 'synthetic-client', clientSecret: 'not-a-real-secret', refreshToken: 'synthetic-refresh',
+      calendarId: 'synthetic-calendar', calendarScopes: required
+    } }, async (url, options) => {
+      if (url.includes('oauth2')) return Response.json({ access_token: 'synthetic-access-token', expires_in: 3600, scope: scopes.join(' ') });
+      if (url.includes('freeBusy')) return Response.json({ calendars: { 'synthetic-calendar': { busy: [] } } });
+      throw new Error(`unexpected Google endpoint ${new URL(url).hostname}`);
+    });
+    const status = await services.status({ force: true });
+    assert.equal(status.calendarAuthorization.ok, scopes.length === required.length);
+    assert.equal(status.calendar.ok, true);
+    assert.equal(JSON.stringify(status).includes('synthetic-access-token'), false);
+    assert.equal(JSON.stringify(status).includes('attendees'), false);
+    assert.equal(await services.calendarAuthorized(), scopes.length === required.length);
+  }
 });

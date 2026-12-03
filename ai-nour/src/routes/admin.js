@@ -6,11 +6,23 @@ import { badRequest, forbidden } from '../http/errors.js';
 import { readPolicy, validatePolicy } from '../services/receptionist-policy.js';
 
 export function registerAdminRoutes(router, services) {
-  const { db, config, cost, google, email, crmSheets } = services;
+  const { db, config, cost, google, email, crm, crmSheets } = services;
 
   router.get('/api/admin/receptionist', async ({ request }) => {
     requireAdmin(request, config);
-    return json({ policy: await readPolicy(db), provider: 'resend', recipientConfigured: Boolean(config.email.internalTo) });
+    return json({ policy: await readPolicy(db), provider: 'resend', recipientConfigured: Boolean(config.email.internalTo), reconciliationEnabled: config.appEnv !== 'production' && config.crmWritesEnabled });
+  });
+
+  router.get('/api/admin/receptionist/operations', async ({ request }) => {
+    requireAdmin(request, config);
+    return json({ operations: await crm.uncertainOperations(), reconciliationEnabled: config.appEnv !== 'production' && config.crmWritesEnabled });
+  });
+
+  router.post('/api/admin/receptionist/operations/:id/reconcile', async ({ request, params }) => {
+    requireAdmin(request, config);
+    const result = await crm.reconcileOperation({ operationId: params.id });
+    await db.audit({ actor: 'admin-token', action: 'receptionist.operation.reconcile', detail: { operationId: result.operation.operationId, state: result.operation.status, outcome: result.result.status }, now: Date.now() });
+    return json(result);
   });
 
   router.patch('/api/admin/receptionist', async ({ request }) => {
@@ -19,7 +31,7 @@ export function registerAdminRoutes(router, services) {
     const now = Date.now();
     await db.setControl('receptionist_policy', JSON.stringify(policy), now);
     await db.audit({ actor: 'admin-token', action: 'receptionist.policy.update', now });
-    return json({ policy, provider: 'resend', recipientConfigured: Boolean(config.email.internalTo) });
+    return json({ policy, provider: 'resend', recipientConfigured: Boolean(config.email.internalTo), reconciliationEnabled: config.appEnv !== 'production' && config.crmWritesEnabled });
   });
 
   router.get('/api/admin/status', async ({ request }) => {
@@ -289,14 +301,14 @@ export function registerAdminRoutes(router, services) {
     return json({ bookings: await db.listBookings(50) });
   });
 
-  router.get('/api/admin/integrations', async ({ request }) => {
+  router.get('/api/admin/integrations', async ({ request, url }) => {
     requireAdmin(request, config);
-    return json({ google: await google.status() });
+    return json({ google: await google.status({ force: url.searchParams.get('force') === '1' }) });
   });
 
   router.get('/api/admin/crm', async ({ request }) => {
     requireAdmin(request, config);
-    if (!google.configured) return json({ configured: false, crm: null });
+    if (!google.configured || !google.sheets) return json({ configured: false, crm: null });
     return json({ configured: true, crm: await google.sheets.crmSummary() });
   });
 

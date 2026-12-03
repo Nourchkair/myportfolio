@@ -36,3 +36,15 @@ test('daily Live-token limit treats zero as unlimited', () => {
   });
   assert.equal(config.limits.maxLiveTokensPerDay, 0);
 });
+
+test('Calendar attendee invitations default off and OAuth mode defaults to External Testing', () => {
+  const config = loadConfig({
+    APP_ENV: 'test', PROTOTYPE_ACCESS_KEY: 'test-key', ADMIN_TOKEN: 'test-admin', GEMINI_API_KEY: 'test-gemini'
+  });
+  assert.equal(config.google.calendarInvitesEnabled, false);
+  assert.equal(config.google.oauthMode, 'external-testing');
+  assert.deepEqual(config.google.calendarScopes, [
+    'https://www.googleapis.com/auth/calendar.events',
+    'https://www.googleapis.com/auth/calendar.events.freebusy'
+  ]);
+});

@@ -70,7 +70,7 @@ function cards(items) {
 }
 
 function table(headers, rows) {
-  return `<table><thead><tr>${headers.map((header) => `<th>${esc(header)}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  return `<div class="table-wrap"><table><thead><tr>${headers.map((header) => `<th>${esc(header)}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
 function renderOverview() {
@@ -232,7 +232,7 @@ async function searchKnowledge() {
 }
 
 async function loadIntegrations() {
-  const data = await api('/api/admin/integrations');
+  const data = await api('/api/admin/integrations?force=1');
   const g = data.google || {};
   const section = (name, item) => ({
     label: name,
@@ -242,9 +242,11 @@ async function loadIntegrations() {
       : (item?.error || 'not configured')
   });
   $('#integration-status').innerHTML = cards([
+    { label: 'Configured OAuth mode', value: g.oauthMode || 'unknown', sub: 'Verify publishing status in Google Cloud Console' },
     { label: 'OAuth token', value: g.token?.ok ? 'OK' : 'FAILED', sub: g.token?.ok ? `${g.token.scopes?.length || 0} scopes` : (g.token?.error || '') },
     section('Sheets', g.sheets),
     section('Calendar', g.calendar),
+    { label: 'Calendar permissions', value: g.calendarAuthorization?.ok ? 'Sufficient' : 'Missing / unverified', sub: `${g.calendarAuthorization?.requiredScopes?.length || 0} required scopes` },
     section('Drive', g.drive),
     section('Gmail', g.gmail)
   ]);
@@ -312,7 +314,17 @@ $('#receptionist-form').addEventListener('submit', async (event) => {
 });
 
 async function loadCRM() {
-  renderReceptionist(await api('/api/admin/receptionist'));
+  const [preferences, operations] = await Promise.all([api('/api/admin/receptionist'), api('/api/admin/receptionist/operations')]);
+  renderReceptionist(preferences);
+  $('#receptionist-operations').innerHTML = table(['Operation', 'Action', 'State', 'Started', 'Last checked', 'Attempts', ''], (operations.operations || []).map((item) => [
+    `<code>${esc(item.operationId.slice(0, 12))}…</code>`, esc(item.action), esc(item.status), time(item.createdAt), time(item.lastCheckedAt), esc(item.attempts),
+    operations.reconciliationEnabled ? `<button data-reconcile="${esc(item.operationId)}">Verify Calendar state</button>` : 'Read only'
+  ]));
+  $$('#receptionist-operations button[data-reconcile]').forEach((button) => button.addEventListener('click', async () => {
+    const result = await api(`/api/admin/receptionist/operations/${encodeURIComponent(button.dataset.reconcile)}/reconcile`, { method: 'POST', body: '{}' });
+    await loadCRM();
+    $('#receptionist-result').textContent = `Reconciliation status: ${result.result.status}${result.result.reason ? ` · ${result.result.reason}` : ''}`;
+  }));
   const [crm, bookings, inquiries, emails] = await Promise.all([
     api('/api/admin/crm'),
     api('/api/admin/bookings'),

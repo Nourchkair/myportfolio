@@ -1,11 +1,6 @@
-export function createCalendarAdapter({ auth, calendarId }) {
+export function createCalendarAdapter({ auth, calendarId, allowInvites = false }) {
   if (!calendarId) throw new Error('Google Calendar adapter requires a calendar id');
   const base = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}`;
-
-  async function getCalendar() {
-    const data = await auth.json(base);
-    return { summary: data.summary || null, timeZone: data.timeZone || null, accessRole: data.accessRole || null };
-  }
 
   async function freeBusy(timeMin, timeMax) {
     const data = await auth.json('https://www.googleapis.com/calendar/v3/freeBusy', {
@@ -15,11 +10,13 @@ export function createCalendarAdapter({ auth, calendarId }) {
     });
     const result = data.calendars?.[calendarId];
     if (!Array.isArray(result?.busy) || (result.errors !== undefined && (!Array.isArray(result.errors) || result.errors.length))) throw new Error('Calendar availability is incomplete');
+    if (result.busy.some((slot) => !Number.isFinite(Date.parse(slot.start)) || !Number.isFinite(Date.parse(slot.end)) || Date.parse(slot.end) <= Date.parse(slot.start))) throw new Error('Calendar availability is invalid');
     return result.busy;
   }
 
   async function createEvent({ id, summary, description, start, end, timeZone = 'America/Toronto', withMeet = true, attendees = [] }) {
     const guests = attendees.map((email) => ({ email })).filter((item) => item.email);
+    if (guests.length && !allowInvites) throw new Error('Calendar attendee invitations are disabled');
     const body = {
       ...(id ? { id } : {}),
       summary,
@@ -44,22 +41,56 @@ export function createCalendarAdapter({ auth, calendarId }) {
     });
     return {
       id: data.id,
-      htmlLink: data.htmlLink || null,
       meetLink: data.hangoutLink || data.conferenceData?.entryPoints?.find((entry) => entry.entryPointType === 'video')?.uri || null,
+      conferenceStatus: data.conferenceData?.createRequest?.status?.statusCode || 'success',
+      status: data.status || null,
       start: data.start,
       end: data.end
     };
   }
 
+  async function getEvent(id) {
+    const data = await auth.json(`${base}/events/${encodeURIComponent(id)}?fields=id,status,start,end,hangoutLink,conferenceData,updated`);
+    return {
+      id: data.id || null,
+      status: data.status || null,
+      start: data.start || null,
+      end: data.end || null,
+      meetLink: data.hangoutLink || data.conferenceData?.entryPoints?.find((entry) => entry.entryPointType === 'video')?.uri || null,
+      conferenceStatus: data.conferenceData?.createRequest?.status?.statusCode || null,
+      updated: data.updated || null
+    };
+  }
+
+  async function requestMeet(id, requestId) {
+    const data = await auth.json(`${base}/events/${encodeURIComponent(id)}?conferenceDataVersion=1&sendUpdates=none&fields=id,status,start,end,hangoutLink,conferenceData,updated`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ conferenceData: { createRequest: { requestId, conferenceSolutionKey: { type: 'hangoutsMeet' } } } })
+    });
+    return { id: data.id || null, status: data.status || null, start: data.start || null, end: data.end || null, meetLink: data.hangoutLink || data.conferenceData?.entryPoints?.find((entry) => entry.entryPointType === 'video')?.uri || null, conferenceStatus: data.conferenceData?.createRequest?.status?.statusCode || null };
+  }
+
+  async function findEvent(id) {
+    try { return { found: true, event: await getEvent(id) }; }
+    catch (error) {
+      if (error?.details?.providerStatus === 404 || error?.details?.error === 'notFound' || error?.status === 404) return { found: false, event: null };
+      throw error;
+    }
+  }
+
   async function reschedule(id, start, end, timeZone = 'America/Toronto', { sendUpdates = 'none' } = {}) {
-    return auth.json(`${base}/events/${encodeURIComponent(id)}?sendUpdates=${sendUpdates}`, {
+    if (sendUpdates !== 'none' && !allowInvites) throw new Error('Calendar attendee invitations are disabled');
+    const data = await auth.json(`${base}/events/${encodeURIComponent(id)}?sendUpdates=${sendUpdates}&fields=id,status,start,end,hangoutLink,conferenceData,updated`, {
       method: 'PATCH',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ start: { dateTime: start, timeZone }, end: { dateTime: end, timeZone } })
     });
+    return { id: data.id || null, status: data.status || null, start: data.start || null, end: data.end || null, meetLink: data.hangoutLink || data.conferenceData?.entryPoints?.find((entry) => entry.entryPointType === 'video')?.uri || null, conferenceStatus: data.conferenceData?.createRequest?.status?.statusCode || null, updated: data.updated || null };
   }
 
   async function cancel(id, { sendUpdates = 'none', strict = false } = {}) {
+    if (sendUpdates !== 'none' && !allowInvites) throw new Error('Calendar attendee invitations are disabled');
     const response = await auth.request(`${base}/events/${encodeURIComponent(id)}?sendUpdates=${sendUpdates}`, { method: 'DELETE' });
     if (!(strict ? [200, 204] : [200, 204, 404, 410]).includes(response.status)) {
       throw new Error(`Calendar cancel failed with HTTP ${response.status}`);
@@ -67,11 +98,5 @@ export function createCalendarAdapter({ auth, calendarId }) {
     return true;
   }
 
-  async function listUpcoming(limit = 10) {
-    const timeMin = new Date().toISOString();
-    const data = await auth.json(`${base}/events?singleEvents=true&orderBy=startTime&maxResults=${limit}&timeMin=${encodeURIComponent(timeMin)}`);
-    return data.items || [];
-  }
-
-  return { getCalendar, freeBusy, createEvent, reschedule, cancel, listUpcoming };
+  return { freeBusy, createEvent, getEvent, findEvent, requestMeet, reschedule, cancel };
 }

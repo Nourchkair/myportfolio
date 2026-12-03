@@ -464,11 +464,11 @@ Production Nupa checks were run against `https://nourchkair.com/` and `https://a
 
 ## 12. Remaining manual action
 
-**Google OAuth durability.** The current refresh token works, but Google reports `refresh_token_expires_in` of about **565,769 seconds (~6.55 days)** because the OAuth app is still External/Testing. Publishing/verification requires separate approval and OAuth-console changes; it is not part of this release.
+**Google OAuth durability.** The last recorded refresh-token check (27 November 2026) reported `refresh_token_expires_in` of about **565,769 seconds (~6.55 days)** because the OAuth app was External/Testing. Current refresh-token validity is unverified; publishing/verification requires separate approval and OAuth-console changes and is not part of this release.
 
 **Graceful degradation is in place:** Nupa text, Live voice, portfolio, consent, anonymous ownership, rate limits and spending controls do **not** use the Google OAuth token. If authorization expires, only CRM/Calendar/Drive/Gmail integration endpoints fail closed with an `IntegrationError`; external writes and Resend are already disabled. No AI request, portfolio route or spending control depends on Google authorization. The admin status reports the OAuth mode and this limitation. Reauthorize with the local helper when durability is addressed; no automatic retry queue or destructive fallback is used.
 
-The published legal URLs are set in the OAuth branding page: `https://nourchkair.com/privacy/` and `https://nourchkair.com/terms/`. Next manual action: remove unused `gmail.send`, `gmail.compose`, and `documents.readonly` scopes from Data Access before publishing/verification.
+The published legal URLs are set in the OAuth branding page: `https://nourchkair.com/privacy/` and `https://nourchkair.com/terms/`. Review `docs/oauth-production-readiness.md` and `docs/phase-2.9.3-google-calendar-scheduling.md` for the approved scope set before making any Data Access changes. The latest recorded runtime scope artifact lacks the Calendar FreeBusy scope now required by the application; do not enable Calendar scheduling until the token is reauthorized with approved scopes.
 
 A production OAuth callback route is not implemented. Reauthorization uses the local helper and then updates the Worker secret; routine Nupa administration does not require Cloudflare access.
 

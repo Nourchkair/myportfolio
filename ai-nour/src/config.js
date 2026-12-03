@@ -104,11 +104,12 @@ export function loadConfig(env = {}) {
       refreshToken: env.GOOGLE_REFRESH_TOKEN || '',
       spreadsheetId: env.GOOGLE_CRM_SPREADSHEET_ID || '',
       calendarId: env.GOOGLE_CALENDAR_ID || '',
+      calendarScopes: ['https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/calendar.events.freebusy'],
       knowledgeFolderId: env.GOOGLE_KNOWLEDGE_FOLDER_ID || '',
       backupFolderId: env.GOOGLE_BACKUP_FOLDER_ID || '',
       backupKey: env.BACKUP_ENCRYPTION_KEY || '',
       allowSyntheticWrites: bool(env, 'ALLOW_SYNTHETIC_WRITES', false),
-      calendarInvitesEnabled: bool(env, 'CALENDAR_INVITES_ENABLED', true),
+      calendarInvitesEnabled: bool(env, 'CALENDAR_INVITES_ENABLED', false),
       crmSheetsSyncEnabled: bool(env, 'CRM_SHEETS_SYNC_ENABLED', true)
     },
     caps: {
