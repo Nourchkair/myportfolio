@@ -12,6 +12,7 @@ import { resolveApiBase } from './api-destination.js?v=1';
 import { classifyTokenPressure, pruneUsageSamples, rollingInputTokens, tokenLimitsFromResponse } from './token-monitor.js?v=2';
 import { SpeechGate } from './speech-gate.js?v=1';
 import { boundedVoiceOperation, transientVoiceFailure, VOICE_TIMEOUTS } from './voice-lifecycle.js?v=1';
+import { narrationSegment, stepSelection } from './narration-segments.js?v=1';
 import { ResponseFence } from './response-fence.js?v=1';
 
 const params = new URLSearchParams(location.search);
@@ -176,11 +177,7 @@ const voice = {
   visitorActivityAt: 0,
   toolQueue: Promise.resolve(),
   narrationNudges: 0,
-  narrationCues: [],
-  narrationCueSentence: 0,
-  narrationCueQueue: [],
-  narrationCueBusy: false,
-  narrationCuePhase: '',
+  narrationSegment: null,
   visualTimers: [],
   usage: null,
   lastTotals: { text: 0, audioIn: 0, audioOut: 0, thoughts: 0 },
@@ -2609,8 +2606,7 @@ async function runActions(actions) {
       voice.autoFinalPending = false;
       voice.autoStartedAt = 0;
       state.presentation = { active: false, projectId: null, nodeId: null, paused: false, stepIndex: 0, totalSteps: 0, label: '' };
-      voice.narrationCues = [];
-      voice.narrationCueQueue = [];
+      voice.narrationSegment = null;
       await status.applyPresentationAction?.(action);
       sendLiveContextUpdate(true, { kind: 'presentation' });
       applied.push(action);
@@ -2977,6 +2973,7 @@ function playAudio(base64, mimeType) {
     gain.gain.setValueAtTime(1, start);
   }
   source.start(start);
+  scheduleNarrationSegment(context, start);
   gateway?.notePlaybackScheduled();
   if (context.state === 'running') gateway?.notePlaybackRunning();
   voice.nextPlayTime = start + buffer.duration;
@@ -3041,6 +3038,7 @@ function waitForPlaybackIdle(maxMs = 120000) {
 function clearVisualTimers() {
   for (const timer of voice.visualTimers) clearTimeout(timer);
   voice.visualTimers = [];
+  voice.narrationSegment = null;
 }
 
 function scheduleVisual(fn, delay) {
@@ -3052,28 +3050,12 @@ function scheduleVisual(fn, delay) {
   voice.visualTimers.push(timer);
 }
 
-async function applyOpeningVisual(projectId) {
-  const project = projectId ? PROJECT_BY_ID[projectId] : null;
-  if (!project) return;
-  clearVisualTimers();
-  const panelTarget = `project-overview:${projectId}:what`;
-  const what = String(project.overview?.whatItIs || '').trim();
-  const quote = what.split(/(?<=[.!?])\s/)[0]?.slice(0, 180) || '';
-  const actions = [{ type: 'spotlightElement', targetId: panelTarget, dim: 0.42, focus: true }];
-  if (quote) actions.push({ type: 'highlightElement', targetId: panelTarget, quote, style: 'glow', keepSpotlight: true, waitForTarget: panelTarget });
-  await runActions(actions);
+function applyOpeningVisual(projectId) {
+  beginNarrationCues(projectId, null, 0, 'problem');
 }
 
-async function applyContributionVisual(projectId) {
-  const project = projectId ? PROJECT_BY_ID[projectId] : null;
-  const contribution = String(project?.overview?.contribution?.lead || '').trim();
-  if (!project || !contribution) return;
-  const targetId = `project-contribution:${projectId}`;
+function applyContributionVisual(projectId) {
   beginNarrationCues(projectId, null, 0, 'contribution');
-  await runActions([
-    { type: 'spotlightElement', targetId, dim: 0.42, focus: true },
-    { type: 'highlightElement', targetId, quote: contribution.slice(0, 220), style: 'glow', keepSpotlight: true, waitForTarget: targetId }
-  ]);
 }
 
 function autoNode(projectId, stepIndex) {
@@ -3092,7 +3074,7 @@ Narrate in 2-3 sentences, connect to the previous point, then stop. The visual i
 }
 
 function autoOpeningPrompt() {
-  return '[Presentation opening] In at most 3 sentences, state the business problem and the solution. Do not discuss Nour’s contribution yet. No tools.';
+  return '[Presentation opening] In at most two sentences, explain only the business problem. No tools.';
 }
 
 function autoContributionPrompt(projectId) {
@@ -3101,209 +3083,27 @@ function autoContributionPrompt(projectId) {
   return `[Nour’s contribution] Explain it in 2 sentences.${contribution ? `\n${contribution}` : ''} Do not repeat the problem or solution; no tools.`;
 }
 
-function buildStepVisualPlan(project, node, stepIndex, total) {
-  const projectId = project.id;
-  const target = `flow-node:${projectId}:${node.id}`;
-  const connections = project.flow?.connections || [];
-  const incoming = connections.filter((connection) => connection.to === node.id);
-  const outgoing = connections.filter((connection) => connection.from === node.id);
-  const plan = [
-    { type: 'presentationStep', projectId, nodeId: node.id, stepIndex, totalSteps: total, label: node.title },
-    { type: 'expandElement', targetId: target },
-    { type: 'spotlightElement', targetId: target, dim: 0.38, focus: true }
-  ];
-  const highlight = { type: 'highlightElement', targetIds: [target], style: 'glow', keepSpotlight: true, waitForTarget: target };
-  if (node.id === 'target') {
-    plan.push(highlight);
-  } else if (node.id === 'find') {
-    plan.push(highlight);
-    if (incoming[0]) plan.push({ type: 'traceConnection', projectId, from: incoming[0].from, to: node.id, keepSpotlight: true, cursorTargetId: target });
-  } else if (node.id === 'improve') {
-    plan.push(highlight);
-    if (project.flow.nodes.some((item) => item.id === 'find')) {
-      plan.push({ type: 'compareElements', targetIds: [`flow-node:${projectId}:find`, target], label: 'Find vs improve prospect data' });
+function beginNarrationCues(projectId, nodeId = null, _stepIndex = 0, phase = '') {
+  const project = PROJECT_BY_ID[projectId];
+  const actions = narrationSegment(project, nodeId, phase);
+  const epoch = aiActionEpoch;
+  voice.narrationSegment = actions.length ? { actions, epoch } : null;
+}
+
+function scheduleNarrationSegment(context, scheduledAt) {
+  const segment = voice.narrationSegment;
+  if (!segment || !voice.autoPresentation || !state.presentation.active || state.presentation.paused) return;
+  voice.narrationSegment = null;
+  const deadline = performance.now() + 4000;
+  const tick = () => {
+    if (segment.epoch !== aiActionEpoch || voice.outputContext !== context || performance.now() > deadline) return;
+    if (scheduledAt > context.currentTime) {
+      scheduleVisual(tick, Math.max(8, (scheduledAt - context.currentTime) * 1000));
+      return;
     }
-  } else if (node.id === 'prioritize') {
-    plan.push({ type: 'zoomToElement', targetId: target, scale: 1.14 }, highlight);
-    if (incoming[0]) plan.push({ type: 'traceConnection', projectId, from: incoming[0].from, to: node.id, keepSpotlight: true, cursorTargetId: target });
-  } else if (node.id === 'demo') {
-    plan.push({ type: 'zoomToElement', targetId: target, scale: 1.18 }, highlight);
-    if (incoming[0]) plan.push({ type: 'traceConnection', projectId, from: incoming[0].from, to: node.id, keepSpotlight: true, cursorTargetId: target });
-  } else if (node.id === 'outreach') {
-    plan.push(highlight);
-    if (project.flow.nodes.some((item) => item.id === 'demo')) {
-      plan.push({ type: 'compareElements', targetIds: [`flow-node:${projectId}:demo`, target], label: 'Demo → outreach' });
-    }
-  } else if (node.id === 'nurture') {
-    plan.push(highlight);
-    if (incoming[0]) plan.push({ type: 'traceConnection', projectId, from: incoming[0].from, to: node.id, keepSpotlight: true, cursorTargetId: target });
-  } else if (node.id === 'replies') {
-    plan.push(highlight);
-    const branch = ['outreach', 'nurture', 'replies'].map((id) => `flow-node:${projectId}:${id}`);
-    plan.push({ type: 'traceWorkflow', projectId, mode: 'all', nodeIds: branch });
-  } else if (node.id === 'crm') {
-    plan.push(highlight);
-    if (incoming[0]) plan.push({ type: 'traceConnection', projectId, from: incoming[0].from, to: node.id, keepSpotlight: true, cursorTargetId: target });
-  } else if (incoming.length > 1) {
-    plan.push(highlight);
-    plan.push({ type: 'traceWorkflow', projectId, mode: 'branch', nodeIds: [node.id, ...incoming.map((connection) => connection.from)] });
-  } else if (stepIndex % 2 === 0) {
-    plan.push(highlight);
-    if (incoming[0]) plan.push({ type: 'traceConnection', projectId, from: incoming[0].from, to: node.id, keepSpotlight: true, cursorTargetId: target });
-  } else {
-    plan.push({ type: 'zoomToElement', targetId: target, scale: 1.12 }, highlight);
-  }
-  return plan;
-}
-
-function firstSentence(text = '') {
-  return String(text || '').trim().split(/(?<=[.!?])\s+/)[0]?.slice(0, 240) || '';
-}
-
-function beginNarrationCues(projectId, nodeId = null, stepIndex = 0, phase = '') {
-  voice.narrationCueSentence = 0;
-  voice.narrationCueQueue = [];
-  voice.narrationCueBusy = false;
-  voice.narrationCuePhase = phase || (nodeId ? `step:${nodeId}` : stepIndex === 0 ? 'opening' : 'general');
-  voice.narrationCues = buildNarrationCues(projectId, nodeId, stepIndex, phase);
-}
-
-function buildNarrationCues(projectId, nodeId, stepIndex, phase = '') {
-  const project = projectId ? PROJECT_BY_ID[projectId] : null;
-  if (!project) return [];
-  const cues = [];
-  const add = (pattern, actions, key) => {
-    if (!actions?.length) return;
-    cues.push({ pattern, actions, key, used: false });
+    void runActions(segment.actions);
   };
-  const projectTarget = (view) => `project-overview:${project.id}:${view}`;
-  if (phase === 'contribution') {
-    const target = `project-contribution:${project.id}`;
-    const quote = firstSentence(project.overview?.contribution?.lead);
-    add(/contribution|built|defined|owned|tested|worked|helped|scope/i, [
-      { type: 'pointToElement', targetId: target, label: 'Nour’s contribution' },
-      ...(quote ? [{ type: 'highlightElement', targetId: target, quote, additive: true, keepSpotlight: true, style: 'glow' }] : [])
-    ], 'contribution');
-    return cues;
-  }
-  if (!nodeId) {
-    add(/problem|challenge|waste|friction|manual|generic|outreach/i, [
-      { type: 'spotlightElement', targetId: projectTarget('challenges'), dim: 0.42, focus: true },
-      { type: 'pointToElement', targetId: projectTarget('challenges'), label: 'The business problem' }
-    ], 'problem');
-    add(/solution|system|automat|combine|platform|helps|workflow/i, [
-      { type: 'spotlightElement', targetId: projectTarget('what'), dim: 0.42, focus: true },
-      { type: 'pointToElement', targetId: projectTarget('what'), label: 'The system' },
-      ...(firstSentence(project.overview?.whatItIs) ? [{ type: 'highlightElement', targetId: projectTarget('what'), quote: firstSentence(project.overview.whatItIs), additive: true, keepSpotlight: true, style: 'glow' }] : [])
-    ], 'solution');
-    return cues;
-  }
-  const node = project.flow?.nodes?.find((item) => item.id === nodeId);
-  if (!node) return cues;
-  const target = `flow-node:${project.id}:${node.id}`;
-  const detail = `flow-detail:${project.id}:${node.id}`;
-  const quote = firstSentence(node.explanation);
-  const focus = (label = node.title) => [
-    { type: 'pointToElement', targetId: target, label },
-    ...(quote ? [{ type: 'highlightElement', targetId: detail, quote, additive: true, keepSpotlight: true, style: 'glow' }] : [])
-  ];
-  const incoming = (project.flow?.connections || []).find((connection) => connection.to === node.id);
-  const outgoing = (project.flow?.connections || []).find((connection) => connection.from === node.id);
-  add(new RegExp(`(${node.id}|${node.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'i'), focus(), 'node');
-  add(/target|ideal customer|profile|industry|location|criteria|qualif|segment/i, focus('Target customer'), 'target');
-  add(/find|research|prospect|identify|market/i, [
-    ...(incoming ? [{ type: 'traceConnection', projectId: project.id, from: incoming.from, to: node.id, keepSpotlight: true, cursorTargetId: target }] : []),
-    { type: 'pointToElement', targetId: target, label: 'Finding prospects' }
-  ], 'find');
-  add(/improve|enrich|record|decision-maker|contact|data/i, [
-    { type: 'pointToElement', targetId: target, label: 'Improving prospect data' }
-  ], 'improve');
-  add(/priorit|scor|rank|focus/i, [
-    { type: 'zoomToElement', targetId: target, scale: 1.14 },
-    { type: 'pointToElement', targetId: target, label: 'Prioritising opportunities' }
-  ], 'prioritise');
-  add(/demo|personaliz|website|experience|show/i, [
-    { type: 'zoomToElement', targetId: target, scale: 1.16 },
-    { type: 'pointToElement', targetId: target, label: 'Personalised demonstration' }
-  ], 'demo');
-  add(/outreach|message|pitch|contact/i, [
-    { type: 'compareElements', targetIds: [`flow-node:${project.id}:demo`, target].filter((id) => id === target || project.flow.nodes.some((item) => `flow-node:${project.id}:${item.id}` === id)), label: 'Demo → outreach' },
-    { type: 'pointToElement', targetId: target, label: 'Relevant outreach' }
-  ], 'outreach');
-  add(/nurture|follow-up|sequence|remind/i, [
-    ...(incoming ? [{ type: 'traceConnection', projectId: project.id, from: incoming.from, to: node.id, keepSpotlight: true, cursorTargetId: target }] : []),
-    { type: 'pointToElement', targetId: target, label: 'Nurture sequence' }
-  ], 'nurture');
-  add(/reply|replies|book|booking|conversation|response/i, [
-    { type: 'traceWorkflow', projectId: project.id, mode: 'all', nodeIds: ['outreach', 'nurture', 'replies'].filter((id) => project.flow.nodes.some((item) => item.id === id)).map((id) => `flow-node:${project.id}:${id}`) },
-    { type: 'pointToElement', targetId: target, label: 'Replies and bookings' }
-  ], 'replies');
-  add(/crm|pipeline|track|status|visibility|data/i, [
-    ...(incoming ? [{ type: 'traceConnection', projectId: project.id, from: incoming.from, to: node.id, keepSpotlight: true, cursorTargetId: target }] : []),
-    { type: 'pointToElement', targetId: target, label: 'CRM visibility' }
-  ], 'crm');
-  if (project.flow.nodes.some((item) => item.id === 'voice') && project.flow.nodes.some((item) => item.id === 'sms')) {
-    add(/\b(voice|phone|call)\b/i, [
-      { type: 'pointToElement', targetId: `flow-node:${project.id}:voice`, label: 'AI voice agent' },
-      { type: 'highlightElement', targetId: `flow-node:${project.id}:voice`, additive: true, keepSpotlight: true, style: 'glow' }
-    ], 'voice-channel');
-    add(/\b(sms|text|messag)\b/i, [
-      { type: 'pointToElement', targetId: `flow-node:${project.id}:sms`, label: 'AI SMS agent' },
-      { type: 'highlightElement', targetId: `flow-node:${project.id}:sms`, additive: true, keepSpotlight: true, style: 'glow' }
-    ], 'sms-channel');
-  }
-  if (outgoing) {
-    add(/next|then|leads|after|following|conversation/i, [
-      { type: 'traceConnection', projectId: project.id, from: node.id, to: outgoing.to, keepSpotlight: true, cursorTargetId: `flow-node:${project.id}:${outgoing.to}` }
-    ], 'next-connection');
-  }
-  return cues;
-}
-
-function waitForPlaybackStart(maxMs = 1600) {
-  const started = Date.now();
-  return new Promise((resolve) => {
-    const check = () => {
-      if (!voice.active || !voice.autoPresentation || !state.presentation.active || state.presentation.paused) return resolve();
-      if (voice.playbackStarted || Date.now() - started >= maxMs) return resolve();
-      setTimeout(check, 80);
-    };
-    check();
-  });
-}
-
-function processNarrationCues(force = false) {
-  if (!voice.autoPresentation || !state.presentation.active || state.presentation.paused || !voice.narrationCues.length) return;
-  const text = String(voice.assistantText || '').trim();
-  if (!text) return;
-  const sentences = [...text.matchAll(/[^.!?]+[.!?]+/g)].map((match) => match[0].trim());
-  const complete = force ? sentences : (sentences.length && /[.!?]\s*$/.test(text) ? sentences : sentences.slice(0, -1));
-  while (voice.narrationCueSentence < complete.length) {
-    const sentence = complete[voice.narrationCueSentence++];
-    const cue = voice.narrationCues.find((item) => !item.used && item.pattern.test(sentence));
-    if (!cue) continue;
-    cue.used = true;
-    voice.narrationCueQueue.push(cue.actions);
-  }
-  if (voice.narrationCueQueue.length && !voice.narrationCueBusy) void drainNarrationCues();
-}
-
-async function drainNarrationCues() {
-  if (voice.narrationCueBusy) return;
-  voice.narrationCueBusy = true;
-  try {
-    while (voice.narrationCueQueue.length) {
-      if (!voice.active || !voice.autoPresentation || !state.presentation.active || state.presentation.paused) return;
-      await waitForPlaybackStart();
-      if (!voice.active || !voice.autoPresentation || !state.presentation.active || state.presentation.paused) return;
-      const actions = voice.narrationCueQueue.shift();
-      const epoch = aiActionEpoch;
-      await runActions(actions);
-      if (epoch !== aiActionEpoch) return;
-    }
-  } finally {
-    voice.narrationCueBusy = false;
-  }
+  scheduleVisual(tick, Math.max(0, (scheduledAt - context.currentTime) * 1000));
 }
 
 async function advanceAutoPresentation() {
@@ -3324,9 +3124,10 @@ async function advanceAutoPresentation() {
   const epoch = aiActionEpoch;
   const project = PROJECT_BY_ID[projectId];
   if (!project) return false;
-  await runActions(buildStepVisualPlan(project, data.node, next, data.total));
+  await runActions(stepSelection(project, data.node, next, data.total));
   if (epoch !== aiActionEpoch || !voiceIsActive() || !voice.autoPresentation || !state.presentation.active || state.presentation.paused) return false;
   if (next >= data.total) voice.autoFinalPending = true;
+  beginNarrationCues(projectId, data.node.id, next);
   try {
     sendLive('sendClientContent', { turns: autoStepPrompt(projectId, next), turnComplete: true });
   } catch {}
@@ -3353,12 +3154,20 @@ function scheduleAutoPresentation(finalText = '') {
     }
     if (state.presentation.stepIndex === 0 && voice.openingPhase === 0) {
       voice.openingPhase = 1;
+      beginNarrationCues(state.presentation.projectId, null, 0, 'solution');
+      sendLive('sendClientContent', { turns: '[Presentation solution] Explain how the system addresses the problem and its business value in two sentences. No tools.', turnComplete: true });
+      return;
+    }
+    if (state.presentation.stepIndex === 0 && voice.openingPhase === 1) {
+      voice.openingPhase = 2;
       await applyContributionVisual(state.presentation.projectId);
+      if (epoch !== aiActionEpoch) return;
       try {
         sendLive('sendClientContent', { turns: autoContributionPrompt(state.presentation.projectId), turnComplete: true });
       } catch {}
       return;
     }
+    if (epoch !== aiActionEpoch) return;
     if (voice.autoFinalPending) {
       const projectId = state.presentation.projectId;
       const finalEpoch = aiActionEpoch;
@@ -4367,7 +4176,6 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
             voice.narrationNudges = 0;
             voice.assistantText += message.serverContent.outputTranscription.text;
             if (!voice.pendingTyped?.accepted) appendVoiceTranscript('assistant', message.serverContent.outputTranscription.text);
-            processNarrationCues();
           }
           for (const part of suppressed ? [] : message.serverContent?.modelTurn?.parts || []) {
             if (part.inlineData?.data) {
@@ -4388,7 +4196,6 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
             voice.responseInFlight = false;
             voice.pendingTools.clear();
             voice.awaitingReply = false;
-            if (!suppressed) processNarrationCues(true);
             const finalText = voice.assistantText;
             setState('listening');
             const persisted = await persistVoiceTurn();

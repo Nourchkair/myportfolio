@@ -33,6 +33,13 @@
 - `tools/visual-intent.js` adds a no-model-call text fallback for substantive questions about the five projects or sales experience, and deictic questions tied to visible intentional selection/click/focus. It prefers visible emphasis, then one project/chapter navigation, and only starts a managed plan for depth signals. The existing tool registry validates every action; no new privileges or external actions. Explicit no-movement intent suppresses text effects. Voice stays model-driven with the same proactive guidance added to the shared prompts.
 - Worker suite 157/157, including bilingual project, sales, selected-node, no-action, opt-out and walkthrough fixtures. These verify policy decisions, not natural conversation or broader proactive accuracy. Request-bound stale navigation covered in 2.10.4.
 
+## 2.10.6 — Segment-based project narration
+
+**Starting commit:** `709e892`. **Status:** implemented and unit-validated for managed project segments; full audible and non-project timing validation pending. See “Cue managed project visuals on the scheduled audio clock”.
+
+- Removed English sentence and acquisition-only cue inference. `narration-segments.js` derives focus, pointer and optional branch/edge trace from the actual step and graph. For opening, solution and contribution, the companion now uses separate subject segments. Navigation prepares the render surface; segment emphasis starts only when the first PCM chunk’s scheduled audio-clock time is reached. A view/response epoch and a bounded clock wait suppress stale cues. No word-level or physical timing claim; tool-driven Journey/About actions still use normal tool/renderer timing.
+- All five projects’ node and graph targets passed deterministic fixtures; portfolio build/validator passed. English/French no longer select different cues via transcription regex, but language quality and full rendered tours still require acceptance. No visual layout or model changes.
+
 ## 2.10.1 — Baseline audit (2026-12-03)
 
 **Scope:** audit and architecture proposal only. No runtime, schema, layout, provider, billing, or deployment changes. After fetching `origin`, the dedicated branch `feature/nupa-experience-reliability` was created in the sibling worktree `nupa-experience-reliability` at `origin/main` (`2ea073b`). Phase 2.9 was reviewed from its committed ref `phase2/phase-2.9-secure-data-foundations` (`18b6fee`), not from its working files. No merge, push, or deployment. This report is the sole audit commit; subsequent phases are not started.
