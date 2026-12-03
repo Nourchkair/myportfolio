@@ -33,7 +33,7 @@ const KNOWLEDGE_TOOLS = new Set([
 ]);
 
 const TARGET_ACTIONS = new Set(['navigate', 'scroll', 'highlight', 'spotlight', 'hover', 'expand', 'collapse', 'point', 'trace', 'zoom', 'compare']);
-const TARGET_ID_RE = /^(?:(?:journey|contact|about)|(?:(?:section|main-card|project-card|project|project-hero|project-overview|project-contribution|project-text|project-tag|flow|flow-node|flow-link|journey-chapter|journey-tab|journey-text|journey-chip|control):[a-zA-Z0-9_:>.-]+))$/;
+const TARGET_ID_RE = /^(?:(?:journey|contact|about)|(?:(?:section|main-card|brain-panel|project-card|project|project-hero|project-overview|project-contribution|project-text|project-tag|flow|flow-node|flow-link|journey-chapter|journey-tab|journey-text|journey-chip|control):[a-zA-Z0-9_:>.-]+))$/;
 const CONTROL_IDS = new Set();
 const TARGET_SLUG_RE = /^[a-z0-9][a-z0-9-]{1,60}$/;
 const OVERVIEW_VIEWS = new Set(['what', 'challenges', 'value']);
@@ -268,6 +268,14 @@ const definitions = [
     }
   },
   {
+    name: 'presentPortfolio',
+    description: 'Start a guided, interruptible tour across Nour’s Me and About profile, My Brain, My Journey, Selected Work and the five published project cases. Use when a visitor asks for an overview, a guided tour, or to walk through the portfolio. The interface manages ordered sections and segment visuals; do not navigate independently or call this repeatedly.',
+    parameters: {
+      type: 'OBJECT',
+      properties: { scope: { type: 'STRING', enum: ['all', 'me', 'brain', 'journey', 'projects'], description: 'Use all for a portfolio-wide tour, or the one section the visitor specifically asked to explore.' } }
+    }
+  },
+  {
     name: 'presentProjectStep',
     description: 'Move to a specific project process step during an active presentation and return its verified content. Use after explaining the previous step or when the visitor asks to skip or go deeper.',
     parameters: {
@@ -451,6 +459,7 @@ function targetParts(targetId) {
   const kind = parts[0];
   if (kind === 'section') return SECTION_ROUTES[parts[1]] ? { kind, section: parts[1] } : null;
   if (kind === 'main-card') return ['journey', 'profile', 'projects'].includes(parts[1]) ? { kind, card: parts[1] } : null;
+  if (kind === 'brain-panel') return parts.length === 2 && ['think', 'work', 'direction'].includes(parts[1]) ? { kind, panel: parts[1] } : null;
   if (kind === 'contact' || kind === 'about' || kind === 'journey') return parts.length === 1 ? { kind } : null;
   if (kind === 'control') return parts.length === 2 && CONTROL_IDS.has(parts[1]) ? { kind, control: parts[1] } : null;
   if (kind === 'journey-chapter' || kind === 'journey-tab') {
@@ -504,6 +513,7 @@ function targetNavigation(targetId) {
     const section = target.card === 'profile' ? 'me' : target.card;
     return { type: 'navigate', section, route: SECTION_ROUTES[section], waitForTarget: targetId };
   }
+  if (target.kind === 'brain-panel') return { type: 'navigate', section: 'brain', route: SECTION_ROUTES.brain, waitForTarget: targetId };
   if (target.kind === 'contact') return { type: 'openContact', route: '/contact', waitForTarget: targetId };
   if (target.kind === 'about') return { type: 'navigate', section: 'me', route: SECTION_ROUTES.me, waitForTarget: targetId };
   if (target.kind === 'journey') {
@@ -731,6 +741,11 @@ export function validateToolCall(name, args = {}) {
     }
     return { ok: true, actions, action: actions[0] };
   }
+  if (name === 'presentPortfolio') {
+    const scope = args.scope || 'all';
+    if (!['all', 'me', 'brain', 'journey', 'projects'].includes(scope)) return { ok: false, code: 'INVALID_PRESENTATION_SCOPE', message: 'Unknown portfolio presentation scope' };
+    return { ok: true, action: { type: 'presentationTourStart', scope } };
+  }
   if (name === 'presentProjectStep') {
     const result = projectOrError(args.projectId);
     if (!result.ok) return result;
@@ -923,6 +938,9 @@ export async function executeToolCall(name, args = {}, services = {}) {
     const step = flowStep(args.projectId, args.nodeId, { overrides });
     data = step;
     content = step ? `STEP ${step.index}/${step.total}: ${step.title}\n${step.explanation}\nPrevious: ${step.previous || 'none'}; Next: ${step.next || 'none'}.` : null;
+  } else if (name === 'presentPortfolio') {
+    const scope = validation.action?.scope || 'all';
+    content = `The interface has started a ${scope === 'all' ? 'portfolio-wide' : scope} guided presentation and prepared its first surface. Begin with a concise opening on that surface in the visitor’s language. Use verified portfolio context, keep it conversational, and do not call another navigation or presentation tool. The interface will advance one semantic segment after each completed audio turn.`;
   }
   const visual = actions.some((item) => ['highlightElement', 'spotlightElement', 'hoverElement', 'expandElement', 'collapseElement', 'pointToElement', 'traceConnection', 'traceWorkflow', 'scrollToElement', 'zoomToElement', 'resetZoom', 'compareElements', 'clearVisualEffects'].includes(item.type));
   return {

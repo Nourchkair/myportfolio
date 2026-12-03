@@ -18,6 +18,7 @@ const comparisonPcm = process.env.LIVE_COMPARISON_PCM ? readFileSync(process.env
 let replayedPcm;
 let staleToolForwarded = false;
 let resumeForwarded = 0;
+let typedCancelToolReceived = false;
 let failNextGatewaySetup = false;
 const pcmOutput = Buffer.alloc(4800);
 for (let sample = 0; sample < pcmOutput.length / 2; sample++) {
@@ -69,15 +70,32 @@ mock.on('connection', (socket) => {
       reply();
     } else if (request.toolResponse) {
       staleToolForwarded ||= request.toolResponse.functionResponses.some(({ id }) => id.startsWith('stale-'));
+      typedCancelToolReceived ||= request.toolResponse.functionResponses.some(({ id, response }) =>
+        id === 'typed-cancel-tool' && response?.error === 'TURN_CANCELLED');
+      if (typedCancelToolReceived) reply({ usageMetadata: transcript.usageMetadata,
+        serverContent: { outputTranscription: { text: 'Cancelled tool answer must stay hidden.' }, turnComplete: true } });
     } else if (request.clientContent?.turnComplete) {
       const message = structuredClone(transcript);
       const text = request.clientContent.turns[0].parts[0].text;
       assert.equal(request.clientContent.resumeId, undefined, 'Gateway acknowledgement ID leaked upstream');
       assert.equal(request.clientContent.typedId, undefined, 'Typed ID leaked upstream');
-      if (text === 'Typed question on the live socket') delete message.serverContent.inputTranscription;
+      if (text === 'Typed question on the live socket' || text.startsWith('cancel ')) delete message.serverContent.inputTranscription;
       if (text === 'resume test') resumeForwarded++;
       if (text === 'wait before turn completion') {
         delayedTurn = setTimeout(() => reply(message), 750);
+        return;
+      }
+      if (text === 'cancel during provider output') {
+        socket.send(JSON.stringify({ serverContent: { outputTranscription: { text: 'Partial answer before cancel.' } } }));
+        delayedTurn = setTimeout(() => reply({ usageMetadata: transcript.usageMetadata, serverContent: {
+          outputTranscription: { text: 'Stale answer after cancel.' },
+          modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: pcmOutput.toString('base64') } }] },
+          turnComplete: true
+        } }), 300);
+        return;
+      }
+      if (text === 'cancel during tool execution') {
+        socket.send(JSON.stringify({ toolCall: { functionCalls: [{ id: 'typed-cancel-tool', name: 'getCurrentView', args: {} }] } }));
         return;
       }
       if (text === 'unfinished voice turn') {
@@ -207,6 +225,48 @@ async function check() {
   assert.equal(typedHistory.data.session.messages.filter(({ content }) => content === 'Typed question on the live socket').length, 1);
   assert.equal((await call('/api/chat', second.owner, { sessionId: second.sessionId, message: 'Concurrent tab question' })).data.error.code, 'CONVERSATION_BUSY');
   b.send({ delivery: true });
+  const completedTypedId = 'e'.repeat(24);
+  const completedTyped = turn('cancel after typed persistence');
+  completedTyped.clientContent.typedId = completedTypedId;
+  b.send(completedTyped);
+  const completedTypedStatus = await b.until((message) => message.gateway?.typedId === completedTypedId && message.gateway?.typedStatus === 'completed');
+  assert.ok(completedTypedStatus.gateway.playbackReceipt);
+  b.send({ typedCancel: completedTypedId });
+  await b.until((message) => message.gateway?.typedId === completedTypedId && message.gateway?.cancelled === true);
+  let cancelledDelivery;
+  for (let attempt = 0; attempt < 10 && cancelledDelivery !== 'cancelled'; attempt++) {
+    const history = await call(`/api/session/${second.sessionId}`, second.owner);
+    cancelledDelivery = history.data.session.messages.find(({ meta }) => meta?.deliveryId === completedTypedStatus.gateway.playbackReceipt)?.meta?.delivery;
+    if (cancelledDelivery !== 'cancelled') await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  assert.equal(cancelledDelivery, 'cancelled');
+
+  const streamingCancelId = 'c'.repeat(24);
+  const streamingCancel = turn('cancel during provider output');
+  streamingCancel.clientContent.typedId = streamingCancelId;
+  const completionCountBeforeStreamingCancel = b.messages.filter((message) => message.serverContent?.turnComplete).length;
+  b.send(streamingCancel);
+  await b.until((message) => message.gateway?.typedId === streamingCancelId && message.gateway?.typedStatus === 'accepted');
+  await b.until((message) => message.serverContent?.outputTranscription?.text === 'Partial answer before cancel.');
+  b.send({ typedCancel: streamingCancelId });
+  await b.until((message) => message.gateway?.typedId === streamingCancelId && message.gateway?.cancelled === true);
+  await b.until(() => b.messages.filter((message) => message.serverContent?.turnComplete).length > completionCountBeforeStreamingCancel);
+  assert.equal(b.messages.some((message) => message.serverContent?.outputTranscription?.text === 'Stale answer after cancel.'), false);
+  assert.equal(b.messages.some((message) => message.serverContent?.modelTurn?.parts?.some((part) => part.inlineData?.data === pcmOutput.toString('base64'))), false);
+
+  const toolCancelId = 'd'.repeat(24);
+  const toolCancel = turn('cancel during tool execution');
+  toolCancel.clientContent.typedId = toolCancelId;
+  const completionCountBeforeToolCancel = b.messages.filter((message) => message.serverContent?.turnComplete).length;
+  b.send(toolCancel);
+  await b.until((message) => message.gateway?.typedId === toolCancelId && message.gateway?.typedStatus === 'accepted');
+  await b.until((message) => message.toolCall?.functionCalls?.some(({ id }) => id === 'typed-cancel-tool'));
+  b.send({ typedCancel: toolCancelId });
+  await b.until((message) => message.gateway?.typedId === toolCancelId && message.gateway?.cancelled === true);
+  await b.until(() => b.messages.filter((message) => message.serverContent?.turnComplete).length > completionCountBeforeToolCancel);
+  assert.equal(typedCancelToolReceived, true, 'Gateway should retire in-flight tools when typed output is cancelled');
+  assert.equal(b.messages.some((message) => message.serverContent?.outputTranscription?.text === 'Cancelled tool answer must stay hidden.'), false);
+
   b.send(turn('Logical delivery test'));
   const delivered = await b.until((message) => message.playbackReceipt);
   const historyBeforePlayback = await call(`/api/session/${second.sessionId}`, second.owner);

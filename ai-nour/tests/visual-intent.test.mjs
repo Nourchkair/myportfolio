@@ -6,6 +6,8 @@ import { planPortfolioEvidence } from '../../src/ai-nour/visual-evidence.js';
 test('a shared evidence policy classifies consultant, contribution, and technical questions in both languages', () => {
   for (const [question, context, action] of [
     ['What makes Nour a good AI consultant?', {}, 'openSection'],
+    ['Can you walk me through your portfolio?', { live: true }, 'presentPortfolio'],
+    ['Raconte-moi votre parcours professionnel en visite guidée.', { live: true }, 'presentPortfolio'],
     ['Comment a-t-il aidé les entreprises ?', {}, 'openSection'],
     ['Which project demonstrates his technical capabilities?', {}, 'openProject'],
     ['Quel projet démontre ses capacités techniques et son architecture ?', {}, 'openProject'],
@@ -47,6 +49,8 @@ test('ordinary conversation, ambiguous context and opt-out do not navigate', () 
   assert.equal(visualIntent('Explain Dispatch, but don’t navigate').noEffects, true);
   assert.equal(visualIntent('Expliquez Dispatch sans naviguer').noEffects, true);
   assert.equal(visualIntent('Explain Safiy-Agent step by step').mode, 'presentation');
+  assert.equal(visualIntent('Can you walk me through your portfolio?').mode, 'conversation',
+    'portfolio-wide audio tours are initiated only in Live mode');
   const id = 'flow-node:communications:sms';
   const context = { interaction: { selection: { targetId: id }, hover: { targetId: 'project:h2ops' } }, targets: [{ id, visible: true }] };
   assert.equal(visualIntent('Comment ça fonctionne ?', context).actions[0].targetId, id);

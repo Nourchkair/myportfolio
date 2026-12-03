@@ -97,7 +97,14 @@ export function createDb(d1) {
 
   async function confirmGatewayDelivery(sessionId, id) {
     return d1.prepare(`UPDATE session_messages SET meta_json=json_set(meta_json,'$.delivery','estimated_played')
-      WHERE session_id=? AND id=? AND role='assistant' AND json_extract(meta_json,'$.delivery')='unconfirmed'`).bind(sessionId, id).run();
+      WHERE session_id=? AND (id=? OR json_extract(meta_json,'$.deliveryId')=?) AND role='assistant'
+        AND json_extract(meta_json,'$.delivery')='unconfirmed'`).bind(sessionId, id, id).run();
+  }
+
+  async function cancelGatewayDelivery(sessionId, id) {
+    return d1.prepare(`UPDATE session_messages SET meta_json=json_set(meta_json,'$.delivery','cancelled')
+      WHERE session_id=? AND (id=? OR json_extract(meta_json,'$.deliveryId')=?) AND role='assistant'
+        AND json_extract(meta_json,'$.delivery')='unconfirmed'`).bind(sessionId, id, id).run();
   }
 
   async function listMessages(sessionId, limit = 50) {
@@ -980,6 +987,7 @@ export function createDb(d1) {
     appendMessage,
     appendGatewayTurn,
     confirmGatewayDelivery,
+    cancelGatewayDelivery,
     appendTextTurn,
     getTextTurn,
     listMessages,

@@ -70,9 +70,11 @@ try {
   let ends = 0;
   let allowVoice = true;
   let socketReady = Promise.withResolvers();
-  const toolAcknowledged = Promise.withResolvers();
+  let toolAcknowledged = Promise.withResolvers();
   const resumeBusy = Promise.withResolvers();
   const resumeReceived = Promise.withResolvers();
+  const portfolioOpeningPrompt = Promise.withResolvers();
+  const portfolioAutoPrompt = Promise.withResolvers();
   let firstResumeId;
   const withTimeout = (promise, message) => Promise.race([
     promise,
@@ -109,6 +111,11 @@ try {
           sendFrame({ gateway: { resumeId, resumeStatus: 'accepted' } });
           resumeReceived.resolve(turns[0].parts[0].text);
         }
+      }
+      if (frame.clientContent?.turnComplete && !frame.clientContent?.typedId && !frame.clientContent?.resumeId) {
+        const text = frame.clientContent.turns?.[0]?.parts?.[0]?.text || '';
+        if (text.startsWith('[Portfolio presentation segment 1/31: Me and my background]')) portfolioOpeningPrompt.resolve(text);
+        if (text.startsWith('[Portfolio presentation segment 2/31: How I think]')) portfolioAutoPrompt.resolve(text);
       }
       if (!frame.end) return;
       ends++;
@@ -177,6 +184,9 @@ try {
       return json({ sessionId: body.sessionId, gatewayId: 'mock-gateway', ticket: 'mock-ticket', remainingMs, resetsAt });
     }
     if (pathname === '/api/tools/execute') {
+      if (body.name === 'presentPortfolio') return json({ ok: true,
+        action: { type: 'presentationTourStart', scope: body.args?.scope || 'all' },
+        modelResponse: { ok: true, content: 'Portfolio tour started.' } });
       if (body.name === 'getCurrentView') {
         await new Promise((resolve) => { lateTool = resolve; toolStarted.resolve(); });
         await json({ ok: true, modelResponse: {} });
@@ -393,8 +403,28 @@ try {
   sendFrame({ serverContent: { turnComplete: true } });
   await dockState('state', 'listening');
 
-  sendFrame({ toolCall: { functionCalls: [{ id: 'mock-tool', name: 'presentProject', args: { projectId: 'safiy' } }] } });
+  sendFrame({ serverContent: { inputTranscription: { text: 'Can you walk me through your portfolio?' } } });
+  sendFrame({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: evidencePcm } }] } } });
+  await wait(() => window.NourOS?.getStatus().route === '/me');
+  sendFrame({ serverContent: { turnComplete: true } });
+  assert.match(await withTimeout(portfolioOpeningPrompt.promise, 'Autonomous tour did not request its opening narration'),
+    /^\[Portfolio presentation segment 1\/31: Me and my background\]/);
+  sendFrame({ serverContent: {
+    outputTranscription: { text: 'Nour’s background connects customer work with practical operating experience.' },
+    modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: evidencePcm } }] },
+    turnComplete: true
+  } });
+  assert.match(await withTimeout(portfolioAutoPrompt.promise, 'Autonomous tour did not advance after its opening audio turn'),
+    /^\[Portfolio presentation segment 2\/31: How I think\]/);
+  await wait(() => window.NourOS?.getStatus().route === '/me/brain');
+  await dock.locator('[data-ainour="presentation-pause"]').click();
+  await dockState('presentation', 'paused');
+  sendFrame({ serverContent: { turnComplete: true } });
+
+  toolAcknowledged = Promise.withResolvers();
+  sendFrame({ toolCall: { functionCalls: [{ id: 'mock-tool', name: 'presentPortfolio', args: { scope: 'all' } }] } });
   await withTimeout(toolAcknowledged.promise, 'Gateway did not receive the tool response');
+  await wait(() => window.NourOS?.getStatus().route === '/me');
   const pause = dock.locator('[data-ainour="presentation-pause"]');
   const resume = dock.locator('[data-ainour="presentation-resume"]');
   await pause.click();
@@ -408,7 +438,7 @@ try {
   await withTimeout(resumeBusy.promise, 'Mock gateway did not report a busy turn');
   await visible(dock.getByText('Resume pending…'));
   assert.notEqual(await dock.getAttribute('data-state'), 'processing');
-  assert.match(await withTimeout(resumeReceived.promise, 'Gateway did not receive the resume prompt'), /^\[Presentation resume]/);
+  assert.match(await withTimeout(resumeReceived.promise, 'Gateway did not receive the resume prompt'), /^\[Portfolio presentation segment 1\/31:/);
   await dockState('state', 'processing');
   const audio = Buffer.alloc(24_000 * 2).toString('base64');
   const outputFrame = { serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: audio } }] } } };
@@ -428,7 +458,11 @@ try {
   await dockState('state', 'speaking');
   assert.equal(await page.evaluate(() => window.scheduledVoice), scheduled + 1);
   await capture('04-voice-speaking');
-  await page.locator('#projectNavMe').click();
+  await withTimeout(portfolioAutoPrompt.promise, 'Portfolio tour did not advance after its completed audio turn');
+  await wait(() => window.NourOS?.getStatus().route === '/me/brain');
+  await page.locator('#NavProjects').click();
+  await wait(() => window.NourOS?.getStatus().route === '/projects');
+  await dockState('presentation', 'paused');
   await visible(end);
   assert.equal(ends, 0);
   await end.click();

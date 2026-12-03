@@ -193,6 +193,8 @@ test('relay accepts only bounded conversation/audio and one matching tool reply;
   assert.equal(parse({ usageMetadata: { promptTokenCount: 0 } }), null);
   assert.ok(parse({ toolResponse: { functionResponses: [{ id: 'abc', name: 'getCurrentView', response: { ok: true } }] } }));
   assert.equal(parse({ toolResponse: { functionResponses: [{ id: 'fake', name: 'getCurrentView', response: {} }] } }), null);
+  assert.ok(parse({ typedCancel: 'a'.repeat(24) }));
+  assert.equal(parse({ typedCancel: 'not-a-turn' }), null);
   const rates = { liveAudioInputPerMillion: 3, liveAudioOutputPerMillion: 12, liveTextInputPerMillion: 0.75, liveTextOutputPerMillion: 4.5 };
   assert.equal(gatewayUsage({}, rates), null);
   assert.deepEqual(gatewayUsage({ promptTokenCount: 100, responseTokenCount: 25 }, rates), {

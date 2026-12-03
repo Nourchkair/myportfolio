@@ -288,9 +288,43 @@ export class VoiceGateway {
       return void this.end(active, 'VOICE_STREAM_RATE_LIMITED', { scope: inputBudget.scope });
     }
     if (frame.ping) return;
+    if (frame.typedCancel) {
+      const typedId = frame.typedCancel;
+      const waitingForAdmission = active.typedAdmissionId === typedId && !active.typedTurn;
+      const cancellingActiveTurn = active.typedTurn?.typedId === typedId;
+      const completedReceipt = active.completedTypedDeliveryIds?.get(typedId);
+      if (!waitingForAdmission && !cancellingActiveTurn && !completedReceipt) return;
+      if (waitingForAdmission) {
+        active.cancelledTypedIds ??= new Set();
+        active.cancelledTypedIds.add(typedId);
+      }
+      if (completedReceipt) {
+        active.completedTypedDeliveryIds.delete(typedId);
+        active.deliveryIds?.delete(completedReceipt);
+        active.queue = (active.queue || Promise.resolve()).then(() => this.db.cancelGatewayDelivery(active.session.id, completedReceipt)).catch(() => {});
+      }
+      if (cancellingActiveTurn) {
+        active.typedTurn.cancelled = true;
+        active.assistant = '';
+        active.outputInterrupted = true;
+        const functionResponses = [];
+        for (const [id, name] of active.tools) {
+          functionResponses.push({ id, name, response: { ok: false, error: 'TURN_CANCELLED' } });
+          this.retireTool(active, id);
+        }
+        if (functionResponses.length) {
+          try { active.upstream?.send(JSON.stringify({ toolResponse: { functionResponses } })); } catch {}
+        }
+      }
+      this.send(active, { gateway: { typedId, typedStatus: 'interrupted', cancelled: true } });
+      return;
+    }
     if (frame.delivery) {
       if (frame.delivery === true) active.playbackReceipts = true;
       else if (active.deliveryIds?.delete(frame.delivery)) {
+        for (const [typedId, id] of active.completedTypedDeliveryIds || []) {
+          if (id === frame.delivery) active.completedTypedDeliveryIds.delete(typedId);
+        }
         active.queue = (active.queue || Promise.resolve()).then(() => this.db.confirmGatewayDelivery(active.session.id, frame.delivery)).catch(() => {});
       }
       return;
@@ -321,8 +355,9 @@ export class VoiceGateway {
     }
     if (typedId) {
       active.typedAdmission = true;
+      active.typedAdmissionId = typedId;
       void this.forwardTyped(active, frame.clientContent, typedId).catch(() => this.end(active, 'PROVIDER_ERROR'))
-        .finally(() => { active.typedAdmission = false; });
+        .finally(() => { active.typedAdmission = false; active.typedAdmissionId = null; });
       return;
     }
     if (resumeId) delete frame.clientContent.resumeId;
@@ -382,6 +417,10 @@ export class VoiceGateway {
     const turnId = await sha256Hex(key);
     const saved = await this.db.getTextTurn(sessionId, turnId);
     if (active.ended) return;
+    if (active.cancelledTypedIds?.delete(typedId)) {
+      active.turnRequested = false;
+      return this.send(active, { gateway: { typedId, typedStatus: 'interrupted', cancelled: true } });
+    }
     if (saved.user?.content === text && saved.assistant) {
       active.turnRequested = false;
       return this.send(active, { gateway: { typedId, typedStatus: 'completed', reply: saved.assistant.content } });
@@ -395,6 +434,12 @@ export class VoiceGateway {
     if (active.ended || active.audioTurnPending || Date.now() >= active.coveredUntil) {
       if (!active.ended) { active.turnRequested = false; this.send(active, { gateway: { typedId, typedStatus: 'busy' } }); }
       await this.db.releaseFailedChatClaim(key);
+      return;
+    }
+    if (active.cancelledTypedIds?.delete(typedId)) {
+      active.turnRequested = false;
+      await this.db.releaseFailedChatClaim(key);
+      if (!active.ended) this.send(active, { gateway: { typedId, typedStatus: 'interrupted', cancelled: true } });
       return;
     }
     active.typedTurn = { text, typedId, turnId };
@@ -415,6 +460,7 @@ export class VoiceGateway {
     if (text.length > 1_000_000) return this.end(active, 'PROVIDER_ERROR');
     const message = JSON.parse(text);
     const now = Date.now();
+    const cancelledTypedResponse = Boolean(active.typedTurn?.cancelled);
     if (message.voiceActivity || message.voiceActivityDetectionSignal) {
       mark(active, 'firstProviderVadMs', now);
       count(active, 'providerVadFrames');
@@ -517,10 +563,24 @@ export class VoiceGateway {
       active.audioTurnPending = false;
       active.outputInterrupted = false;
     }
+    if (cancelledTypedResponse && message.toolCall?.functionCalls?.length) {
+      const functionResponses = message.toolCall.functionCalls
+        .filter(({ id, name }) => typeof id === 'string' && typeof name === 'string')
+        .map(({ id, name }) => ({ id, name, response: { ok: false, error: 'TURN_CANCELLED' } }));
+      if (functionResponses.length) {
+        try { socket.send(JSON.stringify({ toolResponse: { functionResponses } })); } catch {}
+      }
+      delete message.toolCall;
+    }
     for (const id of message.toolCallCancellation?.ids || []) this.retireTool(active, id);
     for (const call of message.toolCall?.functionCalls || []) {
       if (active.tools.size >= 16) return this.end(active, 'PROVIDER_ERROR');
       if (typeof call.id === 'string') active.tools.set(call.id, call.name);
+    }
+    if (cancelledTypedResponse) {
+      if (content?.turnComplete) message.serverContent = { turnComplete: true };
+      else if (content?.interrupted) message.serverContent = { interrupted: true };
+      else delete message.serverContent;
     }
     if (active.usage.usdMicros + (active.turnUsage?.usdMicros || 0) > (active.amount || SETUP_HOLD) - 5000) {
       return this.end(active, 'BUDGET_EXCEEDED');
@@ -570,12 +630,24 @@ export class VoiceGateway {
     const interrupted = active.outputInterrupted || !reply;
     if (!await this.db.appendTextTurn({ sessionId: active.session.id, turnId, userText: text,
       assistantText: interrupted ? '' : reply, locale: detectLocale(text), usage: {},
-      meta: { source: 'live_typed', status: interrupted ? 'interrupted' : 'completed' },
+      meta: { source: 'live_typed', status: interrupted ? 'interrupted' : 'completed',
+        ...(active.playbackReceipts && !interrupted && reply ? { delivery: 'unconfirmed', deliveryId: crypto.randomUUID() } : {}) },
       lease: active.conversationLease, now, expiresAt: now + this.config.limits.sessionTtlMs })) throw new Error('Conversation lease expired');
     active.session.updatedAt = Math.max(active.session.updatedAt + 1, now);
     active.typedTurn = null;
+    active.cancelledTypedIds?.delete(typedId);
     active.assistant = '';
-    if (!active.ended) this.send(active, { gateway: { typedId, typedStatus: interrupted ? 'interrupted' : 'completed', ...(interrupted ? {} : { reply }) } });
+    const playbackReceipt = active.playbackReceipts && !interrupted && reply ?
+      (await this.db.getTextTurn(active.session.id, turnId)).assistant?.meta?.deliveryId : null;
+    if (playbackReceipt) {
+      active.deliveryIds ??= new Set();
+      active.deliveryIds.add(playbackReceipt);
+      if (active.deliveryIds.size > 8) active.deliveryIds.delete(active.deliveryIds.values().next().value);
+      active.completedTypedDeliveryIds ??= new Map();
+      active.completedTypedDeliveryIds.set(typedId, playbackReceipt);
+      if (active.completedTypedDeliveryIds.size > 8) active.completedTypedDeliveryIds.delete(active.completedTypedDeliveryIds.keys().next().value);
+    }
+    if (!active.ended) this.send(active, { gateway: { typedId, typedStatus: interrupted ? 'interrupted' : 'completed', ...(interrupted ? {} : { reply }), ...(playbackReceipt ? { playbackReceipt } : {}) } });
   }
 
   async persistFinalTranscript(active) {
