@@ -15,8 +15,8 @@ test('prepared surfaces get one audible-boundary pointer only while rendered', (
 });
 
 test('the shared portfolio tour covers About, Brain, all Journey chapters and each of five projects in both locales', () => {
-  for (const locale of ['en', 'fr']) {
-    const steps = createPortfolioPresentation({ locale });
+  const plans = new Map(['en', 'fr'].map((locale) => [locale, createPortfolioPresentation({ locale })]));
+  for (const [locale, steps] of plans) {
     assert.equal(steps.length, 31);
     assert.deepEqual(createPortfolioPresentation({ locale, scope: 'me' }).map(({ id }) => id), ['me:intro']);
     assert.deepEqual(createPortfolioPresentation({ locale, scope: 'brain' }).map(({ id }) => id),
@@ -27,10 +27,13 @@ test('the shared portfolio tour covers About, Brain, all Journey chapters and ea
       ['entry', 'sales', 'commercial', 'education', 'technology', 'direction']);
     const projects = ['acquisition', 'h2ops', 'communications', 'knowledge', 'safiy'];
     assert.deepEqual([...new Set(steps.filter(({ projectId }) => projectId).map(({ projectId }) => projectId))], projects);
-    for (const step of steps) {
+    for (const [index, step] of steps.entries()) {
       assert.ok(step.facts.length > 0, `${locale} ${step.id} has grounded facts`);
       assert.ok(step.targetId);
       if (step.projectId && step.navigation) assert.equal(step.navigation.route, `/projects/${step.projectId}`);
+      const numbered = portfolioStepPrompt(step, { locale, progress: index + 1, total: steps.length });
+      assert.ok(numbered.startsWith(`[Portfolio presentation segment ${index + 1}/31:`), `${locale} ${step.id} has ordered progress`);
+      assert.match(numbered, locale === 'fr' ? /Speak in French/ : /Speak in English/);
       const opening = portfolioStepPrompt(step, { locale, progress: 1, total: steps.length, opening: true });
       assert.match(opening, locale === 'fr' ? /French/ : /English/);
       assert.match(opening, /Begin the tour with this segment/);
@@ -38,6 +41,10 @@ test('the shared portfolio tour covers About, Brain, all Journey chapters and ea
       assert.match(portfolioStepPrompt(step, { locale, progress: 2, total: steps.length }), /Connect this segment naturally to the previous one/);
     }
   }
+  const english = new Map(plans.get('en').map(({ id, facts }) => [id, facts]));
+  const french = new Map(plans.get('fr').map(({ id, facts }) => [id, facts]));
+  assert.deepEqual([...english.keys()], [...french.keys()], 'English and French use the same ordered semantic itinerary');
+  for (const [id, facts] of english) assert.notEqual(facts, french.get(id), `${id} has localized evidence`);
 });
 
 test('all project segments point to the narrated target and only use existing graph edges', () => {
