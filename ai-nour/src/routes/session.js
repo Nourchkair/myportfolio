@@ -1,4 +1,4 @@
-import { json, readJson } from '../http/json.js';
+import { json, readJson, SECURITY_HEADERS } from '../http/json.js';
 import { generateOwnerToken, requireOwnerHash, requirePrototypeKey } from '../auth/secure.js';
 import { requireAssistant, requireLive, requireText, readFlags } from '../controls/flags.js';
 import { createSessionForOwner, getOwnedSession, requireCurrentConsent, sessionView } from '../sessions/manager.js';
@@ -8,7 +8,7 @@ import { getToolDeclarations } from '../tools/registry.js';
 import { executeToolCall } from '../tools/registry.js';
 import { normalizePortfolioContext } from '../knowledge/context.js';
 import { normalizeConsent } from '../privacy/consent.js';
-import { badRequest, forbidden, tooMany, unavailable } from '../http/errors.js';
+import { AppError, badRequest, forbidden, tooMany, unavailable } from '../http/errors.js';
 import { sha256Hex } from '../auth/secure.js';
 import { gatewaySetup, GATEWAY_PROTOCOL } from '../live/gateway-protocol.js';
 import { createGatewayLedger, voicePeriodEnd } from '../live/gateway-ledger.js';
@@ -173,13 +173,18 @@ export function registerSessionRoutes(router, services, { isAllowedOrigin }) {
     });
   });
 
-  router.post('/api/chat', async ({ request, requestId }) => {
+  router.post('/api/chat', async ({ request, requestId, ctx, now }) => {
     await requirePrototypeKey(request, config, db);
     const ownerHash = await requireOwnerHash(request);
     const flags = await requireText(db);
     const body = await readJson(request);
     const clientHash = await sha256Hex(services.clientKey(request));
-    const result = await handleChat({
+    const deadline = new AppError(504, 'CHAT_TIMEOUT', 'Chat did not finish in time');
+    const timer = new AbortController();
+    const channel = new AbortController();
+    const signal = AbortSignal.any([request.signal, timer.signal, channel.signal]);
+    const timeout = setTimeout(() => timer.abort(deadline), Math.max(0, now + 45_000 - Date.now()));
+    const run = (onDelta) => handleChat({
       db,
       config,
       provider: textProvider,
@@ -190,9 +195,33 @@ export function registerSessionRoutes(router, services, { isAllowedOrigin }) {
       clientHash,
       body,
       now: Date.now(),
-      requestId
+      requestId, signal, onDelta
+    }).finally(() => clearTimeout(timeout));
+    const bounded = (task) => {
+      ctx?.waitUntil?.(task.catch(() => {}));
+      if (signal.aborted) return Promise.reject(signal.reason);
+      return new Promise((resolve, reject) => {
+        const abort = () => reject(signal.reason);
+        signal.addEventListener('abort', abort, { once: true });
+        task.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
+      });
+    };
+    if (request.headers.get('accept') !== 'application/x-ndjson') return json(await bounded(run()));
+    let open = true;
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream({
+      start(controller) {
+        const send = (event) => { if (open) controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`)); };
+        send({ type: 'accepted', version: 1 });
+        void bounded(run((text) => send({ type: 'text_delta', text })))
+          .then((result) => send({ type: 'completed', result }), (error) => send({ type: 'failed',
+            error: { code: error?.code || 'INTERNAL', status: error?.status || 500,
+              ...(error instanceof AppError ? { details: error.details } : {}) } }))
+          .finally(() => { if (open) controller.close(); open = false; });
+      },
+      cancel() { open = false; channel.abort(); }
     });
-    return json(result);
+    return new Response(stream, { headers: { ...SECURITY_HEADERS, 'content-type': 'application/x-ndjson; charset=utf-8' } });
   });
 
   router.post('/api/live/gateway-ticket', async ({ request, env, now }) => {

@@ -69,8 +69,12 @@ export async function handleChat({
   clientHash,
   body,
   now,
-  requestId
+  requestId,
+  signal,
+  onDelta
 }) {
+  const check = () => signal?.throwIfAborted();
+  check();
   const message = cleanText(body.message, config.limits.maxMessageChars);
   const locale = detectLocale(message, body.locale || 'auto');
   const portfolioContext = normalizePortfolioContext(body.portfolioContext);
@@ -127,8 +131,10 @@ export async function handleChat({
 
   let reservation;
   let commitAttempted = false;
+  let unsettledProviderCall = false;
   try {
   reservation = await cost.reserveText({ ownerHash, sessionId: session.id, now });
+  check();
 
   const history = await historyContents({ db, sessionId: session.id, maxMessages: config.limits.maxHistoryMessages });
   const previousMessages = await db.listMessages(session.id, 20);
@@ -152,12 +158,17 @@ export async function handleChat({
   let totalCostMicros = 0;
   let callIndex = 0;
   let response;
+  const streamSafe = Boolean(onDelta && /^(?:hello|hi|hey|bonjour|salut|merci|thanks|thank you)[!.\s]*$/i.test(message));
 
   for (let round = 0; round < 3; round++) {
+    check();
+    unsettledProviderCall = true;
     response = await provider.generate({
       systemInstruction,
       contents,
-      tools: getToolDeclarations(),
+      tools: streamSafe ? [] : getToolDeclarations(),
+      signal,
+      ...(streamSafe ? { onDelta } : {}),
       temperature: 0.7,
       maxOutputTokens: 900
     });
@@ -170,6 +181,8 @@ export async function handleChat({
       now
     });
     aggregateUsage(totalUsage, response.usage);
+    unsettledProviderCall = false;
+    check();
 
     if (!response.toolCalls?.length) break;
 
@@ -213,6 +226,7 @@ export async function handleChat({
       : "I couldn't find a reliable answer in the public portfolio.";
   }
 
+  check();
   commitAttempted = true;
   const meta = { actions: uniqueActions, model: response?.model || config.textModel, source: 'text', portfolioContext };
   if (turnId) await db.appendTextTurn({ sessionId: session.id, turnId, userText: message, assistantText: reply,
@@ -231,7 +245,9 @@ export async function handleChat({
   });
 
   let summaryUpdated = false;
-  try {
+  // Public deadline-bound responses never start an optional, independently
+  // billed model call after commit. Preserve existing briefs and recent turns.
+  if (!signal) try {
     const summary = await summarizeIfNeeded({
       db,
       session,
@@ -268,7 +284,7 @@ export async function handleChat({
     budgetBefore: { allowed: true }
   };
   } catch (error) {
-    if (reservation) await cost.failText({ id: reservation.id, now }).catch(() => {});
+    if (reservation && !unsettledProviderCall) await cost.failText({ id: reservation.id, now }).catch(() => {});
     if (claimKey && !commitAttempted) await db.releaseFailedChatClaim(claimKey).catch(() => {});
     throw error;
   }

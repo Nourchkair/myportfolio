@@ -14,6 +14,7 @@ import { SpeechGate } from './speech-gate.js?v=1';
 import { boundedVoiceOperation, transientVoiceFailure, VOICE_TIMEOUTS } from './voice-lifecycle.js?v=1';
 import { narrationSegment, stepSelection } from './narration-segments.js?v=1';
 import { ResponseFence } from './response-fence.js?v=1';
+import { readChatStream } from './chat-stream.js?v=1';
 
 const params = new URLSearchParams(location.search);
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -211,7 +212,7 @@ function resolveApi(path) {
   return `${API_BASE}${path}`;
 }
 
-async function api(path, options = {}) {
+async function api(path, { onDelta, ...options } = {}) {
   let response;
   try {
     response = await fetch(resolveApi(path), {
@@ -229,6 +230,7 @@ async function api(path, options = {}) {
     error.cause = cause;
     throw error;
   }
+  if (response.ok && response.headers.get('content-type')?.includes('application/x-ndjson')) return readChatStream(response, onDelta);
   const text = await response.text();
   let body = {};
   try { body = text ? JSON.parse(text) : {}; } catch {}
@@ -1108,6 +1110,8 @@ function formatVoiceReset(ms, locale = state.locale) {
 }
 
 function friendlyAiMessage(error, locale = conversationLocale()) {
+  if (error?.code === 'CHAT_TIMEOUT') return locale === 'fr'
+    ? 'La réponse a pris trop de temps. Votre brouillon est conservé.' : 'The response took too long. Your draft is still here.';
   if (error?.code === 'VOICE_TURN_BUSY') return locale === 'fr'
     ? 'Attendez la fin du tour vocal, puis renvoyez votre message.' : 'Wait for the voice turn to finish, then send your message again.';
   if (error?.code === 'VOICE_TURN_INTERRUPTED' || error?.code === 'ENDED') return locale === 'fr'
@@ -2467,8 +2471,18 @@ async function sendMessage(event, options = {}) {
   if (showUser) state.retryChat = attempt;
   try {
     const context = portfolioContext();
-    const data = voice.active && voice.typedTurns && showUser ? await submitLiveText(attempt, locale) : await api('/api/chat', {
+    const httpAbort = new AbortController();
+    const data = voice.active && voice.typedTurns && showUser ? await submitLiveText(attempt, locale) : await boundedVoiceOperation(undefined, 48_000, 'CHAT_TIMEOUT', () => api('/api/chat', {
       method: 'POST',
+      headers: { accept: 'application/x-ndjson' },
+      signal: httpAbort.signal,
+      onDelta: (text) => {
+        if (httpAbort.signal.aborted) return;
+        pendingReply.pending = false;
+        pendingReply.streaming = true;
+        pendingReply.content = (pendingReply.content || '') + text;
+        renderThread();
+      },
       body: JSON.stringify({
         sessionId: state.sessionId,
         message,
@@ -2476,7 +2490,7 @@ async function sendMessage(event, options = {}) {
         clientMessageId: attempt.id,
         portfolioContext: context
       })
-    });
+    })).finally(() => httpAbort.abort());
     sent = true;
     if (state.retryChat === attempt) state.retryChat = null;
     if (draft !== null && els.input.value === draft) {
@@ -2486,10 +2500,14 @@ async function sendMessage(event, options = {}) {
     state.sessionId = data.sessionId;
     localStorage.setItem(STORE.session, state.sessionId);
     if (data.locale === 'en' || data.locale === 'fr') state.conversationLocale = data.locale;
-    const visual = attempt.navigationEpoch === interfaceNavigationRevision && !data.replayed ? await runActions(data.actions || []) : null;
-    Object.assign(pendingReply, { pending: false, content: data.reply, actions: visual?.ok ? data.actions || [] : [] });
-    if (state.meta?.flags) state.meta.flags.text_enabled = true;
+    Object.assign(pendingReply, { pending: false, streaming: false, content: data.reply, actions: [] });
+    renderThread();
+    const visual = attempt.navigationEpoch === interfaceNavigationRevision && !data.replayed && data.actions?.length ? await runActions(data.actions) : null;
+    if (visual?.ok) pendingReply.actions = data.actions;
     clearChatStatus();
+    if (visual && !visual.ok && !visual.cancelled) showChatNotice(locale === 'fr'
+      ? 'L’action visuelle n’a pas pu être affichée.' : 'The visual action could not be shown.');
+    if (state.meta?.flags) state.meta.flags.text_enabled = true;
     renderThread();
     if (els.panel.hidden) {
       state.unread = true;
