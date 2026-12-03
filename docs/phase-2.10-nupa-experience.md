@@ -55,6 +55,22 @@
 - Shared adaptation rules now emphasize the current goal, evidence depth, intentional references over passive motion, clarification only when consequential, and a natural exit from detailed discussion. Added French audience-language signals, bounded score decay, and compatible admin style preferences in Live without duplicating the default long persona. No inferred sensitive traits, new tool permissions, voice, model, or pronunciation changes.
 - Worker tests 161/161. Checks compare both modality prompts and exercise the existing identity, persona, pronunciation, visitor and knowledge fixtures. Real conversational quality, bilingual fluency and per-turn token deltas have not been measured.
 
+## 2.10.9 — Standalone validation
+
+**Candidate runtime:** `48418cd`. **Status:** validated locally for the listed cases; awaiting physical/provider acceptance, not a release candidate for deployment.
+
+| Suite | Result |
+| --- | --- |
+| Portfolio / legal / Worker | 296 / 81 / 161 checks passed. Retrieval benchmark unchanged: 55 queries, 83.64% top-1, 100% top-3. |
+| Browser | Desktop passed, mobile 12/12, contextual 4/4, Steps/Map 30/30 project-layout cases. Two outdated fixtures were corrected: project tool fixture lacked its real open-project action; mobile resume fixture lacked the cancelled turn's completion boundary. Re-run passed without changing runtime UI. |
+| Gateway and finance | Local workerd plus mock upstream: normal resume and rejected-handle fallback, capacity, allowance cutoff, typed completion/replay, stale tool replies, transcript persistence, and settlement assertions. Budget/lease behavior also covered by SQLite suite. |
+| HTTP and authorization | Credential-free local probes passed: denied cross-owner history and NDJSON chat, successful owned NDJSON completion plus JSON same-ID replay, and `TOOL_NOT_ALLOWED` for a receptionist booking name. Worker auth, destination, consent, and tools tests passed. Legacy credential-file API/security scripts were not run. |
+| Accessibility | axe 4.14.1 at 390×844 over six states; exact baseline `2ea073b` and candidate each report the same 10 actionable node occurrences across three rules (role, accessible-name mismatch, focusable scrollers). No new findings in this scan; not an accessibility conformance claim. |
+
+**Comparable synthetic samples:** structured provider close: 0→1 replacement, then no retry of that failed replacement; injected stale PCM: 1→0 scheduled sources (next valid chunk scheduled); delayed text against manual browsing: 1→0 route overrides; same failed-draft retry retains its ID and returns one message pair, unlike a fresh-ID retry; typed Live: 0→1 upstream typed turns, zero secondary text-model calls; late initial permission after End: all fixture tracks ended and no ticket. Local gateway socket-to-setup 20.5–40.2 ms and resume/fallback 43.7–44.1 ms (two single runs) versus baseline 20.8–41.7 ms and 43.4–64.3 ms; not evidence of a latency improvement. Mock artefacts are under `dist/audit/` when build output is retained. No audio-to-ear, actual first-token latency, production cost, or long-tour timing delta is available.
+
+**Outstanding validation:** use a verified, preauthorized spend window for real provider EN/FR conversations and long tours; measure audible onset, actual cutoff, segment alignment and cost. Exercise interruption and recovery on MacBook speakers/headphones, physical iOS and Android; switch microphones, revoke permission, background/foreground, disconnect Wi-Fi, rotate phones, and verify mixed-mode follow-up and refresh. Verify typed and spoken overlap under real provider timing; cross-tab ordering, local-only partial-delivery accounting and arbitrary non-project narration synchronization remain implementation gaps. Do not promote the standalone tests to combined acceptance.
+
 ## 2.10.1 — Baseline audit (2026-12-03)
 
 **Scope:** audit and architecture proposal only. No runtime, schema, layout, provider, billing, or deployment changes. After fetching `origin`, the dedicated branch `feature/nupa-experience-reliability` was created in the sibling worktree `nupa-experience-reliability` at `origin/main` (`2ea073b`). Phase 2.9 was reviewed from its committed ref `phase2/phase-2.9-secure-data-foundations` (`18b6fee`), not from its working files. No merge, push, or deployment. This report is the sole audit commit; subsequent phases are not started.

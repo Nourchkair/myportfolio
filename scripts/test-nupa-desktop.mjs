@@ -178,7 +178,10 @@ try {
       return json({
         ok: true,
         result: { summary: 'Mock presentation' },
-        actions: [{ type: 'presentationStart', projectId: 'safiy', totalSteps: 3 }]
+        actions: [
+          { type: 'presentationStart', projectId: 'safiy', totalSteps: 3 },
+          { type: 'openProject', projectId: 'safiy', route: '/projects/safiy', waitForTarget: 'project:safiy' }
+        ]
       });
     }
     if (pathname === '/api/live/diagnostic') return json({ ok: true });

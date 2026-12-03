@@ -414,6 +414,7 @@ async function main() {
   await capture(page, 'after-voice-paused-320x640');
   report.interactions.push({ name: 'pause control hit test', hit: paused.buttons.find(({ label }) => label === 'Resume presentation') });
 
+  sendFrame({ serverContent: { turnComplete: true } });
   await resume.tap();
   await dockState(page, 'presentation', 'running');
   await mic.tap();
