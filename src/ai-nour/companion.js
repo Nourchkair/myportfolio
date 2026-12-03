@@ -1111,6 +1111,10 @@ function formatVoiceReset(ms, locale = state.locale) {
 }
 
 function friendlyAiMessage(error, locale = conversationLocale()) {
+  if (error?.code === 'VOICE_TURN_BUSY') return locale === 'fr'
+    ? 'Attendez la fin du tour vocal, puis renvoyez votre message.' : 'Wait for the voice turn to finish, then send your message again.';
+  if (error?.code === 'VOICE_TURN_INTERRUPTED' || error?.code === 'ENDED') return locale === 'fr'
+    ? 'Le tour vocal a été interrompu. Votre brouillon est conservé.' : 'The voice turn was interrupted. Your draft is still here.';
   const fr = locale === 'fr';
   const code = error?.code || '';
   const details = error?.details || {};
@@ -1972,7 +1976,7 @@ function sendLive(method, payload) {
   if (!canSendLive() || typeof voice.session?.[method] !== 'function') return false;
   try {
     voice.session[method](payload);
-    if ((payload.turnComplete === true && !payload.resumeId) || payload.audioStreamEnd === true) {
+    if ((payload.turnComplete === true && !payload.resumeId && !payload.typedId) || payload.audioStreamEnd === true) {
       voice.awaitingReply = true;
       updatePill();
     }
@@ -2434,6 +2438,10 @@ async function sendMessage(event, options = {}) {
   if (!message) return;
   const showUser = options.showUser !== false;
   const locale = showUser ? resolveConversationLocale({ message, previous: conversationLocale() }) : state.locale;
+  if (showUser && (voice.starting || voice.stopping || voice.recoveryTimer)) {
+    showChatNotice(friendlyAiMessage({ code: 'VOICE_TURN_BUSY' }, locale));
+    return;
+  }
   state.conversationLocale = locale;
   if (Date.now() < state.aiPausedUntil) {
     updateAvailability();
@@ -2455,19 +2463,25 @@ async function sendMessage(event, options = {}) {
   state.messages.push(pendingReply);
   renderThread({ forceScroll: true });
   let sent = false;
+  const navigationEpoch = interfaceNavigationRevision;
+  const sessionBeforeRequest = state.sessionId;
+  const attempt = state.retryChat?.sessionId === sessionBeforeRequest && state.retryChat?.message === message && showUser
+    ? state.retryChat : { sessionId: sessionBeforeRequest, message, id: randomId(12), navigationEpoch };
+  if (showUser) state.retryChat = attempt;
   try {
     const context = portfolioContext();
-    const data = await api('/api/chat', {
+    const data = voice.active && voice.typedTurns && showUser ? await submitLiveText(attempt, locale) : await api('/api/chat', {
       method: 'POST',
       body: JSON.stringify({
         sessionId: state.sessionId,
         message,
         locale,
-        clientMessageId: randomId(12),
+        clientMessageId: attempt.id,
         portfolioContext: context
       })
     });
     sent = true;
+    if (state.retryChat === attempt) state.retryChat = null;
     if (draft !== null && els.input.value === draft) {
       els.input.value = '';
       resizeComposer();
@@ -2475,8 +2489,8 @@ async function sendMessage(event, options = {}) {
     state.sessionId = data.sessionId;
     localStorage.setItem(STORE.session, state.sessionId);
     if (data.locale === 'en' || data.locale === 'fr') state.conversationLocale = data.locale;
-    await runActions(data.actions || []);
-    Object.assign(pendingReply, { pending: false, content: data.reply, actions: data.actions || [] });
+    const visual = attempt.navigationEpoch === interfaceNavigationRevision && !data.replayed ? await runActions(data.actions || []) : null;
+    Object.assign(pendingReply, { pending: false, content: data.reply, actions: visual?.ok ? data.actions || [] : [] });
     if (state.meta?.flags) state.meta.flags.text_enabled = true;
     clearChatStatus();
     renderThread();
@@ -2514,6 +2528,28 @@ async function sendMessage(event, options = {}) {
   } finally {
     state.busy = false;
     updatePill();
+  }
+}
+
+async function submitLiveText(attempt, locale) {
+  const unavailable = (code) => Object.assign(new Error(code), { code, status: 409 });
+  if (!canSendLive() || voice.userSpeaking || voice.responseInFlight || voice.awaitingReply || voice.sources.length) {
+    throw unavailable('VOICE_TURN_BUSY');
+  }
+  let resolve;
+  const promise = new Promise((done) => { resolve = done; });
+  const pending = { id: attempt.id, navigationRevision: attempt.navigationEpoch, resolve };
+  voice.pendingTyped = pending;
+  try {
+    const result = await boundedVoiceOperation(voice.lifecycle.signal, 125_000, 'VOICE_RESPONSE_TIMEOUT', () => {
+      if (!sendLive('sendClientContent', { turns: attempt.message, turnComplete: true, typedId: attempt.id })) throw unavailable('NETWORK_ERROR');
+      return promise;
+    });
+    if (result.typedStatus !== 'completed') throw unavailable(result.typedStatus === 'interrupted' ? 'VOICE_TURN_INTERRUPTED'
+      : result.typedStatus === 'unavailable' ? 'UNAVAILABLE' : 'VOICE_TURN_BUSY');
+    return { sessionId: attempt.sessionId, locale, reply: result.reply, actions: [] };
+  } finally {
+    if (voice.pendingTyped === pending) voice.pendingTyped = null;
   }
 }
 
@@ -2622,11 +2658,14 @@ async function runActions(actions) {
   return { ok: !failed && !cancelled, cancelled, applied, failed };
 }
 
+let interfaceNavigationRevision = 0;
+
 function onNourState(status) {
   const nextRoute = routePathFromStatus(status) || lastRoute;
   const routeChanged = Boolean(nextRoute && nextRoute !== lastRoute);
   const aiNavigation = routeChanged ? (consumeAiRoute(nextRoute) || Date.now() <= aiNavUntil) : false;
   if (routeChanged) {
+    interfaceNavigationRevision++;
     const carriedClick = interactionCarriesToRoute(interfaceContext.click, nextRoute)
       ? { ...interfaceContext.click, route: nextRoute }
       : null;
@@ -4030,7 +4069,8 @@ function pausePresentationForVoiceEnd() {
 
 function handleLiveTool(toolCall) {
   const entries = (toolCall?.functionCalls || []).map((call) => {
-    const entry = { call, epoch: voice.responseFence?.epoch, viewEpoch: aiActionEpoch };
+    const entry = { call, epoch: voice.responseFence?.epoch, viewEpoch: aiActionEpoch,
+      navigationRevision: voice.pendingTyped?.navigationRevision };
     voice.pendingTools.set(call.id, entry);
     return entry;
   });
@@ -4045,7 +4085,8 @@ async function handleLiveToolNow(entries) {
   for (const entry of entries) {
     if (!pending(entry)) continue;
     const { call } = entry;
-    const stale = () => entry.epoch !== voice.responseFence?.epoch || entry.viewEpoch !== aiActionEpoch || voice.responseFence?.blocked;
+    const stale = () => entry.epoch !== voice.responseFence?.epoch || entry.viewEpoch !== aiActionEpoch || voice.responseFence?.blocked
+      || (entry.navigationRevision !== undefined && entry.navigationRevision !== interfaceNavigationRevision);
     if (stale()) { responses.push({ id: call.id, name: call.name, response: { ok: false, error: 'TURN_CANCELLED' } }); continue; }
     try {
       const midSpeech = voice.autoPresentation && (state.voice === 'speaking' || state.voice === 'processing');
@@ -4131,7 +4172,7 @@ function startVoice(options) {
 }
 
 async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent = false, tour = false, recovery = false, muted = false } = {}) {
-  if (voice.stopping || state.resetting) return false;
+  if (voice.stopping || state.resetting || state.busy || state.submitting) return false;
   if (voiceIsActive()) {
     if (shouldOpenPanel) openPanel();
     return true;
@@ -4182,6 +4223,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
   const generation = ++voice.generation;
   const lifecycle = new AbortController();
   voice.lifecycle = lifecycle;
+  voice.typedTurns = false;
   voice.responseFence = new ResponseFence();
   voice.responseInFlight = false;
   const setup = (operation) => boundedVoiceOperation(lifecycle.signal, VOICE_TIMEOUTS.setup, 'SETUP_TIMEOUT', operation);
@@ -4285,7 +4327,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
       channelCount: micSettings.channelCount ?? null,
       worklet: Boolean(voice.micNode)
     });
-    const transport = await setup(() => gateway ? import('./voice-gateway.js?v=5') : import('./vendor/genai.js'));
+    const transport = await setup(() => gateway ? import('./voice-gateway.js?v=6') : import('./vendor/genai.js'));
     if (generation !== voice.generation) return false;
     voice.active = true;
     voice.startPhase = 'connect';
@@ -4324,7 +4366,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
           if (!suppressed && message.serverContent?.outputTranscription?.text) {
             voice.narrationNudges = 0;
             voice.assistantText += message.serverContent.outputTranscription.text;
-            appendVoiceTranscript('assistant', message.serverContent.outputTranscription.text);
+            if (!voice.pendingTyped?.accepted) appendVoiceTranscript('assistant', message.serverContent.outputTranscription.text);
             processNarrationCues();
           }
           for (const part of suppressed ? [] : message.serverContent?.modelTurn?.parts || []) {
@@ -4401,6 +4443,14 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
         },
         onstatus: (status) => {
           if (generation !== voice.generation) return;
+          if (status.typedTurns === 1) voice.typedTurns = true;
+          if (status.typedId && status.typedId === voice.pendingTyped?.id) {
+            if (status.typedStatus === 'accepted') {
+              voice.pendingTyped.accepted = true;
+              voice.awaitingReply = true;
+              updatePill();
+            } else voice.pendingTyped.resolve(status);
+          }
           setVoiceAllowance(status);
           onPresentationResumeStatus(status);
         },

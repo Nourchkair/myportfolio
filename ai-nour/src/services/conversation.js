@@ -16,6 +16,7 @@ import { buildGroundingContext, normalizeOverrides } from '../knowledge/groundin
 import { updateVisitorProfile } from '../sessions/visitor.js';
 import { normalizeConsent } from '../privacy/consent.js';
 import { concurrentTokenBudget } from '../live/token-budget.js';
+import { sha256Hex } from '../auth/secure.js';
 
 function cleanText(value, max) {
   const text = String(value || '').replace(/\s+/g, ' ').trim();
@@ -101,17 +102,32 @@ export async function handleChat({
   if (!session) {
     session = await createSessionForOwner({ db, ownerHash, locale, state: newConsent ? { consent: newConsent } : {}, now, ttlMs: config.limits.sessionTtlMs });
   }
-  const reservation = await cost.reserveText({ ownerHash, sessionId: session.id, now });
-
-  try {
-  if (body.clientMessageId) {
-    const claimed = await db.claimAction({
-      key: `chat:${session.id}:${body.clientMessageId}`,
-      type: 'chat_message',
-      now
-    });
-    if (!claimed) throw conflict('This message was already processed');
+  const clientId = body.clientMessageId;
+  if (clientId !== undefined && (typeof clientId !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(clientId))) throw badRequest('Invalid client message ID');
+  const turnId = clientId ? await sha256Hex(`chat:${session.id}:${clientId}`) : null;
+  const claimKey = clientId ? `chat:${session.id}:${clientId}` : null;
+  if (turnId) {
+    const replay = async () => {
+      const saved = await db.getTextTurn(session.id, turnId);
+      if (!saved.assistant) return null;
+      if (saved.user?.content !== message) throw conflict('This message ID already belongs to another message');
+      return { sessionId: session.id, locale: saved.assistant.locale, reply: saved.assistant.content,
+        actions: [], replayed: true, turnId, usage: saved.assistant.meta.usage, costUsdMicros: saved.assistant.meta.costUsdMicros,
+        budget: await cost.budget(now), rateLimit: { remaining: rate.remaining, resetAt: rate.resetAt } };
+    };
+    const saved = await replay();
+    if (saved) return saved;
+    if (!await db.claimAction({ key: claimKey, type: 'chat_message', now })) {
+      const completed = await replay();
+      if (completed) return completed;
+      throw conflict('This message is still processing or its outcome is not yet known');
+    }
   }
+
+  let reservation;
+  let commitAttempted = false;
+  try {
+  reservation = await cost.reserveText({ ownerHash, sessionId: session.id, now });
 
   const history = await historyContents({ db, sessionId: session.id, maxMessages: config.limits.maxHistoryMessages });
   const previousMessages = await db.listMessages(session.id, 20);
@@ -195,13 +211,17 @@ export async function handleChat({
       : "I couldn't find a reliable answer in the public portfolio.";
   }
 
-  await appendTurn({
+  commitAttempted = true;
+  const meta = { actions: uniqueActions, model: response?.model || config.textModel, source: 'text', portfolioContext };
+  if (turnId) await db.appendTextTurn({ sessionId: session.id, turnId, userText: message, assistantText: reply,
+    locale, usage: totalUsage, meta: { ...meta, usage: totalUsage, costUsdMicros: totalCostMicros }, visitor, now: Date.now(), expiresAt: Date.now() + config.limits.sessionTtlMs });
+  else await appendTurn({
     db,
     session,
     userText: message,
     assistantText: reply,
     locale,
-    meta: { actions: uniqueActions, model: response?.model || config.textModel, source: 'text', portfolioContext },
+    meta,
     usage: totalUsage,
     visitor,
     now,
@@ -234,6 +254,7 @@ export async function handleChat({
   await cost.reconcileText({ id: reservation.id, reportedUsdMicros: totalCostMicros, now }).catch(() => {});
   return {
     sessionId: session.id,
+    ...(turnId ? { turnId } : {}),
     locale,
     reply,
     actions: uniqueActions,
@@ -245,7 +266,8 @@ export async function handleChat({
     budgetBefore: { allowed: true }
   };
   } catch (error) {
-    await cost.failText({ id: reservation.id, now }).catch(() => {});
+    if (reservation) await cost.failText({ id: reservation.id, now }).catch(() => {});
+    if (claimKey && !commitAttempted) await db.releaseFailedChatClaim(claimKey).catch(() => {});
     throw error;
   }
 }

@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { createDb } from '../src/db/index.js';
+import { handleChat } from '../src/services/conversation.js';
 
 test('text reservations enforce UTC day and month windows atomically', async (t) => {
   const sqlite = new DatabaseSync(':memory:');
@@ -38,6 +39,30 @@ test('text reservations enforce UTC day and month windows atomically', async (t)
     }
   };
   const db = createDb(d1);
+  await t.test('chat retry replays one atomic turn without another model call', async () => {
+    const now = Date.now();
+    await db.createSession({ id: 'chat-session', ownerHash: 'owner', locale: 'en', state: {}, now, expiresAt: now + 60000 });
+    let generated = 0;
+    let reservations = 0;
+    const args = {
+      db, ownerHash: 'owner', clientHash: 'client', now,
+      config: { limits: { maxMessageChars: 2000, maxHistoryMessages: 16, sessionTtlMs: 60000, chatRateLimit: 20,
+        globalChatRateLimit: 20, rateLimitWindowMs: 60000, summaryTriggerMessages: 20 } },
+      flags: {}, body: { sessionId: 'chat-session', clientMessageId: 'retry-1', message: 'Tell me about Safiy-Agent.' },
+      provider: { generate: async () => { generated++; return { text: 'A grounded answer.', usage: { prompt: 10, output: 5 } }; } },
+      cost: { reserveText: async () => ({ id: `text-${++reservations}` }), recordText: async () => 1,
+        reconcileText: async () => {}, budget: async () => ({ allowed: true }) }, requestId: 'test-chat'
+    };
+    const initial = await handleChat(args);
+    const replay = await handleChat(args);
+    assert.equal(replay.replayed, true);
+    assert.equal(replay.reply, initial.reply);
+    assert.equal(replay.turnId, initial.turnId);
+    assert.equal(generated, 1);
+    assert.equal(reservations, 1);
+    assert.equal((await db.listMessages('chat-session')).length, 2);
+    await assert.rejects(handleChat({ ...args, body: { ...args.body, message: 'A different message.' } }), { status: 409 });
+  });
   const now = Date.UTC(2026, 11, 20, 12, 0, 1);
   const dayStart = Date.UTC(2026, 11, 20);
   const monthStart = Date.UTC(2026, 11, 1);

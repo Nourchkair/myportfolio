@@ -98,6 +98,26 @@ export function createDb(d1) {
     return (result.results || []).map(mapMessage).reverse();
   }
 
+  async function getTextTurn(sessionId, turnId) {
+    const result = await d1.prepare('SELECT * FROM session_messages WHERE session_id=? AND id IN (?,?)')
+      .bind(sessionId, `${turnId}:user`, `${turnId}:assistant`).all();
+    const messages = (result.results || []).map(mapMessage);
+    return { user: messages.find((item) => item.role === 'user'), assistant: messages.find((item) => item.role === 'assistant') };
+  }
+
+  async function appendTextTurn({ sessionId, turnId, userText, assistantText, locale, usage, meta, visitor, now, expiresAt }) {
+    const write = (role, text, timestamp, tokens, metadata) => d1.prepare(`
+      INSERT INTO session_messages(id,session_id,role,content,locale,created_at,token_count,meta_json) VALUES(?,?,?,?,?,?,?,?)
+    `).bind(`${turnId}:${role}`, sessionId, role, text, locale, timestamp, tokens, JSON.stringify(metadata));
+    await d1.batch([
+      write('user', userText, now, usage.prompt ?? null, {}),
+      ...(assistantText ? [write('assistant', assistantText, now + 1, usage.output ?? null, meta)] : []),
+      d1.prepare(`UPDATE sessions SET state_json=json_patch(state_json, json(?)),
+        turn_count=turn_count+?, updated_at=MAX(updated_at,?), expires_at=MAX(expires_at,?) WHERE id=?`)
+        .bind(JSON.stringify({ locale, lastTurnAt: now, ...(visitor ? { visitor } : {}) }), Number(Boolean(assistantText)), now, expiresAt, sessionId)
+    ]);
+  }
+
   async function listSessions(limit = 50) {
     const result = await d1.prepare(
       'SELECT s.*, (SELECT COUNT(*) FROM session_messages m WHERE m.session_id=s.id) AS message_count FROM sessions s ORDER BY s.updated_at DESC LIMIT ?'
@@ -220,6 +240,10 @@ export function createDb(d1) {
       "INSERT INTO action_ledger(action_key,action_type,status,payload,created_at) VALUES(?,?,'claimed','{}',?) ON CONFLICT(action_key) DO NOTHING"
     ).bind(key, type, now).run();
     return (result.meta?.changes || 0) === 1;
+  }
+
+  async function releaseFailedChatClaim(key) {
+    await d1.prepare("DELETE FROM action_ledger WHERE action_key=? AND action_type='chat_message' AND status='claimed'").bind(key).run();
   }
 
   async function audit({ actor, action, detail = {}, now }) {
@@ -777,6 +801,8 @@ export function createDb(d1) {
     updateSessionSummary,
     appendMessage,
     appendGatewayTurn,
+    appendTextTurn,
+    getTextTurn,
     listMessages,
     listSessions,
     deleteExpiredSessions,
@@ -792,6 +818,7 @@ export function createDb(d1) {
     logEvent,
     listOpsEvents,
     claimAction,
+    releaseFailedChatClaim,
     createContact,
     getContact,
     listContacts,

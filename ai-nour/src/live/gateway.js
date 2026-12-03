@@ -2,7 +2,7 @@ import { loadConfig } from '../config.js';
 import { createDb } from '../db/index.js';
 import { AppError } from '../http/errors.js';
 import { json } from '../http/json.js';
-import { requireLive } from '../controls/flags.js';
+import { requireLive, requireText } from '../controls/flags.js';
 import { detectLocale, getOwnedSession, requireCurrentConsent } from '../sessions/manager.js';
 import { buildLiveSetup } from '../services/conversation.js';
 import { createGatewayLedger, voicePeriodEnd, VOICE_SLICE_MS } from './gateway-ledger.js';
@@ -11,6 +11,7 @@ import { consumeGatewayInputBudget, createGatewayInputBudget } from './gateway-i
 import { gatewayOwnerAllowed, gatewayUpgradeAllowed } from './gateway-access.js';
 import { isPrepaymentDepleted, isQuotaCloseReason } from '../../../src/ai-nour/live-errors.js';
 import { progressResponse, responseTimeout, startResponse } from './response-watch.js';
+import { sha256Hex } from '../auth/secure.js';
 
 const SETUP_MS = 12_000;
 const HEARTBEAT_MS = 12_000;
@@ -107,7 +108,7 @@ export class VoiceGateway {
         usage: { usdMicros: 0, inputTokens: 0, outputTokens: 0 }, missingUsage: false
       };
       this.active = active;
-      this.send(active, { gateway: { traceId: active.id } });
+      this.send(active, { gateway: { traceId: active.id, typedTurns: 1 } });
       const browserEnded = () => { void this.end(active, 'DISCONNECTED'); };
       relay.addEventListener('message', (event) => this.receiveBrowser(active, event.data));
       relay.addEventListener('close', browserEnded);
@@ -294,8 +295,16 @@ export class VoiceGateway {
       active.lastActivity = now;
     }
     const resumeId = frame.clientContent?.resumeId;
-    if (frame.clientContent?.turnComplete && (active.turnRequested || (resumeId && active.audioTurnPending))) {
+    const typedId = frame.clientContent?.typedId;
+    if (frame.clientContent?.turnComplete && (active.turnRequested || active.typedAdmission || ((resumeId || typedId) && active.audioTurnPending))) {
       if (resumeId) this.send(active, { gateway: { resumeId, resumeStatus: 'busy' } });
+      if (typedId) this.send(active, { gateway: { typedId, typedStatus: 'busy' } });
+      return;
+    }
+    if (typedId) {
+      active.typedAdmission = true;
+      void this.forwardTyped(active, frame.clientContent, typedId).catch(() => this.end(active, 'PROVIDER_ERROR'))
+        .finally(() => { active.typedAdmission = false; });
       return;
     }
     if (resumeId) delete frame.clientContent.resumeId;
@@ -342,6 +351,44 @@ export class VoiceGateway {
     }
   }
 
+  async forwardTyped(active, content, typedId) {
+    try { await requireText(this.db); }
+    catch (error) {
+      if (!(error instanceof AppError)) throw error;
+      if (!active.ended) this.send(active, { gateway: { typedId, typedStatus: 'unavailable' } });
+      return;
+    }
+    const text = content.turns[0].parts[0].text.replace(/\s+/g, ' ').trim();
+    const sessionId = active.session.id;
+    const key = `chat:${sessionId}:${typedId}`;
+    const turnId = await sha256Hex(key);
+    const saved = await this.db.getTextTurn(sessionId, turnId);
+    if (active.ended) return;
+    if (saved.user?.content === text && saved.assistant) {
+      active.turnRequested = false;
+      return this.send(active, { gateway: { typedId, typedStatus: 'completed', reply: saved.assistant.content } });
+    }
+    if (!text || text.length > this.config.limits.maxMessageChars || active.audioTurnPending || saved.user ||
+        !await this.db.claimAction({ key, type: 'chat_message', now: Date.now() })) {
+      active.turnRequested = false;
+      if (!active.ended) this.send(active, { gateway: { typedId, typedStatus: 'busy' } });
+      return;
+    }
+    if (active.ended || active.audioTurnPending || Date.now() >= active.coveredUntil) {
+      if (!active.ended) { active.turnRequested = false; this.send(active, { gateway: { typedId, typedStatus: 'busy' } }); }
+      await this.db.releaseFailedChatClaim(key);
+      return;
+    }
+    active.typedTurn = { text, typedId, turnId };
+    active.turnRequested = true;
+    active.pendingUsage = true;
+    active.turnSentAt = Date.now();
+    startResponse(active, active.turnSentAt);
+    this.send(active, { gateway: { typedId, typedStatus: 'accepted' } });
+    active.upstream.send(JSON.stringify({ clientContent: { turns: [{ role: 'user', parts: [{ text }] }], turnComplete: true } }));
+    count(active, 'forwardedTextTurns');
+  }
+
   async receiveProvider(active, socket, raw) {
     if (active.upstream !== socket || active.finished) return;
     count(active, 'providerFrames');
@@ -354,6 +401,7 @@ export class VoiceGateway {
       mark(active, 'firstProviderVadMs', now);
       count(active, 'providerVadFrames');
       const activity = message.voiceActivity?.voiceActivityType || message.voiceActivityDetectionSignal?.vadSignalType;
+      if (['ACTIVITY_START', 'START_OF_SPEECH', 'VAD_SIGNAL_TYPE_SOS'].includes(activity)) active.audioTurnPending = true;
       if (['ACTIVITY_END', 'END_OF_SPEECH', 'VAD_SIGNAL_TYPE_EOS'].includes(activity)) startResponse(active, now);
     }
     if (message.setupComplete && !active.startedAt && !active.ended) {
@@ -425,8 +473,6 @@ export class VoiceGateway {
     }
     if (content?.turnComplete) {
       count(active, 'providerTurnCompletes');
-      active.turnRequested = false;
-      active.audioTurnPending = false;
       for (const id of active.tools.keys()) this.retireTool(active, id);
       if (active.turnUsage) {
         active.minuteInput += active.turnUsage.inputTokens;
@@ -438,7 +484,10 @@ export class VoiceGateway {
       }
       active.pendingUsage = false;
       active.audioTailBytes = 0;
-      await this.persist(active);
+      if (active.typedTurn) await this.persistTyped(active);
+      else await this.persist(active);
+      active.turnRequested = false;
+      active.audioTurnPending = false;
       active.outputInterrupted = false;
     }
     for (const id of message.toolCallCancellation?.ids || []) this.retireTool(active, id);
@@ -487,8 +536,24 @@ export class VoiceGateway {
     active.session.updatedAt = now;
   }
 
+  async persistTyped(active) {
+    const { typedId, turnId, text } = active.typedTurn;
+    const reply = active.assistant.trim();
+    const now = Date.now();
+    const interrupted = active.outputInterrupted || !reply;
+    await this.db.appendTextTurn({ sessionId: active.session.id, turnId, userText: text,
+      assistantText: interrupted ? '' : reply, locale: detectLocale(text), usage: {},
+      meta: { source: 'live_typed', status: interrupted ? 'interrupted' : 'completed' },
+      now, expiresAt: now + this.config.limits.sessionTtlMs });
+    active.session.updatedAt = now;
+    active.typedTurn = null;
+    active.assistant = '';
+    if (!active.ended) this.send(active, { gateway: { typedId, typedStatus: interrupted ? 'interrupted' : 'completed', ...(interrupted ? {} : { reply }) } });
+  }
+
   async persistFinalTranscript(active) {
     try {
+      if (active.typedTurn) { active.outputInterrupted = true; await this.persistTyped(active); }
       await this.persist(active);
     } catch {
       await this.db.logEvent({

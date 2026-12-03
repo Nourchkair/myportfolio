@@ -73,6 +73,8 @@ mock.on('connection', (socket) => {
       const message = structuredClone(transcript);
       const text = request.clientContent.turns[0].parts[0].text;
       assert.equal(request.clientContent.resumeId, undefined, 'Gateway acknowledgement ID leaked upstream');
+      assert.equal(request.clientContent.typedId, undefined, 'Typed ID leaked upstream');
+      if (text === 'Typed question on the live socket') delete message.serverContent.inputTranscription;
       if (text === 'resume test') resumeForwarded++;
       if (text === 'wait before turn completion') {
         delayedTurn = setTimeout(() => reply(message), 750);
@@ -191,6 +193,18 @@ async function check() {
   await ticket(first, 409);
   const b = connect(await ticket(second));
   await b.until((message) => message.setupComplete);
+  assert.equal((await b.until((message) => message.gateway?.typedTurns)).gateway.typedTurns, 1);
+  const typed = turn('Typed question on the live socket');
+  typed.clientContent.typedId = 'b'.repeat(24);
+  b.send(typed);
+  await b.until((message) => message.gateway?.typedStatus === 'accepted');
+  await b.until((message) => message.gateway?.typedStatus === 'completed');
+  await b.until((message) => message.serverContent?.turnComplete);
+  b.send(typed);
+  await b.until(() => b.messages.filter((message) => message.gateway?.typedStatus === 'completed').length === 2);
+  assert.equal(b.messages.filter((message) => message.gateway?.typedStatus === 'accepted').length, 1);
+  const typedHistory = await call(`/api/session/${second.sessionId}`, second.owner);
+  assert.equal(typedHistory.data.session.messages.filter(({ content }) => content === 'Typed question on the live socket').length, 1);
   const blocked = connect(await ticket(third));
   await blocked.closed;
   assert.equal(blocked.messages[0]?.gateway?.code, 'LIVE_SESSION_LIMIT');

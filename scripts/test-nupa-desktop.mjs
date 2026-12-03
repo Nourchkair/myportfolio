@@ -88,6 +88,14 @@ try {
     socket.onMessage((wire) => {
       const frame = JSON.parse(wire);
       if (frame.toolResponse) toolAcknowledged.resolve();
+      if (frame.clientContent?.typedId) {
+        const { typedId, turns } = frame.clientContent;
+        assert.equal(turns[0].parts[0].text, 'Can I type while you listen?');
+        sendFrame({ gateway: { typedId, typedStatus: 'accepted' } });
+        sendFrame({ serverContent: { outputTranscription: { text: 'Yes. Text and voice share this conversation.' } } });
+        sendFrame({ gateway: { typedId, typedStatus: 'completed', reply: 'Yes. Text and voice share this conversation.' } });
+        sendFrame({ serverContent: { turnComplete: true } });
+      }
       if (frame.clientContent?.resumeId) {
         const { resumeId, turns } = frame.clientContent;
         if (!firstResumeId) {
@@ -153,7 +161,8 @@ try {
         : body.message.includes('listen') ? 'Yes. Text and voice share this conversation.' :
           'The conversation stays available as you explore the portfolio.';
       sessions.get(body.sessionId).messages.push({ role: 'user', content: body.message }, { role: 'assistant', content: reply });
-      return json({ sessionId: body.sessionId, locale: 'en', reply, actions: [] });
+      return json({ sessionId: body.sessionId, locale: 'en', reply,
+        actions: chatSessions.length === 1 ? [{ type: 'navigate', section: 'home' }] : [] });
     }
     if (pathname === '/api/live/gateway-ticket') {
       ticketSessions.push(body.sessionId);
@@ -278,8 +287,13 @@ try {
   await capture('02-text-thinking');
   assert.equal(await input.inputValue(), 'Tell me about Safiy.');
   await input.fill('Unfinished follow-up');
+  await page.evaluate(() => { location.hash = '#/me'; });
+  await wait(() => window.NourOS?.getStatus().route === '/me');
   releaseChat();
   await visible(thread.getByText('The conversation stays available as you explore the portfolio.'));
+  assert.equal(await page.evaluate(() => window.NourOS.getStatus().route), '/me');
+  await page.evaluate(() => { location.hash = '#/home'; });
+  await wait(() => window.NourOS?.getStatus().route === '/home');
   assert.equal(await input.inputValue(), 'Unfinished follow-up');
   await panel.locator('[data-ainour="minimize"]').click();
   await hidden(panel);
@@ -336,6 +350,7 @@ try {
   await wait(() => window.testMicTracks.length === 1);
   await firstSocket;
   sendAllowance();
+  sendFrame({ gateway: { typedTurns: 1 } });
   sendFrame({ setupComplete: {} });
   await dockState('state', 'listening');
   await hidden(panel);
@@ -355,7 +370,8 @@ try {
   await toggle.click();
   await visible(thread.getByText('Can I type while you listen?'));
   await visible(thread.getByText('Yes. Text and voice share this conversation.'));
-  assert.equal(chatSessions[1], ticketSessions[0]);
+  assert.equal(chatSessions.length, 1, 'Typed Live turn must not also call the HTTP text model');
+  assert.equal(await thread.getByText('Yes. Text and voice share this conversation.').count(), 1);
   await panel.locator('[data-ainour="minimize"]').click();
   await hidden(panel);
 
