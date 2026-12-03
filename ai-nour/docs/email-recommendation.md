@@ -1,5 +1,7 @@
 # Automated email — Phase 4 approval and configuration package
 
+> **Phase 2.9.6 update:** `phase-2.9.6-email-notifications.md` is the authoritative implementation and configuration handoff. This earlier proposal is retained as history; where details conflict, the newer handoff takes precedence.
+
 Status: **Resend Free approved as the preferred transactional provider, subject to account/domain setup and approval. No DNS records were changed and no real email was sent.**
 
 ## Verified Resend Free limits (26 November 2026)
@@ -98,7 +100,7 @@ EMAIL_MAX_ATTEMPTS=5
 EMAIL_RETRY_BASE_SECONDS=60
 ```
 
-`EMAIL_SEND_ENABLED` must remain `false` until the domain is verified and a test send is explicitly approved. With it false, jobs are recorded as `dry_run`; no network call is made to Resend.
+`EMAIL_SEND_ENABLED` must remain `false` until the domain is verified and a test send is explicitly approved. With it false, jobs stay queued; no network call is made to Resend.
 
 ## Implemented email lifecycle
 
@@ -113,7 +115,7 @@ EMAIL_RETRY_BASE_SECONDS=60
 | 24-hour reminder | Confirmed booking enters 23–25h window | Visitor | `appointment-reminder:24h:<booking_id>:<start_utc>` |
 | 1-hour reminder | Confirmed booking enters 30–90m window | Visitor | `appointment-reminder:1h:<booking_id>:<start_utc>` |
 
-Visitor email requires an active `email` consent scope. Internal notifications go only to the configured administrator address and contain the inquiry summary needed to act; no email body is copied into the CRM sheet.
+Visitor email requires active transactional-email consent and applicable record/contact consent. Owner notifications go only to the configured administrator address and contain a record reference, not visitor details or inquiry content.
 
 ## Retry, delivery tracking and duplicate protection
 
@@ -121,11 +123,11 @@ Visitor email requires an active `email` consent scope. Internal notifications g
 - A unique index on `dedupe_key` prevents duplicate local jobs.
 - Resend receives `Idempotency-Key: <dedupe_key>` on every send; keys are unique per message and valid for 24 hours.
 - Failed attempts use exponential backoff (`EMAIL_RETRY_BASE_SECONDS × 2^(attempt-1)`, capped at 6 hours), then `dead_letter` after `EMAIL_MAX_ATTEMPTS`.
-- A job stuck in `sending` for more than 10 minutes is returned to `queued` by scheduled cleanup.
+- A job stuck in `sending` for more than 10 minutes becomes `uncertain`; it is never blindly returned to `queued`.
 - Resend webhooks are verified as Svix signatures over the raw body, with a 5-minute replay window and constant-time comparison. Duplicate `svix-id` events are ignored.
 - `email.sent`, `email.delivered`, `email.bounced`, `email.complained`, `email.delivery_delayed`, and `email.failed` update the local job.
 - Rescheduling or cancelling an appointment cancels queued reminders for the old slot.
-- Admin can requeue a failed/dead-letter/cancelled job; every retry is audited.
+- Admin can requeue only a known `failed` or `dead_letter` job; uncertain and accepted sends cannot be retried.
 
 ## Gmail fallback
 
@@ -137,7 +139,7 @@ Visitor email requires an active `email` consent scope. Internal notifications g
 
 ## Private-beta fallback
 
-The current deployment does not require Resend credentials. With `EMAIL_SEND_ENABLED=false`, the Worker records every email job and processes it as `dry_run`; no Resend key, domain, or webhook is needed. The admin can inspect the queue, retries, and statuses. Enabling real delivery is a separate approved step.
+The current deployment does not require Resend credentials. With `EMAIL_SEND_ENABLED=false`, jobs stay queued and no provider request is made; the admin can inspect delivery state without triggering a send. Enabling real delivery is a separate approved step.
 
 ## Approval gates
 

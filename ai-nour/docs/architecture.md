@@ -80,7 +80,7 @@ Production fails closed on `POST /api/live/token`. `VOICE_GATEWAY_ENABLED` is fa
 6. `scheduled` queues 24-hour/1-hour reminders for confirmed bookings and processes due jobs.
 7. Resend webhooks are Svix-verified over the raw body, replay-limited, and deduped by `svix-id`; statuses include sent/delivered/bounced/complained.
 8. Rescheduling/cancellation cancels queued reminders for the old slot.
-9. `EMAIL_SEND_ENABLED=false` yields `dry_run` and no network send.
+9. `EMAIL_SEND_ENABLED=false` leaves jobs queued and makes no provider request; provider acceptance and delivery are distinct states.
 
 ## CRM flow
 

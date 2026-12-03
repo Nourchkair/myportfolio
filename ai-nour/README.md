@@ -151,9 +151,9 @@ admin/ private UI ──► scripts/admin-server.mjs ──► Worker /api/admin
 - The production direct-token route fails closed. The controlled voice gateway remains disabled in the production config until provider, security and budget preflight is approved; do not treat a local test as permission to enable it.
 - Text and voice spend use atomic holds against `$2.00 USD` per UTC day and `$15.00 USD` per UTC calendar month. Historical usage is counted only in its calendar month; open reservations remain counted until settled.
 - Source production voice limits are 600 active seconds per anonymous browser credential per UTC day and two concurrent global connections. Voice can be reactivated while allowance remains; the production gateway stays off by default.
-- Google writes are off by default and require an admin flag. With writes enabled, Calendar invitations are consent-gated; synthetic tests use one `@example.invalid` attendee and no real visitor.
+- Google writes are off by default and require an admin flag. Google-generated attendee invitations remain disabled; when approved, the single visitor invitation channel is a Resend-delivered iCalendar attachment.
 - Gmail adapter has no send method; it creates drafts only.
-- Resend is prepared but `EMAIL_SEND_ENABLED=false` by default; local processing is dry-run.
+- Resend is prepared but `EMAIL_SEND_ENABLED=false` by default; queued jobs remain queued and no provider request is made. Tests use mocked delivery only.
 - No R2, paid auth, or paid database is activated. External writes and Resend remain disabled; the admin remains private. Gemini is on paid tier within the approved caps.
 - CRM headers are applied to the live Sheet. Production D1→Sheet sync is manual and idempotent; automatic per-event sync is not enabled.
 

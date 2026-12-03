@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { createDb } from '../src/db/index.js';
 import { createCrmService } from '../src/services/crm.js';
+import { createAppointmentRecoveryService } from '../src/services/appointment-recovery.js';
 import { createEmailService } from '../src/integrations/email/index.js';
 import { createCalendarAdapter } from '../src/integrations/google/calendar.js';
 import { CONSENT_VERSION } from '../src/privacy/consent.js';
@@ -496,6 +497,196 @@ test('receptionist capabilities default off and owner notification shutdown does
   assert.equal(delivered.length, 1);
   assert.match(delivered[0].subject, /daily activity totals/i);
   assert.equal(delivered[0].to[0], f.config.email.internalTo);
+  assert.match(delivered[0].text, /Visitor sessions: \d+/);
+  assert.match(delivered[0].text, /Text interactions: \d+/);
+  assert.match(delivered[0].text, /Voice sessions: \d+/);
+  assert.match(delivered[0].text, /Estimated internal AI cost: \$\d+\.\d{4} USD/);
+  assert.equal(delivered[0].text.includes(inquiry.summary), false);
+});
+
+test('appointment recovery is generic, stored-email-only, one-use, expiring and appointment-scoped', async (t) => {
+  const f = await fixture(t);
+  const appointmentId = await f.book();
+  await f.db.setControl('receptionist_appointment_recovery_enabled', 'true', f.clock());
+  f.config.email.recoverySecret = 'synthetic-recovery-secret-at-least-32-bytes';
+  const sent = [];
+  const email = createEmailService({
+    config: f.config,
+    clock: f.clock,
+    fetchImpl: async (_url, options) => { sent.push(JSON.parse(options.body)); return Response.json({ id: `mock-${sent.length}` }); }
+  });
+  const recovery = createAppointmentRecoveryService({ db: f.db, config: f.config, email, crm: f.crm, clientKey: () => 'unused', clock: f.clock });
+  const client = '198.51.100.23';
+  const notMatched = await recovery.requestCode({ body: { reference: appointmentId, email: 'other@example.invalid', locale: 'en' }, client });
+  const requested = await recovery.requestCode({ body: { reference: appointmentId, email: address, locale: 'en' }, client });
+  assert.deepEqual(notMatched.message, requested.message);
+  assert.equal(notMatched.ok, true);
+  assert.equal(typeof notMatched.challengeId, 'string');
+  assert.notEqual(notMatched.challengeId, requested.challengeId);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS total FROM appointment_recovery_challenges').get().total, 1);
+
+  const pendingChallenge = f.sqlite.prepare('SELECT code_hash,encrypted_code FROM appointment_recovery_challenges WHERE id=?').get(requested.challengeId);
+  assert.ok(pendingChallenge.encrypted_code);
+  await email.processQueued({ db: f.db, now: f.clock() });
+  const verificationMail = sent.find((message) => /verification code/i.test(message.subject));
+  assert.ok(verificationMail);
+  assert.deepEqual(verificationMail.to, [address]);
+  const firstCode = verificationMail.text.match(/(?:code is:|verification code:?)\s*(\d{6})/i)?.[1];
+  assert.match(firstCode || '', /^\d{6}$/);
+  const storedJob = f.sqlite.prepare("SELECT body,to_email FROM email_jobs WHERE recovery_challenge_id=?").get(requested.challengeId);
+  assert.equal(storedJob.body, '');
+  assert.equal(storedJob.to_email, address);
+  const challenge = f.sqlite.prepare('SELECT code_hash,encrypted_code,attempts FROM appointment_recovery_challenges WHERE id=?').get(requested.challengeId);
+  assert.doesNotMatch(JSON.stringify(challenge), new RegExp(firstCode));
+  assert.equal(challenge.encrypted_code, null);
+
+  const wrongCode = firstCode === '000000' ? '000001' : '000000';
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const wrong = await recovery.verify({ body: { reference: appointmentId, challengeId: requested.challengeId, code: wrongCode }, client });
+    assert.deepEqual(wrong, { ok: true, verified: false });
+  }
+  const locked = f.sqlite.prepare('SELECT attempts,encrypted_code FROM appointment_recovery_challenges WHERE id=?').get(requested.challengeId);
+  assert.equal(locked.attempts, 5);
+  assert.equal(locked.encrypted_code, null);
+  assert.deepEqual(await recovery.verify({ body: { reference: appointmentId, challengeId: requested.challengeId, code: firstCode }, client }), { ok: true, verified: false });
+
+  const secondRequest = await recovery.requestCode({ body: { reference: appointmentId, email: address, locale: 'en' }, client });
+  await email.processQueued({ db: f.db, now: f.clock() });
+  const secondMail = sent.filter((message) => /verification code/i.test(message.subject)).at(-1);
+  assert.ok(secondMail);
+  assert.deepEqual(secondMail.to, [address]);
+  const secondCode = secondMail.text.match(/(?:code is:|verification code:?)\s*(\d{6})/i)?.[1];
+  assert.match(secondCode || '', /^\d{6}$/);
+  const verified = await recovery.verify({ body: { reference: appointmentId, challengeId: secondRequest.challengeId, code: secondCode }, client });
+  assert.equal(verified.verified, true);
+  assert.equal(verified.appointment.id, appointmentId);
+  assert.equal(Object.hasOwn(verified.appointment, 'inquiryId'), false);
+  assert.ok(verified.expiresAt > f.clock() && verified.expiresAt <= f.clock() + 15 * 60_000);
+  assert.deepEqual(await recovery.verify({ body: { reference: appointmentId, challengeId: secondRequest.challengeId, code: secondCode }, client }), { ok: true, verified: false });
+
+  const expiring = await recovery.requestCode({ body: { reference: appointmentId, email: address }, client });
+  f.advance(10 * 60_000 + 1);
+  assert.deepEqual(await recovery.verify({ body: { reference: appointmentId, challengeId: expiring.challengeId, code: '123456' }, client }), { ok: true, verified: false });
+
+  await assert.rejects(f.crm.prepareRecovered({ capability: verified.capability, action: 'cancel', requestKey: 'recovery-other-target', details: { appointmentId: '00000000-0000-0000-0000-000000000000', revision: 1 } }), { status: 403 });
+  const details = { appointmentId, revision: 1 };
+  const requestKey = 'recovery-cancel-1';
+  const prepared = await f.crm.prepareRecovered({ capability: verified.capability, action: 'cancel', requestKey, details });
+  assert.equal(prepared.action, 'cancel');
+  assert.equal(f.calls.filter(([action]) => action === 'cancel').length, 0);
+  await assert.rejects(f.crm.executeRecovered({ capability: verified.capability, action: 'cancel', requestKey, details }), { status: 403 });
+  const cancelled = await f.crm.executeRecovered({ capability: verified.capability, action: 'cancel', requestKey, details, confirmationToken: prepared.confirmationToken });
+  assert.equal(cancelled.status, 'done');
+  assert.equal(f.calls.filter(([action]) => action === 'cancel').length, 1);
+  assert.equal((await f.crm.recoveredAppointment({ capability: verified.capability })).status, 'cancelled');
+  const bookingRow = await f.db.getBookingForOwner(appointmentId, 'owner-a');
+  await f.crm.withdraw({ owner: 'owner-a', body: { sessionId: 'session-a', contactId: bookingRow.contact_id, scopes: ['transactional_email'] } });
+  assert.ok(f.sqlite.prepare('SELECT expires_at FROM appointment_recovery_capabilities WHERE token_hash=?').get(await sha256Hex(verified.capability)).expires_at > f.clock());
+  await assert.rejects(f.crm.recoveredAppointment({ capability: verified.capability }), { status: 403 });
+  f.advance(15 * 60_000 + 1);
+  await assert.rejects(f.crm.recoveredAppointment({ capability: verified.capability }), { status: 403 });
+  await f.db.cleanup({ now: f.clock(), rateWindowMs: 600_000 });
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS total FROM appointment_recovery_capabilities').get().total, 0);
+  assert.equal(f.sqlite.prepare('SELECT encrypted_code FROM appointment_recovery_challenges WHERE id=?').get(secondRequest.challengeId).encrypted_code, null);
+
+});
+
+test('confirmed, rescheduled and cancelled records produce one sequenced Resend calendar-invitation channel', async (t) => {
+  const f = await fixture(t);
+  const appointmentId = await f.book();
+  const payloads = [];
+  let earlyWebhook = null;
+  let email;
+  email = createEmailService({
+    config: f.config,
+    clock: f.clock,
+    fetchImpl: async (_url, options) => {
+      const payload = JSON.parse(options.body);
+      payloads.push(payload);
+      const providerId = `provider-${payloads.length}`;
+      if (payload.attachments?.length && !earlyWebhook) {
+        earlyWebhook = await email.recordEvent({
+          db: f.db,
+          event: { type: 'email.delivered', data: { email_id: providerId } },
+          svixId: 'svix-delivered-early', now: f.clock()
+        });
+      }
+      return Response.json({ id: providerId });
+    }
+  });
+  const initial = await email.processQueued({ db: f.db, now: f.clock() });
+  assert.equal(initial.every((item) => item.status === 'accepted'), true);
+  let invitation = payloads.find((item) => item.to[0] === address && item.attachments?.[0]);
+  assert.ok(invitation.attachments?.[0]);
+  assert.deepEqual(earlyWebhook, { applied: true, duplicate: false, type: 'email.delivered', emailId: `provider-${payloads.indexOf(invitation) + 1}` });
+  let calendar = atob(invitation.attachments[0].content);
+  assert.match(calendar, /METHOD:REQUEST/);
+  assert.match(calendar, /SEQUENCE:0/);
+  const uid = calendar.match(/UID:[^\r\n]+/)[0];
+  const visitorProviderId = `provider-${payloads.indexOf(invitation) + 1}`;
+  const accepted = f.sqlite.prepare("SELECT status,accepted_at,delivered_at,provider_message_id FROM email_jobs WHERE kind='appointment_confirmation'").get();
+  assert.equal(accepted.status, 'delivered');
+  assert.ok(accepted.accepted_at);
+  assert.ok(accepted.delivered_at);
+  assert.equal(accepted.provider_message_id, visitorProviderId);
+  const webhook = { type: 'email.delivered', data: { email_id: accepted.provider_message_id } };
+  assert.deepEqual(await email.recordEvent({ db: f.db, event: webhook, svixId: 'svix-delivered-early', now: f.clock() }), { applied: false, duplicate: true, type: 'email.delivered', emailId: visitorProviderId });
+  assert.deepEqual(await email.recordEvent({ db: f.db, event: webhook, svixId: 'svix-delivered-repeat', now: f.clock() }), { applied: true, duplicate: false, type: 'email.delivered', emailId: visitorProviderId });
+  assert.equal(f.sqlite.prepare("SELECT status FROM email_jobs WHERE kind='appointment_confirmation'").get().status, 'delivered');
+
+  await f.act(inputs('reschedule', { appointmentId, revision: 1, ...period(start + H) }));
+  await email.processQueued({ db: f.db, now: f.clock() });
+  invitation = payloads.filter((item) => item.to[0] === address && item.attachments?.[0]).at(-1);
+  calendar = atob(invitation.attachments[0].content);
+  assert.match(calendar, /METHOD:REQUEST/);
+  assert.match(calendar, /SEQUENCE:1/);
+  assert.equal(calendar.match(/UID:[^\r\n]+/)[0], uid);
+  assert.match(calendar, /DTSTART:20261209T160000Z/);
+
+  await f.act(inputs('cancel', { appointmentId, revision: 2 }));
+  await email.processQueued({ db: f.db, now: f.clock() });
+  invitation = payloads.filter((item) => item.to[0] === address && item.attachments?.[0]).at(-1);
+  calendar = atob(invitation.attachments[0].content);
+  assert.match(calendar, /METHOD:CANCEL/);
+  assert.match(calendar, /STATUS:CANCELLED/);
+  assert.match(calendar, /SEQUENCE:2/);
+  assert.equal(calendar.match(/UID:[^\r\n]+/)[0], uid);
+  assert.equal(invitation.to[0], address);
+  assert.match(invitation.text, new RegExp(appointmentId));
+  assert.equal(JSON.stringify(payloads.filter((item) => item.to[0] === f.config.email.internalTo)).includes(inquiry.summary), false);
+});
+
+test('uncertain or stale email sends are never automatically retried; 429 responses use bounded backoff', async (t) => {
+  const uncertain = await fixture(t);
+  await uncertain.book();
+  let networkCalls = 0;
+  const timeoutEmail = createEmailService({ config: uncertain.config, clock: uncertain.clock, fetchImpl: async () => { networkCalls += 1; throw new Error('synthetic timeout'); } });
+  const timeoutResult = await timeoutEmail.processQueued({ db: uncertain.db, now: uncertain.clock() });
+  assert.ok(timeoutResult.length > 0);
+  assert.equal(timeoutResult.every((row) => row.status === 'uncertain'), true);
+  const callsAfterTimeout = networkCalls;
+  assert.deepEqual(await timeoutEmail.processQueued({ db: uncertain.db, now: uncertain.clock() }), []);
+  assert.equal(networkCalls, callsAfterTimeout);
+  const stale = await uncertain.db.addEmailJob({ id: 'stale-job-00000001', kind: 'inquiry_acknowledgement', toEmail: address, subject: '', body: '', dedupeKey: 'stale-job-key', maxAttempts: 3, now: uncertain.clock() });
+  await uncertain.db.claimEmailJob({ id: stale.id, now: uncertain.clock() });
+  await uncertain.db.resetStaleEmailJobs({ before: uncertain.clock() + 1, now: uncertain.clock() + 1 });
+  assert.equal((await uncertain.db.getEmailJob(stale.id)).status, 'uncertain');
+  assert.equal((await uncertain.db.listDueEmailJobs({ now: uncertain.clock() + 100_000 })).some((job) => job.id === stale.id), false);
+
+  const retry = await fixture(t);
+  await retry.book();
+  retry.config.email.retryBaseMs = 1000;
+  retry.sqlite.exec("UPDATE email_jobs SET status='cancelled' WHERE kind!='appointment_confirmation'");
+  let retryCalls = 0;
+  const retryEmail = createEmailService({ config: retry.config, clock: retry.clock, fetchImpl: async () => { retryCalls += 1; return Response.json({ name: 'daily_quota_exceeded' }, { status: 429 }); } });
+  assert.equal((await retryEmail.processQueued({ db: retry.db, now: retry.clock() }))[0].status, 'queued');
+  retry.advance(1000);
+  assert.equal((await retryEmail.processQueued({ db: retry.db, now: retry.clock() }))[0].status, 'queued');
+  retry.advance(2000);
+  assert.equal((await retryEmail.processQueued({ db: retry.db, now: retry.clock() }))[0].status, 'dead_letter');
+  assert.equal(retryCalls, 3);
+  assert.equal(retry.sqlite.prepare("SELECT status FROM email_jobs WHERE kind='appointment_confirmation'").get().status, 'dead_letter');
+  assert.deepEqual(await retryEmail.processQueued({ db: retry.db, now: retry.clock() }), []);
 });
 
 test('admin receptionist APIs protect inquiry data and support filters, preferences, health and preview-only privacy', async (t) => {
@@ -519,7 +710,9 @@ test('admin receptionist APIs protect inquiry data and support filters, preferen
       sheets: { ok: false, error: 'SHEETS_NOT_CONFIGURED' }
     })
   };
-  registerAdminRoutes(router, { db: f.db, config, google, crm: f.crm });
+  const adminEmail = createEmailService({ config, clock: f.clock, fetchImpl: async () => Response.json({ id: 'admin-preview-only' }) });
+  const recoveryStats = { statistics: async () => ({ challenges_24h: 1, consumed_24h: 1, locked_24h: 0, active_challenges: 0, active_capabilities: 1 }) };
+  registerAdminRoutes(router, { db: f.db, config, google, crm: f.crm, email: adminEmail, recovery: recoveryStats });
   const headers = { authorization: `Bearer ${config.adminToken}` };
   const invoke = async (method, path, body, requestHeaders = headers) => {
     const url = new URL(path, 'http://localhost');
@@ -568,11 +761,19 @@ test('admin receptionist APIs protect inquiry data and support filters, preferen
 
   const notifications = await (await invoke('GET', '/api/admin/receptionist/notifications')).json();
   assert.equal(notifications.delivery.enabled, true);
+  assert.match(notifications.templatePreviews['en:appointment_confirmation'].text, /appointment with Nour is confirmed/i);
+  assert.match(notifications.templatePreviews['fr:appointment_confirmation'].text, /rendez-vous/i);
+  assert.equal(notifications.templates.some((item) => item.id === 'appointment_recovery_verification'), true);
   await assert.rejects(invoke('PATCH', '/api/admin/receptionist/notifications', { remindersEnabled: false, activitySummaryFrequency: 'monthly' }), { status: 400 });
   const validPrefs = validateNotificationPreferences({ remindersEnabled: false, activitySummaryFrequency: 'weekly', activitySummaryDay: 2, activitySummaryTime: '09:10' });
   const saved = await (await invoke('PATCH', '/api/admin/receptionist/notifications', validPrefs)).json();
   assert.equal(saved.preferences.activitySummaryFrequency, 'weekly');
   assert.equal(saved.deliveryEnabled, true); // still only a config report; no message was sent.
+  const recoveryView = await (await invoke('GET', '/api/admin/receptionist/recovery')).json();
+  assert.equal(recoveryView.statistics.active_capabilities, 1);
+  const emailLog = await (await invoke('GET', '/api/admin/email')).json();
+  assert.equal(JSON.stringify(emailLog.jobs).includes(address), false);
+  assert.equal(emailLog.jobs.some((job) => Object.hasOwn(job, 'provider_accepted')), true);
 
   const health = await (await invoke('GET', '/api/admin/receptionist/health')).json();
   assert.equal(health.integrations.googleOAuth.state, 'operational');

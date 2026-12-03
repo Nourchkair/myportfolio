@@ -11,7 +11,7 @@ const VALID_WORKFLOWS = new Set(['inquiry', 'booking', 'manage']);
 const VALID_ACTIONS = new Set(['inquiry', 'booking', 'reschedule', 'cancel']);
 const VALID_STAGES = new Set([
   'inquiry-form', 'preparing', 'review', 'resume-review', 'loading-slots', 'slots',
-  'availability-unavailable', 'loading-appointments', 'appointments', 'appointment-detail',
+  'availability-unavailable', 'loading-appointments', 'appointments', 'appointment-detail', 'recovery-request', 'recovery-code',
   'submitting', 'outcome'
 ]);
 const INQUIRY_TYPES = ['general', 'consulting', 'recruitment', 'partnership', 'media', 'other'];
@@ -22,6 +22,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
   let appointments = [];
   let availability = null;
   let completedAppointment = null;
+  let recovery = null;
   let busy = false;
   let expiryTimer = null;
 
@@ -37,7 +38,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
   }
 
   function persistenceAllowed() {
-    if (!task) return false;
+    if (!task || task.recoveryFlow || task.stage === 'recovery-request' || task.stage === 'recovery-code') return false;
     if (task.workflow === 'manage' || task.inquiryId) return true;
     const scopes = task.inquiryDetails?.consent || task.details?.consent;
     return scopes?.store === true && scopes?.contact === true;
@@ -60,12 +61,11 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
   function revoke(value = confirmation) {
     if (!value?.token || !task || !getSessionId?.()) return;
     // Confirmation bearer tokens are sent only in this authenticated POST body.
-    void api('/api/crm/confirmations/revoke', {
+    void api(task.recoveryFlow ? '/api/crm/recovery/confirmations/revoke' : '/api/crm/confirmations/revoke', {
       method: 'POST',
-      body: JSON.stringify({
-        sessionId: getSessionId(), action: value.action, requestKey: value.requestKey,
-        confirmationToken: value.token
-      })
+      body: JSON.stringify(task.recoveryFlow
+        ? { capability: recovery?.capability, action: value.action, requestKey: value.requestKey, confirmationToken: value.token }
+        : { sessionId: getSessionId(), action: value.action, requestKey: value.requestKey, confirmationToken: value.token })
     }).catch(() => {});
   }
 
@@ -80,6 +80,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       appointments = [];
       availability = null;
       completedAppointment = null;
+      recovery = null;
       try { sessionStorage.removeItem(TASK_STORE); } catch {}
     } else {
       saveTask();
@@ -228,6 +229,8 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     else if (task.stage === 'availability-unavailable') renderAvailabilityUnavailable(section);
     else if (task.stage === 'appointments') renderAppointments(section);
     else if (task.stage === 'appointment-detail') renderAppointmentDetail(section);
+    else if (task.stage === 'recovery-request') renderRecoveryRequest(section);
+    else if (task.stage === 'recovery-code') renderRecoveryCode(section);
     else if (task.stage === 'outcome') renderOutcome(section);
     else renderProgress(section);
 
@@ -395,7 +398,9 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       empty.className = 'ainour-receptionist-progress';
       empty.textContent = say('No appointments are available under this owner credential.', 'Aucun rendez-vous n’est accessible avec ces justificatifs.');
       section.appendChild(empty);
-      addButtonRow(section, button(say('Close', 'Fermer'), 'dismiss', 'secondary'));
+      addButtonRow(section,
+        button(say('Recover an appointment', 'Récupérer un rendez-vous'), 'start-recovery', 'primary'),
+        button(say('Close', 'Fermer'), 'dismiss', 'secondary'));
       return;
     }
     const list = document.createElement('ul');
@@ -415,7 +420,49 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       list.appendChild(row);
     }
     section.appendChild(list);
-    addDisclosure(section, say('Only appointments available to your existing owner credential are shown. If that credential is lost, secure recovery is not yet available.', 'Seuls les rendez-vous accessibles avec vos justificatifs actuels sont affichés. La récupération sécurisée en cas de perte n’est pas encore disponible.'));
+    addDisclosure(section, say('Only appointments available to your current browser credential are shown. If you lost access, recover one appointment with its email reference.', 'Seuls les rendez-vous accessibles avec les justificatifs de ce navigateur sont affichés. Si vous avez perdu l’accès, récupérez un rendez-vous avec sa référence courriel.'));
+    addButtonRow(section, button(say('Recover another appointment', 'Récupérer un autre rendez-vous'), 'start-recovery', 'secondary'));
+  }
+
+  function renderRecoveryRequest(section) {
+    const form = document.createElement('form');
+    form.className = 'ainour-receptionist-form';
+    form.dataset.receptionistForm = 'recovery-request';
+    form.appendChild(field(say('Appointment reference', 'Référence du rendez-vous'), 'reference', recovery?.reference, { required: true, maxLength: 80, autocomplete: 'off', hint: say('Use the reference in your appointment email.', 'Utilisez la référence indiquée dans le courriel du rendez-vous.') }));
+    form.appendChild(field(say('Original appointment email', 'Courriel d’origine du rendez-vous'), 'email', recovery?.email, { type: 'email', required: true, maxLength: 254, autocomplete: 'email' }));
+    addDisclosure(form, say('The response is the same whether or not the appointment can be matched. Verification is sent only to the email already stored for that appointment.', 'La réponse est la même, que le rendez-vous puisse être trouvé ou non. Le code est envoyé uniquement à l’adresse déjà enregistrée pour ce rendez-vous.'));
+    const actions = document.createElement('div');
+    actions.className = 'ainour-receptionist-actions';
+    const submit = document.createElement('button');
+    submit.type = 'submit';
+    submit.className = 'ainour-receptionist-button primary';
+    submit.textContent = say('Request verification code', 'Demander un code de vérification');
+    submit.disabled = busy;
+    actions.append(submit, button(say('Back', 'Retour'), 'back-to-appointments', 'secondary'));
+    form.appendChild(actions);
+    section.appendChild(form);
+  }
+
+  function renderRecoveryCode(section) {
+    const form = document.createElement('form');
+    form.className = 'ainour-receptionist-form';
+    form.dataset.receptionistForm = 'recovery-code';
+    const code = field(say('Six-digit verification code', 'Code de vérification à six chiffres'), 'code', '', { required: true, maxLength: 6, autocomplete: 'one-time-code', hint: say('The code expires after about ten minutes and is one-use.', 'Le code expire après environ dix minutes et ne peut servir qu’une fois.') });
+    const input = code.querySelector('input');
+    input.inputMode = 'numeric';
+    input.pattern = '\\d{6}';
+    form.appendChild(code);
+    addDisclosure(form, say('Successful verification grants temporary access to this appointment only. It does not change the appointment or the stored email address.', 'La vérification réussie donne temporairement accès à ce rendez-vous seulement. Elle ne modifie ni le rendez-vous ni l’adresse courriel enregistrée.'));
+    const actions = document.createElement('div');
+    actions.className = 'ainour-receptionist-actions';
+    const submit = document.createElement('button');
+    submit.type = 'submit';
+    submit.className = 'ainour-receptionist-button primary';
+    submit.textContent = say('Verify code', 'Vérifier le code');
+    submit.disabled = busy;
+    actions.append(submit, button(say('Start over', 'Recommencer'), 'start-recovery', 'secondary'));
+    form.appendChild(actions);
+    section.appendChild(form);
   }
 
   function renderAppointmentDetail(section) {
@@ -440,11 +487,13 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       section.appendChild(link);
     }
     const canChange = appointment.status === 'confirmed' && appointment.startUtc > Date.now();
-    addDisclosure(section, say('A separate confirmation is required for each change. The appointment revision will be checked again by the server.', 'Une confirmation distincte est requise pour chaque modification. Le serveur revérifiera la révision du rendez-vous.'));
+    addDisclosure(section, task.recoveryFlow
+      ? say('Temporary access is scoped to this appointment. Each change still requires a new explicit review and the current appointment revision.', 'L’accès temporaire est limité à ce rendez-vous. Chaque modification exige toujours une nouvelle vérification explicite et la révision actuelle.')
+      : say('A separate confirmation is required for each change. The appointment revision will be checked again by the server.', 'Une confirmation distincte est requise pour chaque modification. Le serveur revérifiera la révision du rendez-vous.'));
     addButtonRow(section,
       button(say('Reschedule', 'Reporter'), 'reschedule-appointment', 'primary', !canChange),
       button(say('Cancel appointment', 'Annuler le rendez-vous'), 'cancel-appointment', 'danger', !canChange),
-      button(say('Back', 'Retour'), 'back-to-appointments'));
+      button(task.recoveryFlow ? say('Close temporary access', 'Fermer l’accès temporaire') : say('Back', 'Retour'), task.recoveryFlow ? 'dismiss' : 'back-to-appointments'));
   }
 
   function renderConfirmationReview(section) {
@@ -612,6 +661,14 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     if (!form) return;
     event.preventDefault();
     if (busy || !form.reportValidity()) return;
+    if (form.dataset.receptionistForm === 'recovery-request') {
+      await requestRecovery(form);
+      return;
+    }
+    if (form.dataset.receptionistForm === 'recovery-code') {
+      await verifyRecovery(form);
+      return;
+    }
     const details = formDetails(form);
     task.inquiryDetails = details;
     task.details = details;
@@ -619,6 +676,67 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     task.requestKey ||= idFactory();
     saveTask();
     await prepareConfirmation('inquiry', details);
+  }
+
+  async function requestRecovery(form) {
+    const data = new FormData(form);
+    recovery = {
+      reference: String(data.get('reference') || '').trim(),
+      email: String(data.get('email') || '').trim().toLowerCase(),
+      challengeId: null,
+      capability: null
+    };
+    busy = true;
+    task.stage = 'recovery-code';
+    setStatus(say('If the appointment can be matched, a code will be sent to its stored email address.', 'Si le rendez-vous peut être trouvé, un code sera envoyé à l’adresse courriel enregistrée.'), 'info');
+    render();
+    try {
+      const result = await api('/api/crm/recovery/request', {
+        method: 'POST',
+        body: JSON.stringify({ reference: recovery.reference, email: recovery.email, locale: locale() })
+      });
+      recovery.challengeId = result.challengeId;
+    } catch {
+      // Keep the same next step and copy for matches and non-matches.
+      recovery.challengeId = null;
+    } finally {
+      busy = false;
+      saveTask();
+      render();
+    }
+  }
+
+  async function verifyRecovery(form) {
+    if (!recovery) return;
+    const code = String(new FormData(form).get('code') || '').trim();
+    busy = true;
+    setStatus(say('Checking the code…', 'Vérification du code…'), 'info');
+    render();
+    try {
+      const result = await api('/api/crm/recovery/verify', {
+        method: 'POST',
+        body: JSON.stringify({ reference: recovery.reference, challengeId: recovery.challengeId, code })
+      });
+      if (!result?.verified || typeof result.capability !== 'string' || !result.appointment) {
+        setStatus(say('The code could not be verified. It may be incorrect, expired, or already used. Request a new code if needed.', 'Le code n’a pas pu être vérifié. Il peut être incorrect, expiré ou déjà utilisé. Demandez un nouveau code au besoin.'), 'warning');
+        return;
+      }
+      recovery.capability = result.capability;
+      recovery.expiresAt = Number(result.expiresAt);
+      task.recoveryFlow = true;
+      task.appointment = result.appointment;
+      task.stage = 'appointment-detail';
+      task.action = null;
+      task.details = null;
+      task.requestKey = idFactory();
+      setStatus(say('Appointment verified. Temporary access is available for about fifteen minutes.', 'Rendez-vous vérifié. L’accès temporaire est disponible pendant environ quinze minutes.'), 'success');
+    } catch {
+      setStatus(say('The code could not be verified. It may be incorrect, expired, or already used. Request a new code if needed.', 'Le code n’a pas pu être vérifié. Il peut être incorrect, expiré ou déjà utilisé. Demandez un nouveau code au besoin.'), 'warning');
+    } finally {
+      busy = false;
+      saveTask();
+      render();
+    }
   }
 
   async function prepareConfirmation(action, details) {
@@ -634,9 +752,11 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     busy = true;
     render();
     try {
-      const prepared = await api('/api/crm/confirmations', {
+      const prepared = await api(task.recoveryFlow ? '/api/crm/recovery/confirmations' : '/api/crm/confirmations', {
         method: 'POST',
-        body: JSON.stringify({ sessionId: getSessionId(), action, requestKey: task.requestKey, details })
+        body: JSON.stringify(task.recoveryFlow
+          ? { capability: recovery?.capability, action, requestKey: task.requestKey, details }
+          : { sessionId: getSessionId(), action, requestKey: task.requestKey, details })
       });
       if (typeof prepared.confirmationToken !== 'string' || !Number.isFinite(Number(prepared.expiresAt))) throw Object.assign(new Error('invalid confirmation'), { code: 'INVALID_CONFIRMATION' });
       // This bearer token exists only in this closure's memory. It is excluded
@@ -778,12 +898,11 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     render();
     let result;
     try {
-      result = await api('/api/crm/actions', {
+      result = await api(task.recoveryFlow ? '/api/crm/recovery/actions' : '/api/crm/actions', {
         method: 'POST',
-        body: JSON.stringify({
-          sessionId: getSessionId(), action: active.action, requestKey: active.requestKey,
-          details: active.details, confirmationToken: active.token
-        })
+        body: JSON.stringify(task.recoveryFlow
+          ? { capability: recovery?.capability, action: active.action, requestKey: active.requestKey, details: active.details, confirmationToken: active.token }
+          : { sessionId: getSessionId(), action: active.action, requestKey: active.requestKey, details: active.details, confirmationToken: active.token })
       });
     } catch {
       result = await queryStatusSilently();
@@ -798,8 +917,10 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
 
   async function queryStatusSilently() {
     try {
-      return await api('/api/crm/actions/status', {
-        method: 'POST', body: JSON.stringify({ sessionId: getSessionId(), requestKey: task.requestKey })
+      return await api(task.recoveryFlow ? '/api/crm/recovery/actions/status' : '/api/crm/actions/status', {
+        method: 'POST', body: JSON.stringify(task.recoveryFlow
+          ? { capability: recovery?.capability, requestKey: task.requestKey }
+          : { sessionId: getSessionId(), requestKey: task.requestKey })
       });
     } catch { return null; }
   }
@@ -813,8 +934,10 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     render();
     let result;
     try {
-      result = await api('/api/crm/actions/status', {
-        method: 'POST', body: JSON.stringify({ sessionId: getSessionId(), requestKey: task.requestKey })
+      result = await api(task.recoveryFlow ? '/api/crm/recovery/actions/status' : '/api/crm/actions/status', {
+        method: 'POST', body: JSON.stringify(task.recoveryFlow
+          ? { capability: recovery?.capability, requestKey: task.requestKey }
+          : { sessionId: getSessionId(), requestKey: task.requestKey })
       });
     } catch (error) {
       task.stage = 'outcome';
@@ -850,10 +973,18 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       return;
     }
     if (result?.status === 'done' && result.appointmentId) {
-      try {
-        const listed = (await api('/api/crm/appointments')).appointments || [];
-        completedAppointment = listed.find((item) => item.id === result.appointmentId) || null;
-      } catch { completedAppointment = null; }
+      if (task.recoveryFlow && recovery?.capability) {
+        try {
+          const current = await api('/api/crm/recovery/appointment', { method: 'POST', body: JSON.stringify({ capability: recovery.capability }) });
+          completedAppointment = current;
+          task.appointment = current;
+        } catch { completedAppointment = null; }
+      } else {
+        try {
+          const listed = (await api('/api/crm/appointments')).appointments || [];
+          completedAppointment = listed.find((item) => item.id === result.appointmentId) || null;
+        } catch { completedAppointment = null; }
+      }
     }
     saveTask();
     render();
@@ -863,6 +994,18 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     if (!task && action !== 'dismiss') return;
     if (action === 'dismiss') { dismiss(); return; }
     if (busy) return;
+    if (action === 'start-recovery') {
+      recovery = { reference: '', email: '', challengeId: null, capability: null };
+      task.recoveryFlow = false;
+      task.appointment = null;
+      task.action = null;
+      task.details = null;
+      task.stage = 'recovery-request';
+      setStatus('');
+      saveTask();
+      render();
+      return;
+    }
     if (action === 'edit-review') { editReview(); return; }
     if (action === 'refresh-review') { await prepareConfirmation(task.action, task.details); return; }
     if (action === 'confirm') { await confirm(); return; }
@@ -937,12 +1080,14 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       prefill: prefillInquiryFromConversation(getMessages?.() || []),
       inquiryDetails: null,
       inquiryId: null,
+      recoveryFlow: false,
       appointment: null,
       selectedSlot: null,
       details: null,
       statusMessage: '',
       statusKind: 'info'
     };
+    recovery = null;
     render();
     rootElement.querySelector('#ainourReceptionistTitle')?.focus({ preventScroll: true });
     if (workflow === 'manage') void loadAppointments();

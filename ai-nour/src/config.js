@@ -92,6 +92,7 @@ export function loadConfig(env = {}) {
       resendApiKey: env.RESEND_API_KEY || '',
       resendFrom: env.RESEND_FROM || '',
       internalTo: env.EMAIL_INTERNAL_TO || env.ADMIN_EMAIL || '',
+      recoverySecret: env.APPOINTMENT_RECOVERY_SECRET || '',
       approvedVisitors: String(env.RECEPTIONIST_APPROVED_VISITORS || '').split(',').map((email) => email.trim().toLowerCase()).filter(Boolean),
       webhookSecret: env.RESEND_WEBHOOK_SECRET || '',
       maxAttempts: number(env, 'EMAIL_MAX_ATTEMPTS', 5),

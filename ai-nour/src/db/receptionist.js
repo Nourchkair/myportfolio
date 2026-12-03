@@ -70,7 +70,13 @@ export function receptionistDb(d1) {
       : action === 'reschedule'
         ? sql('UPDATE bookings SET start_utc=?,end_utc=?,slot_key=?,timezone=?,buffer_ms=?,updated_at=?,revision=revision+1 WHERE id=? AND owner_hash=?', start, end, `${start}-${end}`, timezone, buffer, now, id, owner)
         : sql("UPDATE bookings SET status='cancelled',updated_at=?,revision=revision+1 WHERE id=? AND owner_hash=?", now, id, owner);
-    await d1.batch([mutation, sql("UPDATE email_jobs SET status='cancelled',updated_at=? WHERE appointment_id=? AND status IN ('queued','sending')", now, id), ...jobs, done(opId, id, now, fromState)]);
+    await d1.batch([
+      mutation,
+      sql("UPDATE email_jobs SET status='cancelled',next_attempt_at=NULL,updated_at=? WHERE appointment_id=? AND status='queued'", now, id),
+      sql("UPDATE email_jobs SET status='uncertain',uncertain_at=?,error='APPOINTMENT_CHANGED_DURING_SEND',next_attempt_at=NULL,updated_at=? WHERE appointment_id=? AND status='sending'", now, now, id),
+      ...jobs,
+      done(opId, id, now, fromState)
+    ]);
   }
 
   const busy = (from, to, now) => sql(`SELECT start_utc,end_utc,buffer_ms FROM bookings WHERE ${activeBooking} AND start_utc-buffer_ms<? AND end_utc+buffer_ms>?
@@ -80,9 +86,12 @@ export function receptionistDb(d1) {
     const slots = scopes.map(() => '?').join(',');
     const results = await d1.batch([
       sql(`UPDATE consents SET status='withdrawn' WHERE contact_id=? AND scope IN (${slots}) AND status='granted' AND EXISTS (SELECT 1 FROM contacts WHERE id=? AND owner_hash=?)`, contactId, ...scopes, contactId, owner),
-      sql(`UPDATE email_jobs SET status='cancelled',updated_at=? WHERE status IN ('queued','sending') AND kind NOT LIKE '%_internal' AND ?
+      sql(`UPDATE email_jobs SET status='cancelled',next_attempt_at=NULL,updated_at=? WHERE status='queued' AND kind NOT LIKE '%_internal' AND ?
          AND EXISTS (SELECT 1 FROM contacts WHERE id=? AND owner_hash=?)
-         AND (inquiry_id IN (SELECT id FROM inquiries WHERE contact_id=?) OR appointment_id IN (SELECT id FROM bookings WHERE contact_id=?))`, now, Number(scopes.some((s) => s !== 'followup')), contactId, owner, contactId, contactId)
+         AND (inquiry_id IN (SELECT id FROM inquiries WHERE contact_id=?) OR appointment_id IN (SELECT id FROM bookings WHERE contact_id=?))`, now, Number(scopes.some((s) => s !== 'followup')), contactId, owner, contactId, contactId),
+      sql(`UPDATE email_jobs SET status='uncertain',uncertain_at=?,error='CONSENT_CHANGED_DURING_SEND',next_attempt_at=NULL,updated_at=? WHERE status='sending' AND kind NOT LIKE '%_internal' AND ?
+         AND EXISTS (SELECT 1 FROM contacts WHERE id=? AND owner_hash=?)
+         AND (inquiry_id IN (SELECT id FROM inquiries WHERE contact_id=?) OR appointment_id IN (SELECT id FROM bookings WHERE contact_id=?))`, now, now, Number(scopes.some((s) => s !== 'followup')), contactId, owner, contactId, contactId)
     ]);
     return results[0].meta.changes;
   }

@@ -12,7 +12,9 @@ const notificationTemplates = [
   { id: 'appointment_cancelled', status: 'approved', audience: 'visitor', editable: false },
   { id: 'appointment_reminder_24h', status: 'approved', audience: 'visitor', editable: false },
   { id: 'appointment_reminder_1h', status: 'approved', audience: 'visitor', editable: false },
-  { id: 'operator_activity_notice', status: 'approved', audience: 'operator', editable: false }
+  { id: 'appointment_recovery_verification', status: 'approved', audience: 'visitor', editable: false },
+  { id: 'operator_activity_notice', status: 'approved', audience: 'operator', editable: false },
+  { id: 'daily_activity_summary', status: 'approved', audience: 'operator', editable: false }
 ];
 
 export function receptionistIntegrationHealth({ config, flags, googleStatus, d1Operational }) {
@@ -24,7 +26,7 @@ export function receptionistIntegrationHealth({ config, flags, googleStatus, d1O
   const authorized = Boolean(g.token?.ok);
   const calendarAuthorized = Boolean(g.calendarAuthorization?.ok);
   const resendConfigured = Boolean(config.email.provider === 'resend' && config.email.resendApiKey && config.email.resendFrom);
-  const emailFeatureEnabled = flags.receptionist_transactional_emails_enabled || flags.receptionist_owner_notifications_enabled || flags.receptionist_reminders_enabled || flags.receptionist_activity_summaries_enabled;
+  const emailFeatureEnabled = flags.receptionist_transactional_emails_enabled || flags.receptionist_owner_notifications_enabled || flags.receptionist_reminders_enabled || flags.receptionist_activity_summaries_enabled || flags.receptionist_appointment_recovery_enabled;
   const calendarState = !flags.receptionist_availability_enabled ? 'disabled'
     : !calendarConfigured ? 'unavailable'
       : authorizationExpired ? 'authorization_expired'
@@ -50,6 +52,12 @@ export function receptionistIntegrationHealth({ config, flags, googleStatus, d1O
       configured: resendConfigured, operational: 'unverified', deliveryEnabled: Boolean(config.email.sendEnabled), recipientConfigured: Boolean(config.email.internalTo),
       reason: config.email.sendEnabled ? 'Provider delivery has not been probed' : 'Delivery is disabled by server configuration'
     },
+    appointmentRecovery: {
+      enabled: Boolean(flags.receptionist_appointment_recovery_enabled),
+      state: !flags.receptionist_appointment_recovery_enabled ? 'disabled' : !config.email.recoverySecret || config.email.recoverySecret.length < 32 ? 'unavailable' : 'configured_not_delivery_verified',
+      secretConfigured: Boolean(config.email.recoverySecret && config.email.recoverySecret.length >= 32),
+      productionEligible: false
+    },
     d1: { state: d1Operational ? 'operational' : 'unavailable', configured: true, operational: Boolean(d1Operational) },
     googleSheets: {
       state: !config.google.spreadsheetId ? 'disabled' : config.google.crmSheetsSyncEnabled && g.sheets?.ok ? 'operational' : config.google.crmSheetsSyncEnabled ? 'unavailable' : 'disabled',
@@ -59,7 +67,7 @@ export function receptionistIntegrationHealth({ config, flags, googleStatus, d1O
 }
 
 export function registerAdminRoutes(router, services) {
-  const { db, config, cost, google, email, crm, crmSheets } = services;
+  const { db, config, cost, google, email, crm, crmSheets, recovery } = services;
   const reconciliationEnabled = async () => config.appEnv !== 'production' && config.crmWritesEnabled && (await readFlags(db)).google_writes_enabled;
 
   router.get('/api/admin/receptionist', async ({ request }) => {
@@ -84,11 +92,42 @@ export function registerAdminRoutes(router, services) {
 
   router.get('/api/admin/receptionist/notifications', async ({ request }) => {
     requireAdmin(request, config);
+    const previewContact = (language) => ({ full_name: language === 'fr' ? 'Visiteur synthétique' : 'Synthetic Visitor', locale: language });
+    const previewBooking = { id: '4f6d9a31-b4d8-4ca5-bb04-1e6cb6c51040', revision: 1, startUtc: Date.UTC(2026, 11, 21, 15), endUtc: Date.UTC(2026, 11, 21, 15, 20), timezone: 'America/Toronto', meetLink: 'https://meet.google.com/demo-nupa-room' };
+    const templatePreviews = {};
+    for (const language of email?.templates ? ['en', 'fr'] : []) {
+      const prefix = `${language}:`;
+      const templates = email.templates;
+      const items = {
+        inquiry_acknowledgement: templates.inquiryAcknowledgement({ contact: previewContact(language), inquiry: { summary: language === 'fr' ? 'Aperçu de demande synthétique.' : 'Synthetic inquiry preview.' } }),
+        appointment_confirmation: templates.appointmentConfirmation({ contact: previewContact(language), booking: previewBooking }),
+        appointment_rescheduled: templates.appointmentRescheduled({ contact: previewContact(language), booking: { ...previewBooking, revision: 2 } }),
+        appointment_cancelled: templates.appointmentCancelled({ contact: previewContact(language), booking: { ...previewBooking, revision: 2 } }),
+        appointment_reminder_24h: templates.appointmentReminder({ contact: previewContact(language), booking: previewBooking, leadHours: 24 }),
+        appointment_reminder_1h: templates.appointmentReminder({ contact: previewContact(language), booking: previewBooking, leadHours: 1 }),
+        appointment_recovery_verification: templates.appointmentRecoveryVerification({ code: '123456', locale: language })
+      };
+      for (const [id, item] of Object.entries(items)) templatePreviews[`${prefix}${id}`] = { subject: item.subject, text: item.text };
+    }
+    if (email?.templates) templatePreviews['en:daily_activity_summary'] = {
+      subject: 'Nupa — daily activity totals',
+      text: 'Period: [reporting window]\nVisitor sessions: [count]\nText interactions: [count]\nVoice sessions: [count]\nProfessional inquiries: [count]\nConfirmed appointments: [count]\nRescheduled appointments: [count]\nCancelled appointments: [count]\nPending operations at period end: [count]\nFailed notification deliveries: [count]\nAI usage: [recorded input/output tokens]\nEstimated internal AI cost: [USD estimate]'
+    };
+    if (email?.templates) templatePreviews['en:operator_activity_notice'] = {
+      subject: 'Nupa — appointment activity',
+      text: 'A receptionist action was confirmed. Record reference: [synthetic appointment/inquiry reference]. Open the private admin dashboard to review the record. Visitor contact details and message content are omitted.'
+    };
     return json({
       preferences: await readNotificationPreferences(db), flags: await readFlags(db),
       delivery: { provider: config.email.provider, enabled: Boolean(config.email.sendEnabled), internalRecipientConfigured: Boolean(config.email.internalTo), senderConfigured: Boolean(config.email.resendApiKey && config.email.resendFrom) },
-      templates: notificationTemplates
+      templates: notificationTemplates,
+      templatePreviews
     });
+  });
+
+  router.get('/api/admin/receptionist/recovery', async ({ request }) => {
+    requireAdmin(request, config);
+    return json({ generatedAt: Date.now(), statistics: recovery?.statistics ? await recovery.statistics() : {}, configured: Boolean(config.email.recoverySecret && config.email.recoverySecret.length >= 32), enabled: Boolean((await readFlags(db)).receptionist_appointment_recovery_enabled) });
   });
 
   router.patch('/api/admin/receptionist/notifications', async ({ request }) => {
@@ -467,7 +506,7 @@ export function registerAdminRoutes(router, services) {
   router.get('/api/admin/email', async ({ request }) => {
     requireAdmin(request, config);
     return json({
-      jobs: await db.listEmailJobs(100),
+      jobs: await db.listAdminEmailJobs(100),
       provider: config.email.provider,
       sendEnabled: config.email.sendEnabled,
       webhookConfigured: Boolean(config.email.webhookSecret)

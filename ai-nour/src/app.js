@@ -12,6 +12,7 @@ import { IntegrationError } from './integrations/errors.js';
 import { createGoogleServices } from './integrations/google/index.js';
 import { createEmailService } from './integrations/email/index.js';
 import { createCrmService } from './services/crm.js';
+import { createAppointmentRecoveryService } from './services/appointment-recovery.js';
 import { createCrmSheetsService } from './services/crm-sheets.js';
 import { registerHealthRoutes } from './routes/health.js';
 import { registerSessionRoutes } from './routes/session.js';
@@ -57,6 +58,8 @@ export function createApp(env) {
   const db = createDb(env.DB);
   const google = createGoogleServices(config);
   const emailService = createEmailService({ config, gmail: google.gmail });
+  const crmService = createCrmService({ db, config, google });
+  const recoveryService = createAppointmentRecoveryService({ db, config, email: emailService, crm: crmService, clientKey });
   const services = {
     config,
     db,
@@ -66,7 +69,8 @@ export function createApp(env) {
     retrieval,
     google,
     email: emailService,
-    crm: createCrmService({ db, config, google }),
+    crm: crmService,
+    recovery: recoveryService,
     crmSheets: createCrmSheetsService({ db, config, google }),
     clientKey
   };

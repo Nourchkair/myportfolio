@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEmailService } from '../src/integrations/email/index.js';
-import { appointmentConfirmation, inquiryAcknowledgement } from '../src/integrations/email/templates.js';
+import { appointmentCancelled, appointmentConfirmation, appointmentRecoveryVerification, appointmentReminder, appointmentRescheduled, inquiryAcknowledgement } from '../src/integrations/email/templates.js';
+import { appointmentCalendarInvite, calendarAttachment } from '../src/integrations/email/calendar-invite.js';
 
 function config(overrides = {}) {
   return {
@@ -35,10 +36,62 @@ test('email templates escape visitor content and include the AI disclosure', () 
 test('appointment template includes the unique Meet link when present', () => {
   const template = appointmentConfirmation({
     contact: { full_name: 'Synthetic Visitor' },
-    booking: { id: 'b1', startUtc: Date.UTC(2026, 11, 22, 15, 0, 0), timezone: 'America/Toronto', meetLink: 'https://meet.google.com/test-abc' }
+    booking: { id: 'b1', startUtc: Date.UTC(2026, 11, 22, 15, 0, 0), endUtc: Date.UTC(2026, 11, 22, 15, 20, 0), timezone: 'America/Toronto', meetLink: 'https://meet.google.com/test-abc' }
   });
   assert.match(template.text, /meet\.google\.com\/test-abc/);
   assert.match(template.html, /Google Meet/);
+  assert.match(template.text, /20 minutes/);
+  assert.match(template.text, /Appointment reference: b1/);
+});
+
+test('all requested visitor templates have English and French fixed copy', () => {
+  const booking = { id: 'booking-12345678', revision: 2, startUtc: Date.UTC(2026, 11, 22, 15), endUtc: Date.UTC(2026, 11, 22, 15, 20), timezone: 'America/Toronto', meetLink: 'https://meet.google.com/test-abc' };
+  for (const locale of ['en', 'fr']) {
+    const contact = { full_name: 'Synthetic Visitor', locale };
+    const templates = [
+      inquiryAcknowledgement({ contact, inquiry: { summary: 'Synthetic summary' } }),
+      appointmentConfirmation({ contact, booking }),
+      appointmentRescheduled({ contact, booking }),
+      appointmentCancelled({ contact, booking }),
+      appointmentReminder({ contact, booking, leadHours: 24 }),
+      appointmentReminder({ contact, booking, leadHours: 1 }),
+      appointmentRecoveryVerification({ code: '123456', locale })
+    ];
+    for (const template of templates) {
+      assert.ok(template.subject.length > 0);
+      assert.ok(template.text.length > 0);
+      assert.match(template.html, /<html>/);
+    }
+    assert.match(templates[1].text, locale === 'fr' ? /rendez-vous/i : /appointment with Nour is confirmed/i);
+    assert.match(templates.at(-1).text, /123456/);
+  }
+});
+
+test('iCalendar requests are stable, UTC-correct, sequenced, timezone-labelled and cancellable', () => {
+  const startUtc = Date.UTC(2026, 11, 22, 15, 0);
+  const booking = { id: 'booking-12345678', revision: 1, startUtc, endUtc: startUtc + 20 * 60_000, timezone: 'America/Toronto', meetLink: 'https://meet.google.com/test-abc' };
+  const initial = appointmentCalendarInvite({ booking, attendee: 'visitor@example.test', now: startUtc - 86_400_000 });
+  const update = appointmentCalendarInvite({ booking: { ...booking, revision: 2, startUtc: startUtc + 3_600_000, endUtc: startUtc + 80 * 60_000 }, attendee: 'visitor@example.test', now: startUtc });
+  const cancel = appointmentCalendarInvite({ booking: { ...booking, revision: 2 }, attendee: 'visitor@example.test', method: 'CANCEL', now: startUtc });
+  assert.match(initial, /METHOD:REQUEST/);
+  assert.match(initial, /DTSTART:20261222T150000Z/);
+  assert.match(initial, /DTEND:20261222T152000Z/);
+  assert.match(initial, /X-WR-TIMEZONE:America\/Toronto/);
+  assert.match(initial, /ATTENDEE:mailto:visitor@example\.test/);
+  assert.match(initial, /meet\.google\.com\/test-abc/);
+  assert.match(initial, /SEQUENCE:0/);
+  assert.equal(initial.match(/UID:[^\r\n]+/)[0], update.match(/UID:[^\r\n]+/)[0]);
+  assert.match(update, /SEQUENCE:1/);
+  assert.match(update, /DTSTART:20261222T160000Z/);
+  assert.match(cancel, /METHOD:CANCEL/);
+  assert.match(cancel, /STATUS:CANCELLED/);
+  assert.match(cancel, /SEQUENCE:1/);
+  assert.ok(initial.endsWith('\r\n'));
+  for (const line of initial.trim().split('\r\n')) assert.ok(new TextEncoder().encode(line).length <= 75);
+  const [attachment] = calendarAttachment(booking, 'visitor@example.test', 'REQUEST', startUtc);
+  assert.equal(attachment.filename, 'nupa-appointment.ics');
+  assert.match(atob(attachment.content), /BEGIN:VCALENDAR/);
+  assert.match(attachment.content_type, /text\/calendar/);
 });
 
 test('dry-run email sends nothing and reports a dry-run status', async () => {
@@ -67,10 +120,28 @@ test('Resend delivery uses the Idempotency-Key header and returns the provider i
     text: 'Hello',
     dedupeKey: 'inquiry-ack:inq-1'
   });
-  assert.equal(result.status, 'sent');
+  assert.equal(result.status, 'accepted');
   assert.equal(result.id, 'email_123');
   assert.equal(request.url, 'https://api.resend.com/emails');
   assert.equal(request.options.headers['Idempotency-Key'], 'inquiry-ack:inq-1');
+});
+
+test('Resend sends iCalendar attachment content and does not claim delivery', async () => {
+  let request;
+  const service = createEmailService({
+    config: config({ sendEnabled: true }),
+    fetchImpl: async (_url, options) => { request = JSON.parse(options.body); return Response.json({ id: 'email_ics' }); }
+  });
+  const result = await service.send({ to: 'visitor@example.test', subject: 'Invite', text: 'Calendar invite', attachments: [{ filename: 'nupa.ics', content: 'QkVHSU46VkNBTEVOREFS', content_type: 'text/calendar' }] });
+  assert.equal(result.status, 'accepted');
+  assert.equal(result.id, 'email_ics');
+  assert.equal(request.attachments[0].filename, 'nupa.ics');
+  assert.notEqual(result.status, 'delivered');
+});
+
+test('Resend network timeout is explicitly uncertain and not reported as failed or delivered', async () => {
+  const service = createEmailService({ config: config({ sendEnabled: true }), fetchImpl: async () => { throw new Error('synthetic timeout'); } });
+  await assert.rejects(() => service.send({ to: 'visitor@example.test', subject: 'Test', text: 'Hello' }), (error) => error.code === 'RESEND_OUTCOME_UNCERTAIN' && error.details.uncertain === true);
 });
 
 test('Resend failure surfaces a stable integration error', async () => {

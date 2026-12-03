@@ -52,6 +52,7 @@ const BOOLEAN_FLAGS = [
   'receptionist_changes_enabled',
   'receptionist_transactional_emails_enabled',
   'receptionist_reminders_enabled',
+  'receptionist_appointment_recovery_enabled',
   'receptionist_owner_notifications_enabled',
   'receptionist_activity_summaries_enabled'
 ];
@@ -68,6 +69,7 @@ const DEFAULTS = {
   receptionist_changes_enabled: false,
   receptionist_transactional_emails_enabled: false,
   receptionist_reminders_enabled: false,
+  receptionist_appointment_recovery_enabled: false,
   receptionist_owner_notifications_enabled: false,
   receptionist_activity_summaries_enabled: false
 };

@@ -308,9 +308,9 @@ export function createDb(d1) {
       (SELECT COUNT(*) FROM bookings WHERE status='confirmed' AND revision>1) AS rescheduled_appointments,
       (SELECT COUNT(*) FROM bookings WHERE status='confirmed' AND start_utc>=?) AS upcoming_appointments,
       (SELECT COUNT(*) FROM crm_operations WHERE state IN ('applying','uncertain')) AS pending_calendar_operations,
-      (SELECT COUNT(*) FROM email_jobs WHERE status IN ('failed','dead_letter','bounced','complained')) AS failed_notifications,
-      (SELECT COUNT(*) FROM sessions WHERE created_at>=?) AS sessions_7d,
-      (SELECT COUNT(DISTINCT owner_hash) FROM sessions WHERE created_at>=?) AS visitors_7d,
+      (SELECT COUNT(*) FROM email_jobs WHERE status IN ('failed','dead_letter','bounced','complained','uncertain')) AS failed_notifications,
+      (SELECT COUNT(*) FROM sessions WHERE created_at>=? AND COALESCE(json_extract(state_json,'$.recovery'),0)!=1) AS sessions_7d,
+      (SELECT COUNT(DISTINCT owner_hash) FROM sessions WHERE created_at>=? AND COALESCE(json_extract(state_json,'$.recovery'),0)!=1) AS visitors_7d,
       (SELECT COUNT(*) FROM inquiries WHERE created_at>=?) AS inquiries_7d,
       (SELECT COUNT(*) FROM bookings WHERE created_at>=?) AS appointments_7d`).bind(now, now - 7 * 86_400_000, now - 7 * 86_400_000, now - 7 * 86_400_000, now - 7 * 86_400_000).first();
     return Object.fromEntries(Object.entries(row || {}).map(([key, value]) => [key, Number(value || 0)]));
@@ -324,6 +324,8 @@ export function createDb(d1) {
       (SELECT COUNT(*) FROM consents) AS consent_records,
       (SELECT COUNT(*) FROM email_jobs) AS notification_jobs,
       (SELECT COUNT(*) FROM email_webhook_events) AS email_delivery_events,
+      (SELECT COUNT(*) FROM appointment_recovery_challenges) AS recovery_challenges,
+      (SELECT COUNT(*) FROM appointment_recovery_capabilities) AS recovery_capabilities,
       (SELECT COUNT(*) FROM sessions) AS sessions,
       (SELECT COUNT(*) FROM session_messages) AS session_messages,
       (SELECT COUNT(*) FROM crm_operations) AS receptionist_operations`).first();
@@ -338,9 +340,11 @@ export function createDb(d1) {
       (SELECT COUNT(*) FROM consents WHERE captured_at<?) AS consent_records,
       (SELECT COUNT(*) FROM email_jobs WHERE created_at<?) AS notification_jobs,
       (SELECT COUNT(*) FROM email_webhook_events WHERE created_at<?) AS email_delivery_events,
+      (SELECT COUNT(*) FROM appointment_recovery_challenges WHERE created_at<?) AS recovery_challenges,
+      (SELECT COUNT(*) FROM appointment_recovery_capabilities WHERE created_at<?) AS recovery_capabilities,
       (SELECT COUNT(*) FROM sessions WHERE created_at<?) AS sessions,
       (SELECT COUNT(*) FROM session_messages WHERE created_at<?) AS session_messages,
-      (SELECT COUNT(*) FROM crm_operations WHERE created_at<?) AS receptionist_operations`).bind(cutoff, cutoff, cutoff, cutoff, cutoff, cutoff, cutoff, cutoff, cutoff).first();
+      (SELECT COUNT(*) FROM crm_operations WHERE created_at<?) AS receptionist_operations`).bind(cutoff, cutoff, cutoff, cutoff, cutoff, cutoff, cutoff, cutoff, cutoff, cutoff, cutoff).first();
     return Object.fromEntries(Object.entries(row || {}).map(([key, value]) => [key, Number(value || 0)]));
   }
 
@@ -542,10 +546,10 @@ export function createDb(d1) {
     }
   }
 
-  async function addEmailJob({ id, kind, toEmail, subject, body, html = null, status = 'queued', provider = 'resend', dedupeKey = null, maxAttempts = 5, nextAttemptAt = null, inquiryId = null, appointmentId = null, now }) {
+  async function addEmailJob({ id, kind, toEmail, subject, body, html = null, status = 'queued', provider = 'resend', dedupeKey = null, maxAttempts = 5, nextAttemptAt = null, inquiryId = null, appointmentId = null, recoveryChallengeId = null, now }) {
     const result = await d1.prepare(
-      'INSERT OR IGNORE INTO email_jobs(id,kind,to_email,subject,body,html,status,provider,dedupe_key,max_attempts,next_attempt_at,inquiry_id,appointment_id,attempts,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?)'
-    ).bind(id, kind, toEmail, subject, body, html, status, provider, dedupeKey, maxAttempts, nextAttemptAt ?? now, inquiryId, appointmentId, now, now).run();
+      'INSERT OR IGNORE INTO email_jobs(id,kind,to_email,subject,body,html,status,provider,dedupe_key,max_attempts,next_attempt_at,inquiry_id,appointment_id,attempts,created_at,updated_at,policy_version,recovery_challenge_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,1,?)'
+    ).bind(id, kind, toEmail, subject, body, html, status, provider, dedupeKey, maxAttempts, nextAttemptAt ?? now, inquiryId, appointmentId, now, now, recoveryChallengeId).run();
     return { id, created: (result.meta?.changes || 0) > 0 };
   }
 
@@ -559,8 +563,9 @@ export function createDb(d1) {
   }
 
   async function listAdminEmailJobs(limit = 100) {
-    const result = await d1.prepare(`SELECT id,kind,status,provider,attempts,max_attempts,created_at,updated_at,next_attempt_at,last_attempt_at,last_event_at,sent_at,
-      CASE WHEN provider_message_id IS NULL THEN 0 ELSE 1 END AS provider_accepted
+    const result = await d1.prepare(`SELECT id,kind,status,provider,attempts,max_attempts,created_at,updated_at,next_attempt_at,last_attempt_at,last_event_at,sent_at,accepted_at,delivered_at,bounced_at,uncertain_at,
+      CASE WHEN error IS NULL THEN NULL WHEN length(error)<=64 AND error NOT GLOB '*[^A-Z0-9_]*' THEN error ELSE 'DELIVERY_ERROR' END AS error,
+      CASE WHEN accepted_at IS NULL THEN 0 ELSE 1 END AS provider_accepted
       FROM email_jobs ORDER BY created_at DESC LIMIT ?`).bind(Math.max(1, Math.min(200, Number(limit) || 100))).all();
     return result.results || [];
   }
@@ -579,16 +584,36 @@ export function createDb(d1) {
     return (result.meta?.changes || 0) > 0;
   }
 
-  async function markEmailJobSent({ id, status = 'sent', sentAt = null, providerMessageId = null, now }) {
-    await d1.prepare(
-      "UPDATE email_jobs SET status=?, sent_at=?, provider_message_id=?, error=NULL, next_attempt_at=NULL, last_event_at=?, updated_at=? WHERE id=? AND status='sending'"
-    ).bind(status, sentAt, providerMessageId, now, now, id).run();
+  async function markEmailJobAccepted({ id, providerMessageId = null, now }) {
+    await d1.batch([
+      d1.prepare("UPDATE email_jobs SET status='accepted', sent_at=?, accepted_at=?, provider_message_id=?, error=NULL, next_attempt_at=NULL, last_event_at=?, updated_at=? WHERE id=? AND status='sending'")
+        .bind(now, now, providerMessageId, now, now, id),
+      d1.prepare(`UPDATE email_jobs SET
+        status=CASE
+          WHEN EXISTS (SELECT 1 FROM email_webhook_events WHERE email_id=? AND event_type='email.complained') THEN 'complained'
+          WHEN EXISTS (SELECT 1 FROM email_webhook_events WHERE email_id=? AND event_type='email.bounced') THEN 'bounced'
+          WHEN EXISTS (SELECT 1 FROM email_webhook_events WHERE email_id=? AND event_type='email.delivered') THEN 'delivered'
+          WHEN EXISTS (SELECT 1 FROM email_webhook_events WHERE email_id=? AND event_type='email.failed') THEN 'failed'
+          ELSE status END,
+        accepted_at=COALESCE(accepted_at,(SELECT MIN(created_at) FROM email_webhook_events
+          WHERE email_id=? AND event_type IN ('email.sent','email.delivered','email.bounced','email.complained','email.failed','email.delivery_delayed'))),
+        delivered_at=COALESCE(delivered_at,(SELECT MIN(created_at) FROM email_webhook_events WHERE email_id=? AND event_type='email.delivered')),
+        bounced_at=COALESCE(bounced_at,(SELECT MIN(created_at) FROM email_webhook_events WHERE email_id=? AND event_type='email.bounced')),
+        complained_at=COALESCE(complained_at,(SELECT MIN(created_at) FROM email_webhook_events WHERE email_id=? AND event_type='email.complained')),
+        last_event_at=MAX(COALESCE(last_event_at,0),(SELECT COALESCE(MAX(created_at),0) FROM email_webhook_events WHERE email_id=?)),
+        updated_at=MAX(updated_at,(SELECT COALESCE(MAX(created_at),updated_at) FROM email_webhook_events WHERE email_id=?))
+        WHERE id=? AND status='accepted' AND provider_message_id=?`)
+        .bind(providerMessageId, providerMessageId, providerMessageId, providerMessageId, providerMessageId,
+          providerMessageId, providerMessageId, providerMessageId, providerMessageId, providerMessageId, id, providerMessageId),
+      d1.prepare(`UPDATE appointment_recovery_challenges SET encrypted_code=NULL
+        WHERE id=(SELECT recovery_challenge_id FROM email_jobs WHERE id=? AND status IN ('accepted','delivered','bounced','complained','failed'))`).bind(id)
+    ]);
   }
 
   async function markEmailJobFailure({ id, status = 'queued', error = null, nextAttemptAt = null, now }) {
     await d1.prepare(
-      "UPDATE email_jobs SET status=?, error=?, next_attempt_at=?, updated_at=? WHERE id=? AND status='sending'"
-    ).bind(status, error, nextAttemptAt, now, id).run();
+      "UPDATE email_jobs SET status=?, error=?, next_attempt_at=?, uncertain_at=CASE WHEN ?='uncertain' THEN ? ELSE uncertain_at END, updated_at=? WHERE id=? AND status='sending'"
+    ).bind(status, error, nextAttemptAt, status, now, now, id).run();
   }
 
   async function retryEmailJob({ id, now }) {
@@ -600,7 +625,7 @@ export function createDb(d1) {
 
   async function resetStaleEmailJobs({ before, now }) {
     const result = await d1.prepare(
-      "UPDATE email_jobs SET status='queued', next_attempt_at=?, updated_at=? WHERE status='sending' AND updated_at<?"
+      "UPDATE email_jobs SET status='uncertain', uncertain_at=?, error='SEND_OUTCOME_UNKNOWN', next_attempt_at=NULL, updated_at=? WHERE status='sending' AND updated_at<?"
     ).bind(now, now, before).run();
     return result.meta?.changes || 0;
   }
@@ -629,17 +654,25 @@ export function createDb(d1) {
     const result = await d1.prepare(`
       UPDATE email_jobs SET
         status = CASE
-          WHEN status IN ('bounced','complained') THEN status
+          WHEN status='complained' THEN status
+          WHEN ?='complained' THEN 'complained'
+          WHEN status='bounced' THEN status
+          WHEN ?='bounced' THEN 'bounced'
+          WHEN status='delivered' THEN status
+          WHEN ?='delivered' THEN 'delivered'
+          WHEN status='failed' AND ?='accepted' THEN status
           WHEN ? IS NULL THEN status
           ELSE ?
         END,
+        accepted_at = CASE WHEN ? IN ('email.sent','email.delivered','email.bounced','email.complained','email.failed','email.delivery_delayed')
+          THEN COALESCE(accepted_at, ?) ELSE accepted_at END,
         delivered_at = COALESCE(delivered_at, ?),
         bounced_at = COALESCE(bounced_at, ?),
         complained_at = COALESCE(complained_at, ?),
         last_event_at = ?,
         updated_at = ?
       WHERE provider_message_id = ?
-    `).bind(status, status, deliveredAt, bouncedAt, complainedAt, now, now, providerMessageId).run();
+    `).bind(status, status, status, status, status, status, eventType, now, deliveredAt, bouncedAt, complainedAt, now, now, providerMessageId).run();
     return (result.meta?.changes || 0) > 0;
   }
 
@@ -913,6 +946,15 @@ export function createDb(d1) {
     const oldEmailEvents = await d1.prepare(
       'DELETE FROM email_webhook_events WHERE created_at < ?'
     ).bind(now - 30 * 86_400_000).run();
+    const expiredRecoveryCodes = await d1.prepare(
+      'UPDATE appointment_recovery_challenges SET encrypted_code=NULL WHERE expires_at<=? AND encrypted_code IS NOT NULL'
+    ).bind(now).run();
+    const expiredRecoveryCapabilities = await d1.prepare(
+      'DELETE FROM appointment_recovery_capabilities WHERE expires_at<=?'
+    ).bind(now).run();
+    const oldRecoveryChallenges = await d1.prepare(
+      'DELETE FROM appointment_recovery_challenges WHERE expires_at<?'
+    ).bind(now - 30 * 86_400_000).run();
     return {
       expiredSessions,
       staleRateBuckets: staleRates.meta?.changes || 0,
@@ -920,7 +962,10 @@ export function createDb(d1) {
       oldOpsEvents: oldEvents.meta?.changes || 0,
       staleEmailJobs,
       oldEmailJobs: oldEmailJobs.meta?.changes || 0,
-      oldEmailEvents: oldEmailEvents.meta?.changes || 0
+      oldEmailEvents: oldEmailEvents.meta?.changes || 0,
+      expiredRecoveryCodes: expiredRecoveryCodes.meta?.changes || 0,
+      expiredRecoveryCapabilities: expiredRecoveryCapabilities.meta?.changes || 0,
+      oldRecoveryChallenges: oldRecoveryChallenges.meta?.changes || 0
     };
   }
 
@@ -984,7 +1029,7 @@ export function createDb(d1) {
     listAdminEmailJobs,
     listDueEmailJobs,
     claimEmailJob,
-    markEmailJobSent,
+    markEmailJobAccepted,
     markEmailJobFailure,
     retryEmailJob,
     resetStaleEmailJobs,

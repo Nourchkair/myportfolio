@@ -6,6 +6,7 @@ import { approvedMessage, outbox, queueDaily } from './receptionist.js';
 import {
   appointmentCancelled,
   appointmentConfirmation,
+  appointmentRecoveryVerification,
   appointmentReminder,
   appointmentRescheduled,
   inquiryAcknowledgement,
@@ -45,36 +46,43 @@ function backoffMs(baseMs, attempt) {
 export function createEmailService({ config, gmail = null, fetchImpl = fetch, clock = Date.now }) {
   const provider = config.email.provider;
 
-  async function deliver({ to, subject, text, html = null, dedupeKey = null }) {
+  async function deliver({ to, subject, text, html = null, attachments = null, dedupeKey = null }) {
     if (!config.email.sendEnabled) return { status: 'dry_run', provider, id: null };
     if (provider === 'resend') {
       if (!config.email.resendApiKey || !config.email.resendFrom) {
         throw new IntegrationError('RESEND_NOT_CONFIGURED', 'Resend is not configured');
       }
-      const response = await fetchImpl('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${config.email.resendApiKey}`,
-          'content-type': 'application/json',
-          ...(dedupeKey ? { 'Idempotency-Key': String(dedupeKey).slice(0, 256) } : {})
-        },
-        body: JSON.stringify({
-          from: config.email.resendFrom,
-          to: [to],
-          subject,
-          text,
-          ...(html ? { html } : {})
-        })
-      });
+      let response;
+      try {
+        response = await fetchImpl('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${config.email.resendApiKey}`,
+            'content-type': 'application/json',
+            ...(dedupeKey ? { 'Idempotency-Key': String(dedupeKey).slice(0, 256) } : {})
+          },
+          body: JSON.stringify({
+            from: config.email.resendFrom,
+            to: [to],
+            subject,
+            text,
+            ...(html ? { html } : {}),
+            ...(attachments?.length ? { attachments } : {})
+          })
+        });
+      } catch {
+        throw new IntegrationError('RESEND_OUTCOME_UNCERTAIN', 'Resend outcome is unknown', { details: { uncertain: true } });
+      }
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
         const code = body?.name || body?.error?.name || `HTTP_${response.status}`;
-        throw new IntegrationError('RESEND_SEND_FAILED', `Resend send failed: ${code}`, {
+        const uncertain = response.status === 408 || response.status >= 500;
+        throw new IntegrationError(uncertain ? 'RESEND_OUTCOME_UNCERTAIN' : 'RESEND_SEND_FAILED', `Resend send ${uncertain ? 'outcome is unknown' : 'failed'}: ${code}`, {
           status: response.status === 429 ? 429 : 502,
-          details: { providerStatus: response.status, providerCode: code }
+          details: { providerStatus: response.status, providerCode: code, uncertain, retryable: response.status === 429 }
         });
       }
-      return { status: 'sent', provider, id: body.id || null };
+      return { status: 'accepted', provider, id: body.id || null };
     }
     if (provider === 'gmail-draft') {
       if (!gmail) throw new IntegrationError('GMAIL_NOT_CONFIGURED', 'Gmail draft provider is not configured');
@@ -83,7 +91,7 @@ export function createEmailService({ config, gmail = null, fetchImpl = fetch, cl
     }
     if (provider === 'mock') {
       if (String(to).includes('fail')) throw new IntegrationError('MOCK_EMAIL_FAILED', 'Synthetic email failure');
-      return { status: 'sent', provider: 'mock', id: `mock-${crypto.randomUUID()}` };
+      return { status: 'accepted', provider: 'mock', id: `mock-${crypto.randomUUID()}` };
     }
     throw new IntegrationError('EMAIL_PROVIDER_UNKNOWN', `Unknown email provider: ${provider}`);
   }
@@ -98,6 +106,7 @@ export function createEmailService({ config, gmail = null, fetchImpl = fetch, cl
     dedupeKey = null,
     inquiryId = null,
     appointmentId = null,
+    recoveryChallengeId = null,
     now
   }) {
     if (!to) return null;
@@ -106,8 +115,8 @@ export function createEmailService({ config, gmail = null, fetchImpl = fetch, cl
       id,
       kind,
       toEmail: to,
-      subject,
-      body: text,
+      subject: subject || '',
+      body: text || '',
       html,
       status: 'queued',
       provider,
@@ -116,16 +125,18 @@ export function createEmailService({ config, gmail = null, fetchImpl = fetch, cl
       nextAttemptAt: now,
       inquiryId,
       appointmentId,
+      recoveryChallengeId,
       now
     });
     return result?.created === false ? { id, queued: false } : { id, queued: true };
   }
 
-  async function send({ to, subject, text, html = null, dedupeKey = null }) {
-    return deliver({ to, subject, text, html, dedupeKey });
+  async function send({ to, subject, text, html = null, attachments = null, dedupeKey = null }) {
+    return deliver({ to, subject, text, html, attachments, dedupeKey });
   }
 
   async function processQueued({ db, limit = 10, now = Date.now() }) {
+    if (!config.email.sendEnabled) return [];
     const jobs = await db.listDueEmailJobs({ now, limit });
     const results = [];
     for (const job of jobs) {
@@ -145,22 +156,27 @@ export function createEmailService({ config, gmail = null, fetchImpl = fetch, cl
           ...message,
           dedupeKey: job.dedupe_key || null
         });
-        await db.markEmailJobSent({
+        if (result.status === 'accepted') await db.markEmailJobAccepted({
           id: job.id,
-          status: result.status,
-          sentAt: result.status === 'sent' ? now : null,
           providerMessageId: result.id || null,
           now
         });
+        else await db.markEmailJobFailure({ id: job.id, status: 'failed', error: result.status.toUpperCase(), nextAttemptAt: null, now });
         results.push({ id: job.id, status: result.status, attempts });
       } catch (error) {
+        if (error?.details?.uncertain) {
+          await db.markEmailJobFailure({ id: job.id, status: 'uncertain', error: 'SEND_OUTCOME_UNKNOWN', nextAttemptAt: null, now });
+          results.push({ id: job.id, status: 'uncertain', attempts });
+          continue;
+        }
+        const retryable = error?.details?.retryable === true;
         const dead = attempts >= Number(job.max_attempts || config.email.maxAttempts);
-        const nextAttemptAt = dead ? null : now + backoffMs(config.email.retryBaseMs, attempts);
-        const status = dead ? 'dead_letter' : 'queued';
+        const nextAttemptAt = retryable && !dead ? now + backoffMs(config.email.retryBaseMs, attempts) : null;
+        const status = retryable ? dead ? 'dead_letter' : 'queued' : 'failed';
         await db.markEmailJobFailure({
           id: job.id,
           status,
-          error: 'EMAIL_FAILED',
+          error: error?.code || 'EMAIL_FAILED',
           nextAttemptAt,
           now
         });
@@ -223,7 +239,7 @@ export function createEmailService({ config, gmail = null, fetchImpl = fetch, cl
       'email.bounced': 'bounced',
       'email.complained': 'complained',
       'email.failed': 'failed',
-      'email.sent': 'sent',
+      'email.sent': 'accepted',
       'email.delivery_delayed': null
     }[type] ?? null;
     if (emailId) await db.applyEmailDelivery({ providerMessageId: emailId, status, eventType: type, now });
@@ -245,6 +261,7 @@ export function createEmailService({ config, gmail = null, fetchImpl = fetch, cl
       appointmentRescheduled,
       appointmentCancelled,
       appointmentReminder,
+      appointmentRecoveryVerification,
       internalAppointment
     },
     provider,

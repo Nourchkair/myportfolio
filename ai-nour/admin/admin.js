@@ -7,6 +7,7 @@ const state = {
   receptionistHealth: null,
   receptionistPolicy: null,
   notificationPreferences: null,
+  notificationTemplatePreviews: {},
   active: 'overview'
 };
 
@@ -268,6 +269,7 @@ async function saveScheduling(event) {
 
 function renderNotifications(data) {
   state.notificationPreferences = data.preferences;
+  state.notificationTemplatePreviews = data.templatePreviews || {};
   const labels = {
     inquiryImmediate: 'Immediate inquiry notifications', bookingImmediate: 'Booking notifications',
     cancellationImmediate: 'Cancellation notifications', reschedulingImmediate: 'Rescheduling notifications',
@@ -281,10 +283,50 @@ function renderNotifications(data) {
   $('#summary-timezone').value = data.preferences.activitySummaryTimezone;
   $('#notification-delivery-note').textContent = `Provider: ${data.delivery.provider} · delivery ${data.delivery.enabled ? 'enabled by server configuration' : 'disabled by server configuration'} · private recipient ${data.delivery.internalRecipientConfigured ? 'configured' : 'not configured'} · sender ${data.delivery.senderConfigured ? 'configured' : 'not configured'}. Public callers cannot choose recipients.`;
   $('#notification-templates').innerHTML = table(['Template', 'Audience', 'Approval', 'Editable'], (data.templates || []).map((item) => [esc(humanize(item.id)), esc(item.audience), esc(item.status), item.editable ? 'Yes' : 'No (fixed)']));
+  const previewSelect = $('#notification-preview-select');
+  previewSelect.innerHTML = Object.keys(state.notificationTemplatePreviews).map((key) => `<option value="${esc(key)}">${esc(key.replace(':', ' · ').replaceAll('_', ' '))}</option>`).join('');
+  renderNotificationPreview();
 }
 
 async function loadNotifications() {
-  renderNotifications(await api('/api/admin/receptionist/notifications'));
+  const [notifications, email, recovery] = await Promise.all([
+    api('/api/admin/receptionist/notifications'), api('/api/admin/email'), api('/api/admin/receptionist/recovery')
+  ]);
+  renderNotifications(notifications);
+  renderEmailStatus(email);
+  const stats = recovery.statistics || {};
+  $('#recovery-statistics').innerHTML = cards([
+    { label: 'Challenges (24h)', value: String(stats.challenges_24h ?? 'unavailable'), sub: recovery.enabled ? (recovery.configured ? 'enabled; secret configured' : 'enabled; secret unavailable') : 'capability disabled' },
+    { label: 'Consumed (24h)', value: String(stats.consumed_24h ?? 'unavailable'), sub: 'aggregate verifications' },
+    { label: 'Locked (24h)', value: String(stats.locked_24h ?? 'unavailable'), sub: 'attempt limit reached' },
+    { label: 'Active challenges', value: String(stats.active_challenges ?? 'unavailable'), sub: 'expire after about 10 minutes' },
+    { label: 'Active capabilities', value: String(stats.active_capabilities ?? 'unavailable'), sub: 'appointment scoped; 15-minute expiry' }
+  ]);
+}
+
+function renderNotificationPreview() {
+  const key = $('#notification-preview-select').value;
+  const preview = state.notificationTemplatePreviews[key];
+  $('#notification-preview').innerHTML = preview
+    ? `<strong>${esc(preview.subject)}</strong><pre>${esc(preview.text)}</pre>`
+    : '<p>Preview unavailable.</p>';
+}
+
+function renderEmailStatus(data) {
+  const jobs = data.jobs || [];
+  $('#email-status').innerHTML = table(
+    ['Created', 'Template', 'State', 'Attempts', 'Last activity', 'Safe error code', ''],
+    jobs.map((job) => [
+      time(job.created_at), esc(humanize(job.kind)), esc(humanize(job.status)), `${esc(job.attempts)} / ${esc(job.max_attempts)}`,
+      time(job.last_event_at || job.updated_at), esc(job.error || '—'),
+      ['failed', 'dead_letter'].includes(job.status) ? `<button class="secondary" data-retry-email="${esc(job.id)}">Retry known failure</button>` : ''
+    ])
+  );
+  $$('#email-status button[data-retry-email]').forEach((button) => button.addEventListener('click', async () => {
+    if (!window.confirm('Retry this notification? Only known failures can be retried; uncertain sends are excluded.')) return;
+    await api(`/api/admin/email/${encodeURIComponent(button.dataset.retryEmail)}/retry`, { method: 'POST', body: '{}' });
+    await loadNotifications();
+  }));
 }
 
 async function saveNotifications(event) {
@@ -322,6 +364,7 @@ function renderControls() {
     assistant_enabled: 'Assistant', text_enabled: 'Text conversations', live_enabled: 'Live voice', prototype_enabled: 'Prototype', google_writes_enabled: 'Google Calendar writes',
     receptionist_inquiries_enabled: 'Public inquiry submission', receptionist_availability_enabled: 'Calendar availability', receptionist_booking_enabled: 'Appointment booking',
     receptionist_changes_enabled: 'Rescheduling and cancellation', receptionist_transactional_emails_enabled: 'Transactional emails', receptionist_reminders_enabled: 'Appointment reminders',
+    receptionist_appointment_recovery_enabled: 'Appointment recovery (email verification)',
     receptionist_owner_notifications_enabled: 'Owner notifications', receptionist_activity_summaries_enabled: 'Aggregate activity summaries'
   };
   const keys = Object.keys(labels);
@@ -606,6 +649,7 @@ $('#appointment-period').addEventListener('change', () => loadAppointments().cat
 $('#appointment-filter').addEventListener('change', () => loadAppointments().catch((error) => showError(error.message)));
 $('#schedule-form').addEventListener('submit', (event) => saveScheduling(event).catch((error) => showError(error.message)));
 $('#notification-form').addEventListener('submit', (event) => saveNotifications(event).catch((error) => showError(error.message)));
+$('#notification-preview-select').addEventListener('change', renderNotificationPreview);
 $('#retention-preview-form').addEventListener('submit', (event) => previewRetention(event).catch((error) => showError(error.message)));
 $('#add-unavailable-date').addEventListener('click', () => {
   const date = $('#unavailable-date').value;

@@ -57,8 +57,18 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
   function requireWrites() {
     if (!config.crmWritesEnabled || config.appEnv === 'production') throw forbidden('Receptionist actions are disabled');
   }
-  async function requireSession(owner, session) {
-    if (typeof session !== 'string' || !ID.test(session) || !sessionHasCurrentConsent(await db.getSessionForOwner(session, owner, clock()))) throw forbidden('A current, owned session is required');
+  async function requireSession(owner, session, recoveryAppointmentId = null) {
+    if (typeof session !== 'string' || !ID.test(session)) throw forbidden('A current, owned session is required');
+    const current = await db.getSessionForOwner(session, owner, clock());
+    if (!current) throw forbidden('A current, owned session is required');
+    if (recoveryAppointmentId) {
+      const recovery = await db.raw.prepare(`SELECT 1 FROM appointment_recovery_capabilities
+        WHERE session_id=? AND owner_hash=? AND appointment_id=? AND expires_at>? AND revoked_at IS NULL LIMIT 1`)
+        .bind(session, owner, recoveryAppointmentId, clock()).first();
+      if (!recovery || current.state?.recovery !== true) throw forbidden('A valid appointment recovery capability is required');
+      return;
+    }
+    if (!sessionHasCurrentConsent(current)) throw forbidden('A current, owned session is required');
   }
   function parse(body, executing) {
     const input = object(body, ['sessionId', 'action', 'requestKey', 'details', ...(executing ? ['confirmationToken'] : [])]);
@@ -77,10 +87,11 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
     if (!booking) throw notFound('Appointment not found');
     return { booking, inquiry: booking.inquiry_id, contactId: booking.contact_id };
   }
-  async function prepare({ owner, body }) {
+  async function prepare({ owner, body, recoveryAppointmentId = null }) {
     requireWrites();
     const { sessionId, action, requestKey, details } = parse(body, false);
-    await requireSession(owner, sessionId);
+    if (recoveryAppointmentId && (!['reschedule', 'cancel'].includes(action) || details.appointmentId !== recoveryAppointmentId)) throw forbidden('Recovery is limited to its verified appointment');
+    await requireSession(owner, sessionId, recoveryAppointmentId);
     const capabilities = await readFlags(db);
     const capability = action === 'inquiry' ? 'receptionist_inquiries_enabled' : action === 'booking' ? 'receptionist_booking_enabled' : 'receptionist_changes_enabled';
     if (!capabilities[capability]) throw unavailable('This receptionist action is disabled');
@@ -92,7 +103,9 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
     const token = [...crypto.getRandomValues(new Uint8Array(32))].map((v) => v.toString(16).padStart(2, '0')).join('');
     const expiresAt = clock() + 120_000;
     await store.issue({ token: await sha256Hex(token), owner, session: sessionId, action, key: requestKey, hash: await confirmationDigest(details, policy), expires: expiresAt });
-    return { confirmationToken: token, expiresAt, action, requestKey, details, ...(booking ? { appointment: bookingView(booking) } : {}), ...(details.startUtc !== undefined ? { timezone: policy.timezone, durationMinutes: policy.durationMinutes, meet: action === 'booking' ? policy.meet : Boolean(booking?.meet_link) } : {}) };
+    const prepared = { confirmationToken: token, expiresAt, action, requestKey, details, ...(booking ? { appointment: bookingView(booking) } : {}), ...(details.startUtc !== undefined ? { timezone: policy.timezone, durationMinutes: policy.durationMinutes, meet: action === 'booking' ? policy.meet : Boolean(booking?.meet_link) } : {}) };
+    if (recoveryAppointmentId && prepared.appointment) delete prepared.appointment.inquiryId;
+    return prepared;
   }
 
   async function freeBusy(from, to) {
@@ -230,20 +243,22 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
     return { operation: operationSummary(await store.getOperation(op.id)), result: { status: 'done', appointmentId: op.booking_id } };
   }
 
-  async function status({ owner, body }) {
+  async function status({ owner, body, recoveryAppointmentId = null }) {
     const { sessionId, requestKey } = object(body, ['sessionId', 'requestKey']);
-    await requireSession(owner, sessionId);
+    await requireSession(owner, sessionId, recoveryAppointmentId);
     if (typeof requestKey !== 'string' || !ID.test(requestKey)) throw badRequest('Invalid request key');
     const row = await store.op(owner, requestKey);
     if (!row) throw notFound('Operation not found');
+    if (recoveryAppointmentId && (!['reschedule', 'cancel'].includes(row.action) || row.target_id !== recoveryAppointmentId)) throw notFound('Operation not found');
     return result(row);
   }
 
-  async function revoke({ owner, body }) {
+  async function revoke({ owner, body, recoveryAppointmentId = null }) {
     const input = object(body, ['sessionId', 'action', 'requestKey', 'confirmationToken']);
     if (!ACTIONS.includes(input.action) || typeof input.requestKey !== 'string' || !ID.test(input.requestKey)
       || typeof input.confirmationToken !== 'string' || !TOKEN.test(input.confirmationToken)) throw badRequest('Invalid confirmation reference');
-    await requireSession(owner, input.sessionId);
+    if (recoveryAppointmentId && (!['reschedule', 'cancel'].includes(input.action))) throw forbidden('Recovery is limited to its verified appointment');
+    await requireSession(owner, input.sessionId, recoveryAppointmentId);
     const removed = await store.revoke({
       token: await sha256Hex(input.confirmationToken), owner, session: input.sessionId,
       action: input.action, key: input.requestKey, now: clock()
@@ -264,10 +279,11 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
     ];
   }
 
-  async function execute({ owner, body, flags }) {
+  async function execute({ owner, body, flags, recoveryAppointmentId = null }) {
     requireWrites();
     const { sessionId, action, requestKey, details, confirmationToken } = parse(body, true);
-    await requireSession(owner, sessionId);
+    if (recoveryAppointmentId && (!['reschedule', 'cancel'].includes(action) || details.appointmentId !== recoveryAppointmentId)) throw forbidden('Recovery is limited to its verified appointment');
+    await requireSession(owner, sessionId, recoveryAppointmentId);
     const capabilities = await readFlags(db);
     const capability = action === 'inquiry' ? 'receptionist_inquiries_enabled' : action === 'booking' ? 'receptionist_booking_enabled' : 'receptionist_changes_enabled';
     if (!capabilities[capability]) throw unavailable('This receptionist action is disabled');
@@ -359,7 +375,76 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
     return { ok: true };
   }
 
+  async function recoveryCapability(capability) {
+    if (config.appEnv === 'production' || !config.crmWritesEnabled || !config.email.sendEnabled) throw forbidden('Appointment recovery is disabled');
+    const flags = await readFlags(db);
+    const policy = await readPolicy(db);
+    if (!flags.receptionist_appointment_recovery_enabled || !flags.receptionist_changes_enabled || !policy.selfService) {
+      throw forbidden('Appointment recovery is disabled');
+    }
+    if (typeof capability !== 'string' || !TOKEN.test(capability)) throw forbidden('A valid appointment recovery capability is required');
+    const tokenHash = await sha256Hex(capability);
+    const row = await db.raw.prepare(`SELECT cap.token_hash,cap.appointment_id,cap.owner_hash,cap.session_id,cap.expires_at
+      FROM appointment_recovery_capabilities cap JOIN bookings b ON b.id=cap.appointment_id
+      WHERE cap.token_hash=? AND cap.expires_at>? AND cap.revoked_at IS NULL
+        AND (SELECT COUNT(*) FROM consent_current cc WHERE cc.contact_id=b.contact_id
+          AND cc.scope IN ('store','contact','transactional_email') AND cc.status='granted'
+          AND (cc.expires_at IS NULL OR cc.expires_at>?))=3`)
+      .bind(tokenHash, clock(), clock()).first();
+    if (!row) throw forbidden('A valid appointment recovery capability is required');
+    return row;
+  }
+
+  async function recoveredAppointment({ capability }) {
+    const recovery = await recoveryCapability(capability);
+    const booking = await db.getBookingForOwner(recovery.appointment_id, recovery.owner_hash);
+    if (!booking) throw notFound('Appointment not found');
+    const view = bookingView(booking);
+    delete view.inquiryId;
+    return view;
+  }
+
+  async function prepareRecovered({ capability, action, requestKey, details }) {
+    const recovery = await recoveryCapability(capability);
+    if (!['reschedule', 'cancel'].includes(action) || details?.appointmentId !== recovery.appointment_id) throw forbidden('Recovery is limited to its verified appointment');
+    return prepare({
+      owner: recovery.owner_hash,
+      recoveryAppointmentId: recovery.appointment_id,
+      body: { sessionId: recovery.session_id, action, requestKey, details }
+    });
+  }
+
+  async function executeRecovered({ capability, action, requestKey, details, confirmationToken }) {
+    const recovery = await recoveryCapability(capability);
+    if (!['reschedule', 'cancel'].includes(action) || details?.appointmentId !== recovery.appointment_id) throw forbidden('Recovery is limited to its verified appointment');
+    return execute({
+      owner: recovery.owner_hash,
+      recoveryAppointmentId: recovery.appointment_id,
+      body: { sessionId: recovery.session_id, action, requestKey, details, confirmationToken }
+    });
+  }
+
+  async function recoveredStatus({ capability, requestKey }) {
+    const recovery = await recoveryCapability(capability);
+    return status({
+      owner: recovery.owner_hash,
+      recoveryAppointmentId: recovery.appointment_id,
+      body: { sessionId: recovery.session_id, requestKey }
+    });
+  }
+
+  async function revokeRecovered({ capability, action, requestKey, confirmationToken }) {
+    const recovery = await recoveryCapability(capability);
+    if (!['reschedule', 'cancel'].includes(action)) throw forbidden('Recovery is limited to its verified appointment');
+    return revoke({
+      owner: recovery.owner_hash,
+      recoveryAppointmentId: recovery.appointment_id,
+      body: { sessionId: recovery.session_id, action, requestKey, confirmationToken }
+    });
+  }
+
   return { prepare, execute, status, revoke, withdraw, availability, uncertainOperations, reconcileOperation, cleanup: () => store.cleanup(clock()),
+    recoveredAppointment, prepareRecovered, executeRecovered, recoveredStatus, revokeRecovered,
     listInquiries: async (owner) => (await db.listInquiries({ ownerHash: owner })).map((r) => ({ id: r.id, contactId: r.contact_id, type: r.inquiry_type, status: r.status })),
     listAppointments: async (owner) => (await db.listBookingsForOwner(owner)).map(bookingView) };
 }
