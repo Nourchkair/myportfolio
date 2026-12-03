@@ -1,4 +1,4 @@
-import { badRequest, conflict, liveSessionLimit, tooMany } from '../http/errors.js';
+import { AppError, badRequest, conflict, liveSessionLimit, tooMany } from '../http/errors.js';
 import {
   appendTurn,
   buildConversationBrief,
@@ -16,6 +16,8 @@ import { buildGroundingContext, normalizeOverrides } from '../knowledge/groundin
 import { updateVisitorProfile } from '../sessions/visitor.js';
 import { normalizeConsent } from '../privacy/consent.js';
 import { concurrentTokenBudget } from '../live/token-budget.js';
+import { sha256Hex } from '../auth/secure.js';
+import { visualIntent } from '../tools/visual-intent.js';
 
 function cleanText(value, max) {
   const text = String(value || '').replace(/\s+/g, ' ').trim();
@@ -67,8 +69,12 @@ export async function handleChat({
   clientHash,
   body,
   now,
-  requestId
+  requestId,
+  signal,
+  onDelta
 }) {
+  const check = () => signal?.throwIfAborted();
+  check();
   const message = cleanText(body.message, config.limits.maxMessageChars);
   const locale = detectLocale(message, body.locale || 'auto');
   const portfolioContext = normalizePortfolioContext(body.portfolioContext);
@@ -101,21 +107,50 @@ export async function handleChat({
   if (!session) {
     session = await createSessionForOwner({ db, ownerHash, locale, state: newConsent ? { consent: newConsent } : {}, now, ttlMs: config.limits.sessionTtlMs });
   }
-  const reservation = await cost.reserveText({ ownerHash, sessionId: session.id, now });
-
-  try {
-  if (body.clientMessageId) {
-    const claimed = await db.claimAction({
-      key: `chat:${session.id}:${body.clientMessageId}`,
-      type: 'chat_message',
-      now
-    });
-    if (!claimed) throw conflict('This message was already processed');
+  const clientId = body.clientMessageId;
+  if (clientId !== undefined && (typeof clientId !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(clientId))) throw badRequest('Invalid client message ID');
+  const turnId = clientId ? await sha256Hex(`chat:${session.id}:${clientId}`) : null;
+  const claimKey = clientId ? `chat:${session.id}:${clientId}` : null;
+  let replay;
+  if (turnId) {
+    replay = async () => {
+      const saved = await db.getTextTurn(session.id, turnId);
+      if (!saved.assistant) return null;
+      if (saved.user?.content !== message) throw conflict('This message ID already belongs to another message');
+      return { sessionId: session.id, locale: saved.assistant.locale, reply: saved.assistant.content,
+        actions: [], replayed: true, turnId, usage: saved.assistant.meta.usage, costUsdMicros: saved.assistant.meta.costUsdMicros,
+        budget: await cost.budget(now), rateLimit: { remaining: rate.remaining, resetAt: rate.resetAt } };
+    };
+    const saved = await replay();
+    if (saved) return saved;
   }
 
+  const lease = crypto.randomUUID();
+  const leaseAt = Date.now();
+  if (!await db.acquireConversation(session.id, lease, leaseAt, 120_000)) {
+    throw new AppError(409, 'CONVERSATION_BUSY', 'Another tab or voice session is using this conversation');
+  }
+  let claimed = false;
+  let reservation;
+  let commitAttempted = false;
+  let unsettledProviderCall = false;
+  try {
+  if (claimKey) {
+    if (!await db.claimAction({ key: claimKey, type: 'chat_message', now })) {
+      const completed = await replay();
+      if (completed) return completed;
+      throw conflict('This message is still processing or its outcome is not yet known');
+    }
+    claimed = true;
+  }
+  session = await getOwnedSession({ db, sessionId: session.id, ownerHash });
+  requireCurrentConsent(session, config);
+  reservation = await cost.reserveText({ ownerHash, sessionId: session.id, now });
+  check();
+
   const history = await historyContents({ db, sessionId: session.id, maxMessages: config.limits.maxHistoryMessages });
-  const previousMessages = await db.listMessages(session.id, 20);
-  const brief = buildConversationBrief({ session, messages: previousMessages, maxMessages: 6 });
+  const previousMessages = await db.listMessages(session.id, 64);
+  const brief = buildConversationBrief({ session, messages: previousMessages, maxMessages: 6, query: message });
   const overrides = normalizeOverrides(await db.listKnowledgeOverrides());
   const visitor = updateVisitorProfile(session.state?.visitor, { userText: message, context: portfolioContext, locale, now });
   const grounding = buildGroundingContext({ query: message, portfolioContext, overrides, mode: 'text' });
@@ -135,12 +170,23 @@ export async function handleChat({
   let totalCostMicros = 0;
   let callIndex = 0;
   let response;
+  // Initial tool planning, when needed, is never streamed. The final writer
+  // sees verified retrieval/tool results with no tools or external authority.
+  const guidance = visualIntent(message, portfolioContext || {});
+  const straightToAnswer = Boolean(onDelta && (guidance.actions?.length || (grounding.searchResults.length &&
+    !/\b(compare|compar\w*|trace|expand|open|zoom|show|ouvre\w*|montre\w*)\b/i.test(message)) ||
+    /^(?:hello|hi|hey|bonjour|salut|merci|thanks|thank you)[!.\s]*$/i.test(message)));
 
   for (let round = 0; round < 3; round++) {
+    const streamSafe = Boolean(onDelta && (straightToAnswer || round > 0));
+    check();
+    unsettledProviderCall = true;
     response = await provider.generate({
       systemInstruction,
       contents,
-      tools: getToolDeclarations(),
+      tools: streamSafe ? [] : getToolDeclarations(),
+      signal,
+      ...(streamSafe ? { onDelta } : {}),
       temperature: 0.7,
       maxOutputTokens: 900
     });
@@ -153,6 +199,8 @@ export async function handleChat({
       now
     });
     aggregateUsage(totalUsage, response.usage);
+    unsettledProviderCall = false;
+    check();
 
     if (!response.toolCalls?.length) break;
 
@@ -175,7 +223,7 @@ export async function handleChat({
   }
 
   let reply = plainText(response?.text || '');
-  const uniqueActions = dedupeActions(actions);
+  const uniqueActions = guidance.noEffects ? [] : dedupeActions(actions.length ? actions : reply ? guidance.actions || [] : []);
   if (!reply && uniqueActions.length) {
     const presentation = uniqueActions.find((action) => action.type === 'presentationStart');
     const visual = uniqueActions.find((action) => action.type === 'highlightElement' || action.type === 'spotlightElement' || action.type === 'compareElements');
@@ -195,21 +243,18 @@ export async function handleChat({
       : "I couldn't find a reliable answer in the public portfolio.";
   }
 
-  await appendTurn({
-    db,
-    session,
-    userText: message,
-    assistantText: reply,
-    locale,
-    meta: { actions: uniqueActions, model: response?.model || config.textModel, source: 'text', portfolioContext },
-    usage: totalUsage,
-    visitor,
-    now,
-    ttlMs: config.limits.sessionTtlMs
-  });
+  check();
+  if (Date.now() >= leaseAt + 115_000) throw conflict('The conversation turn expired');
+  commitAttempted = true;
+  const meta = { actions: uniqueActions, model: response?.model || config.textModel, source: 'text', portfolioContext };
+  if (!await db.appendTextTurn({ sessionId: session.id, turnId: turnId || crypto.randomUUID(), userText: message, assistantText: reply,
+    locale, usage: totalUsage, meta: { ...meta, usage: totalUsage, costUsdMicros: totalCostMicros }, visitor, lease,
+    now: Date.now(), expiresAt: Date.now() + config.limits.sessionTtlMs })) throw conflict('The conversation turn expired');
 
   let summaryUpdated = false;
-  try {
+  // Public deadline-bound responses never start an optional, independently
+  // billed model call after commit. Preserve existing briefs and recent turns.
+  if (!signal) try {
     const summary = await summarizeIfNeeded({
       db,
       session,
@@ -234,6 +279,7 @@ export async function handleChat({
   await cost.reconcileText({ id: reservation.id, reportedUsdMicros: totalCostMicros, now }).catch(() => {});
   return {
     sessionId: session.id,
+    ...(turnId ? { turnId } : {}),
     locale,
     reply,
     actions: uniqueActions,
@@ -245,8 +291,11 @@ export async function handleChat({
     budgetBefore: { allowed: true }
   };
   } catch (error) {
-    await cost.failText({ id: reservation.id, now }).catch(() => {});
+    if (reservation && !unsettledProviderCall) await cost.failText({ id: reservation.id, now }).catch(() => {});
+    if (claimed && !commitAttempted) await db.releaseFailedChatClaim(claimKey).catch(() => {});
     throw error;
+  } finally {
+    await db.releaseConversation(session.id, lease).catch(() => {});
   }
 }
 
@@ -428,9 +477,10 @@ export async function handleLiveToken({
 }
 
 export async function buildLiveSetup({ db, config, flags, session, locale, body, now }) {
-  const messages = await db.listMessages(session.id, 14);
+  const messages = await db.listMessages(session.id, 64);
   const portfolioContext = normalizePortfolioContext(body.portfolioContext);
-  const brief = buildConversationBrief({ session, messages, maxMessages: 6 });
+  const brief = buildConversationBrief({ session, messages, maxMessages: 6,
+    query: [messages.findLast(({ role }) => role === 'user')?.content, portfolioContext?.projectId, portfolioContext?.chapterId].filter(Boolean).join(' ') });
   const latestUserText = messages.findLast((message) => message.role === 'user')?.content || '';
   const detected = detectLocale(latestUserText, locale);
   let visitor = session.state?.visitor || null;
@@ -445,6 +495,7 @@ export async function buildLiveSetup({ db, config, flags, session, locale, body,
     brief,
     locale: detected,
     mode: 'live',
+    operatorStyle: true,
     portfolioContext: contextInstruction(portfolioContext),
     visitor
   });

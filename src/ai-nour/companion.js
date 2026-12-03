@@ -11,6 +11,11 @@ import { isPrepaymentDepleted, isQuotaCloseReason } from './live-errors.js?v=1';
 import { resolveApiBase } from './api-destination.js?v=1';
 import { classifyTokenPressure, pruneUsageSamples, rollingInputTokens, tokenLimitsFromResponse } from './token-monitor.js?v=2';
 import { SpeechGate } from './speech-gate.js?v=1';
+import { boundedVoiceOperation, transientVoiceFailure, VOICE_TIMEOUTS } from './voice-lifecycle.js?v=1';
+import { narrationSegment, navigationSegment, stepSelection } from './narration-segments.js?v=2';
+import { ResponseFence } from './response-fence.js?v=1';
+import { readChatStream } from './chat-stream.js?v=1';
+import { planPortfolioEvidence } from './visual-evidence.js?v=1';
 
 const params = new URLSearchParams(location.search);
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -174,11 +179,7 @@ const voice = {
   visitorActivityAt: 0,
   toolQueue: Promise.resolve(),
   narrationNudges: 0,
-  narrationCues: [],
-  narrationCueSentence: 0,
-  narrationCueQueue: [],
-  narrationCueBusy: false,
-  narrationCuePhase: '',
+  narrationSegment: null,
   visualTimers: [],
   usage: null,
   lastTotals: { text: 0, audioIn: 0, audioOut: 0, thoughts: 0 },
@@ -212,7 +213,7 @@ function resolveApi(path) {
   return `${API_BASE}${path}`;
 }
 
-async function api(path, options = {}) {
+async function api(path, { onDelta, ...options } = {}) {
   let response;
   try {
     response = await fetch(resolveApi(path), {
@@ -230,6 +231,7 @@ async function api(path, options = {}) {
     error.cause = cause;
     throw error;
   }
+  if (response.ok && response.headers.get('content-type')?.includes('application/x-ndjson')) return readChatStream(response, onDelta);
   const text = await response.text();
   let body = {};
   try { body = text ? JSON.parse(text) : {}; } catch {}
@@ -350,7 +352,7 @@ function composerMarkup() {
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7.1" y="3.1" width="5.8" height="9.2" rx="2.9"/><path d="M4.8 9.6a5.2 5.2 0 0 0 10.4 0M10 15v2.2M7.8 17.2h4.4"/><path class="ainour-mic-slash" d="M3 3l14 14"/></svg>
         </button>
         <button class="ainour-compose-btn ainour-send" id="ainourSend" type="submit" aria-label="Send message" title="Send" hidden>
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16.5v-13M4.5 9 10 3.5 15.5 9"/></svg>
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16.5v-13M4.5 9 10 3.5 15.5 9"/><rect x="5" y="5" width="10" height="10" rx="1" hidden/></svg>
         </button>
       </div>
     </form>`;
@@ -555,6 +557,13 @@ function mount() {
   els.pillVoice.addEventListener('click', () => {
     if (voice.active && state.voice !== 'connecting') toggleMicMute();
     else if (!voiceIsActive()) void startVoice();
+  });
+  els.send.addEventListener('click', (event) => {
+    if (!state.chatCancel) return;
+    event.preventDefault();
+    aiActionEpoch++;
+    window.NourOS?.cancelPresentationActions?.();
+    state.chatCancel.abort();
   });
   panel.addEventListener('click', (event) => {
     const action = event.target.closest('[data-ainour]')?.dataset.ainour;
@@ -822,11 +831,12 @@ function updatePill() {
     : state.voice;
   const notice = !expanded && (state.notice?.message || (!exhausted && state.voiceError)) || '';
   const serviceAvailable=state.ready&&!chatAvailabilityError()&&state.meta?.flags?.assistant_enabled!==false;
-  const liveDock = active || voice.stopping;
+  const liveDock = active || voice.stopping || Boolean(voice.recoveryTimer);
   const label = !active && !voice.stopping && exhausted ? (fr ? 'Temps de voix écoulé' : 'Voice time used') :
     (voice.stopping ? (fr ? 'Fermeture…' : 'Ending…') :
       voice.presentationResume ? (fr ? 'Reprise en attente…' : 'Resume pending…') : {
     connecting: fr ? 'Connexion…' : 'Connecting…',
+    reconnecting: fr ? 'Reconnexion…' : 'Reconnecting…',
     listening: muted ? (fr ? 'Micro coupé' : 'Mic muted') : (fr ? 'À l’écoute' : 'Listening'),
     processing: fr ? 'Réflexion…' : 'Thinking…',
     speaking: fr ? 'Parle' : 'Speaking',
@@ -890,7 +900,7 @@ function updatePill() {
   }
   els.pillVoice.classList.toggle('is-active', active);
   els.pillVoice.hidden = !active && (typing || state.meta?.flags?.live_enabled === false);
-  els.pillVoice.disabled = state.voice === 'connecting' || voice.stopping || state.resetting || (!active && exhausted);
+  els.pillVoice.disabled = state.voice === 'connecting' || state.voice === 'reconnecting' || voice.stopping || state.resetting || (!active && exhausted);
   if (active) els.pillVoice.setAttribute('aria-pressed', String(muted));
   else els.pillVoice.removeAttribute('aria-pressed');
   const micLabel = fr
@@ -900,8 +910,15 @@ function updatePill() {
   els.pillVoice.title = exhausted
     ? (fr ? 'Temps de voix écoulé' : 'Voice time used')
     : micLabel;
-  els.send.hidden = !typing;
-  els.send.disabled = state.busy || state.submitting || state.resetting;
+  const stoppable = Boolean(state.chatCancel);
+  els.send.hidden = !typing && !stoppable;
+  els.send.type = stoppable ? 'button' : 'submit';
+  els.send.querySelector('path').toggleAttribute('hidden', stoppable);
+  els.send.querySelector('rect').toggleAttribute('hidden', !stoppable);
+  const sendLabel = stoppable ? (fr ? 'Arrêter la réponse' : 'Stop response') : (fr ? 'Envoyer le message' : 'Send message');
+  els.send.setAttribute('aria-label', sendLabel);
+  els.send.title = sendLabel;
+  els.send.disabled = !stoppable && (state.busy || state.submitting || state.resetting);
   els.reset.disabled = state.busy || state.submitting || state.resetting || voice.stopping;
   const presentation = voice.active && !voice.stopping && state.voice !== 'connecting' && state.presentation.active;
   if (els.pillPause) {
@@ -917,7 +934,7 @@ function updatePill() {
     els.pillResume.title = text;
   }
   if (els.pillEnd) {
-    els.pillEnd.hidden = !active && !voice.stopping;
+    els.pillEnd.hidden = !liveDock;
     els.pillEnd.disabled = voice.stopping;
     const text = fr ? 'Terminer la session vocale' : 'End live session';
     els.pillEnd.setAttribute('aria-label', text);
@@ -1108,6 +1125,12 @@ function formatVoiceReset(ms, locale = state.locale) {
 }
 
 function friendlyAiMessage(error, locale = conversationLocale()) {
+  if (error?.code === 'CHAT_TIMEOUT') return locale === 'fr'
+    ? 'La réponse a pris trop de temps. Votre brouillon est conservé.' : 'The response took too long. Your draft is still here.';
+  if (error?.code === 'VOICE_TURN_BUSY') return locale === 'fr'
+    ? 'Attendez la fin du tour vocal, puis renvoyez votre message.' : 'Wait for the voice turn to finish, then send your message again.';
+  if (error?.code === 'VOICE_TURN_INTERRUPTED' || error?.code === 'ENDED') return locale === 'fr'
+    ? 'Le tour vocal a été interrompu. Votre brouillon est conservé.' : 'The voice turn was interrupted. Your draft is still here.';
   const fr = locale === 'fr';
   const code = error?.code || '';
   const details = error?.details || {};
@@ -1346,7 +1369,12 @@ function voiceErrorMessage(error) {
       ? `Le service vocal reçoit trop de demandes depuis ce navigateur.${retry}`
       : `The voice service is receiving too many requests from this browser.${retry}`;
   }
-  if (['INVALID_FRAME', 'DISCONNECTED', 'PROVIDER_CLOSE', 'GATEWAY_TIMEOUT'].includes(code)) {
+  if (['SETUP_TIMEOUT', 'VOICE_RESPONSE_TIMEOUT', 'MICROPHONE_TIMEOUT'].includes(code)) {
+    return code === 'MICROPHONE_TIMEOUT'
+      ? (fr ? 'Le microphone n’a pas répondu. Vérifiez vos autorisations et réessayez.' : 'The microphone did not respond. Check its permissions and try again.')
+      : (fr ? 'La voix n’a pas répondu à temps. Vous pouvez continuer en texte.' : 'Voice did not respond in time. You can continue in text.');
+  }
+  if (['INVALID_FRAME', 'DISCONNECTED', 'PROVIDER_CLOSE', 'GATEWAY_TIMEOUT', 'TRANSPORT_ERROR', 'CLOSE_UNCONFIRMED'].includes(code)) {
     return fr
       ? 'La connexion vocale a été interrompue. Relancez la voix pour continuer dans la même conversation.'
       : 'The voice connection was interrupted. Start voice again to continue in the same conversation.';
@@ -1356,8 +1384,8 @@ function voiceErrorMessage(error) {
       ? 'La voix est temporairement désactivée. Le clavardage texte reste disponible.'
       : 'Voice is temporarily disabled. Text chat is still available.';
   }
-  if (code === 'PROVIDER_QUOTA' || isQuotaCloseReason(error?.message)) {
-    if (isPrepaymentDepleted(error?.message)) {
+  if (code === 'PROVIDER_QUOTA' || code === 'PROVIDER_BILLING' || isQuotaCloseReason(error?.message)) {
+    if (code === 'PROVIDER_BILLING' || isPrepaymentDepleted(error?.message)) {
       return fr
         ? 'La voix est temporairement indisponible : les crédits prépayés de l’API Gemini sont épuisés. Le clavardage texte peut aussi être indisponible jusqu’au rétablissement du financement du projet Google; le portfolio reste accessible.'
         : 'Voice is temporarily unavailable because the Google Gemini prepayment credits are depleted. Text chat may also be unavailable until the Google project is funded; the portfolio remains accessible.';
@@ -1365,6 +1393,9 @@ function voiceErrorMessage(error) {
     return fr
       ? 'La voix est temporairement indisponible : la limite de quota ou de facturation de l’API Gemini est atteinte. Le clavardage texte reste disponible.'
       : 'Voice is temporarily unavailable because the Gemini API quota or billing limit has been reached. Text chat remains available.';
+  }
+  if (['PROVIDER_CREDENTIALS', 'PROVIDER_REJECTED', 'INVALID_TICKET', 'FORBIDDEN'].includes(code)) {
+    return fr ? 'La connexion vocale a été refusée. Vous pouvez continuer en texte.' : 'The voice connection was rejected. You can continue in text.';
   }
   if (code === 'GEMINI_LIVE_TOKEN_ERROR' || code === 'GEMINI_LIVE_TIMEOUT' || code === 'PROVIDER_ERROR' || (error?.status >= 500 && error?.status < 600)) {
     return fr
@@ -1961,7 +1992,7 @@ function sendLive(method, payload) {
   if (!canSendLive() || typeof voice.session?.[method] !== 'function') return false;
   try {
     voice.session[method](payload);
-    if ((payload.turnComplete === true && !payload.resumeId) || payload.audioStreamEnd === true) {
+    if ((payload.turnComplete === true && !payload.resumeId && !payload.typedId) || payload.audioStreamEnd === true) {
       voice.awaitingReply = true;
       updatePill();
     }
@@ -1982,22 +2013,25 @@ function cancelVoiceRecovery() {
   voice.recoveryTimer = null;
 }
 
-function scheduleVoiceRecovery() {
+function scheduleVoiceRecovery(code, muted = false) {
+  if (!transientVoiceFailure(code) || voiceAllowanceExhausted()) return false;
   if (voice.recoveryTimer || voice.active || voice.starting || voice.stopping ||
-      document.hidden || Date.now() < voice.recoveryBlockedUntil) return false;
-  voice.recoveryBlockedUntil = Date.now() + 60_000;
+      document.hidden || navigator.onLine === false || Date.now() < voice.recoveryBlockedUntil) return false;
+  voice.recoveryBlockedUntil = Date.now() + VOICE_TIMEOUTS.cooldown;
   liveDiagnostic('recovery_scheduled');
   voice.recoveryTimer = setTimeout(async () => {
     voice.recoveryTimer = null;
     if (voice.active || voice.starting || voice.stopping) return;
-    if (document.hidden) {
+    if (document.hidden || navigator.onLine === false || voiceAllowanceExhausted()) {
+      setState('error');
       showVoiceError(voiceErrorMessage({ code: 'DISCONNECTED' }));
       return;
     }
     liveDiagnostic('recovery_started');
-    const started = await startVoice({ openPanel: false, skipMicConsent: true, recovery: true });
+    const started = await startVoice({ openPanel: false, skipMicConsent: true, recovery: true, muted });
     if (!started) liveDiagnostic('recovery_failed');
-  }, 1200);
+  }, VOICE_TIMEOUTS.recovery);
+  setState('reconnecting');
   return true;
 }
 
@@ -2420,6 +2454,10 @@ async function sendMessage(event, options = {}) {
   if (!message) return;
   const showUser = options.showUser !== false;
   const locale = showUser ? resolveConversationLocale({ message, previous: conversationLocale() }) : state.locale;
+  if (showUser && (voice.starting || voice.stopping || voice.recoveryTimer)) {
+    showChatNotice(friendlyAiMessage({ code: 'VOICE_TURN_BUSY' }, locale));
+    return;
+  }
   state.conversationLocale = locale;
   if (Date.now() < state.aiPausedUntil) {
     updateAvailability();
@@ -2441,19 +2479,39 @@ async function sendMessage(event, options = {}) {
   state.messages.push(pendingReply);
   renderThread({ forceScroll: true });
   let sent = false;
+  const navigationEpoch = interfaceNavigationRevision;
+  const sessionBeforeRequest = state.sessionId;
+  const attempt = state.retryChat?.sessionId === sessionBeforeRequest && state.retryChat?.message === message && showUser
+    ? state.retryChat : { sessionId: sessionBeforeRequest, message, id: randomId(12), navigationEpoch };
+  if (showUser) state.retryChat = attempt;
+  const cancellation = !(voice.active && voice.typedTurns && showUser) ? new AbortController() : null;
+  state.chatCancel = cancellation;
+  updatePill();
   try {
     const context = portfolioContext();
-    const data = await api('/api/chat', {
+    const httpAbort = new AbortController();
+    const data = !cancellation ? await submitLiveText(attempt, locale) : await boundedVoiceOperation(cancellation.signal, 48_000, 'CHAT_TIMEOUT', () => api('/api/chat', {
       method: 'POST',
+      headers: { accept: 'application/x-ndjson' },
+      signal: httpAbort.signal,
+      onDelta: (text) => {
+        if (httpAbort.signal.aborted || cancellation.signal.aborted) return;
+        pendingReply.pending = false;
+        pendingReply.streaming = true;
+        pendingReply.content = (pendingReply.content || '') + text;
+        renderThread();
+      },
       body: JSON.stringify({
         sessionId: state.sessionId,
         message,
         locale,
-        clientMessageId: randomId(12),
+        clientMessageId: attempt.id,
         portfolioContext: context
       })
-    });
+    })).finally(() => httpAbort.abort());
+    state.chatCancel = null;
     sent = true;
+    if (state.retryChat === attempt) state.retryChat = null;
     if (draft !== null && els.input.value === draft) {
       els.input.value = '';
       resizeComposer();
@@ -2461,10 +2519,14 @@ async function sendMessage(event, options = {}) {
     state.sessionId = data.sessionId;
     localStorage.setItem(STORE.session, state.sessionId);
     if (data.locale === 'en' || data.locale === 'fr') state.conversationLocale = data.locale;
-    await runActions(data.actions || []);
-    Object.assign(pendingReply, { pending: false, content: data.reply, actions: data.actions || [] });
-    if (state.meta?.flags) state.meta.flags.text_enabled = true;
+    Object.assign(pendingReply, { pending: false, streaming: false, content: data.reply, actions: [] });
+    renderThread();
+    const visual = attempt.navigationEpoch === interfaceNavigationRevision && !data.replayed && data.actions?.length ? await runActions(data.actions) : null;
+    if (visual?.ok) pendingReply.actions = data.actions;
     clearChatStatus();
+    if (visual && !visual.ok && !visual.cancelled) showChatNotice(locale === 'fr'
+      ? 'L’action visuelle n’a pas pu être affichée.' : 'The visual action could not be shown.');
+    if (state.meta?.flags) state.meta.flags.text_enabled = true;
     renderThread();
     if (els.panel.hidden) {
       state.unread = true;
@@ -2472,6 +2534,11 @@ async function sendMessage(event, options = {}) {
     }
   } catch (error) {
     state.messages = state.messages.filter((item) => item !== pendingReply && (sent || item !== userMessage));
+    if (cancellation?.signal.aborted) {
+      renderThread();
+      showChatNotice(locale === 'fr' ? 'Réponse arrêtée. Votre brouillon est conservé.' : 'Response stopped. Your draft is still here.');
+      return;
+    }
     if (error?.code === 'CONSENT_REQUIRED') {
       state.sessionConsentRequired = true;
       renderThread();
@@ -2498,8 +2565,31 @@ async function sendMessage(event, options = {}) {
     pauseAi(error);
     showChatNotice(friendlyAiMessage(error));
   } finally {
+    state.chatCancel = null;
     state.busy = false;
     updatePill();
+  }
+}
+
+async function submitLiveText(attempt, locale) {
+  const unavailable = (code) => Object.assign(new Error(code), { code, status: 409 });
+  if (!canSendLive() || voice.userSpeaking || voice.responseInFlight || voice.awaitingReply || voice.sources.length) {
+    throw unavailable('VOICE_TURN_BUSY');
+  }
+  let resolve;
+  const promise = new Promise((done) => { resolve = done; });
+  const pending = { id: attempt.id, navigationRevision: attempt.navigationEpoch, resolve };
+  voice.pendingTyped = pending;
+  try {
+    const result = await boundedVoiceOperation(voice.lifecycle.signal, 125_000, 'VOICE_RESPONSE_TIMEOUT', () => {
+      if (!sendLive('sendClientContent', { turns: attempt.message, turnComplete: true, typedId: attempt.id })) throw unavailable('NETWORK_ERROR');
+      return promise;
+    });
+    if (result.typedStatus !== 'completed') throw unavailable(result.typedStatus === 'interrupted' ? 'VOICE_TURN_INTERRUPTED'
+      : result.typedStatus === 'unavailable' ? 'UNAVAILABLE' : 'VOICE_TURN_BUSY');
+    return { sessionId: attempt.sessionId, locale, reply: result.reply, actions: [] };
+  } finally {
+    if (voice.pendingTyped === pending) voice.pendingTyped = null;
   }
 }
 
@@ -2559,8 +2649,7 @@ async function runActions(actions) {
       voice.autoFinalPending = false;
       voice.autoStartedAt = 0;
       state.presentation = { active: false, projectId: null, nodeId: null, paused: false, stepIndex: 0, totalSteps: 0, label: '' };
-      voice.narrationCues = [];
-      voice.narrationCueQueue = [];
+      voice.narrationSegment = null;
       await status.applyPresentationAction?.(action);
       sendLiveContextUpdate(true, { kind: 'presentation' });
       applied.push(action);
@@ -2608,11 +2697,14 @@ async function runActions(actions) {
   return { ok: !failed && !cancelled, cancelled, applied, failed };
 }
 
+let interfaceNavigationRevision = 0;
+
 function onNourState(status) {
   const nextRoute = routePathFromStatus(status) || lastRoute;
   const routeChanged = Boolean(nextRoute && nextRoute !== lastRoute);
   const aiNavigation = routeChanged ? (consumeAiRoute(nextRoute) || Date.now() <= aiNavUntil) : false;
   if (routeChanged) {
+    interfaceNavigationRevision++;
     const carriedClick = interactionCarriesToRoute(interfaceContext.click, nextRoute)
       ? { ...interfaceContext.click, route: nextRoute }
       : null;
@@ -2660,7 +2752,7 @@ async function handlePresentationControl(action) {
     cancelPresentationContinuation();
     voice.presentationActionPending = false;
     liveDiagnostic('presentation_pause', { reason: 'user_control', voiceState: state.voice });
-    if (voice.active) stopPlayback(30, 'presentation_pause_user');
+    if (voice.active) cancelVoiceOutput('presentation_pause_user');
     await status.applyPresentationAction?.({ type: 'presentationPause' });
     updatePill();
     return;
@@ -2677,6 +2769,7 @@ async function handlePresentationControl(action) {
     return;
   }
   if (action === 'end') {
+    if (voice.active && (voice.autoPresentation || voice.autonomousTurn)) cancelVoiceOutput('presentation_end_user');
     clearVisualTimers();
     voice.resumeGraceUntil = 0;
     voice.autoPresentation = false;
@@ -2815,6 +2908,8 @@ function parseAudioFormat(mimeType) {
 }
 
 function stopPlayback(fadeMs = 30, reason = 'unspecified') {
+  for (const timer of voice.deliveryTimers || []) clearTimeout(timer);
+  voice.deliveryTimers?.clear();
   const context = voice.outputContext;
   const now = context?.currentTime || 0;
   const fade = Math.max(0, fadeMs) / 1000;
@@ -2843,8 +2938,8 @@ function stopPlayback(fadeMs = 30, reason = 'unspecified') {
       } else if (gain) {
         gain.gain.setValueAtTime(0, now);
       }
-      setTimeout(() => { try { source.stop(); } catch {} }, fadeMs + 10);
     } catch {}
+    try { source.stop(now + fade); } catch {}
   }
   voice.nextPlayTime = 0;
   voice.playbackStarted = false;
@@ -2853,10 +2948,43 @@ function stopPlayback(fadeMs = 30, reason = 'unspecified') {
   updatePill();
 }
 
+function acknowledgePlayedSegment(id) {
+  const context = voice.outputContext;
+  if (!context || !voice.responseInFlightAudio || voice.deliveryHadError || !/^[a-f0-9-]{36}$/.test(id || '')) return;
+  const generation = voice.generation;
+  const epoch = voice.responseFence.epoch;
+  const end = voice.nextPlayTime;
+  const deadline = performance.now() + 45_000;
+  const timers = voice.deliveryTimers;
+  const poll = () => {
+    if (generation !== voice.generation || epoch !== voice.responseFence.epoch || !canSendLive() || performance.now() > deadline) return;
+    if (context.state === 'running' && context.currentTime >= end) {
+      try { voice.session.sendDelivery(id); } catch {}
+      return;
+    }
+    const timer = setTimeout(() => { timers.delete(timer); poll(); }, 100);
+    timers.add(timer);
+  };
+  poll();
+}
+
+function cancelVoiceOutput(reason, providerBoundary = false) {
+  voice.responseFence?.cancel(providerBoundary || Boolean(voice.responseInFlight || voice.awaitingReply));
+  voice.awaitingReply = false;
+  aiActionEpoch++;
+  clearVisualTimers();
+  cancelPresentationContinuation();
+  window.NourOS?.cancelPresentationActions?.();
+  stopPlayback(30, reason);
+}
+
 function playAudio(base64, mimeType) {
   const context = voice.outputContext;
+  const generation = voice.generation;
+  const responseEpoch = voice.responseFence?.epoch;
   const gateway = voice.gateway ? voice.session : null;
   if (!context) {
+    voice.deliveryHadError = true;
     gateway?.notePlaybackError();
     return;
   }
@@ -2869,6 +2997,7 @@ function playAudio(base64, mimeType) {
   const pcm = base64ToInt16(base64);
   const frames = Math.floor(pcm.length / format.channels);
   if (!frames) {
+    voice.deliveryHadError = true;
     gateway?.notePlaybackError();
     return;
   }
@@ -2911,6 +3040,7 @@ function playAudio(base64, mimeType) {
     gain.gain.setValueAtTime(1, start);
   }
   source.start(start);
+  scheduleNarrationSegment(context, start);
   gateway?.notePlaybackScheduled();
   if (context.state === 'running') gateway?.notePlaybackRunning();
   voice.nextPlayTime = start + buffer.duration;
@@ -2930,6 +3060,8 @@ function playAudio(base64, mimeType) {
   const entry = { source, gain };
   voice.sources.push(entry);
   source.onended = () => {
+    try { gain.disconnect(); } catch {}
+    if (generation !== voice.generation || responseEpoch !== voice.responseFence?.epoch) return;
     voice.sources = voice.sources.filter((item) => item !== entry);
     if (!voice.sources.length && !voice.playbackCancelled) {
       liveDiagnostic('playback_completed', {
@@ -2940,7 +3072,6 @@ function playAudio(base64, mimeType) {
       voice.playbackStartedAt = 0;
     }
     updatePill();
-    try { gain.disconnect(); } catch {}
   };
 }
 
@@ -2974,39 +3105,24 @@ function waitForPlaybackIdle(maxMs = 120000) {
 function clearVisualTimers() {
   for (const timer of voice.visualTimers) clearTimeout(timer);
   voice.visualTimers = [];
+  voice.narrationSegment = null;
 }
 
-function scheduleVisual(fn, delay) {
+function scheduleVisual(fn, delay, standalone = false) {
   const timer = setTimeout(() => {
     voice.visualTimers = voice.visualTimers.filter((item) => item !== timer);
-    if (!voice.active || !state.presentation.active || state.presentation.paused) return;
+    if (!voice.active || (!standalone && (!state.presentation.active || state.presentation.paused))) return;
     fn();
   }, delay);
   voice.visualTimers.push(timer);
 }
 
-async function applyOpeningVisual(projectId) {
-  const project = projectId ? PROJECT_BY_ID[projectId] : null;
-  if (!project) return;
-  clearVisualTimers();
-  const panelTarget = `project-overview:${projectId}:what`;
-  const what = String(project.overview?.whatItIs || '').trim();
-  const quote = what.split(/(?<=[.!?])\s/)[0]?.slice(0, 180) || '';
-  const actions = [{ type: 'spotlightElement', targetId: panelTarget, dim: 0.42, focus: true }];
-  if (quote) actions.push({ type: 'highlightElement', targetId: panelTarget, quote, style: 'glow', keepSpotlight: true, waitForTarget: panelTarget });
-  await runActions(actions);
+function applyOpeningVisual(projectId) {
+  beginNarrationCues(projectId, null, 0, 'problem');
 }
 
-async function applyContributionVisual(projectId) {
-  const project = projectId ? PROJECT_BY_ID[projectId] : null;
-  const contribution = String(project?.overview?.contribution?.lead || '').trim();
-  if (!project || !contribution) return;
-  const targetId = `project-contribution:${projectId}`;
+function applyContributionVisual(projectId) {
   beginNarrationCues(projectId, null, 0, 'contribution');
-  await runActions([
-    { type: 'spotlightElement', targetId, dim: 0.42, focus: true },
-    { type: 'highlightElement', targetId, quote: contribution.slice(0, 220), style: 'glow', keepSpotlight: true, waitForTarget: targetId }
-  ]);
 }
 
 function autoNode(projectId, stepIndex) {
@@ -3025,7 +3141,7 @@ Narrate in 2-3 sentences, connect to the previous point, then stop. The visual i
 }
 
 function autoOpeningPrompt() {
-  return '[Presentation opening] In at most 3 sentences, state the business problem and the solution. Do not discuss Nour’s contribution yet. No tools.';
+  return '[Presentation opening] In at most two sentences, explain only the business problem. No tools.';
 }
 
 function autoContributionPrompt(projectId) {
@@ -3034,209 +3150,49 @@ function autoContributionPrompt(projectId) {
   return `[Nour’s contribution] Explain it in 2 sentences.${contribution ? `\n${contribution}` : ''} Do not repeat the problem or solution; no tools.`;
 }
 
-function buildStepVisualPlan(project, node, stepIndex, total) {
-  const projectId = project.id;
-  const target = `flow-node:${projectId}:${node.id}`;
-  const connections = project.flow?.connections || [];
-  const incoming = connections.filter((connection) => connection.to === node.id);
-  const outgoing = connections.filter((connection) => connection.from === node.id);
-  const plan = [
-    { type: 'presentationStep', projectId, nodeId: node.id, stepIndex, totalSteps: total, label: node.title },
-    { type: 'expandElement', targetId: target },
-    { type: 'spotlightElement', targetId: target, dim: 0.38, focus: true }
-  ];
-  const highlight = { type: 'highlightElement', targetIds: [target], style: 'glow', keepSpotlight: true, waitForTarget: target };
-  if (node.id === 'target') {
-    plan.push(highlight);
-  } else if (node.id === 'find') {
-    plan.push(highlight);
-    if (incoming[0]) plan.push({ type: 'traceConnection', projectId, from: incoming[0].from, to: node.id, keepSpotlight: true, cursorTargetId: target });
-  } else if (node.id === 'improve') {
-    plan.push(highlight);
-    if (project.flow.nodes.some((item) => item.id === 'find')) {
-      plan.push({ type: 'compareElements', targetIds: [`flow-node:${projectId}:find`, target], label: 'Find vs improve prospect data' });
+function beginNarrationCues(projectId, nodeId = null, _stepIndex = 0, phase = '') {
+  const project = PROJECT_BY_ID[projectId];
+  const actions = narrationSegment(project, nodeId, phase);
+  const epoch = aiActionEpoch;
+  voice.narrationSegment = actions.length ? { actions, epoch } : null;
+}
+
+function scheduleNarrationSegment(context, scheduledAt) {
+  const segment = voice.narrationSegment;
+  if (!segment || (!segment.standalone && (!voice.autoPresentation || !state.presentation.active || state.presentation.paused))) return;
+  voice.narrationSegment = null;
+  const deadline = performance.now() + 4000;
+  const tick = () => {
+    if (segment.epoch !== aiActionEpoch || (segment.revision !== undefined && segment.revision !== interfaceNavigationRevision) ||
+        voice.outputContext !== context || performance.now() > deadline) return;
+    if (scheduledAt > context.currentTime) {
+      scheduleVisual(tick, Math.max(8, (scheduledAt - context.currentTime) * 1000), segment.standalone);
+      return;
     }
-  } else if (node.id === 'prioritize') {
-    plan.push({ type: 'zoomToElement', targetId: target, scale: 1.14 }, highlight);
-    if (incoming[0]) plan.push({ type: 'traceConnection', projectId, from: incoming[0].from, to: node.id, keepSpotlight: true, cursorTargetId: target });
-  } else if (node.id === 'demo') {
-    plan.push({ type: 'zoomToElement', targetId: target, scale: 1.18 }, highlight);
-    if (incoming[0]) plan.push({ type: 'traceConnection', projectId, from: incoming[0].from, to: node.id, keepSpotlight: true, cursorTargetId: target });
-  } else if (node.id === 'outreach') {
-    plan.push(highlight);
-    if (project.flow.nodes.some((item) => item.id === 'demo')) {
-      plan.push({ type: 'compareElements', targetIds: [`flow-node:${projectId}:demo`, target], label: 'Demo → outreach' });
-    }
-  } else if (node.id === 'nurture') {
-    plan.push(highlight);
-    if (incoming[0]) plan.push({ type: 'traceConnection', projectId, from: incoming[0].from, to: node.id, keepSpotlight: true, cursorTargetId: target });
-  } else if (node.id === 'replies') {
-    plan.push(highlight);
-    const branch = ['outreach', 'nurture', 'replies'].map((id) => `flow-node:${projectId}:${id}`);
-    plan.push({ type: 'traceWorkflow', projectId, mode: 'all', nodeIds: branch });
-  } else if (node.id === 'crm') {
-    plan.push(highlight);
-    if (incoming[0]) plan.push({ type: 'traceConnection', projectId, from: incoming[0].from, to: node.id, keepSpotlight: true, cursorTargetId: target });
-  } else if (incoming.length > 1) {
-    plan.push(highlight);
-    plan.push({ type: 'traceWorkflow', projectId, mode: 'branch', nodeIds: [node.id, ...incoming.map((connection) => connection.from)] });
-  } else if (stepIndex % 2 === 0) {
-    plan.push(highlight);
-    if (incoming[0]) plan.push({ type: 'traceConnection', projectId, from: incoming[0].from, to: node.id, keepSpotlight: true, cursorTargetId: target });
-  } else {
-    plan.push({ type: 'zoomToElement', targetId: target, scale: 1.12 }, highlight);
-  }
-  return plan;
-}
-
-function firstSentence(text = '') {
-  return String(text || '').trim().split(/(?<=[.!?])\s+/)[0]?.slice(0, 240) || '';
-}
-
-function beginNarrationCues(projectId, nodeId = null, stepIndex = 0, phase = '') {
-  voice.narrationCueSentence = 0;
-  voice.narrationCueQueue = [];
-  voice.narrationCueBusy = false;
-  voice.narrationCuePhase = phase || (nodeId ? `step:${nodeId}` : stepIndex === 0 ? 'opening' : 'general');
-  voice.narrationCues = buildNarrationCues(projectId, nodeId, stepIndex, phase);
-}
-
-function buildNarrationCues(projectId, nodeId, stepIndex, phase = '') {
-  const project = projectId ? PROJECT_BY_ID[projectId] : null;
-  if (!project) return [];
-  const cues = [];
-  const add = (pattern, actions, key) => {
-    if (!actions?.length) return;
-    cues.push({ pattern, actions, key, used: false });
+    void runActions(segment.actions);
   };
-  const projectTarget = (view) => `project-overview:${project.id}:${view}`;
-  if (phase === 'contribution') {
-    const target = `project-contribution:${project.id}`;
-    const quote = firstSentence(project.overview?.contribution?.lead);
-    add(/contribution|built|defined|owned|tested|worked|helped|scope/i, [
-      { type: 'pointToElement', targetId: target, label: 'Nour’s contribution' },
-      ...(quote ? [{ type: 'highlightElement', targetId: target, quote, additive: true, keepSpotlight: true, style: 'glow' }] : [])
-    ], 'contribution');
-    return cues;
-  }
-  if (!nodeId) {
-    add(/problem|challenge|waste|friction|manual|generic|outreach/i, [
-      { type: 'spotlightElement', targetId: projectTarget('challenges'), dim: 0.42, focus: true },
-      { type: 'pointToElement', targetId: projectTarget('challenges'), label: 'The business problem' }
-    ], 'problem');
-    add(/solution|system|automat|combine|platform|helps|workflow/i, [
-      { type: 'spotlightElement', targetId: projectTarget('what'), dim: 0.42, focus: true },
-      { type: 'pointToElement', targetId: projectTarget('what'), label: 'The system' },
-      ...(firstSentence(project.overview?.whatItIs) ? [{ type: 'highlightElement', targetId: projectTarget('what'), quote: firstSentence(project.overview.whatItIs), additive: true, keepSpotlight: true, style: 'glow' }] : [])
-    ], 'solution');
-    return cues;
-  }
-  const node = project.flow?.nodes?.find((item) => item.id === nodeId);
-  if (!node) return cues;
-  const target = `flow-node:${project.id}:${node.id}`;
-  const detail = `flow-detail:${project.id}:${node.id}`;
-  const quote = firstSentence(node.explanation);
-  const focus = (label = node.title) => [
-    { type: 'pointToElement', targetId: target, label },
-    ...(quote ? [{ type: 'highlightElement', targetId: detail, quote, additive: true, keepSpotlight: true, style: 'glow' }] : [])
-  ];
-  const incoming = (project.flow?.connections || []).find((connection) => connection.to === node.id);
-  const outgoing = (project.flow?.connections || []).find((connection) => connection.from === node.id);
-  add(new RegExp(`(${node.id}|${node.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'i'), focus(), 'node');
-  add(/target|ideal customer|profile|industry|location|criteria|qualif|segment/i, focus('Target customer'), 'target');
-  add(/find|research|prospect|identify|market/i, [
-    ...(incoming ? [{ type: 'traceConnection', projectId: project.id, from: incoming.from, to: node.id, keepSpotlight: true, cursorTargetId: target }] : []),
-    { type: 'pointToElement', targetId: target, label: 'Finding prospects' }
-  ], 'find');
-  add(/improve|enrich|record|decision-maker|contact|data/i, [
-    { type: 'pointToElement', targetId: target, label: 'Improving prospect data' }
-  ], 'improve');
-  add(/priorit|scor|rank|focus/i, [
-    { type: 'zoomToElement', targetId: target, scale: 1.14 },
-    { type: 'pointToElement', targetId: target, label: 'Prioritising opportunities' }
-  ], 'prioritise');
-  add(/demo|personaliz|website|experience|show/i, [
-    { type: 'zoomToElement', targetId: target, scale: 1.16 },
-    { type: 'pointToElement', targetId: target, label: 'Personalised demonstration' }
-  ], 'demo');
-  add(/outreach|message|pitch|contact/i, [
-    { type: 'compareElements', targetIds: [`flow-node:${project.id}:demo`, target].filter((id) => id === target || project.flow.nodes.some((item) => `flow-node:${project.id}:${item.id}` === id)), label: 'Demo → outreach' },
-    { type: 'pointToElement', targetId: target, label: 'Relevant outreach' }
-  ], 'outreach');
-  add(/nurture|follow-up|sequence|remind/i, [
-    ...(incoming ? [{ type: 'traceConnection', projectId: project.id, from: incoming.from, to: node.id, keepSpotlight: true, cursorTargetId: target }] : []),
-    { type: 'pointToElement', targetId: target, label: 'Nurture sequence' }
-  ], 'nurture');
-  add(/reply|replies|book|booking|conversation|response/i, [
-    { type: 'traceWorkflow', projectId: project.id, mode: 'all', nodeIds: ['outreach', 'nurture', 'replies'].filter((id) => project.flow.nodes.some((item) => item.id === id)).map((id) => `flow-node:${project.id}:${id}`) },
-    { type: 'pointToElement', targetId: target, label: 'Replies and bookings' }
-  ], 'replies');
-  add(/crm|pipeline|track|status|visibility|data/i, [
-    ...(incoming ? [{ type: 'traceConnection', projectId: project.id, from: incoming.from, to: node.id, keepSpotlight: true, cursorTargetId: target }] : []),
-    { type: 'pointToElement', targetId: target, label: 'CRM visibility' }
-  ], 'crm');
-  if (project.flow.nodes.some((item) => item.id === 'voice') && project.flow.nodes.some((item) => item.id === 'sms')) {
-    add(/\b(voice|phone|call)\b/i, [
-      { type: 'pointToElement', targetId: `flow-node:${project.id}:voice`, label: 'AI voice agent' },
-      { type: 'highlightElement', targetId: `flow-node:${project.id}:voice`, additive: true, keepSpotlight: true, style: 'glow' }
-    ], 'voice-channel');
-    add(/\b(sms|text|messag)\b/i, [
-      { type: 'pointToElement', targetId: `flow-node:${project.id}:sms`, label: 'AI SMS agent' },
-      { type: 'highlightElement', targetId: `flow-node:${project.id}:sms`, additive: true, keepSpotlight: true, style: 'glow' }
-    ], 'sms-channel');
-  }
-  if (outgoing) {
-    add(/next|then|leads|after|following|conversation/i, [
-      { type: 'traceConnection', projectId: project.id, from: node.id, to: outgoing.to, keepSpotlight: true, cursorTargetId: `flow-node:${project.id}:${outgoing.to}` }
-    ], 'next-connection');
-  }
-  return cues;
+  scheduleVisual(tick, Math.max(0, (scheduledAt - context.currentTime) * 1000), segment.standalone);
 }
 
-function waitForPlaybackStart(maxMs = 1600) {
-  const started = Date.now();
-  return new Promise((resolve) => {
-    const check = () => {
-      if (!voice.active || !voice.autoPresentation || !state.presentation.active || state.presentation.paused) return resolve();
-      if (voice.playbackStarted || Date.now() - started >= maxMs) return resolve();
-      setTimeout(check, 80);
-    };
-    check();
+function prepareVoiceEvidence() {
+  if (voice.evidenceHandled) return;
+  voice.evidenceHandled = true;
+  if (voice.autoPresentation || voice.narrationSegment || voice.modelVisual || !voice.userText ||
+      voice.evidenceRevision !== interfaceNavigationRevision) return;
+  const context = portfolioContext() || {};
+  const visible = (id) => context.targets?.some((target) => target.id === id && target.visible);
+  const guidance = planPortfolioEvidence(voice.userText, context, (name, args) => {
+    const { targetId, targetIds, projectId, chapterId, section } = args;
+    let action;
+    if (['pointToElement', 'highlightElement'].includes(name) && visible(targetId)) action = { type: name, targetId };
+    if (name === 'compareElements' && targetIds.every(visible)) action = { type: name, targetIds };
+    if (['openProject', 'presentProject'].includes(name) && Object.hasOwn(PROJECT_BY_ID, projectId)) action = { type: 'openProject', projectId, route: `/projects/${projectId}` };
+    if (name === 'openJourneyChapter' && Object.hasOwn(CHAPTER_BY_ID, chapterId)) action = { type: name, chapterId, route: `/journey/${chapterId}` };
+    if (name === 'openSection' && section === 'me') action = { type: 'navigate', section, route: '/me' };
+    return { ok: Boolean(action), action };
   });
-}
-
-function processNarrationCues(force = false) {
-  if (!voice.autoPresentation || !state.presentation.active || state.presentation.paused || !voice.narrationCues.length) return;
-  const text = String(voice.assistantText || '').trim();
-  if (!text) return;
-  const sentences = [...text.matchAll(/[^.!?]+[.!?]+/g)].map((match) => match[0].trim());
-  const complete = force ? sentences : (sentences.length && /[.!?]\s*$/.test(text) ? sentences : sentences.slice(0, -1));
-  while (voice.narrationCueSentence < complete.length) {
-    const sentence = complete[voice.narrationCueSentence++];
-    const cue = voice.narrationCues.find((item) => !item.used && item.pattern.test(sentence));
-    if (!cue) continue;
-    cue.used = true;
-    voice.narrationCueQueue.push(cue.actions);
-  }
-  if (voice.narrationCueQueue.length && !voice.narrationCueBusy) void drainNarrationCues();
-}
-
-async function drainNarrationCues() {
-  if (voice.narrationCueBusy) return;
-  voice.narrationCueBusy = true;
-  try {
-    while (voice.narrationCueQueue.length) {
-      if (!voice.active || !voice.autoPresentation || !state.presentation.active || state.presentation.paused) return;
-      await waitForPlaybackStart();
-      if (!voice.active || !voice.autoPresentation || !state.presentation.active || state.presentation.paused) return;
-      const actions = voice.narrationCueQueue.shift();
-      const epoch = aiActionEpoch;
-      await runActions(actions);
-      if (epoch !== aiActionEpoch) return;
-    }
-  } finally {
-    voice.narrationCueBusy = false;
-  }
+  if (guidance.actions?.length) voice.narrationSegment = { actions: guidance.actions, standalone: true,
+    epoch: aiActionEpoch, revision: interfaceNavigationRevision };
 }
 
 async function advanceAutoPresentation() {
@@ -3257,9 +3213,10 @@ async function advanceAutoPresentation() {
   const epoch = aiActionEpoch;
   const project = PROJECT_BY_ID[projectId];
   if (!project) return false;
-  await runActions(buildStepVisualPlan(project, data.node, next, data.total));
+  await runActions(stepSelection(project, data.node, next, data.total));
   if (epoch !== aiActionEpoch || !voiceIsActive() || !voice.autoPresentation || !state.presentation.active || state.presentation.paused) return false;
   if (next >= data.total) voice.autoFinalPending = true;
+  beginNarrationCues(projectId, data.node.id, next);
   try {
     sendLive('sendClientContent', { turns: autoStepPrompt(projectId, next), turnComplete: true });
   } catch {}
@@ -3286,12 +3243,20 @@ function scheduleAutoPresentation(finalText = '') {
     }
     if (state.presentation.stepIndex === 0 && voice.openingPhase === 0) {
       voice.openingPhase = 1;
+      beginNarrationCues(state.presentation.projectId, null, 0, 'solution');
+      sendLive('sendClientContent', { turns: '[Presentation solution] Explain how the system addresses the problem and its business value in two sentences. No tools.', turnComplete: true });
+      return;
+    }
+    if (state.presentation.stepIndex === 0 && voice.openingPhase === 1) {
+      voice.openingPhase = 2;
       await applyContributionVisual(state.presentation.projectId);
+      if (epoch !== aiActionEpoch) return;
       try {
         sendLive('sendClientContent', { turns: autoContributionPrompt(state.presentation.projectId), turnComplete: true });
       } catch {}
       return;
     }
+    if (epoch !== aiActionEpoch) return;
     if (voice.autoFinalPending) {
       const projectId = state.presentation.projectId;
       const finalEpoch = aiActionEpoch;
@@ -3411,7 +3376,7 @@ function toggleMicMute() {
 }
 
 async function endLiveSession() {
-  if (!voiceIsActive()) return;
+  if (!voiceIsActive() && !voice.recoveryTimer) return;
   voice.endReason = 'user_end';
   liveDiagnostic('explicit_end');
   aiActionEpoch += 1;
@@ -3480,7 +3445,7 @@ function normalizeVoiceActivity(message) {
 
 function confirmInterruption(source, decision = {}) {
   const now = Date.now();
-  if (voice.lastInterruptionAt && now - voice.lastInterruptionAt < 900) {
+  if (voice.responseFence?.blocked && voice.lastInterruptionAt && now - voice.lastInterruptionAt < 900) {
     liveDiagnostic('interruption_duplicate', {
       source,
       lastSource: voice.interruptionSource || '',
@@ -3494,7 +3459,7 @@ function confirmInterruption(source, decision = {}) {
   const presentationPaused = state.presentation.paused;
   voice.lastInterruptionAt = now;
   voice.interruptionSource = source;
-  voice.awaitingReply = false;
+  cancelVoiceOutput(source);
   voice.autonomousTurn = false;
   voice.tourVisitorSpoke = true;
   voice.autoPresentation = false;
@@ -3509,7 +3474,6 @@ function confirmInterruption(source, decision = {}) {
     liveDiagnostic('presentation_pause', { reason: source, voiceState: state.voice });
     window.NourOS?.applyPresentationAction?.({ type: 'presentationPause' });
   }
-  if (duringPlayback) stopPlayback(source.startsWith('provider') ? 30 : 60, source);
   setState('listening');
   flushLiveContextIfDirty();
   liveDiagnostic('interruption_confirmed', {
@@ -3616,6 +3580,9 @@ function handleProviderInterrupted() {
     voice.userSpeechStartedAt = decision.startedAt || now;
     confirmInterruption(decision.source, decision);
   }
+  // Even an apparent false-positive VAD can end the model's generation. Stop
+  // rendering that generation without declaring the visitor to be speaking.
+  if (!voice.responseFence?.blocked) cancelVoiceOutput('provider_interrupted', true);
 }
 
 function handleVisitorAudioLevel(level, blockMs = 20) {
@@ -3705,7 +3672,7 @@ function connectMicSource(source) {
   else if (voice.micFilters[0]) source.connect(voice.micFilters[0]);
 }
 
-async function setupInputGraph() {
+async function setupInputGraph(generation) {
   const context = voice.inputContext;
   if (!context) return;
   voice.analyser = context.createAnalyser();
@@ -3717,6 +3684,10 @@ async function setupInputGraph() {
   voice.silentGain.connect(context.destination);
 
   const worklet = await createMicWorklet(context);
+  if (generation !== voice.generation || context !== voice.inputContext) {
+    try { worklet?.port.close(); worklet?.disconnect(); } catch {}
+    return;
+  }
   if (worklet) {
     voice.micNode = worklet;
     worklet.port.onmessage = (event) => {
@@ -3778,25 +3749,39 @@ function forwardMicBlock(pcm, level, durationMs) {
 
 function attachMicTrackEnd(stream) {
   for (const track of stream?.getAudioTracks?.() || []) {
-    track.onended = () => { if (voice.active) void refreshMicrophone(); };
+    track.onended = () => { if (voice.active && voice.mic === stream) void refreshMicrophone(); };
   }
 }
 
 async function refreshMicrophone() {
-  if (!voice.active || !voice.inputContext) return;
+  if (!voice.active || !voice.inputContext || !voice.lifecycle) return;
+  const lifecycle = voice.lifecycle;
+  if (voice.refreshOwner === lifecycle) return;
+  voice.refreshOwner = lifecycle;
+  const context = voice.inputContext;
+  const current = () => voice.active && voice.lifecycle === lifecycle && voice.inputContext === context;
+  const dispose = (stream) => stream?.getTracks().forEach((track) => { track.onended = null; track.stop(); });
+  let stream;
+  let source;
   try {
-    const stream = await navigator.mediaDevices.getUserMedia(micConstraints());
+    stream = await boundedVoiceOperation(lifecycle.signal, VOICE_TIMEOUTS.microphone, 'MICROPHONE_TIMEOUT',
+      () => navigator.mediaDevices.getUserMedia(micConstraints()), dispose);
+    if (!current()) return;
     const previous = voice.mic;
-    voice.mic = stream;
     for (const track of stream.getAudioTracks()) track.enabled = !voice.muted;
+    source = context.createMediaStreamSource(stream);
+    connectMicSource(source);
     attachMicTrackEnd(stream);
     if (voice.micSource) {
       try { voice.micSource.disconnect(); } catch {}
     }
-    voice.micSource = voice.inputContext.createMediaStreamSource(stream);
-    connectMicSource(voice.micSource);
-    for (const track of previous?.getTracks?.() || []) track.stop();
+    voice.mic = stream;
+    voice.micSource = source;
+    voice.micSettings = readMicSettings(stream);
+    voice.micNode?.port.postMessage({ type: 'reset' });
+    dispose(previous);
   } catch (error) {
+    if (!current()) return;
     voice.endReason = 'microphone_error';
     liveDiagnostic('microphone_error', {
       errorName: String(error?.name || '').slice(0, 64),
@@ -3807,6 +3792,9 @@ async function refreshMicrophone() {
       : 'The microphone changed or is no longer available. Restart voice.');
     await stopVoice();
     setState('error');
+  } finally {
+    if (voice.mic !== stream) { try { source?.disconnect(); } catch {} dispose(stream); }
+    if (voice.refreshOwner === lifecycle) voice.refreshOwner = null;
   }
 }
 
@@ -3979,7 +3967,8 @@ function pausePresentationForVoiceEnd() {
 
 function handleLiveTool(toolCall) {
   const entries = (toolCall?.functionCalls || []).map((call) => {
-    const entry = { call };
+    const entry = { call, epoch: voice.responseFence?.epoch, viewEpoch: aiActionEpoch,
+      navigationRevision: voice.pendingTyped?.navigationRevision };
     voice.pendingTools.set(call.id, entry);
     return entry;
   });
@@ -3994,6 +3983,9 @@ async function handleLiveToolNow(entries) {
   for (const entry of entries) {
     if (!pending(entry)) continue;
     const { call } = entry;
+    const stale = () => entry.epoch !== voice.responseFence?.epoch || entry.viewEpoch !== aiActionEpoch || voice.responseFence?.blocked
+      || (entry.navigationRevision !== undefined && entry.navigationRevision !== interfaceNavigationRevision);
+    if (stale()) { responses.push({ id: call.id, name: call.name, response: { ok: false, error: 'TURN_CANCELLED' } }); continue; }
     try {
       const midSpeech = voice.autoPresentation && (state.voice === 'speaking' || state.voice === 'processing');
       const boundaryQuery = voice.autoPresentation && AUTO_QUERY_TOOLS.has(call.name);
@@ -4009,12 +4001,21 @@ async function handleLiveToolNow(entries) {
         } });
         continue;
       }
-      const result = await api('/api/tools/execute', {
+      const toolAbort = new AbortController();
+      const result = await boundedVoiceOperation(voice.lifecycle?.signal, VOICE_TIMEOUTS.tool, 'VOICE_TOOL_TIMEOUT', () => api('/api/tools/execute', {
         method: 'POST',
+        signal: toolAbort.signal,
         body: JSON.stringify({ sessionId: state.sessionId, name: call.name, args: call.args || {}, mode: 'live', portfolioContext: portfolioContext() })
-      });
+      })).finally(() => toolAbort.abort());
       if (!pending(entry)) continue;
+      if (stale()) { responses.push({ id: call.id, name: call.name, response: { ok: false, error: 'TURN_CANCELLED' } }); continue; }
       let actions = result.ok ? result.actions || (result.action ? [result.action] : []) : [];
+      if (actions.length && voice.userText && (voice.evidenceRevision !== interfaceNavigationRevision ||
+          planPortfolioEvidence(voice.userText, {}, () => ({ ok: false })).noEffects)) {
+        responses.push({ id: call.id, name: call.name, response: { ok: false, error: 'VISUAL_CANCELLED' } });
+        continue;
+      }
+      if (actions.length) voice.modelVisual = true;
       const prematureEnd = result.ok
         && call.name === 'endPresentation'
         && voice.autoPresentation
@@ -4022,8 +4023,20 @@ async function handleLiveToolNow(entries) {
         && state.presentation.stepIndex < state.presentation.totalSteps;
       if (prematureEnd) actions = actions.filter((item) => item?.type !== 'presentationEnd');
       const gated = voice.tourActive && !voice.tourVisitorSpoke && actions.length > 0;
-      const applied = result.ok && !gated ? await runActions(actions) : null;
+      const timedTypes = new Set(['highlightElement', 'spotlightElement', 'pointToElement', 'compareElements']);
+      const visible = new Set((portfolioContext()?.targets || []).filter((target) => target.visible).map((target) => target.id));
+      const defer = !voice.responseInFlightAudio && actions.length > 0 && actions.every((action) => timedTypes.has(action.type) &&
+        (action.targetIds || [action.targetId]).every((id) => visible.has(id)));
+      if (result.ok && !gated && defer && !voice.narrationSegment) {
+        voice.narrationSegment = { actions, standalone: true, epoch: aiActionEpoch, revision: interfaceNavigationRevision };
+        responses.push({ id: call.id, name: call.name, response: { ok: true, visualScheduled: true, visualApplied: false } });
+        continue;
+      }
+      const applied = result.ok && !gated && !defer ? await runActions(actions) : null;
       if (!pending(entry)) continue;
+      if (entry.epoch !== voice.responseFence?.epoch || entry.viewEpoch !== aiActionEpoch || voice.responseFence?.blocked) {
+        responses.push({ id: call.id, name: call.name, response: { ok: false, error: 'TURN_CANCELLED' } }); continue;
+      }
       const presentationAction = actions.some((item) => item && (String(item.type || '').startsWith('presentation') || VISUAL_ACTIONS.has(item.type)));
       if ((applied && presentationAction) || prematureEnd) {
         if (applied && actions.some((item) => item?.type === 'presentationStart')) {
@@ -4035,6 +4048,12 @@ async function handleLiveToolNow(entries) {
           if (state.presentation.stepIndex === 0) await applyOpeningVisual(state.presentation.projectId);
         }
         voice.presentationActionPending = true;
+      }
+      if (applied?.ok && !voice.narrationSegment && !voice.responseInFlightAudio &&
+          actions.some((action) => ['navigate', 'openProject', 'openProjectFlow', 'openJourneyChapter', 'openContact'].includes(action.type))) {
+        const segment = navigationSegment(actions, portfolioContext()?.targets || []);
+        if (segment.length) voice.narrationSegment = { actions: segment, standalone: true,
+          epoch: aiActionEpoch, revision: interfaceNavigationRevision };
       }
       const routes = actions.filter(Boolean).map((item) => item.route).filter(Boolean);
       const staleStep = applied?.applied?.find((item) => item?.reason === 'stale_step');
@@ -4068,12 +4087,13 @@ async function handleLiveToolNow(entries) {
 
 let pendingVoiceStart;
 function startVoice(options) {
-  pendingVoiceStart ??= connectVoice(options).finally(() => { pendingVoiceStart = null; });
-  return pendingVoiceStart;
+  if (pendingVoiceStart) return pendingVoiceStart;
+  const starting = connectVoice(options).finally(() => { if (pendingVoiceStart === starting) pendingVoiceStart = null; });
+  return pendingVoiceStart = starting;
 }
 
-async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent = false, tour = false, recovery = false } = {}) {
-  if (voice.stopping || state.resetting) return false;
+async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent = false, tour = false, recovery = false, muted = false } = {}) {
+  if (voice.stopping || state.resetting || state.busy || state.submitting) return false;
   if (voiceIsActive()) {
     if (shouldOpenPanel) openPanel();
     return true;
@@ -4082,6 +4102,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
     showConsent(tour ? 'explore' : 'voice');
     return false;
   }
+  const intentGeneration = voice.generation;
   if (!state.meta?.voiceGateway && state.aiPausedUntil && Date.now() < state.aiPausedUntil) {
     if (shouldOpenPanel) openPanel();
     const message = friendlyAiMessage(state.aiPauseError);
@@ -4106,21 +4127,33 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
     if (!voiceAllowanceExhausted()) setState('error');
     return false;
   }
+  if (intentGeneration !== voice.generation) return false;
   if (shouldOpenPanel) openPanel();
   if (!skipMicConsent && sessionStorage.getItem(MIC_CONSENT_STORE) !== '1') {
     const allowed = await showMicConsent();
-    if (!allowed) return false;
+    if (!allowed || intentGeneration !== voice.generation) return false;
     sessionStorage.setItem(MIC_CONSENT_STORE, '1');
   }
   clearVoiceError();
   voice.starting = true;
   voice.stopping = false;
-  voice.muted = false;
+  voice.muted = muted;
   voice.awaitingReply = false;
   setState('connecting');
   cancelVoiceRecovery();
-  if (!recovery) voice.recoveryBlockedUntil = 0;
   const generation = ++voice.generation;
+  const lifecycle = new AbortController();
+  voice.lifecycle = lifecycle;
+  voice.typedTurns = false;
+  voice.responseFence = new ResponseFence();
+  voice.responseInFlight = false;
+  voice.responseInFlightAudio = false;
+  voice.deliveryTimers = new Set();
+  voice.deliveryHadError = false;
+  voice.playbackReceipts = false;
+  voice.evidenceHandled = false;
+  voice.modelVisual = false;
+  const setup = (operation) => boundedVoiceOperation(lifecycle.signal, VOICE_TIMEOUTS.setup, 'SETUP_TIMEOUT', operation);
   const gateway = state.meta?.voiceGateway === true;
   voice.gateway = gateway;
   voice.startedAt = Date.now();
@@ -4170,12 +4203,14 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
     : '';
   try {
     voice.startPhase = 'microphone';
-    const mic = await navigator.mediaDevices.getUserMedia(micConstraints());
+    const mic = await boundedVoiceOperation(lifecycle.signal, VOICE_TIMEOUTS.microphone, 'MICROPHONE_TIMEOUT',
+      () => navigator.mediaDevices.getUserMedia(micConstraints()), (stream) => stream.getTracks().forEach((track) => track.stop()));
     if (generation !== voice.generation) {
       for (const track of mic.getTracks()) track.stop();
       return false;
     }
     voice.mic = mic;
+    for (const track of mic.getAudioTracks()) track.enabled = !voice.muted;
     voice.micSettings = readMicSettings(voice.mic);
     voice.speechGate = new SpeechGate();
     voice.speechGate.beginSession(Date.now(), { calibrationMs: 350 });
@@ -4186,16 +4221,14 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
     voice.inputContext = new AudioContext({ latencyHint: 'interactive' });
     voice.outputContext = new AudioContext({ latencyHint: 'interactive' });
     voice.outputContext.onstatechange = () => { if (voice.outputContext?.state === 'running') resumeAudioContexts(); };
-    await setupInputGraph();
-    if (generation !== voice.generation) {
-      await stopVoice();
-      return false;
-    }
+    await setup(() => setupInputGraph(generation));
+    if (generation !== voice.generation) return false;
     voice.startPhase = 'token';
-    const token = await api(gateway ? '/api/live/gateway-ticket' : '/api/live/token', {
+    const token = await setup(() => api(gateway ? '/api/live/gateway-ticket' : '/api/live/token', {
       method: 'POST',
+      signal: lifecycle.signal,
       body: JSON.stringify({ sessionId: state.sessionId, locale: conversationLocale(), portfolioContext: portfolioContext() })
-    });
+    }));
     if (generation !== voice.generation) {
       if (gateway) return false;
       try {
@@ -4221,7 +4254,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
       channelCount: micSettings.channelCount ?? null,
       worklet: Boolean(voice.micNode)
     });
-    const transport = gateway ? await import('./voice-gateway.js?v=4') : await import('./vendor/genai.js');
+    const transport = await setup(() => gateway ? import('./voice-gateway.js?v=7') : import('./vendor/genai.js'));
     if (generation !== voice.generation) return false;
     voice.active = true;
     voice.startPhase = 'connect';
@@ -4233,6 +4266,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
           lastLiveContext = '';
           voice.socketOpen = true;
           voice.startPhase = 'connected';
+          if (voice.playbackReceipts) { try { voice.session.sendDelivery(true); } catch {} }
         },
         onmessage: async (message) => {
           if (generation !== voice.generation || !voice.active) return;
@@ -4242,7 +4276,10 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
           const activity = normalizeVoiceActivity(message);
           if (activity) handleProviderVoiceActivity(activity);
           if (message.serverContent?.interrupted) handleProviderInterrupted();
+          const suppressed = voice.responseFence.blocked;
+          if (!suppressed && (message.serverContent?.modelTurn || message.serverContent?.outputTranscription || message.toolCall)) voice.responseInFlight = true;
           if (message.serverContent?.inputTranscription?.text) {
+            if (!voice.userText) voice.evidenceRevision = interfaceNavigationRevision;
             const now = Date.now();
             const confirmedSpeech = voice.userSpeaking
               || (voice.lastInterruptionAt && now - voice.lastInterruptionAt < 3000)
@@ -4255,19 +4292,20 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
             voice.userText += message.serverContent.inputTranscription.text;
             appendVoiceTranscript('user', message.serverContent.inputTranscription.text);
           }
-          if (message.serverContent?.outputTranscription?.text) {
+          if (!suppressed && message.serverContent?.outputTranscription?.text) {
             voice.narrationNudges = 0;
             voice.assistantText += message.serverContent.outputTranscription.text;
-            appendVoiceTranscript('assistant', message.serverContent.outputTranscription.text);
-            processNarrationCues();
+            if (!voice.pendingTyped?.accepted) appendVoiceTranscript('assistant', message.serverContent.outputTranscription.text);
           }
-          for (const part of message.serverContent?.modelTurn?.parts || []) {
+          for (const part of suppressed ? [] : message.serverContent?.modelTurn?.parts || []) {
             if (part.inlineData?.data) {
+              prepareVoiceEvidence();
+              voice.responseInFlightAudio = true;
               voice.awaitingReply = false;
               voice.outputObserved = true;
               if (gateway) {
                 try { playAudio(part.inlineData.data, part.inlineData.mimeType); }
-                catch { voice.session?.notePlaybackError(); }
+                catch { voice.deliveryHadError = true; voice.session?.notePlaybackError(); }
               } else {
                 playAudio(part.inlineData.data, part.inlineData.mimeType);
               }
@@ -4276,16 +4314,23 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
           }
           if (message.usageMetadata) { voice.usage = message.usageMetadata; noteLiveUsage(message.usageMetadata); }
           if (message.serverContent?.turnComplete) {
+            if (!suppressed) acknowledgePlayedSegment(message.playbackReceipt);
+            voice.deliveryHadError = false;
+            if (voice.narrationSegment?.standalone) voice.narrationSegment = null;
+            voice.evidenceHandled = false;
+            voice.modelVisual = false;
+            voice.responseFence.complete();
+            voice.responseInFlight = false;
+            voice.responseInFlightAudio = false;
             voice.pendingTools.clear();
             voice.awaitingReply = false;
-            processNarrationCues(true);
             const finalText = voice.assistantText;
             setState('listening');
             const persisted = await persistVoiceTurn();
             if (generation !== voice.generation) return;
             if (persisted) voice.turnId = randomId(12);
             if (voice.contextPending) { voice.contextPending = false; sendLiveContextUpdate(true, { kind: 'state' }); }
-            if (!voice.presentationResume) {
+            if (!suppressed && !voice.presentationResume) {
               if (voice.autoPresentation) scheduleAutoPresentation(finalText);
               else schedulePresentationContinuation(finalText);
             }
@@ -4326,27 +4371,30 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
           pausePresentationForVoiceEnd();
           await stopVoice();
           setState('error');
-          if (event.gateway?.code && event.gateway.code !== 'PROVIDER_CLOSE') {
-            showVoiceError(voiceErrorMessage({ code: event.gateway.code, details: event.gateway }));
-          } else if (quotaClose) {
-            showVoiceError(voiceErrorMessage({ code: 'PROVIDER_QUOTA', message: closeReason }));
-          } else {
-            const retrying = !state.meta?.voiceGatewayPilot && (closeCode === 1006 || closeCode === 1011) && scheduleVoiceRecovery();
-            showVoiceError(retrying ? (state.locale === 'fr'
-              ? 'La connexion vocale a été interrompue. Nouvelle tentative…'
-              : 'The voice connection was interrupted. Reconnecting…')
-              : voiceErrorMessage({ code: 'PROVIDER_CLOSE' }));
-          }
+          const code = event.gateway?.code || (quotaClose ? 'PROVIDER_QUOTA'
+            : [1006, 1011, 4000, 4001].includes(closeCode) ? 'TRANSPORT_ERROR' : 'DISCONNECTED');
+          if (!recovery && scheduleVoiceRecovery(code, voice.muted)) clearVoiceError();
+          else showVoiceError(voiceErrorMessage({ code, details: event.gateway, message: closeReason }));
         },
         onstatus: (status) => {
+          if (generation !== voice.generation) return;
+          if (status.typedTurns === 1) voice.typedTurns = true;
+          if (status.playbackReceipts === 1) voice.playbackReceipts = true;
+          if (status.typedId && status.typedId === voice.pendingTyped?.id) {
+            if (status.typedStatus === 'accepted') {
+              voice.pendingTyped.accepted = true;
+              voice.awaitingReply = true;
+              updatePill();
+            } else voice.pendingTyped.resolve(status);
+          }
           setVoiceAllowance(status);
-          if (generation === voice.generation) onPresentationResumeStatus(status);
+          onPresentationResumeStatus(status);
         },
         ondiagnostic: (trace) => liveDiagnostic('gateway_path', { ...trace, sessionId: token.sessionId })
     };
     if (gateway) {
       voice.session = transport.openVoiceGateway(API_BASE, token, callbacks);
-      liveSession = await voice.session.ready;
+      liveSession = await setup(() => voice.session.ready);
     } else {
       const ai = new transport.GoogleGenAI({ apiKey: token.token, httpOptions: { apiVersion: 'v1alpha' } });
       const restoreSocket = installSocketDiagnostics();
@@ -4418,7 +4466,8 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
     if (error?.code === 'VOICE_ALLOWANCE_EXHAUSTED') {
       setVoiceAllowance({ ...error.details, remainingMs: 0, ended: true });
     }
-    showVoiceError(voiceErrorMessage(error));
+    if (!recovery && gateway && voice.startPhase !== 'microphone' && scheduleVoiceRecovery(error?.code, voice.muted)) clearVoiceError();
+    else showVoiceError(voiceErrorMessage(error));
     return false;
   } finally {
     if (generation === voice.generation) voice.starting = false;
@@ -4439,7 +4488,14 @@ async function sendTourPromptIfNeeded() {
 }
 
 function endVoiceOnPageHide() {
-  if (!voice.active && !voice.starting) return;
+  cancelVoiceRecovery();
+  resolveMicConsent(false);
+  if (!voice.active && !voice.starting) { voice.generation++; return; }
+  if (voice.gateway) {
+    voice.endReason = 'page_hidden';
+    void endLiveSession();
+    return;
+  }
   voice.endReason = 'page_hidden';
   cancelVoiceRecovery();
   liveDiagnostic('session_end_requested', { reason: 'page_hidden' });
@@ -4517,6 +4573,10 @@ async function stopVoice() {
   const sessionId = state.sessionId;
   const reservationId = voice.reservationId;
   const stopGeneration = ++voice.generation;
+  voice.lifecycle?.abort();
+  voice.lifecycle = null;
+  pendingVoiceStart = null;
+  resolveMicConsent(false);
   voice.stopping = true;
   voice.active = false;
   voice.socketOpen = false;
@@ -4572,7 +4632,10 @@ async function stopVoice() {
   voice.tourPromptSent = false;
   voice.tourActive = false;
   voice.tourVisitorSpoke = false;
-  if (gateway) await gatewayClose;
+  if (gateway) {
+    const terminal = await boundedVoiceOperation(undefined, 4000, 'CLOSE_UNCONFIRMED', () => gatewayClose).catch(() => null);
+    if (terminal && voice.generation === stopGeneration) setVoiceAllowance(terminal);
+  }
   if (sessionId && !gateway) {
     liveDiagnostic('session_end_requested', { reason: endReason });
     try {

@@ -200,6 +200,7 @@ function buildTargets() {
   });
   sectionTarget('home', 'Portfolio home', 'The main portfolio carousel.', () => document.getElementById('carouselPanel'));
   sectionTarget('me', 'About Nour', 'Nour’s profile and background.', () => document.getElementById('aboutView'));
+  sectionTarget('brain', 'My Brain', 'Nour’s approach to thinking and working.', () => document.querySelector('.me-view--brain'));
   sectionTarget('journey', 'My Journey', 'Nour’s professional journey.', () => document.getElementById('aboutView'));
   sectionTarget('projects', 'Projects', 'The selected project collection.', () => document.getElementById('project')?.classList.contains('open') ? document.getElementById('project') : document.getElementById('carouselPanel'));
   sectionTarget('contact', 'Contact', 'Contact and career/consulting options.', () => document.getElementById('contactPanel'));

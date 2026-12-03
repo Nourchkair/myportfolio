@@ -39,7 +39,8 @@ export function browserFrame(raw, tools, retiredTools) {
   if (typeof raw !== 'string' || raw.length > MAX_BROWSER_FRAME) return null;
   let frame;
   try { frame = JSON.parse(raw); } catch { return null; }
-  if (!onlyKeys(frame, ['end', 'ping', 'clientContent', 'realtimeInput', 'toolResponse']) || Object.keys(frame).length !== 1) return null;
+  if (!onlyKeys(frame, ['end', 'ping', 'clientContent', 'realtimeInput', 'toolResponse', 'delivery']) || Object.keys(frame).length !== 1) return null;
+  if (frame.delivery === true || (typeof frame.delivery === 'string' && /^[a-f0-9-]{36}$/.test(frame.delivery))) return frame;
   if (frame.end === true || frame.ping === true) return frame;
   if (onlyKeys(frame.realtimeInput, ['audio', 'audioStreamEnd', 'activityStart', 'activityEnd'])) {
     const input = frame.realtimeInput;
@@ -51,10 +52,11 @@ export function browserFrame(raw, tools, retiredTools) {
     if (onlyKeys(audio, ['data', 'mimeType']) && audio.mimeType === 'audio/pcm;rate=16000'
       && typeof audio.data === 'string' && audio.data.length <= 8_192 && pcm16ByteLength(audio.data)) return frame;
   }
-  if (onlyKeys(frame.clientContent, ['turns', 'turnComplete', 'resumeId'])) {
-    const { turns, turnComplete, resumeId } = frame.clientContent;
+  if (onlyKeys(frame.clientContent, ['turns', 'turnComplete', 'resumeId', 'typedId'])) {
+    const { turns, turnComplete, resumeId, typedId } = frame.clientContent;
     if (typeof turnComplete === 'boolean' && Array.isArray(turns) && turns.length === 1
       && (resumeId === undefined || (turnComplete && typeof resumeId === 'string' && /^[a-f0-9]{24}$/.test(resumeId)))
+      && (typedId === undefined || (turnComplete && resumeId === undefined && typeof typedId === 'string' && /^[a-f0-9]{24}$/.test(typedId)))
       && turns[0]?.role === 'user' && onlyKeys(turns[0], ['role', 'parts'])
       && Array.isArray(turns[0].parts) && turns[0].parts.length === 1
       && onlyKeys(turns[0].parts[0], ['text']) && typeof turns[0].parts[0].text === 'string'

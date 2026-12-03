@@ -25,19 +25,50 @@ export function createGeminiTextProvider({
 }) {
   if (!apiKey) throw new Error('Gemini text provider requires an API key');
 
-  async function callOnce(body) {
+  async function callOnce(body, signal, onDelta) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const combined = signal ? AbortSignal.any([controller.signal, signal]) : controller.signal;
     try {
       const response = await fetchImpl(
-        `${baseUrl}/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        `${baseUrl}/v1beta/models/${encodeURIComponent(model)}:${onDelta ? 'streamGenerateContent?alt=sse&' : 'generateContent?'}key=${encodeURIComponent(apiKey)}`,
         {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(body),
-          signal: controller.signal
+          signal: combined
         }
       );
+      if (onDelta && response.ok && response.headers.get('content-type')?.includes('text/event-stream')) {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '', text = '', metadata, finishReason;
+        try {
+          const consume = (line) => {
+            if (!line.startsWith('data:')) return;
+            const payload = line.slice(5).trim();
+            if (!payload || payload === '[DONE]') return;
+            const item = JSON.parse(payload);
+            const candidate = item.candidates?.[0];
+            const delta = (candidate?.content?.parts || []).filter((part) => !part.thought && typeof part.text === 'string').map(({ text }) => text).join('');
+            if (text.length + delta.length > 24_000) throw new ProviderError('TEXT_STREAM_TOO_LARGE', 'Text stream exceeded its limit', { status: 502 });
+            if (delta) { text += delta; onDelta(delta); }
+            metadata = item.usageMetadata || metadata;
+            finishReason = candidate?.finishReason || finishReason;
+          };
+          for (;;) {
+            const chunk = await reader.read();
+            buffer += decoder.decode(chunk.value, { stream: !chunk.done });
+            if (buffer.length > 128_000) throw new ProviderError('TEXT_STREAM_TOO_LARGE', 'Text stream exceeded its limit', { status: 502 });
+            const lines = buffer.split('\n');
+            buffer = lines.pop();
+            lines.forEach(consume);
+            if (chunk.done) { consume(buffer); break; }
+          }
+          if (!metadata || !finishReason) throw new ProviderError('TEXT_STREAM_INCOMPLETE', 'Text stream did not complete', { status: 502 });
+          return { text, parts: [{ text }], toolCalls: [], usage: usageSummary(metadata), model, finishReason };
+        } finally { await reader.cancel().catch(() => {}); }
+      }
       const text = await response.text();
       let json = {};
       try { json = text ? JSON.parse(text) : {}; } catch {}
@@ -77,7 +108,7 @@ export function createGeminiTextProvider({
     }
   }
 
-  async function generate({ systemInstruction, contents, tools, temperature = 0.4, maxOutputTokens = 500 }) {
+  async function generate({ systemInstruction, contents, tools, temperature = 0.4, maxOutputTokens = 500, signal, onDelta }) {
     const body = {
       systemInstruction: { parts: [{ text: systemInstruction }] },
       contents,
@@ -90,11 +121,12 @@ export function createGeminiTextProvider({
     };
 
     try {
-      return await callOnce(body);
+      return await callOnce(body, signal, onDelta);
     } catch (error) {
-      if (error instanceof ProviderError && error.retryable) {
+      if (error instanceof ProviderError && error.retryable && !onDelta && !signal?.aborted) {
         await new Promise((resolve) => setTimeout(resolve, 350));
-        return await callOnce(body);
+        signal?.throwIfAborted();
+        return await callOnce(body, signal);
       }
       throw error;
     }

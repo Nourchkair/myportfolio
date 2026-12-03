@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { visualIntent } from '../src/tools/visual-intent.js';
+import { planPortfolioEvidence } from '../../src/ai-nour/visual-evidence.js';
+
+test('a shared evidence policy classifies consultant, contribution, and technical questions in both languages', () => {
+  for (const [question, context, action] of [
+    ['What makes Nour a good AI consultant?', {}, 'openSection'],
+    ['Comment a-t-il aidé les entreprises ?', {}, 'openSection'],
+    ['Which project demonstrates his technical capabilities?', {}, 'openProject'],
+    ['Quel projet démontre ses capacités techniques et son architecture ?', {}, 'openProject'],
+    ['What exactly was his contribution?', { projectId: 'h2ops', targets: [{ id: 'project-contribution:h2ops', visible: true }] }, 'highlightElement']
+  ]) {
+    const client = planPortfolioEvidence(question, context, (type, args) => ({ ok: true, action: { type, ...args } }));
+    assert.equal(client.actions[0].type, action);
+    assert.equal(visualIntent(question, context).mode, client.mode);
+  }
+});
+
+test('bilingual substantive questions choose registered project and journey evidence', () => {
+  for (const [id, en, fr] of [
+    ['acquisition', 'How does Customer Acquisition work?', 'Comment fonctionne l’acquisition des clients ?'],
+    ['h2ops', 'What makes Dispatch interesting?', 'Pourquoi Dispatch est intéressant ?'],
+    ['communications', 'How does AI Customer Communications work?', 'Comment fonctionnent les communications avec les clients ?'],
+    ['knowledge', 'Why is B.R.A.I.N. interesting?', 'Pourquoi B.R.A.I.N. est intéressant ?'],
+    ['safiy', 'How does Safiy-Agent work?', 'Comment fonctionne Safiy-Agent ?']
+  ]) {
+    for (const question of [en, fr]) {
+      const plan = visualIntent(question);
+      assert.equal(plan.mode, 'navigation', question);
+      assert.equal(plan.actions[0].projectId, id);
+      const targetId = `project-overview:${id}:challenges`;
+      const visiblePlan = visualIntent(question, { projectId: id, targets: [{ id: targetId, visible: true }] });
+      assert.equal(visiblePlan.mode, 'emphasis');
+      assert.deepEqual(visiblePlan.actions[0].targetIds, [targetId]);
+    }
+  }
+  for (const query of ['What experience does Nour have in sales?', 'Quelle expérience Nour a-t-il en vente ?']) {
+    assert.equal(visualIntent(query).actions[0].chapterId, 'sales');
+  }
+});
+
+test('ordinary conversation, ambiguous context and opt-out do not navigate', () => {
+  for (const query of ['Hello', 'Bonjour', 'What is Nour’s name?', 'What is Dispatch?', 'Comment ça fonctionne ?', 'How do Dispatch and Safiy work?']) {
+    assert.equal(visualIntent(query).mode, 'conversation', query);
+  }
+  assert.equal(visualIntent('Explain Dispatch, but don’t navigate').noEffects, true);
+  assert.equal(visualIntent('Expliquez Dispatch sans naviguer').noEffects, true);
+  assert.equal(visualIntent('Explain Safiy-Agent step by step').mode, 'presentation');
+  const id = 'flow-node:communications:sms';
+  const context = { interaction: { selection: { targetId: id }, hover: { targetId: 'project:h2ops' } }, targets: [{ id, visible: true }] };
+  assert.equal(visualIntent('Comment ça fonctionne ?', context).actions[0].targetId, id);
+});

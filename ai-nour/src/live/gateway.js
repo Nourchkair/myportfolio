@@ -2,13 +2,16 @@ import { loadConfig } from '../config.js';
 import { createDb } from '../db/index.js';
 import { AppError } from '../http/errors.js';
 import { json } from '../http/json.js';
-import { requireLive } from '../controls/flags.js';
+import { requireLive, requireText } from '../controls/flags.js';
 import { detectLocale, getOwnedSession, requireCurrentConsent } from '../sessions/manager.js';
 import { buildLiveSetup } from '../services/conversation.js';
 import { createGatewayLedger, voicePeriodEnd, VOICE_SLICE_MS } from './gateway-ledger.js';
 import { browserFrame, gatewaySetup, gatewayUsage, GATEWAY_PROTOCOL, GEMINI_LIVE_RPC, pcm16ByteLength } from './gateway-protocol.js';
 import { consumeGatewayInputBudget, createGatewayInputBudget } from './gateway-input-limit.js';
 import { gatewayOwnerAllowed, gatewayUpgradeAllowed } from './gateway-access.js';
+import { isPrepaymentDepleted, isQuotaCloseReason } from '../../../src/ai-nour/live-errors.js';
+import { progressResponse, responseTimeout, startResponse } from './response-watch.js';
+import { sha256Hex } from '../auth/secure.js';
 
 const SETUP_MS = 12_000;
 const HEARTBEAT_MS = 12_000;
@@ -68,6 +71,7 @@ export class VoiceGateway {
   async connect(request) {
     if (this.active) throw new AppError(409, 'LIVE_SESSION_LIMIT', 'Voice is already active');
     this.active = { pending: true };
+    let lease;
     try {
       const ticket = await this.state.storage.transaction(async (tx) => {
         const record = await tx.get('ticket');
@@ -79,15 +83,22 @@ export class VoiceGateway {
       });
       if (!ticket) throw new AppError(401, 'INVALID_TICKET', 'Voice ticket is invalid or expired');
       const flags = await requireLive(this.db);
-      const session = await getOwnedSession({ db: this.db, sessionId: ticket.sessionId, ownerHash: ticket.owner });
+      let session = await getOwnedSession({ db: this.db, sessionId: ticket.sessionId, ownerHash: ticket.owner });
       requireCurrentConsent(session, this.config);
-      const setup = await buildLiveSetup({ db: this.db, config: this.config, flags, session, locale: ticket.locale, body: ticket, now: Date.now() });
       const now = Date.now();
       const periodEnd = voicePeriodEnd(now, this.config.voiceGateway.resetMinuteUtc);
       const [browser, relay] = Object.values(new WebSocketPair());
       const upgrade = () => new Response(null, { status: 101, webSocket: browser, headers: { 'Sec-WebSocket-Protocol': GATEWAY_PROTOCOL } });
-      let admission;
+      let admission, setup;
       try {
+        const token = crypto.randomUUID();
+        if (!await this.db.acquireConversation(session.id, token, now, 15 * 60_000)) {
+          throw new AppError(409, 'CONVERSATION_BUSY', 'Another tab is using this conversation');
+        }
+        lease = { sessionId: session.id, token };
+        session = await getOwnedSession({ db: this.db, sessionId: session.id, ownerHash: ticket.owner });
+        requireCurrentConsent(session, this.config);
+        setup = await buildLiveSetup({ db: this.db, config: this.config, flags, session, locale: ticket.locale, body: ticket, now });
         admission = await this.ledger.admit({ owner: ticket.owner, sessionId: session.id, now, periodEnd,
           amount: Math.max(SETUP_HOLD, OUTPUT_HEADROOM) });
       } catch (error) {
@@ -100,12 +111,14 @@ export class VoiceGateway {
       relay.accept();
       const active = {
         ...admission, owner: ticket.owner, relay, session, setup, admittedAt: now,
+        conversationLease: lease.token,
         lastTraffic: now, lastActivity: now, tools: new Map(), retiredTools: new Map(), user: '', assistant: '',
         inputBudget: createGatewayInputBudget(now), bytesIn: 0, bytesOut: 0, path: {},
         usage: { usdMicros: 0, inputTokens: 0, outputTokens: 0 }, missingUsage: false
       };
       this.active = active;
-      this.send(active, { gateway: { traceId: active.id } });
+      lease = null;
+      this.send(active, { gateway: { traceId: active.id, typedTurns: 1, playbackReceipts: 1 } });
       const browserEnded = () => { void this.end(active, 'DISCONNECTED'); };
       relay.addEventListener('message', (event) => this.receiveBrowser(active, event.data));
       relay.addEventListener('close', browserEnded);
@@ -117,6 +130,7 @@ export class VoiceGateway {
       void this.openUpstream(active);
       return upgrade();
     } finally {
+      if (lease) await this.db.releaseConversation(lease.sessionId, lease.token).catch(() => {});
       if (this.active?.pending) this.active = null;
     }
   }
@@ -131,7 +145,7 @@ export class VoiceGateway {
     } catch (error) {
       if (this.config.appEnv === 'development' && this.env.VOICE_GATEWAY_MOCK_ORIGIN) console.warn('Local voice mock could not connect', error);
       active.providerFailure = active.upstream ? 'setup_send' : 'upgrade';
-      await this.end(active, 'PROVIDER_ERROR');
+      await this.end(active, active.providerTerminal || 'PROVIDER_ERROR');
     }
   }
 
@@ -152,6 +166,7 @@ export class VoiceGateway {
     const socket = response.webSocket;
     if (!socket) {
       active.providerStatus = response.status;
+      active.providerTerminal = ({ 401: 'PROVIDER_CREDENTIALS', 403: 'PROVIDER_CREDENTIALS', 402: 'PROVIDER_BILLING', 429: 'PROVIDER_QUOTA' })[response.status];
       throw new Error('Upstream upgrade failed');
     }
     active.upstream = socket;
@@ -161,6 +176,9 @@ export class VoiceGateway {
     socket.addEventListener('close', (event) => {
       active.providerCloseCode = event.code;
       active.providerCloseClean = event.wasClean === true;
+      active.providerTerminal = isPrepaymentDepleted(event.reason) ? 'PROVIDER_BILLING'
+        : isQuotaCloseReason(event.reason) || event.code === 4429 ? 'PROVIDER_QUOTA'
+        : [1008, 4401, 4403].includes(event.code) ? 'PROVIDER_REJECTED' : null;
       mark(active, 'providerClosedMs');
       void this.upstreamClosed(active, socket).catch((error) => {
         if (mock) console.warn('Local voice mock close failed', error);
@@ -195,10 +213,11 @@ export class VoiceGateway {
       active.upstreamClosed = false;
       active.upstream = null;
       await this.state.storage.delete('resume');
+      active.providerTerminal = null;
       await this.dial(active, null);
       return;
     }
-    if (!active.ended) await this.end(active, 'PROVIDER_CLOSE');
+    if (!active.ended) await this.end(active, active.providerTerminal || 'PROVIDER_CLOSE');
     else await this.finish(active);
   }
 
@@ -269,6 +288,13 @@ export class VoiceGateway {
       return void this.end(active, 'VOICE_STREAM_RATE_LIMITED', { scope: inputBudget.scope });
     }
     if (frame.ping) return;
+    if (frame.delivery) {
+      if (frame.delivery === true) active.playbackReceipts = true;
+      else if (active.deliveryIds?.delete(frame.delivery)) {
+        active.queue = (active.queue || Promise.resolve()).then(() => this.db.confirmGatewayDelivery(active.session.id, frame.delivery)).catch(() => {});
+      }
+      return;
+    }
     if (!active.coveredUntil || now >= active.coveredUntil) {
       return void this.end(active, now >= active.deadline ? active.deadlineCode : 'GATEWAY_TIMEOUT');
     }
@@ -287,8 +313,16 @@ export class VoiceGateway {
       active.lastActivity = now;
     }
     const resumeId = frame.clientContent?.resumeId;
-    if (frame.clientContent?.turnComplete && (active.turnRequested || (resumeId && active.audioTurnPending))) {
+    const typedId = frame.clientContent?.typedId;
+    if (frame.clientContent?.turnComplete && (active.turnRequested || active.typedAdmission || ((resumeId || typedId) && active.audioTurnPending))) {
       if (resumeId) this.send(active, { gateway: { resumeId, resumeStatus: 'busy' } });
+      if (typedId) this.send(active, { gateway: { typedId, typedStatus: 'busy' } });
+      return;
+    }
+    if (typedId) {
+      active.typedAdmission = true;
+      void this.forwardTyped(active, frame.clientContent, typedId).catch(() => this.end(active, 'PROVIDER_ERROR'))
+        .finally(() => { active.typedAdmission = false; });
       return;
     }
     if (resumeId) delete frame.clientContent.resumeId;
@@ -302,7 +336,10 @@ export class VoiceGateway {
     }
     if (frame.clientContent?.turnComplete) active.turnRequested = true;
     if (frame.realtimeInput?.audioStreamEnd) active.audioTurnPending = true;
-    if (frame.clientContent?.turnComplete || frame.realtimeInput?.audioStreamEnd) active.turnSentAt = now;
+    if (frame.clientContent?.turnComplete || frame.realtimeInput?.audioStreamEnd) {
+      active.turnSentAt = now;
+      startResponse(active, now);
+    }
     active.bytesIn += raw.length;
     if (audioBytes) {
       active.audioTailBytes = (active.audioTailBytes || 0) + audioBytes;
@@ -332,6 +369,44 @@ export class VoiceGateway {
     }
   }
 
+  async forwardTyped(active, content, typedId) {
+    try { await requireText(this.db); }
+    catch (error) {
+      if (!(error instanceof AppError)) throw error;
+      if (!active.ended) this.send(active, { gateway: { typedId, typedStatus: 'unavailable' } });
+      return;
+    }
+    const text = content.turns[0].parts[0].text.replace(/\s+/g, ' ').trim();
+    const sessionId = active.session.id;
+    const key = `chat:${sessionId}:${typedId}`;
+    const turnId = await sha256Hex(key);
+    const saved = await this.db.getTextTurn(sessionId, turnId);
+    if (active.ended) return;
+    if (saved.user?.content === text && saved.assistant) {
+      active.turnRequested = false;
+      return this.send(active, { gateway: { typedId, typedStatus: 'completed', reply: saved.assistant.content } });
+    }
+    if (!text || text.length > this.config.limits.maxMessageChars || active.audioTurnPending || saved.user ||
+        !await this.db.claimAction({ key, type: 'chat_message', now: Date.now() })) {
+      active.turnRequested = false;
+      if (!active.ended) this.send(active, { gateway: { typedId, typedStatus: 'busy' } });
+      return;
+    }
+    if (active.ended || active.audioTurnPending || Date.now() >= active.coveredUntil) {
+      if (!active.ended) { active.turnRequested = false; this.send(active, { gateway: { typedId, typedStatus: 'busy' } }); }
+      await this.db.releaseFailedChatClaim(key);
+      return;
+    }
+    active.typedTurn = { text, typedId, turnId };
+    active.turnRequested = true;
+    active.pendingUsage = true;
+    active.turnSentAt = Date.now();
+    startResponse(active, active.turnSentAt);
+    this.send(active, { gateway: { typedId, typedStatus: 'accepted' } });
+    active.upstream.send(JSON.stringify({ clientContent: { turns: [{ role: 'user', parts: [{ text }] }], turnComplete: true } }));
+    count(active, 'forwardedTextTurns');
+  }
+
   async receiveProvider(active, socket, raw) {
     if (active.upstream !== socket || active.finished) return;
     count(active, 'providerFrames');
@@ -343,6 +418,9 @@ export class VoiceGateway {
     if (message.voiceActivity || message.voiceActivityDetectionSignal) {
       mark(active, 'firstProviderVadMs', now);
       count(active, 'providerVadFrames');
+      const activity = message.voiceActivity?.voiceActivityType || message.voiceActivityDetectionSignal?.vadSignalType;
+      if (['ACTIVITY_START', 'START_OF_SPEECH', 'VAD_SIGNAL_TYPE_SOS'].includes(activity)) active.audioTurnPending = true;
+      if (['ACTIVITY_END', 'END_OF_SPEECH', 'VAD_SIGNAL_TYPE_EOS'].includes(activity)) startResponse(active, now);
     }
     if (message.setupComplete && !active.startedAt && !active.ended) {
       active.startedAt = now;
@@ -357,8 +435,10 @@ export class VoiceGateway {
       if (!active.ended) {
         active.watchdog = setInterval(() => {
           const time = Date.now();
+          const timeout = responseTimeout(active, time);
           if (time - active.lastTraffic >= HEARTBEAT_MS || time - active.lastActivity >= IDLE_MS) void this.end(active, 'DISCONNECTED');
           else if (time >= active.coveredUntil) void this.end(active, time >= active.deadline ? active.deadlineCode : 'GATEWAY_TIMEOUT');
+          else if (timeout) void this.end(active, 'VOICE_RESPONSE_TIMEOUT', { stage: timeout });
         }, 1000);
       }
     }
@@ -392,6 +472,8 @@ export class VoiceGateway {
     if (message.toolCall) count(active, 'providerToolFrames');
     if (content?.inputTranscription?.text || content?.modelTurn || message.toolCall) active.pendingUsage = true;
     const hasAudio = content?.modelTurn?.parts?.some((part) => part.inlineData?.data && part.inlineData.mimeType?.startsWith('audio/'));
+    if (hasAudio || content?.outputTranscription?.text || message.toolCall) progressResponse(active, now);
+    if (content?.turnComplete) active.responseWatch = null;
     if (hasAudio) {
       active.firstAudioAt ??= now;
       count(active, 'providerAudioFrames');
@@ -401,15 +483,14 @@ export class VoiceGateway {
       }
     }
     if (content) {
+      if (content.interrupted) { active.outputInterrupted = true; active.assistant = ''; }
       if (content.inputTranscription?.text || content.modelTurn || content.outputTranscription?.text) active.audioTurnPending = true;
       if (content.inputTranscription?.text || content.outputTranscription?.text || content.modelTurn) active.lastActivity = now;
       active.user = (active.user + (content.inputTranscription?.text || '')).slice(0, this.config.limits.maxMessageChars);
-      active.assistant = (active.assistant + (content.outputTranscription?.text || '')).slice(0, 4000);
+      if (!active.outputInterrupted) active.assistant = (active.assistant + (content.outputTranscription?.text || '')).slice(0, 4000);
     }
     if (content?.turnComplete) {
       count(active, 'providerTurnCompletes');
-      active.turnRequested = false;
-      active.audioTurnPending = false;
       for (const id of active.tools.keys()) this.retireTool(active, id);
       if (active.turnUsage) {
         active.minuteInput += active.turnUsage.inputTokens;
@@ -421,7 +502,20 @@ export class VoiceGateway {
       }
       active.pendingUsage = false;
       active.audioTailBytes = 0;
-      await this.persist(active);
+      if (active.typedTurn) await this.persistTyped(active);
+      else {
+        const deliveryId = active.playbackReceipts && active.assistant.trim() ? crypto.randomUUID() : null;
+        await this.persist(active, deliveryId);
+        if (deliveryId && !active.ended) {
+          active.deliveryIds ??= new Set();
+          active.deliveryIds.add(deliveryId);
+          if (active.deliveryIds.size > 8) active.deliveryIds.delete(active.deliveryIds.values().next().value);
+          message.playbackReceipt = deliveryId;
+        }
+      }
+      active.turnRequested = false;
+      active.audioTurnPending = false;
+      active.outputInterrupted = false;
     }
     for (const id of message.toolCallCancellation?.ids || []) this.retireTool(active, id);
     for (const call of message.toolCall?.functionCalls || []) {
@@ -455,23 +549,39 @@ export class VoiceGateway {
     active.turnUsage = null;
   }
 
-  async persist(active) {
+  async persist(active, deliveryId) {
     const userText = active.user.trim();
     const assistantText = active.assistant.trim();
     if (!userText && !assistantText) return;
     const now = Date.now();
     await this.db.appendGatewayTurn({
-      sessionId: active.session.id, ownerHash: active.owner, userText, assistantText, now,
+      sessionId: active.session.id, ownerHash: active.owner, userText, assistantText, now, deliveryId, lease: active.conversationLease,
       locale: userText ? detectLocale(userText) : active.setup.detected, expiresAt: now + this.config.limits.sessionTtlMs
     });
     active.user = '';
     active.assistant = '';
-    active.session.updatedAt = now;
+    active.session.updatedAt = Math.max(active.session.updatedAt + 1, now);
+  }
+
+  async persistTyped(active) {
+    const { typedId, turnId, text } = active.typedTurn;
+    const reply = active.assistant.trim();
+    const now = Date.now();
+    const interrupted = active.outputInterrupted || !reply;
+    if (!await this.db.appendTextTurn({ sessionId: active.session.id, turnId, userText: text,
+      assistantText: interrupted ? '' : reply, locale: detectLocale(text), usage: {},
+      meta: { source: 'live_typed', status: interrupted ? 'interrupted' : 'completed' },
+      lease: active.conversationLease, now, expiresAt: now + this.config.limits.sessionTtlMs })) throw new Error('Conversation lease expired');
+    active.session.updatedAt = Math.max(active.session.updatedAt + 1, now);
+    active.typedTurn = null;
+    active.assistant = '';
+    if (!active.ended) this.send(active, { gateway: { typedId, typedStatus: interrupted ? 'interrupted' : 'completed', ...(interrupted ? {} : { reply }) } });
   }
 
   async persistFinalTranscript(active) {
     try {
-      await this.persist(active);
+      if (active.typedTurn) { active.outputInterrupted = true; await this.persistTyped(active); }
+      await this.persist(active, active.playbackReceipts && active.assistant.trim() ? crypto.randomUUID() : null);
     } catch {
       await this.db.logEvent({
         level: 'warning', event: 'live.gateway.transcript_save_failed', now: Date.now(),
@@ -500,6 +610,7 @@ export class VoiceGateway {
         level: 'warning', event: 'live.gateway.close_unconfirmed', now: Date.now(),
         detail: { traceId: active.id, path: active.path, reason }
       }).catch(() => {});
+      this.send(active, { gateway: { ended: true, code: 'CLOSE_UNCONFIRMED' } });
       close(active.relay, 1011, 'Close unconfirmed');
       // D1 retains the lease and all spend until the recovery deadline.
       if (this.active === active) this.active = null;
@@ -534,10 +645,12 @@ export class VoiceGateway {
       }
       await savedTranscript;
       await this.ledger.settle(active.id, active.ended, { ...usage, incomplete });
-      if (active.handle && active.reason === 'ENDED' && !active.pendingUsage) {
+      if (active.handle && active.reason === 'ENDED' && !active.pendingUsage && !active.deliveryIds?.size) {
         await this.state.storage.put('resume', {
           handle: active.handle, sessionId: active.session.id, updatedAt: active.session.updatedAt, expiresAt: Date.now() + RESUME_MS
         });
+      } else {
+        await this.state.storage.delete('resume');
       }
       await this.db.logEvent({ level: 'info', event: 'live.gateway.closed', now: active.ended, detail: {
         traceId: active.id, path: active.path, reason: active.reason, setupMs: active.startedAt ? active.startedAt - active.admittedAt : null,
@@ -557,6 +670,7 @@ export class VoiceGateway {
     } catch {
       this.send(active, { gateway: { ended: true, code: 'UNAVAILABLE' } });
     } finally {
+      await this.db.releaseConversation(active.session.id, active.conversationLease).catch(() => {});
       if (this.active === active) this.active = null;
       close(active.relay, 1000, 'Session ended');
     }

@@ -38,9 +38,16 @@ try {
   await context.addInitScript(() => {
     const getMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
     window.testMicTracks = [];
+    window.scheduledVoice = 0;
+    const startAudio = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      window.scheduledVoice++;
+      return startAudio.apply(this, args);
+    };
     navigator.mediaDevices.getUserMedia = async (options) => {
       const stream = await getMedia(options);
       window.testMicTracks.push(...stream.getTracks());
+      if (window.holdMic) await new Promise((resolve) => { window.releaseMic = resolve; });
       return stream;
     };
     localStorage.setItem('nour-os-scene', '3');
@@ -53,6 +60,8 @@ try {
   const unexpectedRequests = [];
   let remainingMs = 600_000;
   let releaseChat;
+  const cancelRequestStarted = Promise.withResolvers();
+  const cancelReply = Promise.withResolvers();
   let failChat = false;
   let lateTool;
   let completeLateTool;
@@ -81,6 +90,14 @@ try {
     socket.onMessage((wire) => {
       const frame = JSON.parse(wire);
       if (frame.toolResponse) toolAcknowledged.resolve();
+      if (frame.clientContent?.typedId) {
+        const { typedId, turns } = frame.clientContent;
+        assert.equal(turns[0].parts[0].text, 'Can I type while you listen?');
+        sendFrame({ gateway: { typedId, typedStatus: 'accepted' } });
+        sendFrame({ serverContent: { outputTranscription: { text: 'Yes. Text and voice share this conversation.' } } });
+        sendFrame({ gateway: { typedId, typedStatus: 'completed', reply: 'Yes. Text and voice share this conversation.' } });
+        sendFrame({ serverContent: { turnComplete: true } });
+      }
       if (frame.clientContent?.resumeId) {
         const { resumeId, turns } = frame.clientContent;
         if (!firstResumeId) {
@@ -139,6 +156,12 @@ try {
     if (pathname.startsWith('/api/session/')) return json({ session: sessions.get(pathname.split('/').at(-1)) });
     if (pathname === '/api/chat') {
       chatSessions.push(body.sessionId);
+      if (body.message === 'Explain Dispatch cancellation fixture.') {
+        cancelRequestStarted.resolve();
+        await cancelReply.promise;
+        return json({ sessionId: body.sessionId, locale: 'en', reply: 'Obsolete cancelled answer.',
+          actions: [{ type: 'navigate', section: 'home' }] }).catch(() => {});
+      }
       if (failChat) return json({ error: { code: 'PROVIDER_ERROR' } }, 502);
       if (!releaseChat && chatSessions.length === 1) await new Promise((done) => { releaseChat = done; });
       const reply = body.message.includes('present')
@@ -146,7 +169,8 @@ try {
         : body.message.includes('listen') ? 'Yes. Text and voice share this conversation.' :
           'The conversation stays available as you explore the portfolio.';
       sessions.get(body.sessionId).messages.push({ role: 'user', content: body.message }, { role: 'assistant', content: reply });
-      return json({ sessionId: body.sessionId, locale: 'en', reply, actions: [] });
+      return json({ sessionId: body.sessionId, locale: 'en', reply,
+        actions: chatSessions.length === 1 ? [{ type: 'navigate', section: 'home' }] : [] });
     }
     if (pathname === '/api/live/gateway-ticket') {
       ticketSessions.push(body.sessionId);
@@ -162,7 +186,10 @@ try {
       return json({
         ok: true,
         result: { summary: 'Mock presentation' },
-        actions: [{ type: 'presentationStart', projectId: 'safiy', totalSteps: 3 }]
+        actions: [
+          { type: 'presentationStart', projectId: 'safiy', totalSteps: 3 },
+          { type: 'openProject', projectId: 'safiy', route: '/projects/safiy', waitForTarget: 'project:safiy' }
+        ]
       });
     }
     if (pathname === '/api/live/diagnostic') return json({ ok: true });
@@ -271,8 +298,13 @@ try {
   await capture('02-text-thinking');
   assert.equal(await input.inputValue(), 'Tell me about Safiy.');
   await input.fill('Unfinished follow-up');
+  await page.evaluate(() => { location.hash = '#/me'; });
+  await wait(() => window.NourOS?.getStatus().route === '/me');
   releaseChat();
   await visible(thread.getByText('The conversation stays available as you explore the portfolio.'));
+  assert.equal(await page.evaluate(() => window.NourOS.getStatus().route), '/me');
+  await page.evaluate(() => { location.hash = '#/home'; });
+  await wait(() => window.NourOS?.getStatus().route === '/home');
   assert.equal(await input.inputValue(), 'Unfinished follow-up');
   await panel.locator('[data-ainour="minimize"]').click();
   await hidden(panel);
@@ -329,6 +361,7 @@ try {
   await wait(() => window.testMicTracks.length === 1);
   await firstSocket;
   sendAllowance();
+  sendFrame({ gateway: { typedTurns: 1 } });
   sendFrame({ setupComplete: {} });
   await dockState('state', 'listening');
   await hidden(panel);
@@ -348,9 +381,17 @@ try {
   await toggle.click();
   await visible(thread.getByText('Can I type while you listen?'));
   await visible(thread.getByText('Yes. Text and voice share this conversation.'));
-  assert.equal(chatSessions[1], ticketSessions[0]);
+  assert.equal(chatSessions.length, 1, 'Typed Live turn must not also call the HTTP text model');
+  assert.equal(await thread.getByText('Yes. Text and voice share this conversation.').count(), 1);
   await panel.locator('[data-ainour="minimize"]').click();
   await hidden(panel);
+
+  const evidencePcm = Buffer.alloc(4800).toString('base64');
+  sendFrame({ serverContent: { inputTranscription: { text: 'Quelle expérience Nour a-t-il en vente ?' } } });
+  sendFrame({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: evidencePcm } }] } } });
+  await wait(() => window.NourOS?.getStatus().route === '/journey/sales');
+  sendFrame({ serverContent: { turnComplete: true } });
+  await dockState('state', 'listening');
 
   sendFrame({ toolCall: { functionCalls: [{ id: 'mock-tool', name: 'presentProject', args: { projectId: 'safiy' } }] } });
   await withTimeout(toolAcknowledged.promise, 'Gateway did not receive the tool response');
@@ -362,6 +403,7 @@ try {
   assert.equal(await page.evaluate(() => window.testMicTracks.at(-1).readyState), 'live');
   assert.equal(ends, 0);
   await capture('03-voice-paused');
+  sendFrame({ serverContent: { turnComplete: true } });
   await resume.click();
   await withTimeout(resumeBusy.promise, 'Mock gateway did not report a busy turn');
   await visible(dock.getByText('Resume pending…'));
@@ -369,12 +411,22 @@ try {
   assert.match(await withTimeout(resumeReceived.promise, 'Gateway did not receive the resume prompt'), /^\[Presentation resume]/);
   await dockState('state', 'processing');
   const audio = Buffer.alloc(24_000 * 2).toString('base64');
+  const outputFrame = { serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: audio } }] } } };
+  sendFrame(outputFrame);
+  await dockState('state', 'speaking');
+  const scheduled = await page.evaluate(() => window.scheduledVoice);
+  sendFrame({ serverContent: { interrupted: true } });
+  sendFrame(outputFrame);
+  sendFrame({ serverContent: { turnComplete: true } });
+  await dockState('state', 'listening');
+  assert.equal(await page.evaluate(() => window.scheduledVoice), scheduled);
   sendFrame({ serverContent: {
     outputTranscription: { text: 'The presentation is ready to continue.' },
     modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: audio } }] },
     turnComplete: true
   } });
   await dockState('state', 'speaking');
+  assert.equal(await page.evaluate(() => window.scheduledVoice), scheduled + 1);
   await capture('04-voice-speaking');
   await page.locator('#projectNavMe').click();
   await visible(end);
@@ -384,6 +436,28 @@ try {
   assert.equal(ends, 1);
   assert.equal(await page.evaluate(() => window.testMicTracks.at(-1).readyState), 'ended');
 
+  // The gateway's typed reason takes priority over a normal WebSocket close.
+  socketReady = Promise.withResolvers();
+  await mic.click();
+  await nextSocket();
+  sendAllowance();
+  sendFrame({ setupComplete: {} });
+  await dockState('state', 'listening');
+  socketReady = Promise.withResolvers();
+  const recovered = nextSocket();
+  sendAllowance({ ended: true, code: 'PROVIDER_CLOSE' });
+  gateway.close({ code: 1000, reason: 'Session ended' });
+  await dockState('state', 'reconnecting');
+  await recovered;
+  sendAllowance();
+  sendFrame({ setupComplete: {} });
+  await dockState('state', 'listening');
+  sendAllowance({ ended: true, code: 'PROVIDER_CLOSE' });
+  gateway.close({ code: 1000, reason: 'Session ended' });
+  await dockState('state', 'error');
+  await hidden(end);
+  assert.equal(ticketSessions.length, 3);
+
   socketReady = Promise.withResolvers();
   await mic.click();
   await nextSocket();
@@ -391,6 +465,16 @@ try {
   await end.click();
   await hidden(end);
   assert.equal(await page.evaluate(() => window.testMicTracks.at(-1).readyState), 'ended');
+
+  // Permission may resolve after End, even before the server sees a ticket.
+  await page.evaluate(() => { window.holdMic = true; });
+  await mic.click();
+  await wait(() => Boolean(window.releaseMic));
+  await end.click();
+  await hidden(end);
+  await page.evaluate(() => { window.holdMic = false; window.releaseMic(); window.releaseMic = null; });
+  await wait(() => window.testMicTracks.at(-1).readyState === 'ended');
+  assert.equal(ticketSessions.length, 4);
 
   gateway = null;
   socketReady = Promise.withResolvers();
@@ -401,7 +485,7 @@ try {
   sendAllowance();
   sendFrame({ setupComplete: {} });
   await dockState('state', 'listening');
-  assert.deepEqual(ticketSessions, Array(3).fill(chatSessions[0]));
+  assert.deepEqual(ticketSessions, Array(5).fill(chatSessions[0]));
   completeLateTool = Promise.withResolvers();
   sendFrame({ toolCall: { functionCalls: [{ id: 'late-tool', name: 'getCurrentView' }] } });
   await withTimeout(toolStarted.promise, 'Mock late tool did not start');
@@ -439,10 +523,19 @@ try {
   await wait(() => document.querySelector('#ainourPill').dataset.compose === 'idle');
   assert.equal(await input.inputValue(), '');
   assert.equal(await thread.getByText('Is text still available?').count(), 1);
+  await input.fill('Explain Dispatch cancellation fixture.');
+  await input.press('Enter');
+  await withTimeout(cancelRequestStarted.promise, 'Cancellation request did not start');
+  await page.getByRole('button', { name: 'Stop response' }).click();
+  await visible(thread.getByText('Response stopped. Your draft is still here.'));
+  cancelReply.resolve();
+  assert.equal(await input.inputValue(), 'Explain Dispatch cancellation fixture.');
+  assert.equal(await thread.getByText('Obsolete cancelled answer.').count(), 0);
+  await input.fill('');
   await panel.locator('#ainourReset').click();
   await hidden(thread.getByText('Tell me about Safiy.'));
   assert.equal(sessions.size, 2);
-  assert.equal(ticketSessions.length, 3);
+  assert.equal(ticketSessions.length, 5);
 
   // Production-shaped disabled metadata still fails before microphone capture.
   allowVoice = false;
