@@ -39,9 +39,15 @@ try {
     const getMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
     window.testMicTracks = [];
     window.scheduledVoice = 0;
+    window.voiceAudioSchedule = [];
+    window.presentationCueLog = [];
     const startAudio = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
       window.scheduledVoice++;
+      window.testOutputContext = this.context;
+      const observedAt = performance.now();
+      const when = typeof args[0] === 'number' ? args[0] : this.context.currentTime;
+      window.voiceAudioSchedule.push({ observedAt, scheduledAt: observedAt + Math.max(0, (when - this.context.currentTime) * 1000) });
       return startAudio.apply(this, args);
     };
     navigator.mediaDevices.getUserMedia = async (options) => {
@@ -71,6 +77,8 @@ try {
   let allowVoice = true;
   let socketReady = Promise.withResolvers();
   let toolAcknowledged = Promise.withResolvers();
+  const typedCancelSeen = Promise.withResolvers();
+  let expectedTypedCancelId = null;
   const resumeBusy = Promise.withResolvers();
   const resumeReceived = Promise.withResolvers();
   const portfolioOpeningPrompt = Promise.withResolvers();
@@ -94,10 +102,23 @@ try {
       if (frame.toolResponse) toolAcknowledged.resolve();
       if (frame.clientContent?.typedId) {
         const { typedId, turns } = frame.clientContent;
-        assert.equal(turns[0].parts[0].text, 'Can I type while you listen?');
+        const typedText = turns[0].parts[0].text;
+        if (typedText === 'Cancel this typed Live response.') {
+          expectedTypedCancelId = typedId;
+          sendFrame({ gateway: { typedId, typedStatus: 'accepted' } });
+          sendFrame({ serverContent: { outputTranscription: { text: 'Partial typed Live output before cancellation.' } } });
+          return;
+        }
+        assert.equal(typedText, 'Can I type while you listen?');
         sendFrame({ gateway: { typedId, typedStatus: 'accepted' } });
         sendFrame({ serverContent: { outputTranscription: { text: 'Yes. Text and voice share this conversation.' } } });
         sendFrame({ gateway: { typedId, typedStatus: 'completed', reply: 'Yes. Text and voice share this conversation.' } });
+        sendFrame({ serverContent: { turnComplete: true } });
+      }
+      if (frame.typedCancel) {
+        assert.equal(frame.typedCancel, expectedTypedCancelId, 'Stop should cancel the matching typed Live turn');
+        typedCancelSeen.resolve(frame.typedCancel);
+        sendFrame({ gateway: { typedId: frame.typedCancel, typedStatus: 'interrupted', cancelled: true } });
         sendFrame({ serverContent: { turnComplete: true } });
       }
       if (frame.clientContent?.resumeId) {
@@ -238,6 +259,14 @@ try {
 
   await page.goto(`${portfolio}/`);
   await page.locator('[data-explore="independent"]').click();
+  await page.waitForFunction(() => typeof window.NourOS?.getPresentationState === 'function');
+  await page.evaluate(() => {
+    window.presentationCuePoll = setInterval(() => {
+      const targetId = window.NourOS?.getPresentationState?.()?.effects?.cursor;
+      if (!targetId || window.presentationCueLog.at(-1)?.targetId === targetId) return;
+      window.presentationCueLog.push({ targetId, at: performance.now(), audio: window.voiceAudioSchedule.at(-1) || null });
+    }, 4);
+  });
   await visible(input).catch((error) => {
     throw new Error(`${error.message}; browser diagnostics: ${errors.join(' | ')}`);
   });
@@ -357,6 +386,13 @@ try {
   await page.locator('#contactClose').click();
 
   await input.fill('');
+  await visible(mic).catch(async (error) => {
+    const state = await page.evaluate(() => ({ input: document.querySelector('#ainourInput')?.value,
+      compose: document.querySelector('#ainourPill')?.dataset.compose, voiceState: document.querySelector('#ainourPill')?.dataset.state,
+      micHidden: document.querySelector('[data-ainour="mode-voice"]')?.hidden, liveEnabled: document.querySelector('[data-ainour="mode-voice"]')?.disabled,
+      panelHidden: document.querySelector('#ainourPanel')?.hidden }));
+    throw new Error(`Clearing the composer did not restore the voice control: ${JSON.stringify(state)}; ${error.message}`);
+  });
   await mic.click();
   await visible(page.locator('#ainourMicGate'));
   assert.equal(ticketSessions.length, 0);
@@ -393,6 +429,16 @@ try {
   await visible(thread.getByText('Yes. Text and voice share this conversation.'));
   assert.equal(chatSessions.length, 1, 'Typed Live turn must not also call the HTTP text model');
   assert.equal(await thread.getByText('Yes. Text and voice share this conversation.').count(), 1);
+  await input.fill('Cancel this typed Live response.');
+  await input.press('Enter');
+  await visible(page.getByRole('button', { name: 'Stop response' }));
+  await page.getByRole('button', { name: 'Stop response' }).click();
+  await withTimeout(typedCancelSeen.promise, 'Stopping typed Live text did not send a typedCancel frame');
+  await visible(thread.getByText('Response stopped. Your draft is still here.'));
+  assert.equal(await input.inputValue(), 'Cancel this typed Live response.');
+  assert.equal(await thread.getByText('Cancel this typed Live response.').count(), 1);
+  assert.equal(chatSessions.length, 1, 'Cancelled typed Live text must not fall back to HTTP chat');
+  await input.fill('');
   await panel.locator('[data-ainour="minimize"]').click();
   await hidden(panel);
 
@@ -409,11 +455,29 @@ try {
   sendFrame({ serverContent: { turnComplete: true } });
   assert.match(await withTimeout(portfolioOpeningPrompt.promise, 'Autonomous tour did not request its opening narration'),
     /^\[Portfolio presentation segment 1\/31: Me and my background\]/);
+  const scheduledBeforeNarration = await page.evaluate(() => window.voiceAudioSchedule.length);
   sendFrame({ serverContent: {
     outputTranscription: { text: 'Nour’s background connects customer work with practical operating experience.' },
     modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: evidencePcm } }] },
     turnComplete: true
   } });
+  await page.waitForFunction(() => window.presentationCueLog.some(({ targetId }) => targetId === 'section:me')).catch(async (error) => {
+    const state = await page.evaluate(() => ({
+      cueLog: window.presentationCueLog,
+      audioSchedule: window.voiceAudioSchedule,
+      audioContext: window.testOutputContext ? { state: window.testOutputContext.state, currentTime: window.testOutputContext.currentTime } : null,
+      route: window.NourOS?.getStatus().route,
+      presentation: window.NourOS?.getStatus().presentation
+    }));
+    throw new Error(`Opening cue did not reach the scheduled audio boundary: ${JSON.stringify(state)}; ${error.message}`);
+  });
+  const openingCue = await page.evaluate(() => window.presentationCueLog.find(({ targetId }) => targetId === 'section:me'));
+  assert.equal(await page.evaluate(() => window.voiceAudioSchedule.length), scheduledBeforeNarration + 1);
+  assert.ok(openingCue.audio, 'Opening visual cue was not associated with a scheduled audio segment');
+  assert.ok(openingCue.at >= openingCue.audio.scheduledAt - 40,
+    `Opening visual cue preceded the scheduled audio boundary: ${JSON.stringify(openingCue)}`);
+  assert.ok(openingCue.at <= openingCue.audio.scheduledAt + 500,
+    `Opening visual cue missed its scheduled audio boundary: ${JSON.stringify(openingCue)}`);
   assert.match(await withTimeout(portfolioAutoPrompt.promise, 'Autonomous tour did not advance after its opening audio turn'),
     /^\[Portfolio presentation segment 2\/31: How I think\]/);
   await wait(() => window.NourOS?.getStatus().route === '/me/brain');
@@ -460,7 +524,7 @@ try {
   await capture('04-voice-speaking');
   await withTimeout(portfolioAutoPrompt.promise, 'Portfolio tour did not advance after its completed audio turn');
   await wait(() => window.NourOS?.getStatus().route === '/me/brain');
-  await page.locator('#NavProjects').click();
+  await page.locator('#aboutNavProjects').click();
   await wait(() => window.NourOS?.getStatus().route === '/projects');
   await dockState('presentation', 'paused');
   await visible(end);

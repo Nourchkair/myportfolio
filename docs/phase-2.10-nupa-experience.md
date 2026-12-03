@@ -26,9 +26,71 @@
 - [ ] **Typed cancellation and continuity:** cancel before admission, while streaming, during tool work, during/after persistence, and during scheduled playback. Verify no stale audio/transcript/tool navigation escapes, user input is retained once, canceled/unconfirmed output is not represented as heard, receipt state remains conservative, and the next turn/long-context follow-up recalls only confirmed context. Exercise text → Live → text and reconnect.
 - [ ] **Provider/accounting evidence:** reconcile usage metadata, server settlement, active-time allowance, holds and D1 transcript/receipt state for each authorized run; record setup, first audible output, interruption-to-silence, tour duration and cost. Do not infer physical audibility from Web Audio scheduling or billed cost from local estimates.
 - [ ] **Physical devices:** with Nour participating, test MacBook speakers then headphones, iPhone and Android; English and French; natural interruptions and leakage/noise; microphone switch/revoke; background/foreground; Wi-Fi loss/reconnect; repeated start/End; and an extended tour. Respect the normal consent and OS permission flows.
-- [ ] **Combined Phase 2.9 gate:** only after its independent confirmation/security acceptance, use a fresh and upgraded isolated D1 with `0011_receptionist.sql` and run the integration recipe in this report. Keep CRM writes disabled and prove explicit confirmation, owner/consent/revision checks, idempotency and zero unapproved side effects. Phase 2.9 remains at its separate checkpoint; no merge was performed.
+- [ ] **Combined Phase 2.9 gate:** only after its independent confirmation/security acceptance, target the reviewed `origin/phase2/phase-2.9-secure-data-foundations` checkpoint `a4acb41` or newer, verify the migration files are from that same SHA, then use fresh and upgrade-path *local isolated* D1 stores. Apply the full ordered chain through `0011_receptionist.sql`, `0012_calendar_reconciliation.sql`, and `0013_receptionist_administration.sql` after the existing 0001–0010 baseline. Never use `--remote`. Keep external writes disabled and prove confirmation, owner/consent/revision checks, idempotency and zero unapproved side effects. No combined integration or managed migration was performed here.
 
 **Release boundary:** the standalone feature branch remains unmerged and undeployed. No production D1 migration, production configuration change, paid call, Phase 2.9 integration or Phase 3 work was performed. Production readiness remains blocked on the checklist above and the previously documented combined acceptance gates.
+
+## 2.10.12 — Final automated acceptance and development freeze
+
+**Candidate:** implementation commit `63fcb25` plus test-only corrections below. No runtime feature changes were required. Automated Phase 2.10 work is frozen unless subsequent authorized provider/device acceptance finds a reproducible defect.
+
+- **Browser runner:** resolved without changing repository dependencies. Reused local Playwright **1.63.0** from `/Users/nourchkair/Projects/nour/Everskein Studio/node_modules/playwright/index.mjs` and its matching installed Chromium 1255. For the accessibility scan, installed axe-core **4.14.1** offline and `--no-save` into ignored root `node_modules`; no package manifest or lockfile changed. All browser suites intercepted API/provider traffic; no external provider call was made. Artifacts are under ignored `dist/audit/phase-2.10-final/`.
+- **Desktop mock:** `scripts/test-nupa-desktop.mjs` passed. It checks fallback and Live-tool tour initiation, 1/31→2/31 progression, a registered visual pointer issued within the asserted audio-clock window (not word-level/acoustic synchronization), dropped scheduled PCM after an injected interruption, pause/resume, manual navigation pausing the tour, and typed Live Stop sending `typedCancel` while retaining the visitor draft and avoiding HTTP fallback. Browser execution exposed an outdated fixture selector: global `#NavProjects` is hidden while About is open; the test now uses visible `#aboutNavProjects`. This was a fixture correction, not an application defect.
+- **Mobile mock:** `scripts/test-nupa-mobile-fixes.mjs` passed across 12 viewports; `scripts/test-mobile-workflows.mjs` passed 30/30 project/profile cases across six profiles; `scripts/test-mobile-portfolio.mjs` passed five viewport profiles (30 page checks, 25 project checks); `scripts/test-contextual-mobile.mjs` passed four layouts. These checks reported zero page errors and zero unexpected network requests. They do not simulate physical microphones or OS permissions.
+- **Accessibility:** axe-core 4.14.1 reported **0 violations** over six states (home, About, Journey, project, flow, chat) at 390×844. This is a scoped automated scan, not a general WCAG conformance claim.
+- **Bilingual itinerary and regression:** the Worker test suite verifies all 31 ordered semantic segments in both locales, localized facts for each matching segment, localized prompts and scoped plans. `node --test ai-nour/tests/*.test.mjs`: **168/168**. Root `npm test`: **296/296**. `npm run validate:legal`: **81/81**. `cd ai-nour && npm run build` passed.
+- **Gateway mock:** normal and rejected-resumption runs passed on separate fresh local D1 stores with local Wrangler/workerd and a mock WebSocket provider. Typed cancellation during streaming, tool execution and after persistence; receipt races, lease recovery, transcript handling, settlement, capacity, cutoff and fallback were exercised. **No real provider was contacted.**
+
+### Updated Phase 2.9 combined-integration checklist
+
+The latest published Phase 2.9 checkpoint reviewed for this handoff is `origin/phase2/phase-2.9-secure-data-foundations` at **`a4acb41d759602bd29d443f6a3c893b38c98cf08`** (Phase 2.9.4, receptionist administration). It contains the additive migrations `0011_receptionist.sql`, `0012_calendar_reconciliation.sql`, and `0013_receptionist_administration.sql`. A newer reviewed Phase 2.9 checkpoint is acceptable only if it preserves these migrations and their sequence; re-check the files at the selected SHA rather than copying migrations between branches.
+
+1. In a separate review/integration worktree, record the accepted `main`, Phase 2.9 and Phase 2.10 SHAs. Review Worker/database changes against both parents; Phase 2.10 itself adds no migration.
+2. For combined tests only, create a fresh **local** D1 and apply the full migration history 0001–0013 in order. Also create an isolated schema-0010 test D1 and verify the upgrade path through 0011, 0012 and 0013. Use migration files from the selected Phase 2.9 SHA. Never use Wrangler `--remote`; this checklist is not authorization to apply managed migrations.
+3. Run the exact Phase 2.9 Worker tests (including receptionist/security tests) and Phase 2.10 root/Worker/browser suites on the integrated SHA. Keep Calendar, email and CRM provider writes disabled/mocked; test explicit confirmation, owner/session/consent/revision gates, idempotency, privacy-minimized projections and zero unapproved external effects.
+4. Combined acceptance remains separately gated by the Phase 2.9 confirmation/security review and Nour’s participation. Do not merge, deploy, enable writes or apply managed migrations as part of this standalone Phase 2.10 checkpoint.
+
+### Standalone local MacBook acceptance instructions
+
+These instructions are for Nour’s separately authorized real-provider/device window. Automated evidence above used mocks only. First obtain explicit test-window and spend authorization, verify billing headroom and unchanged account auto-reload/settings, and use the existing per-turn/day/month limits. No credits, caps, model, voice or public settings should be changed.
+
+1. Check out the final Phase 2.10 feature-branch commit. Install the checked-in Worker dependencies and build the standalone portfolio/Worker:
+
+   ```sh
+   cd /Users/nourchkair/Projects/nour/nupa-experience-reliability
+   npm test
+   npm run validate:legal
+   cd ai-nour
+   npm ci
+   npm run build
+   ```
+
+2. In `ai-nour/.dev.vars` (ignored by Git), provide only the already-authorized `GEMINI_API_KEY`. Never paste it into shell history, screenshots, logs or this report. Keep the local Worker in `APP_ENV=development`; do not use a production config, `--remote`, admin writes or provider integrations. The checked-in local config defaults to Gemini 3.8 Live / Sadachbia and current budget limits; don’t override those values. The command below enables the gateway only for this local process; it does not change managed flags.
+3. Start the local Worker with a fresh, run-specific local D1. In one Terminal, from `ai-nour/`, create a new persistence directory for each acceptance window; keep this Terminal running:
+
+   ```sh
+   LOCAL_D1_DIR=".wrangler/phase-2.10-$(date +%Y%m%d-%H%M%S)"
+   mkdir -p "$LOCAL_D1_DIR"
+   node_modules/.bin/wrangler d1 migrations apply ai-nour-phase1-dev --local --persist-to "$LOCAL_D1_DIR"
+   node_modules/.bin/wrangler dev --local --port 8789 --persist-to "$LOCAL_D1_DIR" --var VOICE_GATEWAY_ENABLED:true
+   ```
+
+   The `--local` flag is intentional. Never add `--remote`; this standalone candidate includes only migrations 0001–0010 and Phase 2.9 migrations 0011–0013 are not part of this local run.
+
+4. Serve the root `dist/` bundle in a second Terminal:
+
+   ```sh
+   cd /Users/nourchkair/Projects/nour/nupa-experience-reliability
+   python3 -m http.server 8768 --directory dist
+   ```
+
+   Open `http://localhost:8768` in Chrome. The local API origin resolves to `http://127.0.0.1:8789`; microphone access is permitted by localhost. Complete the normal consent and OS microphone prompts yourself. Confirm `/api/meta` shows Live enabled before starting (for example, `curl -fsS http://127.0.0.1:8789/api/meta | python3 -m json.tool`). If it does not, stop and investigate the local configuration—do not edit a managed D1 or enable production flags.
+5. Start with a short English tour, then French. Verify the semantic order and visible target before continuing; exercise pause/resume, a manual route change, natural speech interruption, typed Live cancellation, End, and reconnect. Watch the local Worker and provider billing ledger during the authorized window; stop at the agreed hard budget or on any unexpected state. Record billed/provider usage separately from Web Audio scheduling. Do not claim hearing or physical alignment from browser logs alone.
+6. Test MacBook speakers, then headphones, with Nour present. Use normal browser/OS permission flows; do not force or persist device permissions. Record OS/browser versions, locale, route/segment, permission changes and observable failures without storing raw audio or secrets. On completion, End Live, close the browser, stop both local servers with Ctrl-C, remove the local API key from `.dev.vars` when no longer needed, and verify no unexpected D1 writes or held local sessions remain.
+
+**Physical phone/tablet limitation:** `src/ai-nour/api-destination.js` treats only loopback hostnames as local. If an iPhone or Android browser opens the Mac’s LAN IP, the app will not treat that page as local and its API resolver falls back to the trusted production API. Do **not** use a LAN-IP URL for this candidate; it could contact production and spend the production allowance. With deployment and trust-boundary changes explicitly out of scope, iOS/Android acceptance against this exact local candidate remains blocked. MacBook speakers/headphones can be tested against localhost; phone/tablet hardware requires a separately reviewed, authorized local-origin path or later approved deployment.
+
+**Freeze boundary:** automated acceptance is complete for mocks and the local browser harness. Real Gemini latency/content/cost, physical audibility, microphone permission, mobile-device behavior, and combined Phase 2.9 acceptance remain outstanding. No paid call, managed migration, merge or deployment occurred.
 
 ## Completion hardening — shared visual evidence
 
@@ -130,13 +192,13 @@ Follow-up “Align prepared portfolio surfaces with narration” adds visible-ta
 
 ## 2.10.10 — Integration and release preparation
 
-**Starting checkpoint:** `6201d15`. **Status:** standalone branch pushed; combined release pending. After fetching, main is still `2ea073b` and the latest published receptionist checkpoint is `18b6fee`. Its report states implementation has local mock/SQLite evidence, but first-party explicit confirmation UX, managed D1 and activation review are not complete. No integration branch or merge was made. `git merge-tree --write-tree 6201d15 18b6fee` found no textual conflict. The only currently shared modified file is `ai-nour/src/db/index.js` (separate conversation and CRM functions); textual compatibility does not establish behavioral compatibility.
+**Starting checkpoint:** `6201d15`. **Historical status:** standalone branch pushed; combined release pending. The current reviewed published Phase 2.9 receptionist checkpoint for this handoff is `a4acb41` (Phase 2.9.4); its report still requires independent confirmation/security review and managed-D1 migration/activation review. No integration branch or merge was made. Textual compatibility does not establish behavioral compatibility.
 
 ### Integration recipe — after both acceptance gates
 
-1. Fetch and record approved `origin/main`, Phase 2.9 and Phase 2.10 SHAs. From a new worktree create a review-only integration branch on that main, then merge the two reviewed refs; do not merge unfinished work to main. Review `db/index.js` against both parents, including cleanup, session ownership and action namespaces. No Phase 2.10 migration. Apply Phase 2.9's additive `0011_receptionist.sql` to a **fresh local D1** for combined tests, then also verify an upgrade of an isolated prior-schema D1.
+1. Fetch and record approved `origin/main`, Phase 2.9 and Phase 2.10 SHAs. The current Phase 2.9 target is `a4acb41` or a newer reviewed checkpoint. From a new worktree create a review-only integration branch on that main, then merge the two reviewed refs; do not merge unfinished work to main. Review `db/index.js` against both parents, including cleanup, session ownership and action namespaces. No Phase 2.10 migration. For a fresh local D1 apply the full 0001–0013 history in order, including Phase 2.9's `0011_receptionist.sql`, `0012_calendar_reconciliation.sql`, and `0013_receptionist_administration.sql`; separately verify an upgrade of an isolated D1 at schema 0010 through 0011, 0012 and 0013. Use the migration files from the selected Phase 2.9 SHA. Never use `--remote` in these tests.
 2. Keep the NDJSON v1 envelope and `typedTurns: 1` capability additive. Keep `clientMessageId`/`typedId`, cancellation, and conversation replay strictly separate from receptionist request keys, authorization and idempotency. Never stream confirmation tokens or trigger mutations from streamed output. Prepared, explicitly confirmed, pending and completed receptionist operations must remain distinguishable. Verify wrong owner, missing/current consent, stale/expired confirmation, duplicate confirmation/request keys, revision mismatch and lost result; inspect mocked Calendar, email and inquiry outboxes for zero unapproved writes and exactly one confirmed write. Existing Phase 2.10 local API test confirms a booking tool is not registered; it is not proof of a deployed confirmation surface.
-3. Run all suites in 2.10.9 and the Phase 2.9 `npm run test:crm` suite on the exact integrated SHA; keep provider/Calendar/Resend mocks and production write gates off during testing. Add combined browser confirmation and production-shaped unavailable/rollback tests before requesting release review.
+3. Run the Phase 2.10 root, Worker, browser and legal suites plus the Phase 2.9 Worker/receptionist/security tests on the exact integrated SHA; keep provider/Calendar/Resend mocks and production write gates off during testing. Add combined browser confirmation and production-shaped unavailable/rollback tests before requesting release review.
 
 ### Release and rollback plan — not executed
 
@@ -203,7 +265,7 @@ Targeted browser repro recipe: reuse the desktop harness with its fake mic and i
 
 ### Phase 2.9 integration boundaries and release gates
 
-- **Current overlap:** the audit only adds this document. Phase 2.9 already edits `ai-nour/src/{app,config}.js`, `db/index.js`, `routes/admin.js`, `ai-nour/package.json` and `ai-nour/wrangler.production.toml`. Future changes to conversation persistence, Worker request context/background work, admin visibility, tests or config may overlap there. Phase 2.9 reserves `0011_receptionist.sql`; agree on the next migration number before introducing turn storage. Do not overwrite changed CRM scheduling, cleanup, notification or production gates.
+- **Current overlap:** Phase 2.9.4 at `a4acb41` adds receptionist administration and migration 0013; Phase 2.9 also owns `0011_receptionist.sql` and `0012_calendar_reconciliation.sql`. Its code edits overlap `ai-nour/src/{app,config}.js`, `db/index.js`, `routes/admin.js`, `ai-nour/package.json` and `ai-nour/wrangler.production.toml`. Future changes to conversation persistence, Worker request context/background work, admin visibility, tests or config may overlap there. Keep the 0011→0012→0013 migration sequence and use the files from the reviewed Phase 2.9 SHA. Do not overwrite changed CRM scheduling, cleanup, notification or production gates.
 - **Likely interface overlap:** `routes/session.js`, `services/conversation.js`, `sessions/manager.js`, `tools/registry.js`, gateway protocol and the companion are not changed by the reviewed 2.9 commit, but are natural future integration points. Agree on stable turn ordering, request/cancellation IDs, read-only portfolio action envelope, and stream/terminal events before contract changes. Use a separate conversation idempotency key from the receptionist operation key. No retrofit to receptionist business logic or write-tool declarations in 2.10.
 - **Confirmation remains a separate boundary.** Phase 2.9 previews through `/api/crm/confirmations`; only explicit first-party visitor action authorizes `/api/crm/actions` under the existing server ownership/consent/revision/idempotency requirements. Ambiguous responses go to `/api/crm/actions/status`. A model utterance, tool response, pending stream, turn retry, reconnect, or presentation action must never confirm or replay that mutation. Keep tokens and private metadata out of model context, transcripts, streams and diagnostics. No production writes enabled by the reviewed 2.9 change.
 - **Validation gate:** test the above faults in fake-clock, workerd and browser suites, including rapid topic changes, genuine/spurious interruptions, long tours, voice↔text↔voice with reference recall, draft retries, back/forward during pending work, device/visibility/network changes, all locales/content/surfaces, and exhausted budget/allowance with real server accounting. Collect p50/p95 from controlled samples for speech end → first audible sound, submit → first visible text, interruption → silence, absolute cue error relative to audible segment, eligible recovery successes, contextual-reference accuracy, stale/duplicate counts, and tokens/estimated cost per completed turn. Separate mock Web Audio scheduling from physical sound traces and estimates from billing. Real-provider/device and Free-tier footprint tests require a separately agreed test window and unchanged caps.
