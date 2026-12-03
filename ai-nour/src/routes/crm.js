@@ -28,6 +28,7 @@ export function registerCrmRoutes(router, { db, config, crm, clientKey, email })
   // Not exposed to the chat or voice tool registry. A first-party client must
   // present the preview and submit execution only after an explicit user action.
   router.post('/api/crm/confirmations', route('action', crm.prepare));
+  router.post('/api/crm/confirmations/revoke', route('action', crm.revoke));
   router.post('/api/crm/actions', route('action', crm.execute));
   router.post('/api/crm/actions/status', route('read', crm.status));
   router.post('/api/crm/consent/withdraw', route('privacy', crm.withdraw));

@@ -10,7 +10,7 @@ import {
   requireCurrentConsent,
   summarizeIfNeeded
 } from '../sessions/manager.js';
-import { executeToolCalls, getToolDeclarations } from '../tools/registry.js';
+import { executeToolCalls, getLiveToolDeclarations, getToolDeclarations } from '../tools/registry.js';
 import { normalizePortfolioContext, contextInstruction } from '../knowledge/context.js';
 import { buildGroundingContext, normalizeOverrides } from '../knowledge/grounding.js';
 import { updateVisitorProfile } from '../sessions/visitor.js';
@@ -18,6 +18,7 @@ import { normalizeConsent } from '../privacy/consent.js';
 import { concurrentTokenBudget } from '../live/token-budget.js';
 import { sha256Hex } from '../auth/secure.js';
 import { visualIntent } from '../tools/visual-intent.js';
+import { classifyReceptionistIntent } from '../sessions/receptionist-intent.js';
 
 function cleanText(value, max) {
   const text = String(value || '').replace(/\s+/g, ' ').trim();
@@ -64,6 +65,7 @@ export async function handleChat({
   provider,
   cost,
   retrieval,
+  crm,
   flags,
   ownerHash,
   clientHash,
@@ -154,7 +156,7 @@ export async function handleChat({
   const overrides = normalizeOverrides(await db.listKnowledgeOverrides());
   const visitor = updateVisitorProfile(session.state?.visitor, { userText: message, context: portfolioContext, locale, now });
   const grounding = buildGroundingContext({ query: message, portfolioContext, overrides, mode: 'text' });
-  const systemInstruction = buildSystemPrompt({
+  const systemInstruction = `${buildSystemPrompt({
     persona: flags.persona,
     context: grounding.text,
     brief,
@@ -162,7 +164,9 @@ export async function handleChat({
     mode: 'text',
     portfolioContext: contextInstruction(portfolioContext),
     visitor
-  });
+  })}
+
+RECEPTIONIST BOUNDARY: Keep ordinary portfolio questions as ordinary conversation. When professional interest is clear, you may offer the narrow first-party inquiry, booking, or appointment-review workflow. Read-only availability must come only from lookupMeetingAvailability. Never state that an inquiry was submitted or an appointment was booked, rescheduled, or cancelled based on your text or a conversational “yes”. Only the separate first-party review interface can authorize a protected action; never claim it completed until the service returns a confirmed result. The workflow tools only open that interface or retrieve minimal information; they cannot execute mutations.`;
 
   const contents = [...history, { role: 'user', parts: [{ text: message }] }];
   const actions = [];
@@ -204,7 +208,10 @@ export async function handleChat({
 
     if (!response.toolCalls?.length) break;
 
-    const executed = await executeToolCalls(response.toolCalls, { db, retrieval, portfolioContext, textProvider: provider, config, cost });
+    const executed = await executeToolCalls(response.toolCalls, {
+      db, retrieval, crm, ownerHash, sessionId: session.id, locale,
+      portfolioContext, textProvider: provider, config, cost
+    });
     for (const item of executed) {
       if (item.actions?.length) actions.push(...item.actions);
       else if (item.action) actions.push(item.action);
@@ -223,6 +230,10 @@ export async function handleChat({
   }
 
   let reply = plainText(response?.text || '');
+  const receptionistIntent = classifyReceptionistIntent(message);
+  if (receptionistIntent && !actions.some((action) => action.type === 'receptionistFlow')) {
+    actions.push({ type: 'receptionistFlow', workflow: receptionistIntent });
+  }
   const uniqueActions = guidance.noEffects ? [] : dedupeActions(actions.length ? actions : reply ? guidance.actions || [] : []);
   if (!reply && uniqueActions.length) {
     const presentation = uniqueActions.find((action) => action.type === 'presentationStart');
@@ -503,7 +514,7 @@ export async function buildLiveSetup({ db, config, flags, session, locale, body,
   const targetTokens = Math.min(triggerTokens - 1_000, Math.max(4_000, Number(config.limits.liveContextTargetTokens) || 16_000));
   return {
     systemInstruction,
-    tools: getToolDeclarations({ exclude: ['presentProjectStep'], compact: true }),
+    tools: getLiveToolDeclarations(),
     voice: config.liveVoice,
     detected,
     contextWindowCompression: {

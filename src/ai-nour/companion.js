@@ -16,6 +16,8 @@ import { narrationSegment, navigationSegment, stepSelection } from './narration-
 import { ResponseFence } from './response-fence.js?v=1';
 import { readChatStream } from './chat-stream.js?v=1';
 import { planPortfolioEvidence } from './visual-evidence.js?v=1';
+import { createReceptionistController } from './receptionist-ui.js?v=1';
+import { isReceptionistDismissal } from './receptionist-ux.js?v=1';
 
 const params = new URLSearchParams(location.search);
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -197,6 +199,7 @@ let nour = null;
 let lastRoute = null;
 let aiNavUntil = 0;
 let mounted = false;
+let receptionistUi = null;
 let drag = null;
 let liveContextTimer = null;
 let lastLiveContext = '';
@@ -308,7 +311,7 @@ function mountCss() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=45', import.meta.url).href;
+  link.href = new URL('./companion.css?v=46', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
@@ -382,6 +385,7 @@ function panelMarkup() {
     </div>
     <div class="ainour-body" id="ainourBody" hidden>
       <div class="ainour-thread" id="ainourThread" tabindex="0" aria-label="Conversation messages" aria-live="polite"></div>
+      <div class="ainour-receptionist" id="ainourReceptionist" hidden></div>
       <p class="ainour-voice-error" id="ainourVoiceError" role="status" aria-live="polite" hidden></p>
     </div>
     <div class="ainour-resize" data-resize-handle tabindex="0" role="group" aria-label="Resize conversation with arrow keys" title="Drag to resize"></div>
@@ -536,10 +540,19 @@ function mount() {
     disclaimer: pill.querySelector('#ainourDisclaimer'),
     body: panel.querySelector('#ainourBody'),
     thread: panel.querySelector('#ainourThread'),
+    receptionist: panel.querySelector('#ainourReceptionist'),
     form: pill.querySelector('#ainourForm'),
     input: pill.querySelector('#ainourInput'),
     send: pill.querySelector('#ainourSend')
   };
+  receptionistUi = createReceptionistController({
+    root: els.receptionist,
+    api,
+    getSessionId: () => state.sessionId,
+    getLocale: conversationLocale,
+    getMessages: () => state.messages,
+    idFactory: () => randomId(16)
+  });
 
   pill.addEventListener('click', (event) => {
     const action = event.target.closest('[data-ainour]')?.dataset.ainour;
@@ -2250,10 +2263,15 @@ function actionLabel(action) {
   if (action.type === 'traceWorkflow' || action.type === 'traceConnection') return fr ? 'Flux tracé' : 'Traced workflow';
   if (action.type === 'zoomToElement') return fr ? 'Zoom' : 'Zoomed';
   if (action.type === 'clearVisualEffects') return fr ? 'Effets visuels effacés' : 'Cleared visuals';
+  if (action.type === 'receptionistFlow') return action.workflow === 'manage'
+    ? (fr ? 'Ouvrir les rendez-vous' : 'Open appointments')
+    : action.workflow === 'booking' ? (fr ? 'Préparer une rencontre' : 'Prepare a meeting')
+      : (fr ? 'Préparer une demande' : 'Prepare an inquiry');
   return action.route || action.type;
 }
 
 async function createSession() {
+  receptionistUi?.dismiss();
   const data = await api('/api/session', { method: 'POST', body: JSON.stringify({ locale: state.locale, consent: consentPayload() }) });
   state.sessionId = data.session.id;
   state.sessionConsentRequired = false;
@@ -2320,6 +2338,7 @@ async function initializeSession({ silent = false, consentIntent = silent ? 'exp
     const loaded = await loadSession({ consentIntent });
     if (loaded === false) return false;
     showBody();
+    receptionistUi?.restore();
     state.ready = true;
     voice.allowance = state.meta.voiceAllowance;
     state.initError = null;
@@ -2454,6 +2473,7 @@ async function sendMessage(event, options = {}) {
   if (!message) return;
   const showUser = options.showUser !== false;
   const locale = showUser ? resolveConversationLocale({ message, previous: conversationLocale() }) : state.locale;
+  if (showUser && isReceptionistDismissal(message)) receptionistUi?.dismiss();
   if (showUser && (voice.starting || voice.stopping || voice.recoveryTimer)) {
     showChatNotice(friendlyAiMessage({ code: 'VOICE_TURN_BUSY' }, locale));
     return;
@@ -2601,9 +2621,18 @@ const VISUAL_ACTIONS = new Set([
 ]);
 
 async function runActions(actions) {
-  const list = (actions || []).filter(Boolean);
+  const all = (actions || []).filter(Boolean);
+  const openedReceptionist = [];
+  for (const action of all.filter((item) => item.type === 'receptionistFlow')) {
+    if (['inquiry', 'booking', 'manage'].includes(action.workflow)) {
+      receptionistUi?.open(action.workflow);
+      openedReceptionist.push(action);
+    }
+  }
+  const list = all.filter((item) => item.type !== 'receptionistFlow');
+  if (!list.length && openedReceptionist.length) return { ok: true, applied: openedReceptionist };
   if (!list.length) return { ok: true, applied: [] };
-  const applied = [];
+  const applied = [...openedReceptionist];
   let failed = false;
   let cancelled = false;
   const runEpoch = aiActionEpoch;
@@ -2616,6 +2645,11 @@ async function runActions(actions) {
   for (let index = 0; index < list.length; index++) {
     if (runEpoch !== aiActionEpoch) { cancelled = true; break; }
     const action = list[index];
+    if (action.type === 'receptionistFlow') {
+      receptionistUi?.open(action.workflow);
+      applied.push(action);
+      continue;
+    }
     if (action.type === 'presentationStart' || action.type === 'presentationStep') {
       if (action.type === 'presentationStep'
         && state.presentation.active
@@ -2794,6 +2828,7 @@ function applyLocale() {
   document.documentElement.dataset.ainourLocale = state.locale;
   updateAvailability();
   updateVoiceAllowance();
+  receptionistUi?.refresh();
   document.dispatchEvent(new CustomEvent('ainour:locale', { detail: { locale: state.locale } }));
   document.dispatchEvent(new CustomEvent('site:locale-change', { detail: { locale: state.locale } }));
 }
@@ -2836,10 +2871,11 @@ function updateStaticCopy() {
 }
 
 async function resetSession() {
-  if (state.busy || state.submitting || state.resetting || voice.stopping) return;
+  if (state.busy || state.submitting || state.resetting || voice.stopping || receptionistUi?.isBusy()) return;
   state.resetting = true;
   updatePill();
   try {
+    receptionistUi?.dismiss();
     if (voiceIsActive()) await endLiveSession();
     localStorage.removeItem(STORE.session);
     state.sessionId = null;

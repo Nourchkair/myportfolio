@@ -108,6 +108,36 @@ test('confirmation is owner, session, action, key and detail bound; only one cla
   assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS total FROM contacts').get().total, 1);
 });
 
+test('inquiry stores optional organization and locale while preserving separate consent scopes', async (t) => {
+  const f = await fixture(t);
+  const body = inputs('inquiry', { ...inquiry, organization: 'Synthetic Studio', locale: 'fr' });
+  const prepared = await f.preview(body);
+  assert.equal(prepared.details.organization, 'Synthetic Studio');
+  assert.equal(prepared.details.locale, 'fr');
+  assert.equal((await f.finish(body, prepared.confirmationToken)).status, 'done');
+  const contact = f.sqlite.prepare('SELECT organization,locale FROM contacts').get();
+  assert.equal(contact.organization, 'Synthetic Studio');
+  assert.equal(contact.locale, 'fr');
+  assert.equal(f.sqlite.prepare("SELECT COUNT(*) AS total FROM consents WHERE scope='followup' AND status='granted'").get().total, 0);
+  await assert.rejects(f.preview(inputs('inquiry', { ...inquiry, consent: { ...inquiry.consent, contact: false } })), { status: 400 });
+});
+
+test('material edits replace an unclaimed confirmation and dismissal revokes it', async (t) => {
+  const f = await fixture(t);
+  const first = inputs('inquiry', inquiry, 'session-a', 'same-request-key');
+  const old = await f.preview(first);
+  const edited = { ...first, details: { ...inquiry, summary: 'Corrected project description' } };
+  const replacement = await f.preview(edited);
+  await assert.rejects(f.finish(first, old.confirmationToken), { status: 403 });
+  assert.equal((await f.finish(edited, replacement.confirmationToken)).status, 'done');
+
+  const appointmentId = await f.book();
+  const cancel = inputs('cancel', { appointmentId, revision: 1 });
+  const confirmation = await f.preview(cancel);
+  assert.deepEqual(await f.crm.revoke({ owner: 'owner-a', body: { sessionId: cancel.sessionId, action: 'cancel', requestKey: cancel.requestKey, confirmationToken: confirmation.confirmationToken } }), { revoked: true });
+  await assert.rejects(f.finish(cancel, confirmation.confirmationToken), { status: 403 });
+});
+
 test('different overlapping and buffered slots contend atomically across owners', async (t) => {
   const f = await fixture(t);
   const a = await f.add();
@@ -226,7 +256,11 @@ test('available slots contain no event details and subtract external, reserved a
   const from = Date.UTC(2026, 11, 9, 14); // Wednesday, 9 AM Toronto.
   const to = from + 8 * H;
   f.calendar.freeBusy = async () => [{ start: new Date(Date.UTC(2026, 11, 9, 15, 20)).toISOString(), end: new Date(Date.UTC(2026, 11, 9, 15, 40)).toISOString(), summary: 'PRIVATE TITLE', attendees: ['private@example.invalid'] }];
-  const slots = (await f.crm.availability({ fromUtc: from, toUtc: to })).slots;
+  const availability = await f.crm.availability({ fromUtc: from, toUtc: to });
+  const slots = availability.slots;
+  assert.equal(availability.timezone, 'America/Toronto');
+  assert.equal(availability.durationMinutes, 20);
+  assert.equal(availability.meet, true);
   assert.ok(slots.length > 0);
   assert.ok(slots.every((slot) => slot.timezone === 'America/Toronto' && slot.startUtc >= f.clock() + 24 * H));
   assert.ok(slots.every((slot) => slot.endUtc <= to));

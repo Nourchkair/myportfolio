@@ -5,7 +5,7 @@ import { createSessionForOwner, getOwnedSession, requireCurrentConsent, sessionV
 import { buildLiveSetup, handleChat, handleLiveToken, handleLiveTurn } from '../services/conversation.js';
 import { getCorpusMeta, listChunks } from '../knowledge/retrieval.js';
 import { getToolDeclarations } from '../tools/registry.js';
-import { executeToolCall } from '../tools/registry.js';
+import { executeToolCall, isReceptionistTool } from '../tools/registry.js';
 import { normalizePortfolioContext } from '../knowledge/context.js';
 import { normalizeConsent } from '../privacy/consent.js';
 import { AppError, badRequest, forbidden, tooMany, unavailable } from '../http/errors.js';
@@ -190,6 +190,7 @@ export function registerSessionRoutes(router, services, { isAllowedOrigin }) {
       provider: textProvider,
       cost,
       retrieval: services.retrieval,
+      crm: services.crm,
       flags,
       ownerHash,
       clientHash,
@@ -502,12 +503,17 @@ export function registerSessionRoutes(router, services, { isAllowedOrigin }) {
     const body = await readJson(request);
     if (!body.sessionId) throw badRequest('sessionId is required');
     if (!body.name) throw badRequest('Tool name is required');
+    if (body.mode === 'live' && isReceptionistTool(body.name)) throw forbidden('Receptionist workflows are not available through voice tools');
     const toolSession = await getOwnedSession({ db, sessionId: body.sessionId, ownerHash, now: Date.now() });
     requireCurrentConsent(toolSession, config);
     const toolStarted = Date.now();
     const result = await executeToolCall(body.name, body.args || {}, {
       db,
       retrieval: services.retrieval,
+      crm: services.crm,
+      ownerHash,
+      sessionId: toolSession.id,
+      locale: body.locale === 'fr' ? 'fr' : 'en',
       textProvider,
       config,
       cost,

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getToolDeclarations, validateToolCall, executeToolCall } from '../src/tools/registry.js';
+import { getLiveToolDeclarations, getToolDeclarations, validateToolCall, executeToolCall } from '../src/tools/registry.js';
 
 test('tool declarations are allowlisted and schema-shaped', () => {
   const tools = getToolDeclarations();
@@ -8,8 +8,10 @@ test('tool declarations are allowlisted and schema-shaped', () => {
   for (const required of ['openContact', 'openJourneyChapter', 'openProject', 'openProjectFlow', 'openSection', 'presentProject', 'searchPortfolio', 'getProjectDossier', 'getProjectStep', 'getCurrentView', 'getVisibleElements', 'getElementDetails', 'highlightElement', 'spotlightElement', 'hoverElement', 'expandElement', 'collapseElement', 'pointToElement', 'traceConnection', 'traceWorkflow', 'navigateToElement', 'scrollToElement', 'zoomToElement', 'resetZoom', 'compareElements', 'clearVisualEffects']) {
     assert.ok(names.includes(required), required);
   }
+  for (const required of ['offerInquiryWorkflow', 'offerBookingWorkflow', 'offerAppointmentManagement', 'lookupMeetingAvailability', 'listMyAppointments']) assert.ok(names.includes(required));
   assert.ok(!names.includes('sendEmail'));
   assert.ok(!names.includes('webResearch'));
+  assert.ok(!names.some((name) => /confirm|execute.*crm|send.*email/i.test(name)));
   for (const tool of tools) assert.equal(tool.parameters.type, 'OBJECT');
 });
 
@@ -45,6 +47,32 @@ test('tool execution returns a model-safe response and action', async () => {
   const rejected = await executeToolCall('openProject', { projectId: 'x' });
   assert.equal(rejected.ok, false);
   assert.equal(rejected.action, null);
+});
+
+test('receptionist tools only open first-party workflows or retrieve owner-scoped minimal data', async () => {
+  const offer = await executeToolCall('offerInquiryWorkflow', {});
+  assert.deepEqual(offer.action, { type: 'receptionistFlow', workflow: 'inquiry' });
+  assert.equal('confirmationToken' in offer, false);
+  assert.match(offer.modelResponse.message, /explicitly confirm/i);
+  assert.equal(validateToolCall('offerBookingWorkflow', { details: { email: 'x' } }).ok, false);
+  assert.equal(validateToolCall('lookupMeetingAvailability', { fromUtc: 1, toUtc: 1 }).ok, false);
+
+  const crm = {
+    availability: async () => ({ timezone: 'America/Toronto', durationMinutes: 20, meet: true, suspended: false, slots: [
+      { startUtc: 10, endUtc: 20, timezone: 'America/Toronto', localTime: '2026-12-10 10:00', privateEventTitle: 'must not leak' }
+    ] }),
+    listAppointments: async (owner) => {
+      assert.equal(owner, 'current-owner');
+      return [{ id: 'private-id', startUtc: Date.UTC(2026, 11, 10, 15), endUtc: Date.UTC(2026, 11, 10, 15, 20), timezone: 'America/Toronto', status: 'confirmed', revision: 3, meetLink: 'https://meet.google.com/private' }];
+    }
+  };
+  const availability = await executeToolCall('lookupMeetingAvailability', { fromUtc: 1, toUtc: 2 }, { crm });
+  assert.deepEqual(availability.modelResponse.availableSlots, ['2026-12-10 10:00 (America/Toronto)']);
+  assert.equal(JSON.stringify(availability.modelResponse).includes('privateEventTitle'), false);
+  const appointments = await executeToolCall('listMyAppointments', {}, { crm, ownerHash: 'current-owner' });
+  assert.equal(appointments.modelResponse.count, 1);
+  assert.equal(JSON.stringify(appointments.modelResponse).includes('private-id'), false);
+  assert.equal(JSON.stringify(appointments.modelResponse).includes('meet.google.com'), false);
 });
 
 test('knowledge tools return verified project and step content', async () => {
@@ -141,6 +169,13 @@ test('Live declarations can omit the model-driven presentation step tool', () =>
   const tools = getToolDeclarations({ exclude: ['presentProjectStep'] });
   assert.equal(tools.some((tool) => tool.name === 'presentProjectStep'), false);
   assert.equal(tools.some((tool) => tool.name === 'presentProject'), true);
+});
+
+test('Live tool declarations exclude text-only receptionist workflows and owner data', () => {
+  const names = getLiveToolDeclarations().map((tool) => tool.name);
+  for (const excluded of ['presentProjectStep', 'offerInquiryWorkflow', 'offerBookingWorkflow', 'offerAppointmentManagement', 'lookupMeetingAvailability', 'listMyAppointments']) {
+    assert.equal(names.includes(excluded), false, excluded);
+  }
 });
 
 test('Live tool declarations and responses use compact schemas and avoid duplicate payloads', async () => {

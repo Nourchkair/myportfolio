@@ -7,7 +7,14 @@ export function receptionistDb(d1) {
   const op = (owner, key) => sql('SELECT * FROM crm_operations WHERE owner_hash=? AND request_key=?', owner, key).first();
 
   async function issue({ token, owner, session, action, key, hash, expires }) {
-    await sql('INSERT INTO crm_confirmations(token_hash,owner_hash,session_id,action,request_key,details_hash,expires_at) VALUES(?,?,?,?,?,?,?)', token, owner, session, action, key, hash, expires).run();
+    await d1.batch([
+      sql('DELETE FROM crm_confirmations WHERE owner_hash=? AND session_id=? AND action=? AND request_key=? AND claim_id IS NULL', owner, session, action, key),
+      sql('INSERT INTO crm_confirmations(token_hash,owner_hash,session_id,action,request_key,details_hash,expires_at) VALUES(?,?,?,?,?,?,?)', token, owner, session, action, key, hash, expires)
+    ]);
+  }
+
+  async function revoke({ token, owner, session, action, key, now }) {
+    return sql('DELETE FROM crm_confirmations WHERE token_hash=? AND owner_hash=? AND session_id=? AND action=? AND request_key=? AND claim_id IS NULL AND expires_at>?', token, owner, session, action, key, now).run();
   }
 
   async function claim({ token, owner, session, action, key, hash, confirmationHash, target, bookingId, contactId, start, end, buffer, revision, inquiry, now }) {
@@ -38,9 +45,9 @@ export function receptionistDb(d1) {
   const settle = (id, state, outcome, now, from) => sql('UPDATE crm_operations SET state=?,outcome=?,finished_at=? WHERE id=? AND state=?', state, outcome, now, id, from).run();
 
   async function saveInquiry({ opId, owner, id, contactId, details, now, jobs }) {
-    const { fullName, email, summary, inquiryType, consent } = details;
+    const { fullName, email, organization, locale, summary, inquiryType, consent } = details;
     await d1.batch([
-      sql(`INSERT INTO contacts(id,owner_hash,full_name,email,consent_status,created_at,updated_at) VALUES(?,?,?,?,'granted',?,?)`, contactId, owner, fullName, email, now, now),
+      sql(`INSERT INTO contacts(id,owner_hash,full_name,email,organization,locale,consent_status,created_at,updated_at) VALUES(?,?,?,?,?,?,'granted',?,?)`, contactId, owner, fullName, email, organization, locale, now, now),
       ...Object.entries(consent).filter(([, granted]) => granted).map(([scope]) => sql("INSERT INTO consents(id,contact_id,scope,status,captured_at,source) VALUES(?,?,?,'granted',?,'receptionist-v1')", crypto.randomUUID(), contactId, scope, now)),
       sql('INSERT INTO inquiries(id,owner_hash,contact_id,inquiry_type,summary,created_at,updated_at) VALUES(?,?,?,?,?,?,?)', id, owner, contactId, inquiryType, summary, now, now),
       ...jobs, done(opId, id, now)
@@ -86,5 +93,5 @@ export function receptionistDb(d1) {
       sql("UPDATE crm_operations SET state='failed',outcome='expired',finished_at=? WHERE state='held' AND expires_at<=?", now, now)
     ]);
   }
-  return { op, issue, claim, begin, settle, getOperation, listUncertain, noteReconcile, setEventId, markSettled, saveInquiry, saveBooking, busy, withdraw, cleanup };
+  return { op, issue, revoke, claim, begin, settle, getOperation, listUncertain, noteReconcile, setEventId, markSettled, saveInquiry, saveBooking, busy, withdraw, cleanup };
 }

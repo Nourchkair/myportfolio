@@ -19,15 +19,27 @@ function text(value, max) {
   return value.normalize('NFC').trim().replace(/\s+/g, ' ');
 }
 
+function optionalText(value, max) {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value !== 'string' || !value.trim()) return null;
+  return text(value, max);
+}
+
 function detailsFor(action, input) {
   if (action === 'inquiry') {
-    const d = object(input, ['fullName', 'email', 'summary', 'inquiryType', 'consent']);
+    const d = object(input, ['fullName', 'email', 'organization', 'locale', 'summary', 'inquiryType', 'consent']);
     const email = text(d.email, 254).toLowerCase();
     if (!/^[a-z0-9_+%-]+(?:\.[a-z0-9_+%-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$/.test(email)) throw badRequest('Invalid email address');
     if (!TYPES.includes(d.inquiryType)) throw badRequest('Invalid inquiry type');
+    const locale = d.locale === undefined ? 'en' : d.locale;
+    if (!['en', 'fr'].includes(locale)) throw badRequest('Invalid inquiry language');
     const consent = object(d.consent, SCOPES);
     if (SCOPES.some((s) => typeof consent[s] !== 'boolean') || !consent.store || !consent.contact) throw badRequest('Provide separate consent choices; storage and contact are required for an inquiry');
-    return { fullName: text(d.fullName, 120), email, summary: text(d.summary, 1200), inquiryType: d.inquiryType, consent: Object.fromEntries(SCOPES.map((s) => [s, consent[s]])) };
+    return {
+      fullName: text(d.fullName, 120), email, organization: optionalText(d.organization, 160), locale,
+      summary: text(d.summary, 1200), inquiryType: d.inquiryType,
+      consent: Object.fromEntries(SCOPES.map((s) => [s, consent[s]]))
+    };
   }
   const d = object(input, action === 'booking' ? ['inquiryId', 'startUtc', 'endUtc'] : action === 'reschedule' ? ['appointmentId', 'revision', 'startUtc', 'endUtc'] : ['appointmentId', 'revision']);
   const target = action === 'booking' ? d.inquiryId : d.appointmentId;
@@ -80,7 +92,7 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
     const token = [...crypto.getRandomValues(new Uint8Array(32))].map((v) => v.toString(16).padStart(2, '0')).join('');
     const expiresAt = clock() + 120_000;
     await store.issue({ token: await sha256Hex(token), owner, session: sessionId, action, key: requestKey, hash: await confirmationDigest(details, policy), expires: expiresAt });
-    return { confirmationToken: token, expiresAt, action, requestKey, details, ...(booking ? { appointment: bookingView(booking) } : {}), ...(details.startUtc !== undefined ? { timezone: policy.timezone, meet: action === 'booking' ? policy.meet : Boolean(booking?.meet_link) } : {}) };
+    return { confirmationToken: token, expiresAt, action, requestKey, details, ...(booking ? { appointment: bookingView(booking) } : {}), ...(details.startUtc !== undefined ? { timezone: policy.timezone, durationMinutes: policy.durationMinutes, meet: action === 'booking' ? policy.meet : Boolean(booking?.meet_link) } : {}) };
   }
 
   async function freeBusy(from, to) {
@@ -117,7 +129,7 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
       const localEnd = localSlot(end, policy.timezone);
       slots.push({ startUtc: start, endUtc: end, timezone: policy.timezone, localTime: `${local.date} ${local.time}`, localEndTime: `${localEnd.date} ${localEnd.time}`, utcOffset: local.offset, endUtcOffset: localEnd.offset });
     }
-    return { timezone: policy.timezone, fromUtc, toUtc, suspended: policy.bookingSuspended, slots };
+    return { timezone: policy.timezone, durationMinutes: policy.durationMinutes, meet: policy.meet, fromUtc, toUtc, suspended: policy.bookingSuspended, slots };
   }
 
   function result(row) {
@@ -225,6 +237,18 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
     const row = await store.op(owner, requestKey);
     if (!row) throw notFound('Operation not found');
     return result(row);
+  }
+
+  async function revoke({ owner, body }) {
+    const input = object(body, ['sessionId', 'action', 'requestKey', 'confirmationToken']);
+    if (!ACTIONS.includes(input.action) || typeof input.requestKey !== 'string' || !ID.test(input.requestKey)
+      || typeof input.confirmationToken !== 'string' || !TOKEN.test(input.confirmationToken)) throw badRequest('Invalid confirmation reference');
+    await requireSession(owner, input.sessionId);
+    const removed = await store.revoke({
+      token: await sha256Hex(input.confirmationToken), owner, session: input.sessionId,
+      action: input.action, key: input.requestKey, now: clock()
+    });
+    return { revoked: (removed.meta?.changes || 0) === 1 };
   }
 
   async function notificationJobs({ action, operation, policy, inquiryId = null, appointmentId = null, revision = null, contact = null, visitorOptIn = false }) {
@@ -335,7 +359,7 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
     return { ok: true };
   }
 
-  return { prepare, execute, status, withdraw, availability, uncertainOperations, reconcileOperation, cleanup: () => store.cleanup(clock()),
+  return { prepare, execute, status, revoke, withdraw, availability, uncertainOperations, reconcileOperation, cleanup: () => store.cleanup(clock()),
     listInquiries: async (owner) => (await db.listInquiries({ ownerHash: owner })).map((r) => ({ id: r.id, contactId: r.contact_id, type: r.inquiry_type, status: r.status })),
     listAppointments: async (owner) => (await db.listBookingsForOwner(owner)).map(bookingView) };
 }
