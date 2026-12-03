@@ -11,6 +11,7 @@ import { isPrepaymentDepleted, isQuotaCloseReason } from './live-errors.js?v=1';
 import { resolveApiBase } from './api-destination.js?v=1';
 import { classifyTokenPressure, pruneUsageSamples, rollingInputTokens, tokenLimitsFromResponse } from './token-monitor.js?v=2';
 import { SpeechGate } from './speech-gate.js?v=1';
+import { boundedVoiceOperation, transientVoiceFailure, VOICE_TIMEOUTS } from './voice-lifecycle.js?v=1';
 
 const params = new URLSearchParams(location.search);
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -822,11 +823,12 @@ function updatePill() {
     : state.voice;
   const notice = !expanded && (state.notice?.message || (!exhausted && state.voiceError)) || '';
   const serviceAvailable=state.ready&&!chatAvailabilityError()&&state.meta?.flags?.assistant_enabled!==false;
-  const liveDock = active || voice.stopping;
+  const liveDock = active || voice.stopping || Boolean(voice.recoveryTimer);
   const label = !active && !voice.stopping && exhausted ? (fr ? 'Temps de voix écoulé' : 'Voice time used') :
     (voice.stopping ? (fr ? 'Fermeture…' : 'Ending…') :
       voice.presentationResume ? (fr ? 'Reprise en attente…' : 'Resume pending…') : {
     connecting: fr ? 'Connexion…' : 'Connecting…',
+    reconnecting: fr ? 'Reconnexion…' : 'Reconnecting…',
     listening: muted ? (fr ? 'Micro coupé' : 'Mic muted') : (fr ? 'À l’écoute' : 'Listening'),
     processing: fr ? 'Réflexion…' : 'Thinking…',
     speaking: fr ? 'Parle' : 'Speaking',
@@ -890,7 +892,7 @@ function updatePill() {
   }
   els.pillVoice.classList.toggle('is-active', active);
   els.pillVoice.hidden = !active && (typing || state.meta?.flags?.live_enabled === false);
-  els.pillVoice.disabled = state.voice === 'connecting' || voice.stopping || state.resetting || (!active && exhausted);
+  els.pillVoice.disabled = state.voice === 'connecting' || state.voice === 'reconnecting' || voice.stopping || state.resetting || (!active && exhausted);
   if (active) els.pillVoice.setAttribute('aria-pressed', String(muted));
   else els.pillVoice.removeAttribute('aria-pressed');
   const micLabel = fr
@@ -917,7 +919,7 @@ function updatePill() {
     els.pillResume.title = text;
   }
   if (els.pillEnd) {
-    els.pillEnd.hidden = !active && !voice.stopping;
+    els.pillEnd.hidden = !liveDock;
     els.pillEnd.disabled = voice.stopping;
     const text = fr ? 'Terminer la session vocale' : 'End live session';
     els.pillEnd.setAttribute('aria-label', text);
@@ -1346,7 +1348,12 @@ function voiceErrorMessage(error) {
       ? `Le service vocal reçoit trop de demandes depuis ce navigateur.${retry}`
       : `The voice service is receiving too many requests from this browser.${retry}`;
   }
-  if (['INVALID_FRAME', 'DISCONNECTED', 'PROVIDER_CLOSE', 'GATEWAY_TIMEOUT'].includes(code)) {
+  if (['SETUP_TIMEOUT', 'VOICE_RESPONSE_TIMEOUT', 'MICROPHONE_TIMEOUT'].includes(code)) {
+    return code === 'MICROPHONE_TIMEOUT'
+      ? (fr ? 'Le microphone n’a pas répondu. Vérifiez vos autorisations et réessayez.' : 'The microphone did not respond. Check its permissions and try again.')
+      : (fr ? 'La voix n’a pas répondu à temps. Vous pouvez continuer en texte.' : 'Voice did not respond in time. You can continue in text.');
+  }
+  if (['INVALID_FRAME', 'DISCONNECTED', 'PROVIDER_CLOSE', 'GATEWAY_TIMEOUT', 'TRANSPORT_ERROR', 'CLOSE_UNCONFIRMED'].includes(code)) {
     return fr
       ? 'La connexion vocale a été interrompue. Relancez la voix pour continuer dans la même conversation.'
       : 'The voice connection was interrupted. Start voice again to continue in the same conversation.';
@@ -1356,8 +1363,8 @@ function voiceErrorMessage(error) {
       ? 'La voix est temporairement désactivée. Le clavardage texte reste disponible.'
       : 'Voice is temporarily disabled. Text chat is still available.';
   }
-  if (code === 'PROVIDER_QUOTA' || isQuotaCloseReason(error?.message)) {
-    if (isPrepaymentDepleted(error?.message)) {
+  if (code === 'PROVIDER_QUOTA' || code === 'PROVIDER_BILLING' || isQuotaCloseReason(error?.message)) {
+    if (code === 'PROVIDER_BILLING' || isPrepaymentDepleted(error?.message)) {
       return fr
         ? 'La voix est temporairement indisponible : les crédits prépayés de l’API Gemini sont épuisés. Le clavardage texte peut aussi être indisponible jusqu’au rétablissement du financement du projet Google; le portfolio reste accessible.'
         : 'Voice is temporarily unavailable because the Google Gemini prepayment credits are depleted. Text chat may also be unavailable until the Google project is funded; the portfolio remains accessible.';
@@ -1365,6 +1372,9 @@ function voiceErrorMessage(error) {
     return fr
       ? 'La voix est temporairement indisponible : la limite de quota ou de facturation de l’API Gemini est atteinte. Le clavardage texte reste disponible.'
       : 'Voice is temporarily unavailable because the Gemini API quota or billing limit has been reached. Text chat remains available.';
+  }
+  if (['PROVIDER_CREDENTIALS', 'PROVIDER_REJECTED', 'INVALID_TICKET', 'FORBIDDEN'].includes(code)) {
+    return fr ? 'La connexion vocale a été refusée. Vous pouvez continuer en texte.' : 'The voice connection was rejected. You can continue in text.';
   }
   if (code === 'GEMINI_LIVE_TOKEN_ERROR' || code === 'GEMINI_LIVE_TIMEOUT' || code === 'PROVIDER_ERROR' || (error?.status >= 500 && error?.status < 600)) {
     return fr
@@ -1982,22 +1992,25 @@ function cancelVoiceRecovery() {
   voice.recoveryTimer = null;
 }
 
-function scheduleVoiceRecovery() {
+function scheduleVoiceRecovery(code, muted = false) {
+  if (!transientVoiceFailure(code) || voiceAllowanceExhausted()) return false;
   if (voice.recoveryTimer || voice.active || voice.starting || voice.stopping ||
-      document.hidden || Date.now() < voice.recoveryBlockedUntil) return false;
-  voice.recoveryBlockedUntil = Date.now() + 60_000;
+      document.hidden || navigator.onLine === false || Date.now() < voice.recoveryBlockedUntil) return false;
+  voice.recoveryBlockedUntil = Date.now() + VOICE_TIMEOUTS.cooldown;
   liveDiagnostic('recovery_scheduled');
   voice.recoveryTimer = setTimeout(async () => {
     voice.recoveryTimer = null;
     if (voice.active || voice.starting || voice.stopping) return;
-    if (document.hidden) {
+    if (document.hidden || navigator.onLine === false || voiceAllowanceExhausted()) {
+      setState('error');
       showVoiceError(voiceErrorMessage({ code: 'DISCONNECTED' }));
       return;
     }
     liveDiagnostic('recovery_started');
-    const started = await startVoice({ openPanel: false, skipMicConsent: true, recovery: true });
+    const started = await startVoice({ openPanel: false, skipMicConsent: true, recovery: true, muted });
     if (!started) liveDiagnostic('recovery_failed');
-  }, 1200);
+  }, VOICE_TIMEOUTS.recovery);
+  setState('reconnecting');
   return true;
 }
 
@@ -3411,7 +3424,7 @@ function toggleMicMute() {
 }
 
 async function endLiveSession() {
-  if (!voiceIsActive()) return;
+  if (!voiceIsActive() && !voice.recoveryTimer) return;
   voice.endReason = 'user_end';
   liveDiagnostic('explicit_end');
   aiActionEpoch += 1;
@@ -3705,7 +3718,7 @@ function connectMicSource(source) {
   else if (voice.micFilters[0]) source.connect(voice.micFilters[0]);
 }
 
-async function setupInputGraph() {
+async function setupInputGraph(generation) {
   const context = voice.inputContext;
   if (!context) return;
   voice.analyser = context.createAnalyser();
@@ -3717,6 +3730,10 @@ async function setupInputGraph() {
   voice.silentGain.connect(context.destination);
 
   const worklet = await createMicWorklet(context);
+  if (generation !== voice.generation || context !== voice.inputContext) {
+    try { worklet?.port.close(); worklet?.disconnect(); } catch {}
+    return;
+  }
   if (worklet) {
     voice.micNode = worklet;
     worklet.port.onmessage = (event) => {
@@ -4009,10 +4026,12 @@ async function handleLiveToolNow(entries) {
         } });
         continue;
       }
-      const result = await api('/api/tools/execute', {
+      const toolAbort = new AbortController();
+      const result = await boundedVoiceOperation(voice.lifecycle?.signal, VOICE_TIMEOUTS.tool, 'VOICE_TOOL_TIMEOUT', () => api('/api/tools/execute', {
         method: 'POST',
+        signal: toolAbort.signal,
         body: JSON.stringify({ sessionId: state.sessionId, name: call.name, args: call.args || {}, mode: 'live', portfolioContext: portfolioContext() })
-      });
+      })).finally(() => toolAbort.abort());
       if (!pending(entry)) continue;
       let actions = result.ok ? result.actions || (result.action ? [result.action] : []) : [];
       const prematureEnd = result.ok
@@ -4068,11 +4087,12 @@ async function handleLiveToolNow(entries) {
 
 let pendingVoiceStart;
 function startVoice(options) {
-  pendingVoiceStart ??= connectVoice(options).finally(() => { pendingVoiceStart = null; });
-  return pendingVoiceStart;
+  if (pendingVoiceStart) return pendingVoiceStart;
+  const starting = connectVoice(options).finally(() => { if (pendingVoiceStart === starting) pendingVoiceStart = null; });
+  return pendingVoiceStart = starting;
 }
 
-async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent = false, tour = false, recovery = false } = {}) {
+async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent = false, tour = false, recovery = false, muted = false } = {}) {
   if (voice.stopping || state.resetting) return false;
   if (voiceIsActive()) {
     if (shouldOpenPanel) openPanel();
@@ -4082,6 +4102,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
     showConsent(tour ? 'explore' : 'voice');
     return false;
   }
+  const intentGeneration = voice.generation;
   if (!state.meta?.voiceGateway && state.aiPausedUntil && Date.now() < state.aiPausedUntil) {
     if (shouldOpenPanel) openPanel();
     const message = friendlyAiMessage(state.aiPauseError);
@@ -4106,21 +4127,24 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
     if (!voiceAllowanceExhausted()) setState('error');
     return false;
   }
+  if (intentGeneration !== voice.generation) return false;
   if (shouldOpenPanel) openPanel();
   if (!skipMicConsent && sessionStorage.getItem(MIC_CONSENT_STORE) !== '1') {
     const allowed = await showMicConsent();
-    if (!allowed) return false;
+    if (!allowed || intentGeneration !== voice.generation) return false;
     sessionStorage.setItem(MIC_CONSENT_STORE, '1');
   }
   clearVoiceError();
   voice.starting = true;
   voice.stopping = false;
-  voice.muted = false;
+  voice.muted = muted;
   voice.awaitingReply = false;
   setState('connecting');
   cancelVoiceRecovery();
-  if (!recovery) voice.recoveryBlockedUntil = 0;
   const generation = ++voice.generation;
+  const lifecycle = new AbortController();
+  voice.lifecycle = lifecycle;
+  const setup = (operation) => boundedVoiceOperation(lifecycle.signal, VOICE_TIMEOUTS.setup, 'SETUP_TIMEOUT', operation);
   const gateway = state.meta?.voiceGateway === true;
   voice.gateway = gateway;
   voice.startedAt = Date.now();
@@ -4170,12 +4194,14 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
     : '';
   try {
     voice.startPhase = 'microphone';
-    const mic = await navigator.mediaDevices.getUserMedia(micConstraints());
+    const mic = await boundedVoiceOperation(lifecycle.signal, VOICE_TIMEOUTS.microphone, 'MICROPHONE_TIMEOUT',
+      () => navigator.mediaDevices.getUserMedia(micConstraints()), (stream) => stream.getTracks().forEach((track) => track.stop()));
     if (generation !== voice.generation) {
       for (const track of mic.getTracks()) track.stop();
       return false;
     }
     voice.mic = mic;
+    for (const track of mic.getAudioTracks()) track.enabled = !voice.muted;
     voice.micSettings = readMicSettings(voice.mic);
     voice.speechGate = new SpeechGate();
     voice.speechGate.beginSession(Date.now(), { calibrationMs: 350 });
@@ -4186,16 +4212,14 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
     voice.inputContext = new AudioContext({ latencyHint: 'interactive' });
     voice.outputContext = new AudioContext({ latencyHint: 'interactive' });
     voice.outputContext.onstatechange = () => { if (voice.outputContext?.state === 'running') resumeAudioContexts(); };
-    await setupInputGraph();
-    if (generation !== voice.generation) {
-      await stopVoice();
-      return false;
-    }
+    await setup(() => setupInputGraph(generation));
+    if (generation !== voice.generation) return false;
     voice.startPhase = 'token';
-    const token = await api(gateway ? '/api/live/gateway-ticket' : '/api/live/token', {
+    const token = await setup(() => api(gateway ? '/api/live/gateway-ticket' : '/api/live/token', {
       method: 'POST',
+      signal: lifecycle.signal,
       body: JSON.stringify({ sessionId: state.sessionId, locale: conversationLocale(), portfolioContext: portfolioContext() })
-    });
+    }));
     if (generation !== voice.generation) {
       if (gateway) return false;
       try {
@@ -4221,7 +4245,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
       channelCount: micSettings.channelCount ?? null,
       worklet: Boolean(voice.micNode)
     });
-    const transport = gateway ? await import('./voice-gateway.js?v=4') : await import('./vendor/genai.js');
+    const transport = await setup(() => gateway ? import('./voice-gateway.js?v=5') : import('./vendor/genai.js'));
     if (generation !== voice.generation) return false;
     voice.active = true;
     voice.startPhase = 'connect';
@@ -4326,27 +4350,21 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
           pausePresentationForVoiceEnd();
           await stopVoice();
           setState('error');
-          if (event.gateway?.code && event.gateway.code !== 'PROVIDER_CLOSE') {
-            showVoiceError(voiceErrorMessage({ code: event.gateway.code, details: event.gateway }));
-          } else if (quotaClose) {
-            showVoiceError(voiceErrorMessage({ code: 'PROVIDER_QUOTA', message: closeReason }));
-          } else {
-            const retrying = !state.meta?.voiceGatewayPilot && (closeCode === 1006 || closeCode === 1011) && scheduleVoiceRecovery();
-            showVoiceError(retrying ? (state.locale === 'fr'
-              ? 'La connexion vocale a été interrompue. Nouvelle tentative…'
-              : 'The voice connection was interrupted. Reconnecting…')
-              : voiceErrorMessage({ code: 'PROVIDER_CLOSE' }));
-          }
+          const code = event.gateway?.code || (quotaClose ? 'PROVIDER_QUOTA'
+            : [1006, 1011, 4000, 4001].includes(closeCode) ? 'TRANSPORT_ERROR' : 'DISCONNECTED');
+          if (!recovery && scheduleVoiceRecovery(code, voice.muted)) clearVoiceError();
+          else showVoiceError(voiceErrorMessage({ code, details: event.gateway, message: closeReason }));
         },
         onstatus: (status) => {
+          if (generation !== voice.generation) return;
           setVoiceAllowance(status);
-          if (generation === voice.generation) onPresentationResumeStatus(status);
+          onPresentationResumeStatus(status);
         },
         ondiagnostic: (trace) => liveDiagnostic('gateway_path', { ...trace, sessionId: token.sessionId })
     };
     if (gateway) {
       voice.session = transport.openVoiceGateway(API_BASE, token, callbacks);
-      liveSession = await voice.session.ready;
+      liveSession = await setup(() => voice.session.ready);
     } else {
       const ai = new transport.GoogleGenAI({ apiKey: token.token, httpOptions: { apiVersion: 'v1alpha' } });
       const restoreSocket = installSocketDiagnostics();
@@ -4418,7 +4436,8 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
     if (error?.code === 'VOICE_ALLOWANCE_EXHAUSTED') {
       setVoiceAllowance({ ...error.details, remainingMs: 0, ended: true });
     }
-    showVoiceError(voiceErrorMessage(error));
+    if (!recovery && gateway && voice.startPhase !== 'microphone' && scheduleVoiceRecovery(error?.code, voice.muted)) clearVoiceError();
+    else showVoiceError(voiceErrorMessage(error));
     return false;
   } finally {
     if (generation === voice.generation) voice.starting = false;
@@ -4439,7 +4458,14 @@ async function sendTourPromptIfNeeded() {
 }
 
 function endVoiceOnPageHide() {
-  if (!voice.active && !voice.starting) return;
+  cancelVoiceRecovery();
+  resolveMicConsent(false);
+  if (!voice.active && !voice.starting) { voice.generation++; return; }
+  if (voice.gateway) {
+    voice.endReason = 'page_hidden';
+    void endLiveSession();
+    return;
+  }
   voice.endReason = 'page_hidden';
   cancelVoiceRecovery();
   liveDiagnostic('session_end_requested', { reason: 'page_hidden' });
@@ -4517,6 +4543,10 @@ async function stopVoice() {
   const sessionId = state.sessionId;
   const reservationId = voice.reservationId;
   const stopGeneration = ++voice.generation;
+  voice.lifecycle?.abort();
+  voice.lifecycle = null;
+  pendingVoiceStart = null;
+  resolveMicConsent(false);
   voice.stopping = true;
   voice.active = false;
   voice.socketOpen = false;
@@ -4572,7 +4602,10 @@ async function stopVoice() {
   voice.tourPromptSent = false;
   voice.tourActive = false;
   voice.tourVisitorSpoke = false;
-  if (gateway) await gatewayClose;
+  if (gateway) {
+    const terminal = await boundedVoiceOperation(undefined, 4000, 'CLOSE_UNCONFIRMED', () => gatewayClose).catch(() => null);
+    if (terminal && voice.generation === stopGeneration) setVoiceAllowance(terminal);
+  }
   if (sessionId && !gateway) {
     liveDiagnostic('session_end_requested', { reason: endReason });
     try {

@@ -8,6 +8,11 @@ export function openVoiceGateway(apiBase, ticket, callbacks) {
   let resolveClosed;
   let heartbeat;
   let closeTimer;
+  let relayTimer;
+  const watchRelay = () => {
+    clearTimeout(relayTimer);
+    if (!terminal && !closing) relayTimer = setTimeout(() => socket.close(4001, 'Voice relay stopped responding'), 40_000);
+  };
   const startedAt = performance.now();
   const trace = {};
   const mark = (key) => { trace[key] ??= Math.round(performance.now() - startedAt); };
@@ -51,6 +56,7 @@ export function openVoiceGateway(apiBase, ticket, callbacks) {
     close() {
       if (closing || socket.readyState >= WebSocket.CLOSING) return closed;
       closing = true;
+      clearTimeout(relayTimer);
       if (socket.readyState === WebSocket.OPEN) {
         try { send({ end: true }); } catch {}
         closeTimer = setTimeout(() => socket.close(), 3000);
@@ -78,6 +84,7 @@ export function openVoiceGateway(apiBase, ticket, callbacks) {
           terminal = message.gateway;
           clearInterval(heartbeat);
         }
+        if (ready) watchRelay();
         callbacks.onstatus(message.gateway);
         return;
       }
@@ -95,27 +102,29 @@ export function openVoiceGateway(apiBase, ticket, callbacks) {
       if (!ready && message.setupComplete && !closing) {
         mark('setupMs');
         ready = true;
+        watchRelay();
         resolve(session);
         callbacks.onopen();
         return;
       }
-      if (ready && !closing && !terminal) void callbacks.onmessage(message);
+      if (ready && !closing && !terminal) { watchRelay(); void callbacks.onmessage(message); }
     };
     socket.onclose = (event) => {
       clearInterval(heartbeat);
       clearTimeout(closeTimer);
+      clearTimeout(relayTimer);
       mark('closeMs');
       trace.closeCode = event.code;
       if (trace.traceId) callbacks.ondiagnostic?.(trace);
       if (!ready) {
         const error = new Error('Voice gateway could not connect');
-        error.code = terminal?.code || (closing ? 'ENDED' : 'PROVIDER_ERROR');
+        error.code = terminal?.code || (closing ? 'ENDED' : 'TRANSPORT_ERROR');
         error.details = terminal;
         reject(error);
       } else if (!closing) {
         void callbacks.onclose({ code: event.code, reason: event.reason, wasClean: event.wasClean, gateway: terminal });
       }
-      resolveClosed();
+      resolveClosed(terminal);
     };
   });
   return session;

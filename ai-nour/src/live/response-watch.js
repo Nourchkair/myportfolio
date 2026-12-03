@@ -1,0 +1,20 @@
+export const RESPONSE_TIMEOUTS = Object.freeze({ first: 30_000, progress: 25_000, hard: 120_000 });
+
+// Only generation signals can advance this clock. Repeated end markers,
+// context deltas, usage metadata and transport traffic cannot extend it.
+export function startResponse(active, now) {
+  active.responseWatch ??= { started: now, progress: null };
+}
+
+export function progressResponse(active, now) {
+  startResponse(active, now);
+  active.responseWatch.progress = now;
+}
+
+export function responseTimeout(active, now, limits = RESPONSE_TIMEOUTS) {
+  const watch = active.responseWatch;
+  if (!watch) return null;
+  if (now - watch.started >= limits.hard) return 'turn_deadline';
+  if (watch.progress === null) return now - watch.started >= limits.first ? 'first_output' : null;
+  return now - watch.progress >= limits.progress ? 'no_progress' : null;
+}

@@ -9,6 +9,8 @@ import { createGatewayLedger, voicePeriodEnd, VOICE_SLICE_MS } from './gateway-l
 import { browserFrame, gatewaySetup, gatewayUsage, GATEWAY_PROTOCOL, GEMINI_LIVE_RPC, pcm16ByteLength } from './gateway-protocol.js';
 import { consumeGatewayInputBudget, createGatewayInputBudget } from './gateway-input-limit.js';
 import { gatewayOwnerAllowed, gatewayUpgradeAllowed } from './gateway-access.js';
+import { isPrepaymentDepleted, isQuotaCloseReason } from '../../../src/ai-nour/live-errors.js';
+import { progressResponse, responseTimeout, startResponse } from './response-watch.js';
 
 const SETUP_MS = 12_000;
 const HEARTBEAT_MS = 12_000;
@@ -131,7 +133,7 @@ export class VoiceGateway {
     } catch (error) {
       if (this.config.appEnv === 'development' && this.env.VOICE_GATEWAY_MOCK_ORIGIN) console.warn('Local voice mock could not connect', error);
       active.providerFailure = active.upstream ? 'setup_send' : 'upgrade';
-      await this.end(active, 'PROVIDER_ERROR');
+      await this.end(active, active.providerTerminal || 'PROVIDER_ERROR');
     }
   }
 
@@ -152,6 +154,7 @@ export class VoiceGateway {
     const socket = response.webSocket;
     if (!socket) {
       active.providerStatus = response.status;
+      active.providerTerminal = ({ 401: 'PROVIDER_CREDENTIALS', 403: 'PROVIDER_CREDENTIALS', 402: 'PROVIDER_BILLING', 429: 'PROVIDER_QUOTA' })[response.status];
       throw new Error('Upstream upgrade failed');
     }
     active.upstream = socket;
@@ -161,6 +164,9 @@ export class VoiceGateway {
     socket.addEventListener('close', (event) => {
       active.providerCloseCode = event.code;
       active.providerCloseClean = event.wasClean === true;
+      active.providerTerminal = isPrepaymentDepleted(event.reason) ? 'PROVIDER_BILLING'
+        : isQuotaCloseReason(event.reason) || event.code === 4429 ? 'PROVIDER_QUOTA'
+        : [1008, 4401, 4403].includes(event.code) ? 'PROVIDER_REJECTED' : null;
       mark(active, 'providerClosedMs');
       void this.upstreamClosed(active, socket).catch((error) => {
         if (mock) console.warn('Local voice mock close failed', error);
@@ -195,10 +201,11 @@ export class VoiceGateway {
       active.upstreamClosed = false;
       active.upstream = null;
       await this.state.storage.delete('resume');
+      active.providerTerminal = null;
       await this.dial(active, null);
       return;
     }
-    if (!active.ended) await this.end(active, 'PROVIDER_CLOSE');
+    if (!active.ended) await this.end(active, active.providerTerminal || 'PROVIDER_CLOSE');
     else await this.finish(active);
   }
 
@@ -302,7 +309,10 @@ export class VoiceGateway {
     }
     if (frame.clientContent?.turnComplete) active.turnRequested = true;
     if (frame.realtimeInput?.audioStreamEnd) active.audioTurnPending = true;
-    if (frame.clientContent?.turnComplete || frame.realtimeInput?.audioStreamEnd) active.turnSentAt = now;
+    if (frame.clientContent?.turnComplete || frame.realtimeInput?.audioStreamEnd) {
+      active.turnSentAt = now;
+      startResponse(active, now);
+    }
     active.bytesIn += raw.length;
     if (audioBytes) {
       active.audioTailBytes = (active.audioTailBytes || 0) + audioBytes;
@@ -343,6 +353,8 @@ export class VoiceGateway {
     if (message.voiceActivity || message.voiceActivityDetectionSignal) {
       mark(active, 'firstProviderVadMs', now);
       count(active, 'providerVadFrames');
+      const activity = message.voiceActivity?.voiceActivityType || message.voiceActivityDetectionSignal?.vadSignalType;
+      if (['ACTIVITY_END', 'END_OF_SPEECH', 'VAD_SIGNAL_TYPE_EOS'].includes(activity)) startResponse(active, now);
     }
     if (message.setupComplete && !active.startedAt && !active.ended) {
       active.startedAt = now;
@@ -357,8 +369,10 @@ export class VoiceGateway {
       if (!active.ended) {
         active.watchdog = setInterval(() => {
           const time = Date.now();
+          const timeout = responseTimeout(active, time);
           if (time - active.lastTraffic >= HEARTBEAT_MS || time - active.lastActivity >= IDLE_MS) void this.end(active, 'DISCONNECTED');
           else if (time >= active.coveredUntil) void this.end(active, time >= active.deadline ? active.deadlineCode : 'GATEWAY_TIMEOUT');
+          else if (timeout) void this.end(active, 'VOICE_RESPONSE_TIMEOUT', { stage: timeout });
         }, 1000);
       }
     }
@@ -392,6 +406,8 @@ export class VoiceGateway {
     if (message.toolCall) count(active, 'providerToolFrames');
     if (content?.inputTranscription?.text || content?.modelTurn || message.toolCall) active.pendingUsage = true;
     const hasAudio = content?.modelTurn?.parts?.some((part) => part.inlineData?.data && part.inlineData.mimeType?.startsWith('audio/'));
+    if (hasAudio || content?.outputTranscription?.text || message.toolCall) progressResponse(active, now);
+    if (content?.interrupted || content?.turnComplete) active.responseWatch = null;
     if (hasAudio) {
       active.firstAudioAt ??= now;
       count(active, 'providerAudioFrames');
@@ -500,6 +516,7 @@ export class VoiceGateway {
         level: 'warning', event: 'live.gateway.close_unconfirmed', now: Date.now(),
         detail: { traceId: active.id, path: active.path, reason }
       }).catch(() => {});
+      this.send(active, { gateway: { ended: true, code: 'CLOSE_UNCONFIRMED' } });
       close(active.relay, 1011, 'Close unconfirmed');
       // D1 retains the lease and all spend until the recovery deadline.
       if (this.active === active) this.active = null;

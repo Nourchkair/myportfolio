@@ -384,6 +384,28 @@ try {
   assert.equal(ends, 1);
   assert.equal(await page.evaluate(() => window.testMicTracks.at(-1).readyState), 'ended');
 
+  // The gateway's typed reason takes priority over a normal WebSocket close.
+  socketReady = Promise.withResolvers();
+  await mic.click();
+  await nextSocket();
+  sendAllowance();
+  sendFrame({ setupComplete: {} });
+  await dockState('state', 'listening');
+  socketReady = Promise.withResolvers();
+  const recovered = nextSocket();
+  sendAllowance({ ended: true, code: 'PROVIDER_CLOSE' });
+  gateway.close({ code: 1000, reason: 'Session ended' });
+  await dockState('state', 'reconnecting');
+  await recovered;
+  sendAllowance();
+  sendFrame({ setupComplete: {} });
+  await dockState('state', 'listening');
+  sendAllowance({ ended: true, code: 'PROVIDER_CLOSE' });
+  gateway.close({ code: 1000, reason: 'Session ended' });
+  await dockState('state', 'error');
+  await hidden(end);
+  assert.equal(ticketSessions.length, 3);
+
   socketReady = Promise.withResolvers();
   await mic.click();
   await nextSocket();
@@ -401,7 +423,7 @@ try {
   sendAllowance();
   sendFrame({ setupComplete: {} });
   await dockState('state', 'listening');
-  assert.deepEqual(ticketSessions, Array(3).fill(chatSessions[0]));
+  assert.deepEqual(ticketSessions, Array(5).fill(chatSessions[0]));
   completeLateTool = Promise.withResolvers();
   sendFrame({ toolCall: { functionCalls: [{ id: 'late-tool', name: 'getCurrentView' }] } });
   await withTimeout(toolStarted.promise, 'Mock late tool did not start');
@@ -442,7 +464,7 @@ try {
   await panel.locator('#ainourReset').click();
   await hidden(thread.getByText('Tell me about Safiy.'));
   assert.equal(sessions.size, 2);
-  assert.equal(ticketSessions.length, 3);
+  assert.equal(ticketSessions.length, 5);
 
   // Production-shaped disabled metadata still fails before microphone capture.
   allowVoice = false;
