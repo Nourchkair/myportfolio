@@ -3,7 +3,7 @@ import { getEntities } from './retrieval.js';
 const entities = getEntities();
 const projectById = new Map(entities.projects.map((project) => [project.id, project]));
 const chapterById = new Map(entities.chapters.map((chapter) => [chapter.id, chapter]));
-const sections = new Set(['home', 'me', 'brain', 'journey', 'projects', 'contact', 'reading']);
+const sections = new Set(['home', 'me', 'brain', 'journey', 'projects', 'contact']);
 const TARGET_ACTIONS = new Set(['navigate', 'scroll', 'highlight', 'spotlight', 'hover', 'expand', 'collapse', 'point', 'trace', 'zoom', 'compare']);
 const TARGET_ID = /^(?:(?:journey|contact|about)|(?:(?:section|main-card|project-card|project|project-hero|project-overview|project-contribution|project-text|project-tag|flow|flow-node|flow-link|journey-chapter|journey-tab|journey-text|journey-chip|control):[a-zA-Z0-9_:>.-]+))$/;
 

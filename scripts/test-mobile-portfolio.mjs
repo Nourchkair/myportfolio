@@ -65,6 +65,8 @@ async function main() {
     page.on('pageerror', (error) => report.pageErrors.push(error.message));
     const cdp = await context.newCDPSession(page);
     await page.goto(`${portfolio}/`);
+    assert.equal(await page.locator('.intro-language-toggle').count(), 0, 'The intro language pill should be removed');
+    assert.equal(await page.locator('#readViewBtn, .mobile-navigation [data-nav="reading"]').count(), 0, 'Read controls should be removed');
     await page.locator('[data-explore="independent"]').click();
     await page.waitForFunction(() => document.body.classList.contains('ready')).catch(async error => {
       const state = await page.evaluate(() => ({
@@ -219,7 +221,7 @@ async function main() {
           projectCardBottomRow: rect('#cardStage .os-card.pos-0[data-deck="projects"][data-type="project"] .card-bottom-row'),
           projectCardAction: rect('#cardStage .os-card.pos-0[data-deck="projects"][data-type="project"] [data-open]'),
           projectCardBodyHeight: getComputedStyle(document.querySelector('#cardStage .os-card.pos-0[data-deck="projects"][data-type="project"] .card-body') || document.body).height,
-          homeActions: [...document.querySelectorAll('#cardStage .os-card[data-deck="main"][data-type="profile"] .home-mobile-cta')].map((button) => {
+          homeActions: [...document.querySelectorAll('#cardStage .os-card[data-deck="main"][data-type="profile"] .profile-action')].map((button) => {
             const box = button.getBoundingClientRect();
             const touchTarget = document.elementFromPoint(box.left + box.width / 2, box.top - 7);
             return {
@@ -300,6 +302,17 @@ async function main() {
             contactImage.width / contactImage.height < 0.8,
           `Unexpected contact portrait aspect ratio: ${JSON.stringify(contactImage)}`);
           report.contactPortrait = contactImage;
+        }
+        if (name === 'home' && (profile.width <= 760 || profile.name === 'short-landscape-844x390')) {
+          const profileCopy = await page.locator('#cardStage .os-card.pos-0[data-deck="main"][data-type="profile"] .card-position').evaluate(element => ({
+            text: element.innerText,
+            clipped: element.scrollHeight > element.clientHeight + 1,
+            lineClamp: getComputedStyle(element).webkitLineClamp
+          }));
+          assert.equal(profileCopy.text, 'I’m Nour Chkair. Here, you’ll get to know a little about me, the experiences that have shaped me, and the way I see things.',
+            `${profile.name}: the Me card should retain the complete introduction`);
+          assert.equal(profileCopy.clipped, false, `${profile.name}: the Me card introduction is clipped`);
+          assert.equal(profileCopy.lineClamp, 'none', `${profile.name}: the Me card introduction is line-clamped`);
         }
         const geometry = await measure(profile, name);
         profileResult.pages.push(geometry);
@@ -418,9 +431,10 @@ async function main() {
     await page.setViewportSize({ width: 390, height: 844 });
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: profiles[0].insets });
     await routeTo('/home');
-    const expectedNavigation = ['Home', 'About', 'Projects', 'Contact', 'Read'];
+    const expectedNavigation = ['Home', 'About', 'Projects', 'Contact'];
     const mobileNavigation = page.locator('.mobile-navigation');
     assert.deepEqual(await mobileNavigation.locator('a span').allInnerTexts(), expectedNavigation);
+    assert.equal(await mobileNavigation.locator('[data-site-language-toggle]').count(), 1, 'Language switching should remain available in mobile navigation');
     const visibleHomePanels = await page.locator('#cardStage .os-card[data-deck="main"]').evaluateAll(cards => cards.map(card => {
       const box=card.getBoundingClientRect();
       return {
@@ -465,12 +479,13 @@ async function main() {
       homeCarouselLayout.incomingPeek >= 16 && homeCarouselLayout.incomingPeek < homeCarouselLayout.incomingWidth,
     `Home should center the active card and preview the next one: ${JSON.stringify(homeCarouselLayout)}`);
     const profileDescription=page.locator('#cardStage .os-card.pos-0[data-deck="main"][data-type="profile"] .card-position');
-    assert.match(await profileDescription.innerText(), /Nour Chkair/);
+    assert.equal(await profileDescription.innerText(), 'I’m Nour Chkair. Here, you’ll get to know a little about me, the experiences that have shaped me, and the way I see things.');
     const profileDescriptionState=await profileDescription.evaluate(element=>{
       const style=getComputedStyle(element),box=element.getBoundingClientRect();
       const parentElement=element.parentElement,parent=parentElement.getBoundingClientRect(),parentStyle=getComputedStyle(parentElement);
       return {text:element.innerText,display:style.display,visibility:style.visibility,opacity:style.opacity,
-        height:box.height,y:box.y,bottom:box.bottom,parentHeight:parent.height,parentBottom:parent.bottom,
+        height:box.height,scrollHeight:element.scrollHeight,clientHeight:element.clientHeight,lineClamp:style.webkitLineClamp,
+        y:box.y,bottom:box.bottom,parentHeight:parent.height,parentBottom:parent.bottom,
         parentOverflow:parentStyle.overflow,parentDisplay:parentStyle.display,parentHeightStyle:parentStyle.height,
         parentMaxHeight:parentStyle.maxHeight,parentFlexDirection:parentStyle.flexDirection,parentPadding:parentStyle.padding,
         children:[...parentElement.children].map(child=>({className:child.className,height:child.getBoundingClientRect().height,
@@ -478,7 +493,9 @@ async function main() {
     });
     assert.ok(profileDescriptionState.height>0&&profileDescriptionState.display!=='none',
       `The Me card introduction should remain visible beneath its greeting: ${JSON.stringify(profileDescriptionState)}`);
-    const homeActions = await page.locator('#cardStage .os-card[data-deck="main"][data-type="profile"] .home-mobile-cta').evaluateAll(buttons =>
+    assert.ok(profileDescriptionState.scrollHeight<=profileDescriptionState.clientHeight+1&&profileDescriptionState.lineClamp==='none',
+      `The full Me description should be readable without clipping: ${JSON.stringify(profileDescriptionState)}`);
+    const homeActions = await page.locator('#cardStage .os-card[data-deck="main"][data-type="profile"] .profile-action').evaluateAll(buttons =>
       buttons.map(button => ({
         label: button.textContent.trim().replace(/\s+/g, ' '),
         box: button.getBoundingClientRect().toJSON(),
@@ -718,7 +735,20 @@ async function main() {
     await page.waitForFunction(() =>
       Number(document.querySelector('#cardStage .os-card.pos-0[data-deck="projects"]')?.dataset.deckIndex) === 1
     );
-    await page.locator('#cardStage .os-card.pos-0[data-deck="projects"] [data-open]').click();
+    // The active index updates before the CSS smooth-scroll/snap finishes.
+    await page.waitForFunction(() => {
+      const stage=document.querySelector('#cardStage');
+      const card=stage?.querySelector('.os-card.pos-0[data-deck="projects"]');
+      if(!stage||!card) return false;
+      const stageBox=stage.getBoundingClientRect(),cardBox=card.getBoundingClientRect();
+      return Math.abs((stageBox.left+stageBox.width/2)-(cardBox.left+cardBox.width/2))<=1;
+    });
+    const projectButtonPoint=await page.locator('#cardStage .os-card.pos-0[data-deck="projects"] [data-open]').evaluate(button=>{
+      const box=button.getBoundingClientRect(),x=box.left+box.width/2,y=box.top+box.height/2;
+      return {x,y,receivesHit:document.elementFromPoint(x,y)===button};
+    });
+    assert.equal(projectButtonPoint.receivesHit,true,'The selected project action should be the pointer target');
+    await page.mouse.click(projectButtonPoint.x,projectButtonPoint.y);
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/projects/h2ops');
     await mobileNavigation.locator('a[data-nav="home"]').click();
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/home');
@@ -855,42 +885,6 @@ async function main() {
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/projects/acquisition');
 
-    await mobileNavigation.locator('a[data-nav="reading"]').click();
-    await page.waitForURL('**/read.html*');
-    await page.waitForLoadState('domcontentloaded');
-    const reading = await page.evaluate(() => ({
-      viewport: [innerWidth, innerHeight],
-      documentWidth: document.documentElement.scrollWidth,
-      nav: [...document.querySelectorAll('.reading-head a')].map((link) => {
-        const box = link.getBoundingClientRect();
-        return {
-          text: link.innerText.trim(),
-          href: link.getAttribute('href'),
-          rect: { x: Math.round(box.x), y: Math.round(box.y), width: Math.round(box.width), height: Math.round(box.height) }
-        };
-      })
-    }));
-    report.reading = reading;
-    await page.screenshot({ path: join(output, 'phone-390x844-reading.jpg'), quality: 86, animations: 'disabled' });
-    await page.locator('.reading-language-toggle').click();
-    await page.waitForFunction(() =>
-      document.documentElement.lang === 'fr' &&
-      document.querySelector('#reading-main h1')?.textContent.includes('Je transforme')
-    );
-    assert.equal(await page.locator('#reading-main .reading-project h3').first().innerText(), 'Acquisition de clients');
-    assert.equal(await page.locator('.reading-language-toggle').innerText(), 'EN');
-    assert.match(await page.locator('#reading-main').innerText(), /défis d’affaires/i);
-    assert.equal(await page.evaluate(() => localStorage.getItem('nour-os-locale')), 'fr');
-    await page.locator('.reading-language-toggle').click();
-    await page.waitForFunction(() =>
-      document.documentElement.lang === 'en' &&
-      document.querySelector('#reading-main h1')?.textContent.includes('I turn customer insight')
-    );
-    await page.locator('.reading-exit').click();
-    await page.waitForURL('**/index.html#/home');
-    await page.waitForFunction(() => window.NourOS?.getStatus().route === '/home');
-    await page.locator('[data-explore="independent"]').click();
-    await page.waitForFunction(() => document.body.classList.contains('ready'));
     await page.setViewportSize({ width: 390, height: 844 });
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: profiles[0].insets });
     await routeTo('/projects');
@@ -912,13 +906,13 @@ async function main() {
     await writeFile(join(output, 'measurements.json'), `${JSON.stringify(report, null, 2)}\n`);
     assert.deepEqual(report.pageErrors, []);
     assert.deepEqual(report.unexpectedRequests, []);
-    assert.ok(report.pages.every((geometry) => geometry.nav.length === 5 && geometry.nav.every((item) => item.visible)));
+    assert.ok(report.pages.every((geometry) => geometry.nav.length === 4 && geometry.nav.every((item) => item.visible)));
     assert.ok(report.pages.every((geometry) => geometry.nav.every((item) => item.rect.width >= 44 && item.rect.height >= 44)));
     assert.ok(report.pages.filter((geometry) => geometry.pageName === 'home').every((geometry) => {
       const { profile, content, viewport } = geometry;
       const { mainCard, mainCardBody, mainProfileDescription, homeActions } = content;
       const compact=viewport.width<=760||profile==='short-landscape-844x390';
-      const maxBodyRatio=profile==='short-landscape-844x390'?0.42:0.31;
+      const maxBodyRatio=compact?0.62:0.49;
       return mainCard && mainCardBody && mainProfileDescription?.height>0 &&
         mainCardBody.height <= (compact?mainCard.height*maxBodyRatio:Math.max(250,mainCard.height*.49)) + 1 &&
         homeActions.length === 2 &&
@@ -926,7 +920,7 @@ async function main() {
         (!compact||content.homeDeckArrows.length===2&&content.homeDeckArrows.every(arrow=>
           arrow.display==='none'
         ));
-    }), 'The Home Me card should keep both actions inside its reduced text panel');
+    }), 'The Home Me card should keep its full-copy panel and both actions within the card');
     assert.ok(report.pages.filter((geometry) => geometry.pageName === 'home').every((geometry) => {
       const { profile, content, viewport } = geometry;
       const compact=viewport.width<=760||profile==='short-landscape-844x390';
@@ -1004,7 +998,6 @@ async function main() {
         active.box.bottom<=content.dock.y;
     }), 'Compact Projects layouts should show a centered swipe card with a visible neighbor and pagination');
     assert.equal(report.navigation.backRoute, '/contact');
-    assert.ok(report.reading.nav.filter((link) => ['#about', '#experience', '#projects', '#contact'].includes(link.href)).every((link) => link.rect.height >= 44));
     console.log(`Mobile portfolio mock run completed across ${profiles.length} viewport profiles; report: ${join(output, 'measurements.json')}`);
   } finally {
     await browser.close();

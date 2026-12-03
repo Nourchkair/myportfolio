@@ -11,19 +11,19 @@ $ npm test
 > node scripts/build.mjs && node scripts/validate.mjs
 
 { "built": true, "projects": 5, "chapters": 6, "dist": true }
-Validation passed: 261 checks
+Validation passed: 296 checks
 {
-  "passed": 261,
+  "passed": 296,
   "failed": 0,
-  "checked": 261,
+  "checked": 296,
   "projects": 5,
   "chapters": 6,
   "apiVersion": "1.0.0",
-  "activeAssets": 16
+  "activeAssets": 21
 }
 ```
 
-The 261 checks cover content counts, project/flow graph integrity, chapter data, route aliases and rejections, generated `read.html` equality, no-JavaScript reading page, metadata, legacy CSS/renderer removal, dist allowlisting, archive separation, and the command API contract.
+The automated checks cover content counts, project/flow graph integrity, chapter data, route aliases and rejections, Read-page removal, metadata, legacy CSS/renderer removal, dist allowlisting, archive separation, and the command API contract. `npm run validate:legal` passes 81 checks.
 
 ## Browser route matrix
 
@@ -85,17 +85,19 @@ DOM audit across Home, Me, Journey, project overview, process view and contact:
 - `lang` present: **en**
 - horizontal overflow: **none** at 1440, 1024 and 390
 
-The reading page also has zero duplicate IDs, zero missing `alt` attributes, one `h1`, one `main`, a working skip link, and **0 scripts**.
+The retired standalone Read page is no longer shipped; portfolio content is available through the Home, Me, Journey and Projects experiences.
 
 ## Mobile and responsive checks
 
 At 390×844:
 
+- the complete Me-card introduction and both About/Journey actions fit in the profile card;
 - project overview has no horizontal overflow;
 - the overview is an internally scrollable workspace (canvas `scrollHeight` 2088 / client 710);
 - the obsolete mobile tab bar was removed; all five projects use the overview layout, so it was never visible;
 - process view has no horizontal overflow and a deliberately horizontally scrollable flow viewport (2244 / 366);
-- reading page has no horizontal overflow with 5 projects and 6 chapters.
+
+The mocked browser regression also passes across five viewport profiles (390×844, 320×640, short landscape, and two tablet sizes); the complete Me-card introduction is verified unclipped at phone and short-landscape sizes. Desktop mock checks verify the Me-card actions are visible.
 
 ## Performance summary
 
@@ -140,7 +142,7 @@ Baseline images are in `tests/baseline/`; post-refactor images are in `tests/cur
 | 390 project deck | 0.990706 |
 | 390 journey | 0.999882 |
 
-The lower scores are explained by the local clock changing and the intentional Home/Me active-navigation separation; difference images showed changes confined to the toolbar. Content, card geometry, scene imagery and workspace layout matched. The in-app simple view was intentionally replaced by the static `read.html`; `tests/current/1440-reading-static.jpg` records that new surface instead of comparing it to the old overlay.
+The lower scores are explained by the local clock changing and the intentional Home/Me active-navigation separation; difference images showed changes confined to the toolbar. Content, card geometry, scene imagery and workspace layout matched. The former standalone Read page was retired in a later portfolio update.
 
 ## Remaining issues
 
@@ -149,4 +151,4 @@ The lower scores are explained by the local clock changing and the intentional H
 3. The social preview uses the existing About portrait; a dedicated branded 1200×630 image is still open.
 4. `spatial2.html` depends on JavaScript plus a visible fallback link; `index.html` is the primary entry.
 5. `sitemap.xml` is generated for the production domain; `SITE_URL` can override it for preview builds.
-6. Nupa, formerly AI Nour, is enabled by default on the public portfolio. “Explore with Nupa” shows the microphone-consent panel and starts a live conversation on the main view; Nupa asks one question and then chooses what to present dynamically; no interface action is applied before the visitor speaks. The About nav returns to the home section. “Use text chat instead” opens the chat panel. The reading view remains assistant-free. Current legal/consent status is v1.4; public-beta controls and paid-tier evidence are in `docs/legal-data-audit.md`, `docs/ai-nour-v3-presentation.md`, and `ai-nour/docs/production-deployment.md`.
+6. Nupa, formerly AI Nour, is enabled by default on the public portfolio. “Explore with Nupa” shows the microphone-consent panel and starts a live conversation on the main view; Nupa asks one question and then chooses what to present dynamically; no interface action is applied before the visitor speaks. The About nav returns to the home section. “Use text chat instead” opens the chat panel. Current legal/consent status is v1.4; public-beta controls and paid-tier evidence are in `docs/legal-data-audit.md`, `docs/ai-nour-v3-presentation.md`, and `ai-nour/docs/production-deployment.md`.

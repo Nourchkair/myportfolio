@@ -45,7 +45,7 @@ Admin:      http://127.0.0.1:8791
 - No-cost mock URL: `http://127.0.0.1:8771/?ainour=dev&ainour-api=http://127.0.0.1:8792` (key `phase2-test-key`)
 - Admin uses Google OAuth and must be opened at `127.0.0.1:8791`, not `localhost`.
 
-The companion remains feature-flagged. The default portfolio and reading view remain assistant-free.
+The companion remains feature-flagged. The portfolio remains explorable without the companion.
 
 ---
 

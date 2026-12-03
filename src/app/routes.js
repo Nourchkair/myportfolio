@@ -7,8 +7,7 @@ export const SECTION_ROUTES = Object.freeze({
   brain: '/me/brain',
   journey: '/journey',
   projects: '/projects',
-  contact: '/contact',
-  reading: '/read'
+  contact: '/contact'
 });
 
 const chapterIds = new Set(PROFESSIONAL_CHAPTERS.map(chapter => chapter.id));
@@ -21,7 +20,6 @@ export function normalizePath(input){
   if(path==='/') return '/home';
   if(path==='/about'||path==='/about-me') return '/me';
   if(path==='/professional'||path==='/about/professional') return '/journey';
-  if(path==='/simple'||path.startsWith('/simple/')) return '/read'+path.slice(7);
   return path;
 }
 
@@ -54,8 +52,6 @@ export function parseRoute(input){
     return null;
   }
   if(path==='/contact') return route('contact','contact','/contact');
-  if(path==='/read') return route('reading','reading','/read');
-  if(path.startsWith('/read/')) return route('reading','reading',path,{section:path.slice('/read/'.length)});
   return null;
 }
 

@@ -1,6 +1,5 @@
 /* Phase 2.4 — labeled touch navigation and mobile portfolio layouts. */
 .mobile-navigation{display:none}
-.home-mobile-actions{display:none}
 .pw-overview-cta-slot{display:none}
 .card-dot span{display:none}
 .pw-overview-title,.pw-overview-pagination{display:none}
@@ -13,7 +12,7 @@
   body.ready[data-mode="home"][data-deck="main"] .carousel-foot{display:none!important}
   .mobile-navigation{
     position:fixed;top:max(6px,env(safe-area-inset-top,0px));left:50%;z-index:165;
-    display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;
     width:min(440px,calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - 16px));
     min-height:56px;padding:4px;transform:translateX(-50%);
     border:1px solid rgba(255,255,255,.38);border-radius:21px;
@@ -75,8 +74,8 @@
   }
   body[data-deck="projects"] .card-dot{width:8px;height:8px;min-width:8px;min-height:8px;padding:0}
   body[data-deck="projects"] .card-dot span{display:none}
-  .home-mobile-actions{display:flex;flex-wrap:nowrap;gap:8px;margin-top:10px}
-  .home-mobile-cta{
+  .profile-actions{display:flex;flex-wrap:nowrap;gap:8px;margin-top:10px}
+  .profile-action{
     flex:1 1 0;min-width:0;min-height:44px;height:44px;justify-content:center;
     padding-inline:8px;font-size:clamp(7.2px,2.1vw,8.5px)
   }
@@ -297,7 +296,7 @@
   .mobile-navigation-link{min-height:46px;border-radius:13px;font-size:8px}
   .mobile-navigation-link svg{width:14px;height:14px}
   body[data-deck="main"] .card-dot{min-width:45px;padding-inline:8px}
-  .home-mobile-cta{font-size:8.5px}
+  .profile-action{font-size:8.5px}
   .about-overlay.journey-open .pro-step{flex-basis:76px;min-width:76px}
   #contactPanel{width:calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - 20px)}
 }
@@ -421,14 +420,14 @@
   }
   .os-card[data-deck="main"] .card-body .card-position,
   .os-card[data-deck="main"] .card-body .card-desc{flex:none;min-height:1.16em}
-  .os-card[data-deck="main"] .card-actions.home-mobile-actions{
+  .os-card[data-deck="main"] .card-actions.profile-actions{
     display:flex;flex-wrap:nowrap;gap:4px;width:100%;margin:3px 0 0
   }
-  .os-card[data-deck="main"][data-type="profile"] .card-actions .home-mobile-cta.cta{
+  .os-card[data-deck="main"][data-type="profile"] .card-actions .profile-action.cta{
     position:relative;flex:1 1 0;min-width:0;width:auto;height:24px;min-height:24px;
     justify-content:center;gap:2px;padding:0 4px;font-size:6.3px;letter-spacing:.025em
   }
-  .os-card[data-deck="main"][data-type="profile"] .card-actions .home-mobile-cta.cta:before{
+  .os-card[data-deck="main"][data-type="profile"] .card-actions .profile-action.cta:before{
     content:"";position:absolute;left:-2px;right:-2px;top:50%;height:44px;transform:translateY(-50%)
   }
   .os-card[data-deck="projects"][data-type="project"] .card-body h2{
@@ -516,10 +515,15 @@
 
 @media (max-width:760px), (pointer:coarse) and (max-width:1020px) and (max-height:540px){
   .os-card[data-deck="main"][data-type="profile"] .card-body{
-    height:clamp(104px,27%,116px);max-height:48%;min-height:0;padding:14px 15px 12px
+    height:40%;max-height:60%;min-height:0;padding:12px 15px 46px;overflow-y:auto
   }
-  .os-card[data-deck="main"][data-type="profile"] .card-actions.home-mobile-actions{
-    position:absolute;left:15px;right:15px;bottom:12px;width:auto;
+  .os-card[data-deck="main"][data-type="profile"] .card-body .card-position{
+    display:block;flex:none;min-height:0;max-width:none;overflow:visible;
+    white-space:normal;text-overflow:clip;-webkit-line-clamp:unset;-webkit-box-orient:initial;
+    margin:0 0 2px;font-size:11.2px;line-height:1.34
+  }
+  .os-card[data-deck="main"][data-type="profile"] .card-actions.profile-actions{
+    position:absolute;left:15px;right:15px;bottom:12px;display:flex;flex-wrap:nowrap;width:auto;
     margin:0;padding:0;gap:4px
   }
   .os-card[data-deck="main"][data-type="projects"] .card-body{

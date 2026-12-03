@@ -56,7 +56,7 @@ The quiet portfolio companion is implemented as a feature-flagged layer:
 http://localhost:8771/?ainour=dev&ainour-api=http://127.0.0.1:8789
 ```
 
-It mounts only with `?ainour=dev` or `?ainour=1`; the default portfolio and the reading view remain assistant-free.
+It mounts only with `?ainour=dev` or `?ainour=1`; the portfolio remains explorable without the companion.
 
 ### Persistent top-right pill
 
@@ -128,7 +128,7 @@ Direction A is implemented and recommended for production. Direction B (larger w
 - Manual visitor navigation always wins; AI actions never re-open over a manual route change.
 - Visible connection, listening, processing and speaking states.
 - Clear AI disclosure.
-- The reading page remains assistant-free.
+- The portfolio remains explorable without the companion.
 
 ---
 

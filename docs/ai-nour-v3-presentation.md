@@ -170,7 +170,7 @@ A real Gemini text call also selected `highlightElement` for “Highlight the Cu
 - Real-device microphone/Bluetooth/iOS voice acceptance is still pending. The presentation engine was browser-tested with text/tool orchestration and direct controller actions.
 - In text mode, previous/next now request an explanation through the normal text budget; in voice mode they send a presentation-continuation message. Real-device voice remains pending.
 - Paragraph/tag targets use semantic slugs. Editing the underlying content changes its id; reordering does not.
-- The reading view remains assistant-free; presentation effects apply to the immersive portfolio.
+- Presentation effects apply to the immersive portfolio.
 - No unrestricted browser automation, offsite scripting, screenshots of the visitor’s screen, or arbitrary DOM control.
 
 ## 10. Performance and cost

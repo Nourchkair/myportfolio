@@ -6,7 +6,7 @@
 
 The comparison is intentionally state-matched: home, About, My Journey, project deck, project overview, process view, contact, 1024 journey/projects and 390 project deck/journey.
 
-The only visible differences are the local clock and the intentional separation of Home and Me in the primary navigation. Content, card geometry, scenes, workspaces and flows are otherwise unchanged. The former in-app simple view is intentionally replaced by the generated static `read.html`; `current/1440-reading-static.jpg` records the replacement separately.
+The only visible differences are the local clock and the intentional separation of Home and Me in the primary navigation. Content, card geometry, scenes, workspaces and flows are otherwise unchanged. The standalone reading page shown in `current/1440-reading-static.jpg` was retired in a later portfolio update; that image is historical evidence, not a current route.
 
 Run a visual comparison locally after installing ffmpeg:
 

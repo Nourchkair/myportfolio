@@ -2,12 +2,12 @@ import { PROJECT_BY_ID } from '../data/projects.js?v=2';
 import { PROFESSIONAL_CHAPTERS } from '../data/journey.js?v=2';
 
 export const API_VERSION='1.0.0';
-const SECTIONS=new Set(['home','me','brain','journey','projects','contact','reading']);
+const SECTIONS=new Set(['home','me','brain','journey','projects','contact']);
 const CHAPTER_IDS=new Set(PROFESSIONAL_CHAPTERS.map(chapter=>chapter.id));
 
 const COMMANDS=Object.freeze([
   'navigateTo','showProjectCard','openProject','openProjectFlow','highlightFlowNode',
-  'openJourneyChapter','openContact','openReadingView','goBack',
+  'openJourneyChapter','openContact','goBack',
   'getCurrentState','getStatus','subscribe',
   'getPresentationTargets','getPresentationTarget','getTargetForElement','applyPresentationAction',
   'cancelPresentationActions','waitForPresentationTarget','getPresentationState'
@@ -113,7 +113,6 @@ export function createCommandApi(adapter,store){
       });
     },
     openContact(){ return run('openContact',[],()=>adapter.openContact()); },
-    openReadingView(){ return run('openReadingView',[],()=>adapter.openReadingView()); },
     goBack(){ return run('goBack',[],()=>adapter.goBack()); },
     getPresentationTargets(options={}){ return adapter.getPresentationTargets?.(options)||{targets:[]}; },
     getPresentationTarget(targetId){ return adapter.getPresentationTarget?.(targetId)||null; },

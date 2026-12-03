@@ -5,7 +5,6 @@ import { PROJECTS, PROJECT_BY_ID } from '../src/data/projects.js';
 import { PROFESSIONAL_CHAPTERS } from '../src/data/journey.js';
 import { SCENES } from '../src/data/environments.js';
 import { parseRoute, normalizePath, routeForSection } from '../src/app/routes.js';
-import { renderReadingContent, renderReadingPage } from '../src/reading/render.js';
 import { localizedProjects, localizedJourney } from '../src/i18n/content.js';
 import { createStore, initialState } from '../src/app/store.js';
 import { createCommandApi, API_VERSION } from '../src/app/commands.js';
@@ -87,8 +86,7 @@ const routes=[
   [`/projects/${PROJECTS[0].id}`,'project','projects',`/projects/${PROJECTS[0].id}`],
   [`/projects/${PROJECTS[0].id}/flow`,'flow','projects',`/projects/${PROJECTS[0].id}/flow`],
   [`/projects/${PROJECTS[0].id}/flow/${PROJECTS[0].flow.nodes[0].id}`,'flow','projects',`/projects/${PROJECTS[0].id}/flow/${PROJECTS[0].flow.nodes[0].id}`],
-  ['/contact','contact','contact','/contact'],
-  ['/read','reading','reading','/read']
+  ['/contact','contact','contact','/contact']
 ];
 for(const [input,name,section,canonical] of routes){
   const parsed=parseRoute(input);
@@ -96,22 +94,17 @@ for(const [input,name,section,canonical] of routes){
 }
 check('legacy /about alias',normalizePath('/about')==='/me');
 check('legacy /professional alias',normalizePath('/professional')==='/journey');
-check('legacy /simple alias',normalizePath('/simple')==='/read');
+check('retired Read routes rejected',parseRoute('/read')===null&&parseRoute('/read/experience')===null&&parseRoute('/simple')===null&&parseRoute('/simple/experience')===null&&normalizePath('/simple')==='/simple');
 check('invalid project route rejected',parseRoute('/projects/not-a-project')===null);
 check('invalid flow node rejected',parseRoute(`/projects/${PROJECTS[0].id}/flow/not-a-node`)===null);
 check('invalid chapter route rejected',parseRoute('/journey/not-a-chapter')===null);
 check('section route helper',routeForSection('home')==='/home'&&routeForSection('journey',{chapterId:'entry'})==='/journey/entry');
 
 /* ---------- build artefacts ---------- */
-const buildFiles=['index.html','read.html','spatial2.html','404.html','favicon.svg','robots.txt'];
+const buildFiles=['index.html','spatial2.html','404.html','favicon.svg','robots.txt'];
 for(const file of buildFiles) check(`build file exists: ${file}`,exists(file));
 const indexHTML=read('index.html');
-const readHTML=read('read.html');
 const redirectHTML=read('spatial2.html');
-const frenchTemplateStart=readHTML.indexOf('<template id="reading-fr">');
-const frenchTemplateEnd=readHTML.indexOf('</template>',frenchTemplateStart);
-const readingEnglishHTML=readHTML.slice(readHTML.indexOf('<main id="reading-main"'),frenchTemplateStart);
-const readingFrenchHTML=readHTML.slice(frenchTemplateStart,frenchTemplateEnd);
 check('index uses module entry',/<script type="module" src="src\/main\.js(?:\?[^"]*)?"><\/script>/.test(indexHTML));
 check('index has no inline simple view',!indexHTML.includes('simpleView')&&!indexHTML.includes('simple-view'));
 check('index has no legacy project system',!indexHTML.includes('projectSystem')&&!indexHTML.includes('data-project-stage'));
@@ -119,25 +112,12 @@ check('index has favicon',indexHTML.includes('rel="icon"')&&indexHTML.includes('
 check('index has social preview',indexHTML.includes('property="og:image"'));
 check('index has skip link',indexHTML.includes('class="skip-link"'));
 check('index has no archive scripts',!/archive\/|three\.module|os-app2\.js/.test(indexHTML));
+check('intro language pill removed',!indexHTML.includes('intro-language-toggle'));
+check('Read navigation removed',!indexHTML.includes('readViewBtn')&&!indexHTML.includes('data-nav="reading"')&&!indexHTML.includes('#/read'));
+check('language controls remain outside intro',indexHTML.includes('id="desktopLanguageToggle"')&&indexHTML.includes('mobile-navigation-language'));
+check('Read page source and output removed',!exists('read.html')&&!exists('src/reading/render.js')&&!exists('src/styles/reading.css')&&!exists('src/i18n/reading-boot.js'));
 check('spatial2 redirects with hash',redirectHTML.includes('location.hash')&&redirectHTML.includes('location.replace'));
-check('reading page is generated',readHTML.trim()===renderReadingPage().trim());
-check('reading page keeps its default reading content without waiting on JavaScript',readHTML.indexOf('<main id="reading-main"')<readHTML.indexOf('<template id="reading-fr">'));
-for(const [locale,html] of [['English',readingEnglishHTML],['French',readingFrenchHTML]]){
-  check(`${locale} reading page has 5 projects`,(html.match(/class="reading-project"/g)||[]).length===5);
-  check(`${locale} reading page has 6 chapters`,(html.match(/class="reading-chapter"/g)||[]).length===6);
-  check(`${locale} reading page has 5 flow explanations`,(html.match(/class="reading-flow"/g)||[]).length===5);
-  check(`${locale} reading page has 5 contributions`,(html.match(/reading-project-block reading-contribution/g)||[]).length===5);
-}
-check('reading page has skip link',readHTML.includes('class="skip-link"'));
-check('reading page has description',readHTML.includes('name="description"'));
-check('reading page has social preview',readHTML.includes('property="og:image"'));
-check('reading page includes a persisted language switch',readHTML.includes('data-site-language-toggle')&&readHTML.includes('src/i18n/reading-boot.js'));
-check('reading page localizes its header and footer chrome',['reading.brandSubtitle','reading.about','about.journey','reading.openImmersive','reading.footer','reading.privacy','reading.terms'].every(key=>readHTML.includes(`data-site-copy="${key}"`)));
-check('reading page ships both localized content views',readHTML.includes('id="reading-fr"')&&readHTML.includes('Mon parcours')&&readHTML.includes('Projets choisis.'));
-check('English reading content has 5 projects and 6 chapters',(renderReadingContent('en').match(/class="reading-project"/g)||[]).length===5&&(renderReadingContent('en').match(/class="reading-chapter"/g)||[]).length===6);
-check('French reading content has 5 projects and 6 chapters',(renderReadingContent('fr').match(/class="reading-project"/g)||[]).length===5&&(renderReadingContent('fr').match(/class="reading-chapter"/g)||[]).length===6);
-check('French reading content is fully rendered without disclosure controls',renderReadingContent('fr').includes('Je transforme les besoins des clients')&&renderReadingContent('fr').includes('Acquisition de clients')&&!renderReadingContent('fr').includes('Lire en français'));
-check('reading page removes section-specific French disclosures',!readHTML.includes('Lire en français')&&!readHTML.includes('reading-french'));
+check('404 returns visitors to the portfolio',read('404.html').includes('href="index.html#/home"')&&!read('404.html').includes('read.html'));
 check('immersive Me and Selected Work expose French equivalents',read('src/app/immersive.js').includes('ABOUT_ME_INTRO_FR')&&read('src/app/immersive.js').includes('SELECTED_WORK_DESCRIPTION_FR'));
 check('voice capture requires enabled metadata after anonymous session initialization',/await init\(\{ silent: true, consentIntent: tour \? 'explore' : 'voice' \}\)[\s\S]+flags\?\.live_enabled !== true[\s\S]+getUserMedia\(micConstraints\(\)\)/.test(read('src/ai-nour/companion.js')));
 check('dock uses one contextual send action and hides controls with the hidden attribute',read('src/ai-nour/companion.js').includes('els.send.hidden = !typing;')&&read('src/ai-nour/companion.css').includes('.ainour-compose-btn[hidden],\n.ainour-pill-action[hidden] { display: none; }'));
@@ -172,7 +152,8 @@ if(exists('dist')){
   for(const forbidden of ['archive','tests','docs','scripts','node_modules']){
     check(`dist excludes ${forbidden}`,!exists(`dist/${forbidden}`));
   }
-  check('dist excludes build-time reading source',!exists('dist/src/reading'));
+  check('dist excludes removed Read page',!exists('dist/read.html'));
+  check('dist excludes removed Read source',!exists('dist/src/reading')&&!exists('dist/src/styles/reading.css')&&!exists('dist/src/i18n/reading-boot.js'));
   check('dist includes runtime app',exists('dist/src/app/immersive.js'));
   check('dist includes assets',exists('dist/assets'));
   check('dist has nojekyll',exists('dist/.nojekyll'));
@@ -189,12 +170,11 @@ const adapter={
   highlightFlowNode:(id,node)=>{calls.push(['highlightFlowNode',id,node]);return true;},
   openJourneyChapter:id=>{calls.push(['openJourneyChapter',id]);return true;},
   openContact:()=>{calls.push(['openContact']);return true;},
-  openReadingView:()=>{calls.push(['openReadingView']);return true;},
   goBack:()=>{calls.push(['goBack']);return true;}
 };
 const api=createCommandApi(adapter,state);
 check('API version',api.apiVersion===API_VERSION&&API_VERSION==='1.0.0');
-for(const action of ['navigateTo','openProject','openProjectFlow','highlightFlowNode','openJourneyChapter','openContact','openReadingView','goBack','getCurrentState','getStatus','subscribe']){
+for(const action of ['navigateTo','openProject','openProjectFlow','highlightFlowNode','openJourneyChapter','openContact','goBack','getCurrentState','getStatus','subscribe']){
   check(`API exposes ${action}`,typeof api[action]==='function');
 }
 const status=api.getStatus();
@@ -204,6 +184,8 @@ check('API status ready',status.ready===true&&status.apiVersion===API_VERSION);
 
 const invalidSection=await api.navigateTo('not-a-section');
 check('API rejects unknown section',invalidSection.ok===false&&invalidSection.error.code==='UNKNOWN_SECTION');
+const retiredSection=await api.navigateTo('reading');
+check('API rejects retired Read section',retiredSection.ok===false&&retiredSection.error.code==='UNKNOWN_SECTION');
 const invalidProject=await api.openProject('not-a-project');
 check('API rejects unknown project',invalidProject.ok===false&&invalidProject.error.code==='UNKNOWN_PROJECT');
 const invalidNode=await api.openProjectFlow(PROJECTS[0].id,'not-a-node');

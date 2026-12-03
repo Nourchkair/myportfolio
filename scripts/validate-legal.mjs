@@ -14,7 +14,7 @@ const privacy = read('privacy/index.html');
 const terms = read('terms/index.html');
 const companion = read('src/ai-nour/companion.js');
 const index = read('index.html');
-const readPage = read('read.html');
+const notFound = read('404.html');
 
 for (const [name, html] of [['privacy', privacy], ['terms', terms]]) {
   check(`${name}: English section`, html.includes('id="english"'));
@@ -57,8 +57,8 @@ check('legal version 1.4', /Version 1\.4 · Effective 27 November 2026/.test(pri
 check('legal current branding', !/AI Nour|AI-Nour/.test(privacy + terms) && /Nupa/.test(privacy) && /Nupa/.test(terms));
 check('legal footer', index.includes('class="legal-foot"') && index.includes('href="/privacy/"') && index.includes('href="/terms/"'));
 check('contact legal links', index.includes('class="contact-legal"'));
-check('reading legal links', readPage.includes('href="/privacy/"') && readPage.includes('href="/terms/"'));
-check('reading page has no French disclosure controls', !readPage.includes('Lire en français') && !readPage.includes('reading-french'));
+check('Read page and navigation are removed', !fs.existsSync(path.join(root, 'read.html')) && !index.includes('readViewBtn') && !index.includes('data-nav="reading"'));
+check('404 links back to the portfolio without a Read link', notFound.includes('href="index.html#/home"') && !notFound.includes('read.html'));
 check('assistant consent gate', companion.includes("consent.id = 'ainourConsent'") && /Meet Nupa\./.test(companion) && /By selecting “Let’s explore”, you confirm you are 18 or older/.test(companion) && /agree to the/.test(companion));
 check('assistant no separate acceptance checkbox', !companion.includes('id="ainourAgree"') && !companion.includes('id="ainourAge"') && !companion.includes('age16'));
 check('assistant current consent version', companion.includes("2026-11-27-v1.4"));

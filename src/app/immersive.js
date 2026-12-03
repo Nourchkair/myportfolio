@@ -320,9 +320,9 @@ function bodyHTML(item){
   if(item.type==='profile'){
     return `<h2 id="greetingText">${greetingFor(new Date().getHours(),SITE_LOCALE)}</h2>
         <p class="card-position">${t('card.profileIntro',SITE_LOCALE)}</p>
-        <div class="card-actions home-mobile-actions">
-          <button class="cta home-mobile-cta" data-open-about>${t('card.exploreAbout',SITE_LOCALE)} <span aria-hidden="true">↗</span></button>
-          <button class="cta home-mobile-cta" data-open-journey>${t('card.exploreMyJourney',SITE_LOCALE)} <span aria-hidden="true">↗</span></button>
+        <div class="card-actions profile-actions">
+          <button class="cta profile-action" data-open-about>${t('card.exploreAbout',SITE_LOCALE)} <span aria-hidden="true">↗</span></button>
+          <button class="cta profile-action" data-open-journey>${t('card.exploreMyJourney',SITE_LOCALE)} <span aria-hidden="true">↗</span></button>
         </div>`;
   }
   if(item.type==='projects'){
@@ -2794,12 +2794,6 @@ function applyRoute(input){
     publishState();
     return;
   }
-  if(parsed.name==='reading'){
-    location.replace('read.html'+(parsed.section?`#${parsed.section}`:''));
-    appliedPath=parsed.canonical;
-    currentRoute=parsed;
-    return;
-  }
   routeApplying=true;
   try{
     if(parsed.name==='home') goHome();
@@ -2922,45 +2916,41 @@ bindAboutMeWorkspace();
 const rawInitial=rawHashPath();
 const initialPath=rawInitial?normalizePath(rawInitial):'/home';
 const initialRoute=parseRoute(initialPath);
-if(initialRoute&&initialRoute.name==='reading'){
-  location.replace('read.html'+(initialRoute.section?`#${initialRoute.section}`:''));
+if(!initialRoute){
+  try{ history.replaceState(null,'','#/home'); }catch(e){}
+  appliedPath='/home';
+  currentRoute=parseRoute('/home');
+  routeNotFound=true;
+  pendingRoute=null;
+  setTimeout(()=>showToast('That link is not available. Showing Home.'),1200);
 }else{
-  if(!initialRoute){
-    try{ history.replaceState(null,'','#/home'); }catch(e){}
-    appliedPath='/home';
-    currentRoute=parseRoute('/home');
-    routeNotFound=true;
-    pendingRoute=null;
-    setTimeout(()=>showToast('That link is not available. Showing Home.'),1200);
-  }else{
-    if(initialRoute.canonical!==rawInitial||!rawInitial){
-      try{ history.replaceState(null,'','#'+initialRoute.canonical); }catch(e){}
-    }
-    currentRoute=initialRoute;
-    if(initialRoute.canonical==='/home'){
-      appliedPath='/home';
-      pendingRoute=null;
-    }else{
-      appliedPath=null;
-      pendingRoute=initialRoute.canonical;
-    }
+  if(initialRoute.canonical!==rawInitial||!rawInitial){
+    try{ history.replaceState(null,'','#'+initialRoute.canonical); }catch(e){}
   }
-  announce(t('app.loading',SITE_LOCALE));
-  document.addEventListener('click', event => {
-    const button = event.target.closest?.('#introChoices [data-explore]');
-    if (!button || entered) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (button.dataset.explore === 'ai') {
-      window.dispatchEvent(new CustomEvent('ainour:explore'));
-    } else {
-      window.dispatchEvent(new CustomEvent('ainour:independent'));
-    }
-    finishIntro();
-  }, true);
-  if(RESUME_AFTER_LOCALE_CHANGE) finishIntro();
-  else showIntroGreeting();
+  currentRoute=initialRoute;
+  if(initialRoute.canonical==='/home'){
+    appliedPath='/home';
+    pendingRoute=null;
+  }else{
+    appliedPath=null;
+    pendingRoute=initialRoute.canonical;
+  }
 }
+announce(t('app.loading',SITE_LOCALE));
+document.addEventListener('click', event => {
+  const button = event.target.closest?.('#introChoices [data-explore]');
+  if (!button || entered) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (button.dataset.explore === 'ai') {
+    window.dispatchEvent(new CustomEvent('ainour:explore'));
+  } else {
+    window.dispatchEvent(new CustomEvent('ainour:independent'));
+  }
+  finishIntro();
+}, true);
+if(RESUME_AFTER_LOCALE_CHANGE) finishIntro();
+else showIntroGreeting();
 function warmProjectArt(){
   const urls=[...new Set(PROJECTS.map(p=>p.cover))];
   urls.forEach(src=>{
@@ -2974,8 +2964,6 @@ primeProjectTemplates();
 bindProjectFlowControls();
 warmProjectArt();
 schedulePrewarm(PROJECT_CARDS[0].id);
-
-$('readViewBtn').addEventListener('click',()=>{location.href='read.html';});
 
 $('NavMe').addEventListener('click',()=>goHome());
 $('NavProjects').addEventListener('click',goProjects);
@@ -3027,7 +3015,7 @@ document.addEventListener('keydown',e=>{
   const target=e.target;
   const typing=target instanceof Element&&target.closest('input,textarea,select,[contenteditable="true"]');
   if(!typing&&entered&&e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){
-    const navMap={Digit1:goHome,Digit2:goProjects,Digit3:goContact,Digit4:()=>{location.href='read.html';}};
+    const navMap={Digit1:goHome,Digit2:goProjects,Digit3:goContact};
     if(navMap[e.code]){ e.preventDefault(); navMap[e.code](); return; }
   }
   if(typing) return;
@@ -3139,7 +3127,6 @@ function apiNavigateTo(section){
   else if(section==='journey') goProfessional();
   else if(section==='projects') goProjects();
   else if(section==='contact') goContact({force:true});
-  else if(section==='reading'){ location.href='read.html'; }
   else return false;
   return true;
 }
@@ -3207,10 +3194,6 @@ const commandApi=installCommandApi({
   },
   openContact(){
     goContact({force:true});
-    return true;
-  },
-  openReadingView(){
-    location.href='read.html';
     return true;
   },
   goBack(){

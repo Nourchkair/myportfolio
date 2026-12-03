@@ -48,10 +48,7 @@ await NourOS.navigateTo('brain');
 await NourOS.navigateTo('journey');
 await NourOS.navigateTo('projects');
 await NourOS.navigateTo('contact');
-await NourOS.navigateTo('reading');
 ```
-
-`reading` leaves the immersive page for `read.html`.
 
 ### `openProject(projectId)`
 
@@ -88,11 +85,10 @@ Opens My Journey and selects a chapter. Routes to `/journey/:chapterId`. Rejects
 await NourOS.openJourneyChapter('technology');
 ```
 
-### `openContact()` / `openReadingView()`
+### `openContact()`
 
 ```js
 await NourOS.openContact();       // #/contact
-await NourOS.openReadingView();   // read.html
 ```
 
 ### `goBack()`

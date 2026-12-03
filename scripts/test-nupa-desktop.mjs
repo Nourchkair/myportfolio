@@ -209,9 +209,17 @@ try {
   assert.equal(await input.getAttribute('placeholder'), 'Ask Nupa anything…');
   assert.equal(await page.locator('.scene img').getAttribute('src'), 'assets/scenes/alpine-optimized.webp');
   assert.equal(await page.locator('.tb-mark, #utilityReadout, [data-scene-dot]').count(), 0);
+  assert.equal(await page.locator('#readViewBtn, .mobile-navigation [data-nav="reading"], .intro-language-toggle').count(), 0);
   assert.match(await page.locator('#greetingText').innerText(), /^Good (morning|afternoon|evening),$/);
   const me = page.locator('.os-card[data-type="profile"]');
   assert.match(await me.innerText(), /I’m Nour Chkair/);
+  assert.deepEqual((await me.locator('.profile-action').allTextContents()).map((text) => text.trim().replace(/\s+/g, ' ')),
+    ['Explore About ↗', 'Explore My Journey ↗']);
+  assert.ok(await me.locator('.profile-action').evaluateAll((actions) =>
+    actions.length === 2 && actions.every((action) => {
+      const box = action.getBoundingClientRect();
+      return box.width > 0 && box.height > 0 && getComputedStyle(action).visibility !== 'hidden';
+    })), 'The desktop Me card should show its About and Journey actions');
   assert.doesNotMatch(await me.innerText(), /\$400K|coached|commercial strategy/i);
   assert.equal(await me.locator('details[lang="fr"]').count(), 0,
     'The profile card should not expose a section-specific French disclosure');

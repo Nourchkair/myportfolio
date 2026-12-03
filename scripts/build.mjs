@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { renderReadingPage } from '../src/reading/render.js';
 import { PROJECTS } from '../src/data/projects.js';
 import { PROFESSIONAL_CHAPTERS } from '../src/data/journey.js';
 
@@ -37,14 +36,23 @@ const notFound=`<!doctype html>
 <title>Page not found — Nour Chkair</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="src/styles/reading.css">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;padding:10vh 20px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 20%,#17252d,#070b0e 70%);color:#f4f8f9;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  main{width:min(680px,100%);padding:clamp(28px,6vw,58px);border:1px solid rgba(255,255,255,.16);border-radius:24px;background:rgba(12,18,23,.72);box-shadow:0 28px 80px rgba(0,0,0,.4)}
+  .kicker{font:600 10px ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:#ffd2a1}
+  h1{margin:14px 0;font-size:clamp(42px,7vw,76px);line-height:.95;letter-spacing:-.06em}
+  p{color:rgba(244,248,249,.74)}
+  a{display:inline-flex;align-items:center;min-height:42px;margin:8px 10px 0 0;padding:0 15px;border:1px solid rgba(255,210,161,.5);border-radius:999px;color:#fff5e8;text-decoration:none}
+  a:hover,a:focus-visible{background:rgba(255,210,161,.16)}
+</style>
 </head>
-<body class="reading-page">
-<main class="reading-main" style="padding-top:14vh">
-<span class="reading-kicker">Nour OS / 404</span>
-<h1 style="margin:14px 0 18px;font-size:clamp(42px,7vw,76px);line-height:.95;letter-spacing:-.06em">This page is off the map.</h1>
-<p class="reading-lead">The link may be outdated, or the page may have moved.</p>
-<p><a class="reading-cta" href="index.html#/home">Back to Nour OS</a> <a class="reading-link" href="read.html">Read the portfolio</a></p>
+<body>
+<main>
+<span class="kicker">Nour OS / 404</span>
+<h1>This page is off the map.</h1>
+<p>The link may be outdated, or the page may have moved.</p>
+<a href="index.html#/home">Back to Nour OS</a>
 </main>
 </body>
 </html>
@@ -63,7 +71,6 @@ Disallow: /archive/
 ${siteUrl?`Sitemap: ${siteUrl}/sitemap.xml\n`:''}`;
 
 function write(file,body){fs.writeFileSync(path.join(root,file),body);}
-write('read.html',renderReadingPage());
 write('spatial2.html',redirect);
 write('favicon.svg',favicon);
 write('robots.txt',robots);
@@ -72,7 +79,6 @@ if(siteUrl){
   write('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>${siteUrl}/</loc></url>
-  <url><loc>${siteUrl}/read.html</loc></url>
   <url><loc>${siteUrl}/privacy</loc></url>
   <url><loc>${siteUrl}/terms</loc></url>
 </urlset>
@@ -82,7 +88,7 @@ if(siteUrl){
 const dist=path.join(root,'dist');
 fs.rmSync(dist,{recursive:true,force:true});
 fs.mkdirSync(dist,{recursive:true});
-const files=['index.html','read.html','spatial2.html','404.html','favicon.svg','robots.txt'];
+const files=['index.html','spatial2.html','404.html','favicon.svg','robots.txt'];
 if(fs.existsSync(path.join(root,'sitemap.xml'))) files.push('sitemap.xml');
 for(const file of files) fs.copyFileSync(path.join(root,file),path.join(dist,file));
 for(const dir of ['assets','src','privacy','terms']){
@@ -91,8 +97,6 @@ for(const dir of ['assets','src','privacy','terms']){
     return !rel.startsWith('archive/')&&!rel.includes('/tests/');
   }});
 }
-// Reading-only modules are build-time only; keep them out of the runtime deployment.
-fs.rmSync(path.join(dist,'src/reading'),{recursive:true,force:true});
 for(const buildOnly of ['src/data/site.js','src/utils/html.js']) fs.rmSync(path.join(dist,buildOnly),{force:true});
 fs.rmSync(path.join(dist,'src/utils'),{recursive:true,force:true});
 fs.writeFileSync(path.join(dist,'.nojekyll'),'');

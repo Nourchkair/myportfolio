@@ -126,7 +126,7 @@ Current implementation:
 
 | Policy claim | Result | Note |
 | --- | --- | --- |
-| Portfolio usable without AI/account | Verified | Default portfolio mounts no AI; reading view assistant-free. |
+| Portfolio usable without AI/account | Verified | The portfolio can be explored independently without creating an account. |
 | No advertising/analytics/tracking | Verified | No analytics/ad code found; only local preferences, AI session storage, admin cookie. |
 | No sale of personal information | Verified | No sale path, no ad/CRM resale. |
 | Age 18+ for Nupa | Verified in Terms, one-button acceptance UI + server enforcement | Existing sessions must acknowledge the current `2026-11-27-v1.4` consent before reading, chat, Live voice or tools. The portfolio remains open to everyone. |

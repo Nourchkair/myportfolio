@@ -203,7 +203,6 @@ function buildTargets() {
   sectionTarget('journey', 'My Journey', 'Nour’s professional journey.', () => document.getElementById('aboutView'));
   sectionTarget('projects', 'Projects', 'The selected project collection.', () => document.getElementById('project')?.classList.contains('open') ? document.getElementById('project') : document.getElementById('carouselPanel'));
   sectionTarget('contact', 'Contact', 'Contact and career/consulting options.', () => document.getElementById('contactPanel'));
-  sectionTarget('reading', 'Reading view', 'The accessible reading view.', () => document.getElementById('mainContent'));
   add({ id: 'about', kind: 'about', label: 'About Nour', description: 'Nour’s profile and professional story.', actions: ['navigate', 'highlight', 'spotlight', 'point'], relationships: [], knowledgeRef: 'about', element: () => document.getElementById('aboutView') });
   add({ id: 'journey', kind: 'journey', label: 'My Journey', description: 'The professional journey timeline.', actions: ['navigate', 'highlight', 'spotlight', 'point'], relationships: PROFESSIONAL_CHAPTERS.map((chapter) => `journey-chapter:${chapter.id}`), knowledgeRef: 'journey', element: () => document.getElementById('aboutView') });
   add({ id: 'contact', kind: 'contact', label: 'Contact', description: 'Contact and career/consulting options.', actions: ['navigate', 'highlight', 'spotlight', 'point'], relationships: [], knowledgeRef: 'contact', element: () => document.getElementById('contactPanel') });

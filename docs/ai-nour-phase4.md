@@ -26,7 +26,7 @@ Local mock API:       http://127.0.0.1:8771/?ainour=dev&ainour-api=http://127.0.
 - The production query parameter only reveals the companion; every API request requires an active, server-validated beta key.
 - Your primary beta key is in `ai-nour/.private-beta-keys.json` (mode `600`, gitignored).
 - Admin uses Google OAuth at `127.0.0.1:8791` and is connected to the production Worker.
-- The default portfolio and reading view remain assistant-free.
+- The portfolio remains explorable without the companion.
 - Production infrastructure is live; no billing or paid services are activated.
 
 ---
@@ -81,7 +81,7 @@ Latest feedback implemented:
 - EN/New enlarged at the top right of the Viewing row.
 - Send is inside the text bar; no mic in the composer.
 - Collapsed chat is scrollable through the full transcript, while opening/collapsing lands on the latest reply. Verified: 390×268 panel, 108px thread, 867px scroll height, scrollTop 758.5 → 558.5 → 0 → 758.5. Evidence: `ai-nour/docs/screenshots/phase4-collapsed-scroll.png`.
-- Existing portfolio navigation, landscapes, cards, typography and reading view are unchanged.
+- Existing portfolio navigation, landscapes, cards, typography and content remain unchanged.
 
 **Pending:** Nour’s visual approval, then final production CSS/token pass.
 

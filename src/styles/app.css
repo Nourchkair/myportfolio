@@ -39,7 +39,6 @@
   .contact-legal{margin:12px 0 0;color:rgba(255,255,255,.42);font:8.5px/1.5 var(--mono, ui-monospace, monospace);letter-spacing:.07em;text-transform:uppercase}
   .contact-legal a{color:inherit;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.18)}
   .contact-legal a:hover{color:rgba(255,255,255,.9);border-color:rgba(255,255,255,.5)}
-  .reading-legal a{color:inherit;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.18)}
   .contact-note{font-size:9px}
   .contact-panel .cta{height:41px;font-size:10.4px}
 
@@ -426,7 +425,6 @@
   .contact-legal{margin:12px 0 0;color:rgba(255,255,255,.42);font:8.5px/1.5 var(--mono, ui-monospace, monospace);letter-spacing:.07em;text-transform:uppercase}
   .contact-legal a{color:inherit;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.18)}
   .contact-legal a:hover{color:rgba(255,255,255,.9);border-color:rgba(255,255,255,.5)}
-  .reading-legal a{color:inherit;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.18)}
   .contact-note{color:rgba(255,255,255,.5)}
 
   .utility-toggle{
@@ -889,7 +887,7 @@
   }
 
   /* ============================================================
-     AUTOMATIC ENTRANCE + READING VIEW + RÉSUMÉ CONTENT
+     AUTOMATIC ENTRANCE + RÉSUMÉ CONTENT
      ============================================================ */
   .skip-link{
     position:fixed;left:16px;top:14px;z-index:950;
@@ -901,39 +899,34 @@
   }
   .skip-link:focus-visible{transform:none;outline:2px solid var(--accent);outline-offset:3px}
 
-  .tb-read{
+  .tb-language-toggle{
     display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 10px;
     border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(255,255,255,.055);
     color:rgba(255,255,255,.76);font-size:8.6px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;
     cursor:pointer;white-space:nowrap;transition:background .18s,border-color .18s,color .18s
   }
-  .tb-read:hover,.tb-read:focus-visible{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.44);color:#fff}
-  .tb-read svg{width:14px;height:14px;flex:none}
-  .tb-read.site-language-toggle{width:38px;padding:0 6px;font-size:8px;letter-spacing:.04em}
-  .site-language-toggle:not(.tb-read){
+  .tb-language-toggle:hover,.tb-language-toggle:focus-visible{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.44);color:#fff}
+  .tb-language-toggle svg{width:14px;height:14px;flex:none}
+  .tb-language-toggle.site-language-toggle{width:38px;padding:0 6px;font-size:8px;letter-spacing:.04em}
+  .site-language-toggle:not(.tb-language-toggle){
     display:inline-flex;align-items:center;justify-content:center;min-width:42px;min-height:36px;
     padding:0 10px;border:1px solid rgba(255,255,255,.28);border-radius:999px;
     background:rgba(8,13,17,.72);color:rgba(255,255,255,.88);
     font-size:9px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;
     cursor:pointer;touch-action:manipulation
   }
-  .site-language-toggle:not(.tb-read):hover,
-  .site-language-toggle:not(.tb-read):focus-visible{
+  .site-language-toggle:not(.tb-language-toggle):hover,
+  .site-language-toggle:not(.tb-language-toggle):focus-visible{
     background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.5);color:#fff
   }
-  .intro-language-toggle{
-    position:fixed;top:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));
-    z-index:500;display:none
-  }
-  .enter-screen:not(.done) .intro-language-toggle{display:inline-flex}
   .mobile-navigation-language{font-size:8.2px;letter-spacing:.06em}
   @media(max-width:1180px){
-    .tb-read span{display:none}
-    .tb-read{width:32px;padding:0}
+    .tb-language-toggle span{display:none}
+    .tb-language-toggle{width:32px;padding:0}
   }
   @media(max-width:700px){
-    .tb-read{width:30px;height:30px}
-    .tb-read svg{width:13px;height:13px}
+    .tb-language-toggle{width:30px;height:30px}
+    .tb-language-toggle svg{width:13px;height:13px}
   }
 
   .utility-toggle{padding-right:94px}
@@ -2396,7 +2389,7 @@
   .tb-now span{font-size:11px;color:rgba(255,255,255,.84)}
   .tb-brand b{font-size:13.5px}
   .tb-nav-btn{font-size:12.5px;color:rgba(255,255,255,.88)}
-  .tb-read{font-size:10.4px;color:rgba(255,255,255,.9)}
+  .tb-language-toggle{font-size:10.4px;color:rgba(255,255,255,.9)}
   .pw-back span{font-size:11.4px}
   .pw-global-btn{font-size:11.2px;color:rgba(255,255,255,.74)}
   .pw-global-btn:hover,.pw-global-btn.is-active{color:#fff}
@@ -2462,7 +2455,6 @@
   .contact-legal{margin:12px 0 0;color:rgba(255,255,255,.42);font:8.5px/1.5 var(--mono, ui-monospace, monospace);letter-spacing:.07em;text-transform:uppercase}
   .contact-legal a{color:inherit;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.18)}
   .contact-legal a:hover{color:rgba(255,255,255,.9);border-color:rgba(255,255,255,.5)}
-  .reading-legal a{color:inherit;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.18)}
   .contact-note{font-size:9.6px;color:rgba(255,255,255,.58)}
   .contact-panel .cta{height:42px;font-size:11px}
 
@@ -2562,7 +2554,7 @@
   @media(max-width:760px){
     .tb-now span{font-size:9.4px}
     .tb-nav-btn{font-size:10.4px}
-    .tb-read{font-size:9px}
+    .tb-language-toggle{font-size:9px}
     .card-body p{font-size:15px}
     .os-card[data-deck="main"] .card-desc{font-size:12.4px}
     .os-card[data-deck="main"] .card-actions .cta,

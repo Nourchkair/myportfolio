@@ -19,8 +19,7 @@ export const SECTION_ROUTES = {
   brain: '/me/brain',
   journey: '/journey',
   projects: '/projects',
-  contact: '/contact',
-  reading: '/read'
+  contact: '/contact'
 };
 
 const KNOWLEDGE_TOOLS = new Set([
