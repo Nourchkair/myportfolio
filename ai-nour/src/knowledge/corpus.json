@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-11-30T19:58:01.615Z",
+  "generatedAt": "2026-12-03T17:18:52.202Z",
   "source": "src/data/{projects,journey,profile,site}.js",
   "version": 1,
-  "contentHash": "991a8caa2c31c51e",
+  "contentHash": "eddbfb26e24f8bce",
   "chunks": [
     {
       "id": "acquisition:identity",
@@ -2383,7 +2383,7 @@
       "id": "profile:selected-work",
       "type": "profile",
       "title": "Selected work. / Projets choisis.",
-      "text": "Five projects across customer growth, service operations and applied AI. Cinq projets en acquisition de clients, opérations de service et IA appliquée.",
+      "text": "Five projects showing how I turn customer insight into growth, strengthen service operations and apply AI to build practical systems. Cinq projets où je transforme les besoins des clients en croissance, améliore les opérations de service et applique l’IA à des systèmes concrets.",
       "route": "/projects",
       "tags": [
         "projects",

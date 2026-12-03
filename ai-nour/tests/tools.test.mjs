@@ -5,9 +5,13 @@ import { getToolDeclarations, validateToolCall, executeToolCall } from '../src/t
 test('tool declarations are allowlisted and schema-shaped', () => {
   const tools = getToolDeclarations();
   const names = tools.map((tool) => tool.name).sort();
-  for (const required of ['openContact', 'openJourneyChapter', 'openProject', 'openProjectFlow', 'openSection', 'presentProject', 'searchPortfolio', 'getProjectDossier', 'getProjectStep', 'getCurrentView', 'getVisibleElements', 'getElementDetails', 'highlightElement', 'spotlightElement', 'hoverElement', 'expandElement', 'collapseElement', 'pointToElement', 'traceConnection', 'traceWorkflow', 'navigateToElement', 'scrollToElement', 'zoomToElement', 'resetZoom', 'compareElements', 'clearVisualEffects']) {
+  for (const required of ['openContact', 'openJourneyChapter', 'openProject', 'openProjectFlow', 'openSection', 'presentProject', 'presentPortfolio', 'searchPortfolio', 'getProjectDossier', 'getProjectStep', 'getCurrentView', 'getVisibleElements', 'getElementDetails', 'highlightElement', 'spotlightElement', 'hoverElement', 'expandElement', 'collapseElement', 'pointToElement', 'traceConnection', 'traceWorkflow', 'navigateToElement', 'scrollToElement', 'zoomToElement', 'resetZoom', 'compareElements', 'clearVisualEffects']) {
     assert.ok(names.includes(required), required);
   }
+  assert.deepEqual(validateToolCall('presentPortfolio', { scope: 'journey' }).action,
+    { type: 'presentationTourStart', scope: 'journey' });
+  assert.equal(validateToolCall('presentPortfolio', { scope: 'external' }).ok, false);
+  assert.equal(validateToolCall('pointToElement', { targetId: 'brain-panel:think' }).ok, true);
   assert.ok(!names.includes('sendEmail'));
   assert.ok(!names.includes('webResearch'));
   for (const tool of tools) assert.equal(tool.parameters.type, 'OBJECT');

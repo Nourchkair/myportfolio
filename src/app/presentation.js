@@ -201,6 +201,16 @@ function buildTargets() {
   sectionTarget('home', 'Portfolio home', 'The main portfolio carousel.', () => document.getElementById('carouselPanel'));
   sectionTarget('me', 'About Nour', 'Nour’s profile and background.', () => document.getElementById('aboutView'));
   sectionTarget('brain', 'My Brain', 'Nour’s approach to thinking and working.', () => document.querySelector('.me-view--brain'));
+  [
+    ['think', 'How Nour thinks', 'Nour’s approach to incentives, evidence and second-order effects.', '#meThinkTitle'],
+    ['work', 'How Nour works', 'Nour’s practical approach to outcomes, constraints and iteration.', '#meWorkTitle'],
+    ['direction', 'Nour’s direction', 'Nour’s professional interests and direction.', '#meDirectionTitle']
+  ].forEach(([panel, label, description, selector]) => add({
+    id: `brain-panel:${panel}`, kind: 'brain-panel', label, description,
+    actions: ['navigate', 'highlight', 'spotlight', 'point', 'scroll'],
+    relationships: ['section:brain'], knowledgeRef: 'about:brain',
+    element: () => aboutOpen() ? document.querySelector(`.me-view--brain ${selector}`)?.closest('.me-panel') : null
+  }));
   sectionTarget('journey', 'My Journey', 'Nour’s professional journey.', () => document.getElementById('aboutView'));
   sectionTarget('projects', 'Projects', 'The selected project collection.', () => document.getElementById('project')?.classList.contains('open') ? document.getElementById('project') : document.getElementById('carouselPanel'));
   sectionTarget('contact', 'Contact', 'Contact and career/consulting options.', () => document.getElementById('contactPanel'));
@@ -524,6 +534,7 @@ function effectiveId(id) {
 }
 
 function navigationFor(id) {
+  if (id.startsWith('brain-panel:')) return { method: 'navigateTo', args: ['brain'] };
   if (id.startsWith('section:')) {
     const section = id.split(':')[1];
     return { method: 'navigateTo', args: [section] };

@@ -42,6 +42,15 @@ test('long context selects related earlier turns without assuming unheard conten
   assert.ok(brief.length <= 2200);
 });
 
+test('cancelled Live delivery is not carried forward as something the visitor heard', () => {
+  const brief = buildConversationBrief({ session: {}, query: 'workflow', messages: [
+    { role: 'user', content: 'How does the workflow work?' },
+    { role: 'assistant', content: 'A generated but cancelled answer.', meta: { delivery: 'cancelled' } }
+  ] });
+  assert.match(brief, /delivery was cancelled/);
+  assert.doesNotMatch(brief, /generated but cancelled answer/);
+});
+
 test('text system prompt carries a custom persona and context', () => {
   const prompt = buildSystemPrompt({
     persona: 'PERSONA',

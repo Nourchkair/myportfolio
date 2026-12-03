@@ -172,7 +172,7 @@ export async function handleChat({
   let response;
   // Initial tool planning, when needed, is never streamed. The final writer
   // sees verified retrieval/tool results with no tools or external authority.
-  const guidance = visualIntent(message, portfolioContext || {});
+  const guidance = visualIntent(message, { ...(portfolioContext || {}), live: false });
   const straightToAnswer = Boolean(onDelta && (guidance.actions?.length || (grounding.searchResults.length &&
     !/\b(compare|compar\w*|trace|expand|open|zoom|show|ouvre\w*|montre\w*)\b/i.test(message)) ||
     /^(?:hello|hi|hey|bonjour|salut|merci|thanks|thank you)[!.\s]*$/i.test(message)));
@@ -184,7 +184,7 @@ export async function handleChat({
     response = await provider.generate({
       systemInstruction,
       contents,
-      tools: streamSafe ? [] : getToolDeclarations(),
+      tools: streamSafe ? [] : getToolDeclarations({ exclude: ['presentPortfolio'] }),
       signal,
       ...(streamSafe ? { onDelta } : {}),
       temperature: 0.7,

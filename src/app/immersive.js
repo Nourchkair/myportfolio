@@ -10,7 +10,7 @@ import {
 import { parseRoute, normalizePath } from './routes.js?v=2';
 import { createStore, initialState } from './store.js';
 import { installCommandApi } from './commands.js?v=2';
-import { createPresentationController } from './presentation.js?v=31';
+import { createPresentationController } from './presentation.js?v=32';
 
 const SITE_LOCALE=getSiteLocale();
 const PROJECTS=localizedProjects(SITE_LOCALE);

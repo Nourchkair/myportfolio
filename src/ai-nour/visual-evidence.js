@@ -17,6 +17,12 @@ export function planPortfolioEvidence(message, context, validate) {
     const result = validate(name, args);
     return result.ok ? { mode, actions: result.actions || [result.action] } : { mode: 'conversation' };
   };
+  if (context.live === true && /\b(walk me through (?:(?:the|your) )?(?:whole )?portfolio|give me (?:a )?(?:portfolio )?tour|show me around(?: your)? portfolio|tour of (?:the )?portfolio|tell me the story of your career|fais(?:-moi)? visiter|presentez-moi votre parcours|raconte(?:z)?(?:-moi)? votre parcours|tour d.horizon)\b/.test(query)) {
+    const scope = /\b(journey|career|parcours|carriere)\b/.test(query) ? 'journey'
+      : /\b(brain|thinking|mindset|reflexion|approche)\b/.test(query) ? 'brain'
+        : /\b(projects?|projets?|work|travaux)\b/.test(query) ? 'projects' : 'all';
+    return resolved('presentation', 'presentPortfolio', { scope });
+  }
   if (/\b(this|that|ceci|cela|ca|cet element|cette etape)\b/.test(query) && /\b(how|explain|quoi|comment|expliquez|fonctionne)\b/.test(query)) {
     const reference = context.interaction?.selection || context.interaction?.click || context.interaction?.focus;
     if (reference?.targetId && visible(reference.targetId)) return resolved('emphasis', 'pointToElement', { targetId: reference.targetId });
