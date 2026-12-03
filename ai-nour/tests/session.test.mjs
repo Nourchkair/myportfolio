@@ -67,6 +67,15 @@ test('live system prompt uses structured layers, compact facts and interruption 
   assert.doesNotMatch(prompt, /\bPERSONA\b/);
 });
 
+test('both modalities prioritize intentional references and current audience goals', () => {
+  for (const mode of ['text', 'live']) {
+    const prompt = buildSystemPrompt({ mode, locale: 'fr', operatorStyle: true, persona: 'Concise example-based explanations.' });
+    assert.match(prompt, /current goal, not a permanent label/);
+    assert.match(prompt, /passive hover or scrolling never outranks/);
+    assert.match(prompt, /Concise example-based explanations/);
+  }
+});
+
 test('history removes a leading assistant message and maps roles', async () => {
   const messages = [
     { role: 'assistant', content: 'old' },

@@ -485,6 +485,7 @@ export async function buildLiveSetup({ db, config, flags, session, locale, body,
     brief,
     locale: detected,
     mode: 'live',
+    operatorStyle: true,
     portfolioContext: contextInstruction(portfolioContext),
     visitor
   });

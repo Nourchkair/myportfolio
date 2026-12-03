@@ -1,8 +1,8 @@
 const TYPE_SIGNALS = {
-  recruiter: /\b(recruit(?:er|ing|ment)?|hiring|hire|candidate|role|position|opening|job|resume|cv|talent|interview)\b/i,
-  business_owner: /\b(business owner|founder|company|my business|our business|operations|operational|customers?|revenue|sales team|agency|firm|clinic|store|restaurant|logistics)\b/i,
-  technical: /\b(engineer|developer|technical|architecture|api|code|implementation|stack|model|llm|rag|integration|deploy|database|agent)\b/i,
-  collaborator: /\b(collaborat|partner|partnership|co-?found|build together|work together|freelance|consulting)\b/i
+  recruiter: /\b(recruit(?:er|ing|ment)?|hiring|hire|candidate|role|position|opening|job|resume|cv|talent|interview|recrut\w+|embauch\w+|poste|candidature)\b/i,
+  business_owner: /\b(business owner|founder|company|my business|our business|operations|operational|customers?|revenue|sales team|agency|firm|clinic|store|restaurant|logistics|mon entreprise|notre entreprise|fondateur|fondatrice|equipe commerciale|chiffre d.affaires)\b/i,
+  technical: /\b(engineer|developer|technical|architecture|api|code|implementation|stack|model|llm|rag|integration|deploy|database|agent|ingenieur\w*|developpeu\w+|technique|deploiement|base de donnees)\b/i,
+  collaborator: /\b(collaborat\w*|partner|partnership|co-?found|build together|work together|freelance|consulting|partenariat|travailler ensemble)\b/i
 };
 
 const INDUSTRY_TERMS = [
@@ -103,9 +103,10 @@ export function updateVisitorProfile(current = null, { userText = '', assistantT
   if (!userText.trim()) return profile;
 
   profile.typeScores = { ...emptyVisitorProfile().typeScores, ...(profile.typeScores || {}) };
-  const typeText = userText.replace(/\b(not technical|non-?technical|don't know code|do not code)\b/gi, ' ');
+  const typeText = userText.normalize('NFKD').replace(/\p{M}/gu, '')
+    .replace(/\b(not technical|non-?technical|don't know code|do not code|pas technique|ne suis pas technique)\b/gi, ' ');
   for (const [type, pattern] of Object.entries(TYPE_SIGNALS)) {
-    if (pattern.test(typeText)) profile.typeScores[type] = Number(profile.typeScores[type] || 0) + 1;
+    profile.typeScores[type] = Math.min(5, Number(profile.typeScores[type] || 0) * 0.8 + (pattern.test(typeText) ? 1 : 0));
   }
   const ranked = Object.entries(profile.typeScores).sort((a, b) => b[1] - a[1]);
   const previousType = current?.primaryType;

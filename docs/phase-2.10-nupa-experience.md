@@ -48,6 +48,13 @@
 - 45 s Worker deadline includes model retries/rounds and reply commit; 48 s browser fallback. Provider requests receive the abort signal; checks before tools/commit avoid continuing new work after cancellation. D1 commit in progress may still finish; same-ID retry safely replays. If provider usage is unknown, the reservation remains held for conservative expiry settlement. Public chat no longer starts optional paid summaries on the response path; existing summaries and recent context remain available, but replacement long-session compaction is pending. Text renders before applying any confirmed visual effects, separately reporting failures.
 - Validation: 160 Worker tests including SSE and truncated NDJSON; local workerd negotiated NDJSON completion, JSON fallback and same-ID replay. No comparable real time-to-first-text or cost measurement. Explicit browser cancel affordance and full tool-assisted streaming remain outside this checkpoint.
 
+## 2.10.8 — Conversational adaptation
+
+**Starting commit:** `7f3b1b8`. **Status:** implemented and prompt/unit-validated; subjective acceptance pending. See “Align bilingual visitor adaptation and operator style”.
+
+- Shared adaptation rules now emphasize the current goal, evidence depth, intentional references over passive motion, clarification only when consequential, and a natural exit from detailed discussion. Added French audience-language signals, bounded score decay, and compatible admin style preferences in Live without duplicating the default long persona. No inferred sensitive traits, new tool permissions, voice, model, or pronunciation changes.
+- Worker tests 161/161. Checks compare both modality prompts and exercise the existing identity, persona, pronunciation, visitor and knowledge fixtures. Real conversational quality, bilingual fluency and per-turn token deltas have not been measured.
+
 ## 2.10.1 — Baseline audit (2026-12-03)
 
 **Scope:** audit and architecture proposal only. No runtime, schema, layout, provider, billing, or deployment changes. After fetching `origin`, the dedicated branch `feature/nupa-experience-reliability` was created in the sibling worktree `nupa-experience-reliability` at `origin/main` (`2ea073b`). Phase 2.9 was reviewed from its committed ref `phase2/phase-2.9-secure-data-foundations` (`18b6fee`), not from its working files. No merge, push, or deployment. This report is the sole audit commit; subsequent phases are not started.
