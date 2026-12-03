@@ -352,7 +352,7 @@ function composerMarkup() {
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7.1" y="3.1" width="5.8" height="9.2" rx="2.9"/><path d="M4.8 9.6a5.2 5.2 0 0 0 10.4 0M10 15v2.2M7.8 17.2h4.4"/><path class="ainour-mic-slash" d="M3 3l14 14"/></svg>
         </button>
         <button class="ainour-compose-btn ainour-send" id="ainourSend" type="submit" aria-label="Send message" title="Send" hidden>
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16.5v-13M4.5 9 10 3.5 15.5 9"/></svg>
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16.5v-13M4.5 9 10 3.5 15.5 9"/><rect x="5" y="5" width="10" height="10" rx="1" hidden/></svg>
         </button>
       </div>
     </form>`;
@@ -557,6 +557,13 @@ function mount() {
   els.pillVoice.addEventListener('click', () => {
     if (voice.active && state.voice !== 'connecting') toggleMicMute();
     else if (!voiceIsActive()) void startVoice();
+  });
+  els.send.addEventListener('click', (event) => {
+    if (!state.chatCancel) return;
+    event.preventDefault();
+    aiActionEpoch++;
+    window.NourOS?.cancelPresentationActions?.();
+    state.chatCancel.abort();
   });
   panel.addEventListener('click', (event) => {
     const action = event.target.closest('[data-ainour]')?.dataset.ainour;
@@ -903,8 +910,15 @@ function updatePill() {
   els.pillVoice.title = exhausted
     ? (fr ? 'Temps de voix écoulé' : 'Voice time used')
     : micLabel;
-  els.send.hidden = !typing;
-  els.send.disabled = state.busy || state.submitting || state.resetting;
+  const stoppable = Boolean(state.chatCancel);
+  els.send.hidden = !typing && !stoppable;
+  els.send.type = stoppable ? 'button' : 'submit';
+  els.send.querySelector('path').toggleAttribute('hidden', stoppable);
+  els.send.querySelector('rect').toggleAttribute('hidden', !stoppable);
+  const sendLabel = stoppable ? (fr ? 'Arrêter la réponse' : 'Stop response') : (fr ? 'Envoyer le message' : 'Send message');
+  els.send.setAttribute('aria-label', sendLabel);
+  els.send.title = sendLabel;
+  els.send.disabled = !stoppable && (state.busy || state.submitting || state.resetting);
   els.reset.disabled = state.busy || state.submitting || state.resetting || voice.stopping;
   const presentation = voice.active && !voice.stopping && state.voice !== 'connecting' && state.presentation.active;
   if (els.pillPause) {
@@ -2470,15 +2484,18 @@ async function sendMessage(event, options = {}) {
   const attempt = state.retryChat?.sessionId === sessionBeforeRequest && state.retryChat?.message === message && showUser
     ? state.retryChat : { sessionId: sessionBeforeRequest, message, id: randomId(12), navigationEpoch };
   if (showUser) state.retryChat = attempt;
+  const cancellation = !(voice.active && voice.typedTurns && showUser) ? new AbortController() : null;
+  state.chatCancel = cancellation;
+  updatePill();
   try {
     const context = portfolioContext();
     const httpAbort = new AbortController();
-    const data = voice.active && voice.typedTurns && showUser ? await submitLiveText(attempt, locale) : await boundedVoiceOperation(undefined, 48_000, 'CHAT_TIMEOUT', () => api('/api/chat', {
+    const data = !cancellation ? await submitLiveText(attempt, locale) : await boundedVoiceOperation(cancellation.signal, 48_000, 'CHAT_TIMEOUT', () => api('/api/chat', {
       method: 'POST',
       headers: { accept: 'application/x-ndjson' },
       signal: httpAbort.signal,
       onDelta: (text) => {
-        if (httpAbort.signal.aborted) return;
+        if (httpAbort.signal.aborted || cancellation.signal.aborted) return;
         pendingReply.pending = false;
         pendingReply.streaming = true;
         pendingReply.content = (pendingReply.content || '') + text;
@@ -2492,6 +2509,7 @@ async function sendMessage(event, options = {}) {
         portfolioContext: context
       })
     })).finally(() => httpAbort.abort());
+    state.chatCancel = null;
     sent = true;
     if (state.retryChat === attempt) state.retryChat = null;
     if (draft !== null && els.input.value === draft) {
@@ -2516,6 +2534,11 @@ async function sendMessage(event, options = {}) {
     }
   } catch (error) {
     state.messages = state.messages.filter((item) => item !== pendingReply && (sent || item !== userMessage));
+    if (cancellation?.signal.aborted) {
+      renderThread();
+      showChatNotice(locale === 'fr' ? 'Réponse arrêtée. Votre brouillon est conservé.' : 'Response stopped. Your draft is still here.');
+      return;
+    }
     if (error?.code === 'CONSENT_REQUIRED') {
       state.sessionConsentRequired = true;
       renderThread();
@@ -2542,6 +2565,7 @@ async function sendMessage(event, options = {}) {
     pauseAi(error);
     showChatNotice(friendlyAiMessage(error));
   } finally {
+    state.chatCancel = null;
     state.busy = false;
     updatePill();
   }
@@ -2884,6 +2908,8 @@ function parseAudioFormat(mimeType) {
 }
 
 function stopPlayback(fadeMs = 30, reason = 'unspecified') {
+  for (const timer of voice.deliveryTimers || []) clearTimeout(timer);
+  voice.deliveryTimers?.clear();
   const context = voice.outputContext;
   const now = context?.currentTime || 0;
   const fade = Math.max(0, fadeMs) / 1000;
@@ -2920,6 +2946,26 @@ function stopPlayback(fadeMs = 30, reason = 'unspecified') {
   voice.playbackLead = PLAYBACK_MIN_LEAD;
   voice.chunksSinceUnderrun = 0;
   updatePill();
+}
+
+function acknowledgePlayedSegment(id) {
+  const context = voice.outputContext;
+  if (!context || !voice.responseInFlightAudio || !/^[a-f0-9-]{36}$/.test(id || '')) return;
+  const generation = voice.generation;
+  const epoch = voice.responseFence.epoch;
+  const end = voice.nextPlayTime;
+  const deadline = performance.now() + 45_000;
+  const timers = voice.deliveryTimers;
+  const poll = () => {
+    if (generation !== voice.generation || epoch !== voice.responseFence.epoch || !canSendLive() || performance.now() > deadline) return;
+    if (context.state === 'running' && context.currentTime >= end) {
+      try { voice.session.sendDelivery(id); } catch {}
+      return;
+    }
+    const timer = setTimeout(() => { timers.delete(timer); poll(); }, 100);
+    timers.add(timer);
+  };
+  poll();
 }
 
 function cancelVoiceOutput(reason, providerBoundary = false) {
@@ -4092,6 +4138,8 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
   voice.responseFence = new ResponseFence();
   voice.responseInFlight = false;
   voice.responseInFlightAudio = false;
+  voice.deliveryTimers = new Set();
+  voice.playbackReceipts = false;
   voice.evidenceHandled = false;
   voice.modelVisual = false;
   const setup = (operation) => boundedVoiceOperation(lifecycle.signal, VOICE_TIMEOUTS.setup, 'SETUP_TIMEOUT', operation);
@@ -4195,7 +4243,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
       channelCount: micSettings.channelCount ?? null,
       worklet: Boolean(voice.micNode)
     });
-    const transport = await setup(() => gateway ? import('./voice-gateway.js?v=6') : import('./vendor/genai.js'));
+    const transport = await setup(() => gateway ? import('./voice-gateway.js?v=7') : import('./vendor/genai.js'));
     if (generation !== voice.generation) return false;
     voice.active = true;
     voice.startPhase = 'connect';
@@ -4207,6 +4255,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
           lastLiveContext = '';
           voice.socketOpen = true;
           voice.startPhase = 'connected';
+          if (voice.playbackReceipts) { try { voice.session.sendDelivery(true); } catch {} }
         },
         onmessage: async (message) => {
           if (generation !== voice.generation || !voice.active) return;
@@ -4254,6 +4303,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
           }
           if (message.usageMetadata) { voice.usage = message.usageMetadata; noteLiveUsage(message.usageMetadata); }
           if (message.serverContent?.turnComplete) {
+            if (!suppressed) acknowledgePlayedSegment(message.playbackReceipt);
             if (voice.narrationSegment?.standalone) voice.narrationSegment = null;
             voice.evidenceHandled = false;
             voice.modelVisual = false;
@@ -4317,6 +4367,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
         onstatus: (status) => {
           if (generation !== voice.generation) return;
           if (status.typedTurns === 1) voice.typedTurns = true;
+          if (status.playbackReceipts === 1) voice.playbackReceipts = true;
           if (status.typedId && status.typedId === voice.pendingTyped?.id) {
             if (status.typedStatus === 'accepted') {
               voice.pendingTyped.accepted = true;

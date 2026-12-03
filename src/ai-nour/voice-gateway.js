@@ -49,6 +49,7 @@ export function openVoiceGateway(apiBase, ticket, callbacks) {
     notePlaybackError: () => count('audioFailures'),
     sendRealtimeInput: (realtimeInput) => send({ realtimeInput }),
     sendToolResponse: (toolResponse) => send({ toolResponse }),
+    sendDelivery: (delivery) => send({ delivery }),
     sendClientContent({ turns, turnComplete, resumeId, typedId }) {
       const turn = typeof turns === 'string' ? { role: 'user', parts: [{ text: turns }] } : turns;
       send({ clientContent: { turns: [turn], turnComplete, resumeId, typedId } });

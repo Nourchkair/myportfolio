@@ -71,6 +71,7 @@ export class VoiceGateway {
   async connect(request) {
     if (this.active) throw new AppError(409, 'LIVE_SESSION_LIMIT', 'Voice is already active');
     this.active = { pending: true };
+    let lease;
     try {
       const ticket = await this.state.storage.transaction(async (tx) => {
         const record = await tx.get('ticket');
@@ -82,15 +83,22 @@ export class VoiceGateway {
       });
       if (!ticket) throw new AppError(401, 'INVALID_TICKET', 'Voice ticket is invalid or expired');
       const flags = await requireLive(this.db);
-      const session = await getOwnedSession({ db: this.db, sessionId: ticket.sessionId, ownerHash: ticket.owner });
+      let session = await getOwnedSession({ db: this.db, sessionId: ticket.sessionId, ownerHash: ticket.owner });
       requireCurrentConsent(session, this.config);
-      const setup = await buildLiveSetup({ db: this.db, config: this.config, flags, session, locale: ticket.locale, body: ticket, now: Date.now() });
       const now = Date.now();
       const periodEnd = voicePeriodEnd(now, this.config.voiceGateway.resetMinuteUtc);
       const [browser, relay] = Object.values(new WebSocketPair());
       const upgrade = () => new Response(null, { status: 101, webSocket: browser, headers: { 'Sec-WebSocket-Protocol': GATEWAY_PROTOCOL } });
-      let admission;
+      let admission, setup;
       try {
+        const token = crypto.randomUUID();
+        if (!await this.db.acquireConversation(session.id, token, now, 15 * 60_000)) {
+          throw new AppError(409, 'CONVERSATION_BUSY', 'Another tab is using this conversation');
+        }
+        lease = { sessionId: session.id, token };
+        session = await getOwnedSession({ db: this.db, sessionId: session.id, ownerHash: ticket.owner });
+        requireCurrentConsent(session, this.config);
+        setup = await buildLiveSetup({ db: this.db, config: this.config, flags, session, locale: ticket.locale, body: ticket, now });
         admission = await this.ledger.admit({ owner: ticket.owner, sessionId: session.id, now, periodEnd,
           amount: Math.max(SETUP_HOLD, OUTPUT_HEADROOM) });
       } catch (error) {
@@ -103,12 +111,14 @@ export class VoiceGateway {
       relay.accept();
       const active = {
         ...admission, owner: ticket.owner, relay, session, setup, admittedAt: now,
+        conversationLease: lease.token,
         lastTraffic: now, lastActivity: now, tools: new Map(), retiredTools: new Map(), user: '', assistant: '',
         inputBudget: createGatewayInputBudget(now), bytesIn: 0, bytesOut: 0, path: {},
         usage: { usdMicros: 0, inputTokens: 0, outputTokens: 0 }, missingUsage: false
       };
       this.active = active;
-      this.send(active, { gateway: { traceId: active.id, typedTurns: 1 } });
+      lease = null;
+      this.send(active, { gateway: { traceId: active.id, typedTurns: 1, playbackReceipts: 1 } });
       const browserEnded = () => { void this.end(active, 'DISCONNECTED'); };
       relay.addEventListener('message', (event) => this.receiveBrowser(active, event.data));
       relay.addEventListener('close', browserEnded);
@@ -120,6 +130,7 @@ export class VoiceGateway {
       void this.openUpstream(active);
       return upgrade();
     } finally {
+      if (lease) await this.db.releaseConversation(lease.sessionId, lease.token).catch(() => {});
       if (this.active?.pending) this.active = null;
     }
   }
@@ -277,6 +288,13 @@ export class VoiceGateway {
       return void this.end(active, 'VOICE_STREAM_RATE_LIMITED', { scope: inputBudget.scope });
     }
     if (frame.ping) return;
+    if (frame.delivery) {
+      if (frame.delivery === true) active.playbackReceipts = true;
+      else if (active.deliveryIds?.delete(frame.delivery)) {
+        active.queue = (active.queue || Promise.resolve()).then(() => this.db.confirmGatewayDelivery(active.session.id, frame.delivery)).catch(() => {});
+      }
+      return;
+    }
     if (!active.coveredUntil || now >= active.coveredUntil) {
       return void this.end(active, now >= active.deadline ? active.deadlineCode : 'GATEWAY_TIMEOUT');
     }
@@ -485,7 +503,16 @@ export class VoiceGateway {
       active.pendingUsage = false;
       active.audioTailBytes = 0;
       if (active.typedTurn) await this.persistTyped(active);
-      else await this.persist(active);
+      else {
+        const deliveryId = active.playbackReceipts && active.assistant.trim() ? crypto.randomUUID() : null;
+        await this.persist(active, deliveryId);
+        if (deliveryId && !active.ended) {
+          active.deliveryIds ??= new Set();
+          active.deliveryIds.add(deliveryId);
+          if (active.deliveryIds.size > 8) active.deliveryIds.delete(active.deliveryIds.values().next().value);
+          message.playbackReceipt = deliveryId;
+        }
+      }
       active.turnRequested = false;
       active.audioTurnPending = false;
       active.outputInterrupted = false;
@@ -522,18 +549,18 @@ export class VoiceGateway {
     active.turnUsage = null;
   }
 
-  async persist(active) {
+  async persist(active, deliveryId) {
     const userText = active.user.trim();
     const assistantText = active.assistant.trim();
     if (!userText && !assistantText) return;
     const now = Date.now();
     await this.db.appendGatewayTurn({
-      sessionId: active.session.id, ownerHash: active.owner, userText, assistantText, now,
+      sessionId: active.session.id, ownerHash: active.owner, userText, assistantText, now, deliveryId, lease: active.conversationLease,
       locale: userText ? detectLocale(userText) : active.setup.detected, expiresAt: now + this.config.limits.sessionTtlMs
     });
     active.user = '';
     active.assistant = '';
-    active.session.updatedAt = now;
+    active.session.updatedAt = Math.max(active.session.updatedAt + 1, now);
   }
 
   async persistTyped(active) {
@@ -541,11 +568,11 @@ export class VoiceGateway {
     const reply = active.assistant.trim();
     const now = Date.now();
     const interrupted = active.outputInterrupted || !reply;
-    await this.db.appendTextTurn({ sessionId: active.session.id, turnId, userText: text,
+    if (!await this.db.appendTextTurn({ sessionId: active.session.id, turnId, userText: text,
       assistantText: interrupted ? '' : reply, locale: detectLocale(text), usage: {},
       meta: { source: 'live_typed', status: interrupted ? 'interrupted' : 'completed' },
-      now, expiresAt: now + this.config.limits.sessionTtlMs });
-    active.session.updatedAt = now;
+      lease: active.conversationLease, now, expiresAt: now + this.config.limits.sessionTtlMs })) throw new Error('Conversation lease expired');
+    active.session.updatedAt = Math.max(active.session.updatedAt + 1, now);
     active.typedTurn = null;
     active.assistant = '';
     if (!active.ended) this.send(active, { gateway: { typedId, typedStatus: interrupted ? 'interrupted' : 'completed', ...(interrupted ? {} : { reply }) } });
@@ -554,7 +581,7 @@ export class VoiceGateway {
   async persistFinalTranscript(active) {
     try {
       if (active.typedTurn) { active.outputInterrupted = true; await this.persistTyped(active); }
-      await this.persist(active);
+      await this.persist(active, active.playbackReceipts && active.assistant.trim() ? crypto.randomUUID() : null);
     } catch {
       await this.db.logEvent({
         level: 'warning', event: 'live.gateway.transcript_save_failed', now: Date.now(),
@@ -618,10 +645,12 @@ export class VoiceGateway {
       }
       await savedTranscript;
       await this.ledger.settle(active.id, active.ended, { ...usage, incomplete });
-      if (active.handle && active.reason === 'ENDED' && !active.pendingUsage) {
+      if (active.handle && active.reason === 'ENDED' && !active.pendingUsage && !active.deliveryIds?.size) {
         await this.state.storage.put('resume', {
           handle: active.handle, sessionId: active.session.id, updatedAt: active.session.updatedAt, expiresAt: Date.now() + RESUME_MS
         });
+      } else {
+        await this.state.storage.delete('resume');
       }
       await this.db.logEvent({ level: 'info', event: 'live.gateway.closed', now: active.ended, detail: {
         traceId: active.id, path: active.path, reason: active.reason, setupMs: active.startedAt ? active.startedAt - active.admittedAt : null,
@@ -641,6 +670,7 @@ export class VoiceGateway {
     } catch {
       this.send(active, { gateway: { ended: true, code: 'UNAVAILABLE' } });
     } finally {
+      await this.db.releaseConversation(active.session.id, active.conversationLease).catch(() => {});
       if (this.active === active) this.active = null;
       close(active.relay, 1000, 'Session ended');
     }

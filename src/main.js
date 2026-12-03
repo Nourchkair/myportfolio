@@ -1,4 +1,4 @@
-import './app/immersive.js?v=76';
+import './app/immersive.js?v=77';
 
 const aiNourParams = new URLSearchParams(location.search);
 const aiNourMode = aiNourParams.get('ainour');
@@ -9,7 +9,7 @@ const aiNourEnabled = !aiNourLocal
   || (aiNourLocal && aiNourMode === 'dev');
 
 if (aiNourEnabled) {
-  import('./ai-nour/companion.js?v=148')
+  import('./ai-nour/companion.js?v=149')
     .then((module) => module.mountCompanion())
     .catch((error) => console.warn('Nupa companion could not start', error));
 }

@@ -368,7 +368,7 @@ function applyLocaleToDocument() {
   document.querySelectorAll('[data-site-language-toggle]').forEach(button => {
     button.textContent = locale === 'fr' ? 'EN' : 'FR';
     const targetLocale = locale === 'fr' ? 'en' : 'fr';
-    button.setAttribute('aria-label', siteText('legal.language', locale, targetLocale));
+    button.setAttribute('aria-label', `${button.textContent} — ${siteText('legal.language', locale, targetLocale)}`);
     button.setAttribute('title', siteText('legal.language', locale, targetLocale));
     button.setAttribute('aria-pressed', String(locale === 'fr'));
   });

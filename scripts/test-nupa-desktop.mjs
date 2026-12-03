@@ -60,6 +60,8 @@ try {
   const unexpectedRequests = [];
   let remainingMs = 600_000;
   let releaseChat;
+  const cancelRequestStarted = Promise.withResolvers();
+  const cancelReply = Promise.withResolvers();
   let failChat = false;
   let lateTool;
   let completeLateTool;
@@ -154,6 +156,12 @@ try {
     if (pathname.startsWith('/api/session/')) return json({ session: sessions.get(pathname.split('/').at(-1)) });
     if (pathname === '/api/chat') {
       chatSessions.push(body.sessionId);
+      if (body.message === 'Explain Dispatch cancellation fixture.') {
+        cancelRequestStarted.resolve();
+        await cancelReply.promise;
+        return json({ sessionId: body.sessionId, locale: 'en', reply: 'Obsolete cancelled answer.',
+          actions: [{ type: 'navigate', section: 'home' }] }).catch(() => {});
+      }
       if (failChat) return json({ error: { code: 'PROVIDER_ERROR' } }, 502);
       if (!releaseChat && chatSessions.length === 1) await new Promise((done) => { releaseChat = done; });
       const reply = body.message.includes('present')
@@ -378,6 +386,13 @@ try {
   await panel.locator('[data-ainour="minimize"]').click();
   await hidden(panel);
 
+  const evidencePcm = Buffer.alloc(4800).toString('base64');
+  sendFrame({ serverContent: { inputTranscription: { text: 'Quelle expérience Nour a-t-il en vente ?' } } });
+  sendFrame({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: evidencePcm } }] } } });
+  await wait(() => window.NourOS?.getStatus().route === '/journey/sales');
+  sendFrame({ serverContent: { turnComplete: true } });
+  await dockState('state', 'listening');
+
   sendFrame({ toolCall: { functionCalls: [{ id: 'mock-tool', name: 'presentProject', args: { projectId: 'safiy' } }] } });
   await withTimeout(toolAcknowledged.promise, 'Gateway did not receive the tool response');
   const pause = dock.locator('[data-ainour="presentation-pause"]');
@@ -508,6 +523,15 @@ try {
   await wait(() => document.querySelector('#ainourPill').dataset.compose === 'idle');
   assert.equal(await input.inputValue(), '');
   assert.equal(await thread.getByText('Is text still available?').count(), 1);
+  await input.fill('Explain Dispatch cancellation fixture.');
+  await input.press('Enter');
+  await withTimeout(cancelRequestStarted.promise, 'Cancellation request did not start');
+  await page.getByRole('button', { name: 'Stop response' }).click();
+  await visible(thread.getByText('Response stopped. Your draft is still here.'));
+  cancelReply.resolve();
+  assert.equal(await input.inputValue(), 'Explain Dispatch cancellation fixture.');
+  assert.equal(await thread.getByText('Obsolete cancelled answer.').count(), 0);
+  await input.fill('');
   await panel.locator('#ainourReset').click();
   await hidden(thread.getByText('Tell me about Safiy.'));
   assert.equal(sessions.size, 2);

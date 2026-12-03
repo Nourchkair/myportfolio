@@ -339,11 +339,11 @@ function bodyHTML(item){
     </div>`;
 }
 function cardHTML(item,i,deckName){
-  return `<article class="os-card" data-type="${item.type}" data-deck="${deckName}" data-deck-index="${i}" data-card="${deckName}-${i}" aria-label="${t('card.aria',SITE_LOCALE,cardLabel(item))}" tabindex="0">
+  return `<div class="os-card" data-type="${item.type}" data-deck="${deckName}" data-deck-index="${i}" data-card="${deckName}-${i}" tabindex="0">
     ${artHTML(item)}
     <div class="card-caption"><b>${cardLabel(item)}</b><span>${cardSub(item)}</span></div>
     <div class="card-body">${bodyHTML(item)}</div>
-  </article>`;
+  </div>`;
 }
 let cardEls=[];
 let cardTransitionAnimations=[];
@@ -474,7 +474,7 @@ function updateCards(){
     const hidden=pos==='pos-hidden';
     el.inert=hidden;
     el.setAttribute('aria-hidden',hidden?'true':'false');
-    if(isActive) el.removeAttribute('role');
+    if(isActive) el.setAttribute('role','article');
     else el.setAttribute('role','button');
     el.removeAttribute('aria-label');
     el.tabIndex=hidden||isActive?-1:0;
@@ -1397,7 +1397,7 @@ function projectOverviewBriefHTML(p){
   const what=Array.isArray(o.whatItIs)?o.whatItIs:[o.whatItIs];
   return `<div class="pw-overview-cta-slot" data-mobile-flow-slot></div>
   <section class="pw-window pw-overview-window pw-overview-what" aria-labelledby="pwOverviewWhatTitle">
-    <div class="pw-overview-body">
+    <div class="pw-overview-body" tabindex="0">
       <h2 id="pwOverviewWhatTitle">${t('project.overview.what',SITE_LOCALE)}</h2>
       ${what.map(t=>`<p class="pw-overview-lead">${escHTML(t)}</p>`).join('')}
       ${o.provenance?`<p class="pw-overview-provenance">${escHTML(o.provenance)}</p>`:''}
@@ -1429,7 +1429,7 @@ function projectContributionHTML(o){
 function projectOverviewValueHTML(p){
   const o=p.overview;
   return `<section class="pw-window pw-overview-window pw-overview-value" aria-labelledby="pwOverviewValueTitle">
-    <div class="pw-overview-body">
+    <div class="pw-overview-body" tabindex="0">
       <h2 id="pwOverviewValueTitle">${t('project.overview.value',SITE_LOCALE)}</h2>
       <ul class="pw-overview-list pw-overview-list--value">${o.value.map(item=>`<li>${escHTML(item)}</li>`).join('')}</ul>
       ${projectContributionHTML(o)}

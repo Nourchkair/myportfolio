@@ -53,7 +53,19 @@ test('text reservations enforce UTC day and month windows atomically', async (t)
       cost: { reserveText: async () => ({ id: `text-${++reservations}` }), recordText: async () => 1,
         reconcileText: async () => {}, budget: async () => ({ allowed: true }) }, requestId: 'test-chat'
     };
-    const initial = await handleChat(args);
+    const started = Promise.withResolvers();
+    const release = Promise.withResolvers();
+    const first = handleChat({ ...args, provider: { generate: async () => {
+      started.resolve();
+      await release.promise;
+      return args.provider.generate();
+    } } });
+    await started.promise;
+    try {
+      await assert.rejects(handleChat({ ...args, body: { ...args.body, clientMessageId: 'second-tab' } }), { code: 'CONVERSATION_BUSY' });
+      assert.equal(await db.acquireConversation('chat-session', 'voice-tab', Date.now(), 900000), false);
+    } finally { release.resolve(); }
+    const initial = await first;
     const replay = await handleChat(args);
     assert.equal(replay.replayed, true);
     assert.equal(replay.reply, initial.reply);
@@ -62,6 +74,19 @@ test('text reservations enforce UTC day and month windows atomically', async (t)
     assert.equal(reservations, 1);
     assert.equal((await db.listMessages('chat-session')).length, 2);
     await assert.rejects(handleChat({ ...args, body: { ...args.body, message: 'A different message.' } }), { status: 409 });
+
+    const deltas = [];
+    const streamed = await handleChat({ ...args, requestId: 'test-stream', onDelta: (value) => deltas.push(value),
+      body: { ...args.body, clientMessageId: 'stream-1', message: 'How does Dispatch work?' },
+      provider: { generate: async ({ tools, onDelta, systemInstruction }) => {
+        assert.deepEqual(tools, []);
+        assert.match(systemInstruction, /Dispatch/);
+        onDelta('Dispatch coordinates ');
+        onDelta('service operations.');
+        return { text: 'Dispatch coordinates service operations.', usage: { prompt: 12, output: 5 } };
+      } } });
+    assert.deepEqual(deltas, ['Dispatch coordinates ', 'service operations.']);
+    assert.equal(streamed.reply, deltas.join(''));
   });
   const now = Date.UTC(2026, 11, 20, 12, 0, 1);
   const dayStart = Date.UTC(2026, 11, 20);

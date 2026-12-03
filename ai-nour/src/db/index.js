@@ -74,26 +74,35 @@ export function createDb(d1) {
     ).bind(id, sessionId, role, content, locale, createdAt, tokenCount, JSON.stringify(meta)).run();
   }
 
-  async function appendGatewayTurn({ sessionId, ownerHash, locale, userText, assistantText, now, expiresAt }) {
+  async function appendGatewayTurn({ sessionId, ownerHash, locale, userText, assistantText, now, expiresAt, deliveryId, lease }) {
+    const gate = `(? IS NULL OR EXISTS (SELECT 1 FROM action_ledger WHERE action_key=? AND action_type='conversation_lease' AND payload=? AND created_at>?))`;
+    const fence = [lease ?? null, `conversation:${sessionId}`, lease ?? null, now];
     const messages = [['user', userText], ['assistant', assistantText]].flatMap(([role, content], index) => content ? [
       d1.prepare(`
         INSERT INTO session_messages(id,session_id,role,content,locale,created_at,meta_json)
-        SELECT ?,id,?,?,?,?,? FROM sessions WHERE id=? AND owner_hash=? AND expires_at>?
-      `).bind(crypto.randomUUID(), role, content, locale, now + index, '{"source":"live_gateway"}', sessionId, ownerHash, now)
+        SELECT ?,id,?,?,?,MAX(?,COALESCE((SELECT MAX(created_at)+1 FROM session_messages WHERE session_id=?),0)),?
+        FROM sessions WHERE id=? AND owner_hash=? AND expires_at>? AND ${gate}
+      `).bind(role === 'assistant' && deliveryId ? deliveryId : crypto.randomUUID(), role, content, locale, now + index, sessionId,
+        JSON.stringify({ source: 'live_gateway', ...(role === 'assistant' && deliveryId ? { delivery: 'unconfirmed' } : {}) }), sessionId, ownerHash, now, ...fence)
     ] : []);
     await d1.batch([
       ...messages,
       d1.prepare(`
         UPDATE sessions SET state_json=json_set(state_json,'$.locale',?,'$.lastTurnAt',?),
-          turn_count=turn_count+?, updated_at=MAX(updated_at,?), expires_at=MAX(expires_at,?)
-        WHERE id=? AND owner_hash=? AND expires_at>?
-      `).bind(locale, now, Number(Boolean(assistantText)), now, expiresAt, sessionId, ownerHash, now)
+          turn_count=turn_count+?, updated_at=MAX(updated_at+1,?), expires_at=MAX(expires_at,?)
+        WHERE id=? AND owner_hash=? AND expires_at>? AND ${gate}
+      `).bind(locale, now, Number(Boolean(assistantText)), now, expiresAt, sessionId, ownerHash, now, ...fence)
     ]);
+  }
+
+  async function confirmGatewayDelivery(sessionId, id) {
+    return d1.prepare(`UPDATE session_messages SET meta_json=json_set(meta_json,'$.delivery','estimated_played')
+      WHERE session_id=? AND id=? AND role='assistant' AND json_extract(meta_json,'$.delivery')='unconfirmed'`).bind(sessionId, id).run();
   }
 
   async function listMessages(sessionId, limit = 50) {
     const result = await d1.prepare(
-      'SELECT * FROM session_messages WHERE session_id=? ORDER BY created_at DESC, id DESC LIMIT ?'
+      'SELECT * FROM session_messages WHERE session_id=? ORDER BY created_at DESC, rowid DESC LIMIT ?'
     ).bind(sessionId, limit).all();
     return (result.results || []).map(mapMessage).reverse();
   }
@@ -105,17 +114,21 @@ export function createDb(d1) {
     return { user: messages.find((item) => item.role === 'user'), assistant: messages.find((item) => item.role === 'assistant') };
   }
 
-  async function appendTextTurn({ sessionId, turnId, userText, assistantText, locale, usage, meta, visitor, now, expiresAt }) {
+  async function appendTextTurn({ sessionId, turnId, userText, assistantText, locale, usage, meta, visitor, now, expiresAt, lease }) {
+    const gate = `(? IS NULL OR EXISTS (SELECT 1 FROM action_ledger WHERE action_key=? AND action_type='conversation_lease' AND payload=? AND created_at>?))`;
+    const fence = [lease ?? null, `conversation:${sessionId}`, lease ?? null, now];
     const write = (role, text, timestamp, tokens, metadata) => d1.prepare(`
-      INSERT INTO session_messages(id,session_id,role,content,locale,created_at,token_count,meta_json) VALUES(?,?,?,?,?,?,?,?)
-    `).bind(`${turnId}:${role}`, sessionId, role, text, locale, timestamp, tokens, JSON.stringify(metadata));
-    await d1.batch([
+      INSERT INTO session_messages(id,session_id,role,content,locale,created_at,token_count,meta_json)
+      SELECT ?,?,?,?,?,MAX(?,COALESCE((SELECT MAX(created_at)+1 FROM session_messages WHERE session_id=?),0)),?,? WHERE ${gate}
+    `).bind(`${turnId}:${role}`, sessionId, role, text, locale, timestamp, sessionId, tokens, JSON.stringify(metadata), ...fence);
+    const results = await d1.batch([
       write('user', userText, now, usage.prompt ?? null, {}),
       ...(assistantText ? [write('assistant', assistantText, now + 1, usage.output ?? null, meta)] : []),
       d1.prepare(`UPDATE sessions SET state_json=json_patch(state_json, json(?)),
-        turn_count=turn_count+?, updated_at=MAX(updated_at,?), expires_at=MAX(expires_at,?) WHERE id=?`)
-        .bind(JSON.stringify({ locale, lastTurnAt: now, ...(visitor ? { visitor } : {}) }), Number(Boolean(assistantText)), now, expiresAt, sessionId)
+        turn_count=turn_count+?, updated_at=MAX(updated_at+1,?), expires_at=MAX(expires_at,?) WHERE id=? AND ${gate}`)
+        .bind(JSON.stringify({ locale, lastTurnAt: now, ...(visitor ? { visitor } : {}) }), Number(Boolean(assistantText)), now, expiresAt, sessionId, ...fence)
     ]);
+    return (results[0]?.meta?.changes || 0) === 1;
   }
 
   async function listSessions(limit = 50) {
@@ -126,6 +139,7 @@ export function createDb(d1) {
   }
 
   async function deleteExpiredSessions(now) {
+    await d1.prepare("DELETE FROM action_ledger WHERE action_type='conversation_lease' AND created_at<=?").bind(now).run();
     await d1.prepare(
       'DELETE FROM session_messages WHERE session_id IN (SELECT id FROM sessions WHERE expires_at < ?)'
     ).bind(now).run();
@@ -240,6 +254,20 @@ export function createDb(d1) {
       "INSERT INTO action_ledger(action_key,action_type,status,payload,created_at) VALUES(?,?,'claimed','{}',?) ON CONFLICT(action_key) DO NOTHING"
     ).bind(key, type, now).run();
     return (result.meta?.changes || 0) === 1;
+  }
+
+  async function acquireConversation(sessionId, token, now, ttl) {
+    const result = await d1.prepare(`INSERT INTO action_ledger(action_key,action_type,status,payload,created_at)
+      VALUES(?,'conversation_lease','held',?,?) ON CONFLICT(action_key) DO UPDATE SET
+        payload=excluded.payload, created_at=excluded.created_at
+      WHERE action_ledger.action_type='conversation_lease' AND action_ledger.created_at<=?`)
+      .bind(`conversation:${sessionId}`, token, now + ttl, now).run();
+    return (result.meta?.changes || 0) === 1;
+  }
+
+  async function releaseConversation(sessionId, token) {
+    await d1.prepare("DELETE FROM action_ledger WHERE action_key=? AND action_type='conversation_lease' AND payload=?")
+      .bind(`conversation:${sessionId}`, token).run();
   }
 
   async function releaseFailedChatClaim(key) {
@@ -801,6 +829,7 @@ export function createDb(d1) {
     updateSessionSummary,
     appendMessage,
     appendGatewayTurn,
+    confirmGatewayDelivery,
     appendTextTurn,
     getTextTurn,
     listMessages,
@@ -818,6 +847,8 @@ export function createDb(d1) {
     logEvent,
     listOpsEvents,
     claimAction,
+    acquireConversation,
+    releaseConversation,
     releaseFailedChatClaim,
     createContact,
     getContact,

@@ -29,6 +29,19 @@ test('conversation brief includes summary and recent turns', () => {
   assert.match(brief, /Nupa: Safiy-Agent captures/);
 });
 
+test('long context selects related earlier turns without assuming unheard content', () => {
+  const messages = [
+    { role: 'user', content: 'Prefer technical detail about Dispatch.' },
+    { role: 'assistant', content: 'Delivered secret answer marker', meta: { delivery: 'unconfirmed' } },
+    ...Array.from({ length: 44 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: `Unrelated turn ${i}` }))
+  ];
+  const brief = buildConversationBrief({ session: {}, messages, query: 'Back to Dispatch' });
+  assert.match(brief, /technical detail about Dispatch/);
+  assert.match(brief, /delivery was not confirmed/);
+  assert.doesNotMatch(brief, /secret answer marker/);
+  assert.ok(brief.length <= 2200);
+});
+
 test('text system prompt carries a custom persona and context', () => {
   const prompt = buildSystemPrompt({
     persona: 'PERSONA',

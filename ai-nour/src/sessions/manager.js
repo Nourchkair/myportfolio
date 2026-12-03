@@ -91,6 +91,10 @@ export async function appendTurn({
   return { turnCount };
 }
 
+function conversationContent(message) {
+  return message.meta?.delivery === 'unconfirmed' ? '[Voice response delivery was not confirmed; do not assume the visitor heard it.]' : message.content;
+}
+
 export async function historyContents({ db, sessionId, maxMessages = 16 }) {
   const messages = await db.listMessages(sessionId, maxMessages + 4);
   const filtered = messages
@@ -98,19 +102,29 @@ export async function historyContents({ db, sessionId, maxMessages = 16 }) {
     .slice(-maxMessages)
     .map((message) => ({
       role: message.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: message.content }]
+      parts: [{ text: conversationContent(message) }]
     }));
   while (filtered.length && filtered[0].role !== 'user') filtered.shift();
   return filtered;
 }
 
-export function buildConversationBrief({ session, messages = [], maxMessages = 6, maxChars = 2200 }) {
+export function buildConversationBrief({ session, messages = [], maxMessages = 6, maxChars = 2200, query = '' }) {
   const parts = [];
-  if (session?.summary) parts.push(`Earlier summary:\n${session.summary}`);
+  if (session?.summary) parts.push(`Earlier summary (conversation, not portfolio evidence):\n${session.summary.slice(-420)}`);
+  const tokens = (value) => new Set(String(value).toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').match(/[\p{L}\p{N}]{4,}/gu) || []);
+  const terms = tokens(query);
+  const older = messages.slice(0, Math.max(0, messages.length - maxMessages));
+  const selected = older.flatMap((message, index) => {
+    if (message.role !== 'user') return [];
+    const answer = older[index + 1];
+    const score = [...tokens(message.content)].filter((term) => terms.has(term)).length;
+    return score > 0 ? [{ index, score, excerpt: `Visitor: ${message.content.slice(0, 130)}${answer?.role === 'assistant' ? `\nNupa: ${conversationContent(answer).slice(0, 145)}` : ''}` }] : [];
+  }).sort((a, b) => b.score - a.score || b.index - a.index).slice(0, 2).sort((a, b) => a.index - b.index);
+  if (selected.length) parts.push(`Relevant earlier conversation (not verified facts):\n${selected.map(({ excerpt }) => excerpt).join('\n')}`);
   const recent = messages
     .filter((message) => message.role === 'user' || message.role === 'assistant')
     .slice(-maxMessages)
-    .map((message) => `${message.role === 'user' ? 'Visitor' : 'Nupa'}: ${message.content}`);
+    .map((message) => `${message.role === 'user' ? 'Visitor' : 'Nupa'}: ${conversationContent(message).slice(0, 240)}`);
   if (recent.length) parts.push(`Recent turns:\n${recent.join('\n')}`);
   return parts.join('\n\n').slice(-maxChars);
 }
@@ -243,7 +257,7 @@ export function sessionView(session, messages = []) {
     messages: messages.map((message) => ({
       id: message.id,
       role: message.role,
-      content: message.content,
+      content: message.meta?.delivery === 'unconfirmed' ? (message.locale === 'fr' ? 'Réponse vocale non confirmée.' : 'Voice response delivery not confirmed.') : message.content,
       locale: message.locale,
       createdAt: message.createdAt,
       meta: message.meta

@@ -39,7 +39,8 @@ export function browserFrame(raw, tools, retiredTools) {
   if (typeof raw !== 'string' || raw.length > MAX_BROWSER_FRAME) return null;
   let frame;
   try { frame = JSON.parse(raw); } catch { return null; }
-  if (!onlyKeys(frame, ['end', 'ping', 'clientContent', 'realtimeInput', 'toolResponse']) || Object.keys(frame).length !== 1) return null;
+  if (!onlyKeys(frame, ['end', 'ping', 'clientContent', 'realtimeInput', 'toolResponse', 'delivery']) || Object.keys(frame).length !== 1) return null;
+  if (frame.delivery === true || (typeof frame.delivery === 'string' && /^[a-f0-9-]{36}$/.test(frame.delivery))) return frame;
   if (frame.end === true || frame.ping === true) return frame;
   if (onlyKeys(frame.realtimeInput, ['audio', 'audioStreamEnd', 'activityStart', 'activityEnd'])) {
     const input = frame.realtimeInput;
