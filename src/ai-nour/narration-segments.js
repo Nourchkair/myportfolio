@@ -23,3 +23,19 @@ export function narrationSegment(project, nodeId, phase = '') {
     nodeIds: [node.id, ...incoming.map(({ from }) => from)], preserveViewport: true });
   return actions;
 }
+// A navigation tool prepares the surface first. Its emphasis uses the same
+// playback clock as a managed project step and only refers to rendered targets.
+export function navigationSegment(actions, targets) {
+  const visible = new Set(targets.filter(({ visible }) => visible).map(({ id }) => id));
+  for (const action of [...actions].reverse()) {
+    const id = action.waitForTarget || ({
+      openJourneyChapter: `journey-chapter:${action.chapterId}`,
+      openProject: `project:${action.projectId}`,
+      openProjectFlow: action.nodeId ? `flow-node:${action.projectId}:${action.nodeId}` : `flow:${action.projectId}`,
+      navigate: `section:${action.section}`,
+      openContact: 'contact'
+    })[action.type];
+    if (visible.has(id)) return [{ type: 'pointToElement', targetId: id }];
+  }
+  return [];
+}

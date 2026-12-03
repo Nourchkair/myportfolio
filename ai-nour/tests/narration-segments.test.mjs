@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PROJECTS } from '../../src/data/projects.js';
-import { narrationSegment, stepSelection } from '../../src/ai-nour/narration-segments.js';
+import { narrationSegment, navigationSegment, stepSelection } from '../../src/ai-nour/narration-segments.js';
+
+test('prepared surfaces get one audible-boundary pointer only while rendered', () => {
+  for (const section of ['home', 'me', 'brain', 'journey', 'projects', 'contact']) {
+    const id = `section:${section}`;
+    assert.deepEqual(navigationSegment([{ type: 'navigate', section }], [{ id, visible: true }]), [{ type: 'pointToElement', targetId: id }]);
+    assert.deepEqual(navigationSegment([{ type: 'navigate', section }], [{ id, visible: false }]), []);
+  }
+  assert.deepEqual(navigationSegment([{ type: 'openJourneyChapter', chapterId: 'sales' }], [{ id: 'journey-chapter:sales', visible: true }]),
+    [{ type: 'pointToElement', targetId: 'journey-chapter:sales' }]);
+});
 
 test('all project segments point to the narrated target and only use existing graph edges', () => {
   assert.equal(PROJECTS.length, 5);

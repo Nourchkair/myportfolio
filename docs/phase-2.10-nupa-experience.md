@@ -10,6 +10,8 @@ Phase 2.9 was fetched at `86de3f0`: Calendar scheduling uses additive migration 
 
 Visual checkpoint `09761f6` was pushed separately. The subsequent checkpoint, “Harden conversation ownership, playback receipts and chat”, carries the following changes. Runtime and regression paths are versioned without adding a database migration.
 
+Follow-up “Align prepared portfolio surfaces with narration” adds visible-target pointers on the first scheduled audio boundary after model navigation, including the My Brain registry surface and Journey chapters. The Worker suite now passes 164 checks. Full autonomous non-project tours remain incomplete.
+
 | Requirement | Status | Evidence / remaining limitation |
 | --- | --- | --- |
 | Proactive voice intelligence | Implemented, awaiting external validation | `visual-evidence.js` and `companion.js`: shared policy, registered targets, model-tool precedence, and one fallback per response. Bilingual intent fixtures and a French sales question drove Journey navigation with no model tool in Chromium. No real-provider appropriateness rate. |

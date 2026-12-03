@@ -12,7 +12,7 @@ import { resolveApiBase } from './api-destination.js?v=1';
 import { classifyTokenPressure, pruneUsageSamples, rollingInputTokens, tokenLimitsFromResponse } from './token-monitor.js?v=2';
 import { SpeechGate } from './speech-gate.js?v=1';
 import { boundedVoiceOperation, transientVoiceFailure, VOICE_TIMEOUTS } from './voice-lifecycle.js?v=1';
-import { narrationSegment, stepSelection } from './narration-segments.js?v=1';
+import { narrationSegment, navigationSegment, stepSelection } from './narration-segments.js?v=2';
 import { ResponseFence } from './response-fence.js?v=1';
 import { readChatStream } from './chat-stream.js?v=1';
 import { planPortfolioEvidence } from './visual-evidence.js?v=1';
@@ -2950,7 +2950,7 @@ function stopPlayback(fadeMs = 30, reason = 'unspecified') {
 
 function acknowledgePlayedSegment(id) {
   const context = voice.outputContext;
-  if (!context || !voice.responseInFlightAudio || !/^[a-f0-9-]{36}$/.test(id || '')) return;
+  if (!context || !voice.responseInFlightAudio || voice.deliveryHadError || !/^[a-f0-9-]{36}$/.test(id || '')) return;
   const generation = voice.generation;
   const epoch = voice.responseFence.epoch;
   const end = voice.nextPlayTime;
@@ -2984,6 +2984,7 @@ function playAudio(base64, mimeType) {
   const responseEpoch = voice.responseFence?.epoch;
   const gateway = voice.gateway ? voice.session : null;
   if (!context) {
+    voice.deliveryHadError = true;
     gateway?.notePlaybackError();
     return;
   }
@@ -2996,6 +2997,7 @@ function playAudio(base64, mimeType) {
   const pcm = base64ToInt16(base64);
   const frames = Math.floor(pcm.length / format.channels);
   if (!frames) {
+    voice.deliveryHadError = true;
     gateway?.notePlaybackError();
     return;
   }
@@ -4032,7 +4034,9 @@ async function handleLiveToolNow(entries) {
       }
       const applied = result.ok && !gated && !defer ? await runActions(actions) : null;
       if (!pending(entry)) continue;
-      if (stale()) { responses.push({ id: call.id, name: call.name, response: { ok: false, error: 'TURN_CANCELLED' } }); continue; }
+      if (entry.epoch !== voice.responseFence?.epoch || entry.viewEpoch !== aiActionEpoch || voice.responseFence?.blocked) {
+        responses.push({ id: call.id, name: call.name, response: { ok: false, error: 'TURN_CANCELLED' } }); continue;
+      }
       const presentationAction = actions.some((item) => item && (String(item.type || '').startsWith('presentation') || VISUAL_ACTIONS.has(item.type)));
       if ((applied && presentationAction) || prematureEnd) {
         if (applied && actions.some((item) => item?.type === 'presentationStart')) {
@@ -4044,6 +4048,12 @@ async function handleLiveToolNow(entries) {
           if (state.presentation.stepIndex === 0) await applyOpeningVisual(state.presentation.projectId);
         }
         voice.presentationActionPending = true;
+      }
+      if (applied?.ok && !voice.narrationSegment && !voice.responseInFlightAudio &&
+          actions.some((action) => ['navigate', 'openProject', 'openProjectFlow', 'openJourneyChapter', 'openContact'].includes(action.type))) {
+        const segment = navigationSegment(actions, portfolioContext()?.targets || []);
+        if (segment.length) voice.narrationSegment = { actions: segment, standalone: true,
+          epoch: aiActionEpoch, revision: interfaceNavigationRevision };
       }
       const routes = actions.filter(Boolean).map((item) => item.route).filter(Boolean);
       const staleStep = applied?.applied?.find((item) => item?.reason === 'stale_step');
@@ -4139,6 +4149,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
   voice.responseInFlight = false;
   voice.responseInFlightAudio = false;
   voice.deliveryTimers = new Set();
+  voice.deliveryHadError = false;
   voice.playbackReceipts = false;
   voice.evidenceHandled = false;
   voice.modelVisual = false;
@@ -4294,7 +4305,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
               voice.outputObserved = true;
               if (gateway) {
                 try { playAudio(part.inlineData.data, part.inlineData.mimeType); }
-                catch { voice.session?.notePlaybackError(); }
+                catch { voice.deliveryHadError = true; voice.session?.notePlaybackError(); }
               } else {
                 playAudio(part.inlineData.data, part.inlineData.mimeType);
               }
@@ -4304,6 +4315,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
           if (message.usageMetadata) { voice.usage = message.usageMetadata; noteLiveUsage(message.usageMetadata); }
           if (message.serverContent?.turnComplete) {
             if (!suppressed) acknowledgePlayedSegment(message.playbackReceipt);
+            voice.deliveryHadError = false;
             if (voice.narrationSegment?.standalone) voice.narrationSegment = null;
             voice.evidenceHandled = false;
             voice.modelVisual = false;
