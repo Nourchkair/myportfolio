@@ -1,5 +1,11 @@
 # Phase 2.10 — Nupa experience and reliability
 
+## Completion hardening — shared visual evidence
+
+Starting checkpoint `3cb8c4e`. Speech was dependent on model tool choice; the browser now runs the same read-only evidence policy as text against the current semantic registry, once at first audio and only when no model visual plan already won. The audio-clock scheduler also accepts visible, validated tool emphasis for non-project surfaces, with generation and navigation guards. Model tools continue to own managed multi-step walkthroughs. Added bilingual consultant/technical/contribution cases; no extra model call or wire change. Full non-project tours and real acoustic alignment remain unverified.
+
+Phase 2.9 was fetched at `86de3f0`: Calendar scheduling uses additive migration `0012_calendar_reconciliation.sql` after `0011_receptionist.sql`. Hardening avoids both numbers and does not modify CRM policy or permissions.
+
 ## 2.10.2 — Voice lifecycle and recovery
 
 **Starting commit:** `180448a`, pushed to the feature branch; `origin/main` still `2ea073b` and Phase 2.9 committed checkpoint `18b6fee`. **Status:** implemented; locally validated in unit and mock browser tests, not on a real provider or physical device. See the commit titled “Bound Nupa voice setup and recover by gateway reason”.

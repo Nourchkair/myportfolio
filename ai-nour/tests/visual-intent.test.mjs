@@ -1,6 +1,21 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { visualIntent } from '../src/tools/visual-intent.js';
+import { planPortfolioEvidence } from '../../src/ai-nour/visual-evidence.js';
+
+test('a shared evidence policy classifies consultant, contribution, and technical questions in both languages', () => {
+  for (const [question, context, action] of [
+    ['What makes Nour a good AI consultant?', {}, 'openSection'],
+    ['Comment a-t-il aidé les entreprises ?', {}, 'openSection'],
+    ['Which project demonstrates his technical capabilities?', {}, 'openProject'],
+    ['Quel projet démontre ses capacités techniques et son architecture ?', {}, 'openProject'],
+    ['What exactly was his contribution?', { projectId: 'h2ops', targets: [{ id: 'project-contribution:h2ops', visible: true }] }, 'highlightElement']
+  ]) {
+    const client = planPortfolioEvidence(question, context, (type, args) => ({ ok: true, action: { type, ...args } }));
+    assert.equal(client.actions[0].type, action);
+    assert.equal(visualIntent(question, context).mode, client.mode);
+  }
+});
 
 test('bilingual substantive questions choose registered project and journey evidence', () => {
   for (const [id, en, fr] of [

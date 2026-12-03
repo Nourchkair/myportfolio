@@ -15,6 +15,7 @@ import { boundedVoiceOperation, transientVoiceFailure, VOICE_TIMEOUTS } from './
 import { narrationSegment, stepSelection } from './narration-segments.js?v=1';
 import { ResponseFence } from './response-fence.js?v=1';
 import { readChatStream } from './chat-stream.js?v=1';
+import { planPortfolioEvidence } from './visual-evidence.js?v=1';
 
 const params = new URLSearchParams(location.search);
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -3059,10 +3060,10 @@ function clearVisualTimers() {
   voice.narrationSegment = null;
 }
 
-function scheduleVisual(fn, delay) {
+function scheduleVisual(fn, delay, standalone = false) {
   const timer = setTimeout(() => {
     voice.visualTimers = voice.visualTimers.filter((item) => item !== timer);
-    if (!voice.active || !state.presentation.active || state.presentation.paused) return;
+    if (!voice.active || (!standalone && (!state.presentation.active || state.presentation.paused))) return;
     fn();
   }, delay);
   voice.visualTimers.push(timer);
@@ -3110,18 +3111,40 @@ function beginNarrationCues(projectId, nodeId = null, _stepIndex = 0, phase = ''
 
 function scheduleNarrationSegment(context, scheduledAt) {
   const segment = voice.narrationSegment;
-  if (!segment || !voice.autoPresentation || !state.presentation.active || state.presentation.paused) return;
+  if (!segment || (!segment.standalone && (!voice.autoPresentation || !state.presentation.active || state.presentation.paused))) return;
   voice.narrationSegment = null;
   const deadline = performance.now() + 4000;
   const tick = () => {
-    if (segment.epoch !== aiActionEpoch || voice.outputContext !== context || performance.now() > deadline) return;
+    if (segment.epoch !== aiActionEpoch || (segment.revision !== undefined && segment.revision !== interfaceNavigationRevision) ||
+        voice.outputContext !== context || performance.now() > deadline) return;
     if (scheduledAt > context.currentTime) {
-      scheduleVisual(tick, Math.max(8, (scheduledAt - context.currentTime) * 1000));
+      scheduleVisual(tick, Math.max(8, (scheduledAt - context.currentTime) * 1000), segment.standalone);
       return;
     }
     void runActions(segment.actions);
   };
-  scheduleVisual(tick, Math.max(0, (scheduledAt - context.currentTime) * 1000));
+  scheduleVisual(tick, Math.max(0, (scheduledAt - context.currentTime) * 1000), segment.standalone);
+}
+
+function prepareVoiceEvidence() {
+  if (voice.evidenceHandled) return;
+  voice.evidenceHandled = true;
+  if (voice.autoPresentation || voice.narrationSegment || voice.modelVisual || !voice.userText ||
+      voice.evidenceRevision !== interfaceNavigationRevision) return;
+  const context = portfolioContext() || {};
+  const visible = (id) => context.targets?.some((target) => target.id === id && target.visible);
+  const guidance = planPortfolioEvidence(voice.userText, context, (name, args) => {
+    const { targetId, targetIds, projectId, chapterId, section } = args;
+    let action;
+    if (['pointToElement', 'highlightElement'].includes(name) && visible(targetId)) action = { type: name, targetId };
+    if (name === 'compareElements' && targetIds.every(visible)) action = { type: name, targetIds };
+    if (['openProject', 'presentProject'].includes(name) && Object.hasOwn(PROJECT_BY_ID, projectId)) action = { type: 'openProject', projectId, route: `/projects/${projectId}` };
+    if (name === 'openJourneyChapter' && Object.hasOwn(CHAPTER_BY_ID, chapterId)) action = { type: name, chapterId, route: `/journey/${chapterId}` };
+    if (name === 'openSection' && section === 'me') action = { type: 'navigate', section, route: '/me' };
+    return { ok: Boolean(action), action };
+  });
+  if (guidance.actions?.length) voice.narrationSegment = { actions: guidance.actions, standalone: true,
+    epoch: aiActionEpoch, revision: interfaceNavigationRevision };
 }
 
 async function advanceAutoPresentation() {
@@ -3939,6 +3962,12 @@ async function handleLiveToolNow(entries) {
       if (!pending(entry)) continue;
       if (stale()) { responses.push({ id: call.id, name: call.name, response: { ok: false, error: 'TURN_CANCELLED' } }); continue; }
       let actions = result.ok ? result.actions || (result.action ? [result.action] : []) : [];
+      if (actions.length && voice.userText && (voice.evidenceRevision !== interfaceNavigationRevision ||
+          planPortfolioEvidence(voice.userText, {}, () => ({ ok: false })).noEffects)) {
+        responses.push({ id: call.id, name: call.name, response: { ok: false, error: 'VISUAL_CANCELLED' } });
+        continue;
+      }
+      if (actions.length) voice.modelVisual = true;
       const prematureEnd = result.ok
         && call.name === 'endPresentation'
         && voice.autoPresentation
@@ -3946,7 +3975,16 @@ async function handleLiveToolNow(entries) {
         && state.presentation.stepIndex < state.presentation.totalSteps;
       if (prematureEnd) actions = actions.filter((item) => item?.type !== 'presentationEnd');
       const gated = voice.tourActive && !voice.tourVisitorSpoke && actions.length > 0;
-      const applied = result.ok && !gated ? await runActions(actions) : null;
+      const timedTypes = new Set(['highlightElement', 'spotlightElement', 'pointToElement', 'compareElements']);
+      const visible = new Set((portfolioContext()?.targets || []).filter((target) => target.visible).map((target) => target.id));
+      const defer = !voice.responseInFlightAudio && actions.length > 0 && actions.every((action) => timedTypes.has(action.type) &&
+        (action.targetIds || [action.targetId]).every((id) => visible.has(id)));
+      if (result.ok && !gated && defer && !voice.narrationSegment) {
+        voice.narrationSegment = { actions, standalone: true, epoch: aiActionEpoch, revision: interfaceNavigationRevision };
+        responses.push({ id: call.id, name: call.name, response: { ok: true, visualScheduled: true, visualApplied: false } });
+        continue;
+      }
+      const applied = result.ok && !gated && !defer ? await runActions(actions) : null;
       if (!pending(entry)) continue;
       if (stale()) { responses.push({ id: call.id, name: call.name, response: { ok: false, error: 'TURN_CANCELLED' } }); continue; }
       const presentationAction = actions.some((item) => item && (String(item.type || '').startsWith('presentation') || VISUAL_ACTIONS.has(item.type)));
@@ -4053,6 +4091,9 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
   voice.typedTurns = false;
   voice.responseFence = new ResponseFence();
   voice.responseInFlight = false;
+  voice.responseInFlightAudio = false;
+  voice.evidenceHandled = false;
+  voice.modelVisual = false;
   const setup = (operation) => boundedVoiceOperation(lifecycle.signal, VOICE_TIMEOUTS.setup, 'SETUP_TIMEOUT', operation);
   const gateway = state.meta?.voiceGateway === true;
   voice.gateway = gateway;
@@ -4178,6 +4219,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
           const suppressed = voice.responseFence.blocked;
           if (!suppressed && (message.serverContent?.modelTurn || message.serverContent?.outputTranscription || message.toolCall)) voice.responseInFlight = true;
           if (message.serverContent?.inputTranscription?.text) {
+            if (!voice.userText) voice.evidenceRevision = interfaceNavigationRevision;
             const now = Date.now();
             const confirmedSpeech = voice.userSpeaking
               || (voice.lastInterruptionAt && now - voice.lastInterruptionAt < 3000)
@@ -4197,6 +4239,8 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
           }
           for (const part of suppressed ? [] : message.serverContent?.modelTurn?.parts || []) {
             if (part.inlineData?.data) {
+              prepareVoiceEvidence();
+              voice.responseInFlightAudio = true;
               voice.awaitingReply = false;
               voice.outputObserved = true;
               if (gateway) {
@@ -4210,8 +4254,12 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
           }
           if (message.usageMetadata) { voice.usage = message.usageMetadata; noteLiveUsage(message.usageMetadata); }
           if (message.serverContent?.turnComplete) {
+            if (voice.narrationSegment?.standalone) voice.narrationSegment = null;
+            voice.evidenceHandled = false;
+            voice.modelVisual = false;
             voice.responseFence.complete();
             voice.responseInFlight = false;
+            voice.responseInFlightAudio = false;
             voice.pendingTools.clear();
             voice.awaitingReply = false;
             const finalText = voice.assistantText;
