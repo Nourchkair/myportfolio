@@ -12,6 +12,7 @@ import { resolveApiBase } from './api-destination.js?v=1';
 import { classifyTokenPressure, pruneUsageSamples, rollingInputTokens, tokenLimitsFromResponse } from './token-monitor.js?v=2';
 import { SpeechGate } from './speech-gate.js?v=1';
 import { boundedVoiceOperation, transientVoiceFailure, VOICE_TIMEOUTS } from './voice-lifecycle.js?v=1';
+import { ResponseFence } from './response-fence.js?v=1';
 
 const params = new URLSearchParams(location.search);
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -2673,7 +2674,7 @@ async function handlePresentationControl(action) {
     cancelPresentationContinuation();
     voice.presentationActionPending = false;
     liveDiagnostic('presentation_pause', { reason: 'user_control', voiceState: state.voice });
-    if (voice.active) stopPlayback(30, 'presentation_pause_user');
+    if (voice.active) cancelVoiceOutput('presentation_pause_user');
     await status.applyPresentationAction?.({ type: 'presentationPause' });
     updatePill();
     return;
@@ -2690,6 +2691,7 @@ async function handlePresentationControl(action) {
     return;
   }
   if (action === 'end') {
+    if (voice.active && (voice.autoPresentation || voice.autonomousTurn)) cancelVoiceOutput('presentation_end_user');
     clearVisualTimers();
     voice.resumeGraceUntil = 0;
     voice.autoPresentation = false;
@@ -2856,8 +2858,8 @@ function stopPlayback(fadeMs = 30, reason = 'unspecified') {
       } else if (gain) {
         gain.gain.setValueAtTime(0, now);
       }
-      setTimeout(() => { try { source.stop(); } catch {} }, fadeMs + 10);
     } catch {}
+    try { source.stop(now + fade); } catch {}
   }
   voice.nextPlayTime = 0;
   voice.playbackStarted = false;
@@ -2866,8 +2868,20 @@ function stopPlayback(fadeMs = 30, reason = 'unspecified') {
   updatePill();
 }
 
+function cancelVoiceOutput(reason, providerBoundary = false) {
+  voice.responseFence?.cancel(providerBoundary || Boolean(voice.responseInFlight || voice.awaitingReply));
+  voice.awaitingReply = false;
+  aiActionEpoch++;
+  clearVisualTimers();
+  cancelPresentationContinuation();
+  window.NourOS?.cancelPresentationActions?.();
+  stopPlayback(30, reason);
+}
+
 function playAudio(base64, mimeType) {
   const context = voice.outputContext;
+  const generation = voice.generation;
+  const responseEpoch = voice.responseFence?.epoch;
   const gateway = voice.gateway ? voice.session : null;
   if (!context) {
     gateway?.notePlaybackError();
@@ -2943,6 +2957,8 @@ function playAudio(base64, mimeType) {
   const entry = { source, gain };
   voice.sources.push(entry);
   source.onended = () => {
+    try { gain.disconnect(); } catch {}
+    if (generation !== voice.generation || responseEpoch !== voice.responseFence?.epoch) return;
     voice.sources = voice.sources.filter((item) => item !== entry);
     if (!voice.sources.length && !voice.playbackCancelled) {
       liveDiagnostic('playback_completed', {
@@ -2953,7 +2969,6 @@ function playAudio(base64, mimeType) {
       voice.playbackStartedAt = 0;
     }
     updatePill();
-    try { gain.disconnect(); } catch {}
   };
 }
 
@@ -3493,7 +3508,7 @@ function normalizeVoiceActivity(message) {
 
 function confirmInterruption(source, decision = {}) {
   const now = Date.now();
-  if (voice.lastInterruptionAt && now - voice.lastInterruptionAt < 900) {
+  if (voice.responseFence?.blocked && voice.lastInterruptionAt && now - voice.lastInterruptionAt < 900) {
     liveDiagnostic('interruption_duplicate', {
       source,
       lastSource: voice.interruptionSource || '',
@@ -3507,7 +3522,7 @@ function confirmInterruption(source, decision = {}) {
   const presentationPaused = state.presentation.paused;
   voice.lastInterruptionAt = now;
   voice.interruptionSource = source;
-  voice.awaitingReply = false;
+  cancelVoiceOutput(source);
   voice.autonomousTurn = false;
   voice.tourVisitorSpoke = true;
   voice.autoPresentation = false;
@@ -3522,7 +3537,6 @@ function confirmInterruption(source, decision = {}) {
     liveDiagnostic('presentation_pause', { reason: source, voiceState: state.voice });
     window.NourOS?.applyPresentationAction?.({ type: 'presentationPause' });
   }
-  if (duringPlayback) stopPlayback(source.startsWith('provider') ? 30 : 60, source);
   setState('listening');
   flushLiveContextIfDirty();
   liveDiagnostic('interruption_confirmed', {
@@ -3629,6 +3643,9 @@ function handleProviderInterrupted() {
     voice.userSpeechStartedAt = decision.startedAt || now;
     confirmInterruption(decision.source, decision);
   }
+  // Even an apparent false-positive VAD can end the model's generation. Stop
+  // rendering that generation without declaring the visitor to be speaking.
+  if (!voice.responseFence?.blocked) cancelVoiceOutput('provider_interrupted', true);
 }
 
 function handleVisitorAudioLevel(level, blockMs = 20) {
@@ -3795,25 +3812,39 @@ function forwardMicBlock(pcm, level, durationMs) {
 
 function attachMicTrackEnd(stream) {
   for (const track of stream?.getAudioTracks?.() || []) {
-    track.onended = () => { if (voice.active) void refreshMicrophone(); };
+    track.onended = () => { if (voice.active && voice.mic === stream) void refreshMicrophone(); };
   }
 }
 
 async function refreshMicrophone() {
-  if (!voice.active || !voice.inputContext) return;
+  if (!voice.active || !voice.inputContext || !voice.lifecycle) return;
+  const lifecycle = voice.lifecycle;
+  if (voice.refreshOwner === lifecycle) return;
+  voice.refreshOwner = lifecycle;
+  const context = voice.inputContext;
+  const current = () => voice.active && voice.lifecycle === lifecycle && voice.inputContext === context;
+  const dispose = (stream) => stream?.getTracks().forEach((track) => { track.onended = null; track.stop(); });
+  let stream;
+  let source;
   try {
-    const stream = await navigator.mediaDevices.getUserMedia(micConstraints());
+    stream = await boundedVoiceOperation(lifecycle.signal, VOICE_TIMEOUTS.microphone, 'MICROPHONE_TIMEOUT',
+      () => navigator.mediaDevices.getUserMedia(micConstraints()), dispose);
+    if (!current()) return;
     const previous = voice.mic;
-    voice.mic = stream;
     for (const track of stream.getAudioTracks()) track.enabled = !voice.muted;
+    source = context.createMediaStreamSource(stream);
+    connectMicSource(source);
     attachMicTrackEnd(stream);
     if (voice.micSource) {
       try { voice.micSource.disconnect(); } catch {}
     }
-    voice.micSource = voice.inputContext.createMediaStreamSource(stream);
-    connectMicSource(voice.micSource);
-    for (const track of previous?.getTracks?.() || []) track.stop();
+    voice.mic = stream;
+    voice.micSource = source;
+    voice.micSettings = readMicSettings(stream);
+    voice.micNode?.port.postMessage({ type: 'reset' });
+    dispose(previous);
   } catch (error) {
+    if (!current()) return;
     voice.endReason = 'microphone_error';
     liveDiagnostic('microphone_error', {
       errorName: String(error?.name || '').slice(0, 64),
@@ -3824,6 +3855,9 @@ async function refreshMicrophone() {
       : 'The microphone changed or is no longer available. Restart voice.');
     await stopVoice();
     setState('error');
+  } finally {
+    if (voice.mic !== stream) { try { source?.disconnect(); } catch {} dispose(stream); }
+    if (voice.refreshOwner === lifecycle) voice.refreshOwner = null;
   }
 }
 
@@ -3996,7 +4030,7 @@ function pausePresentationForVoiceEnd() {
 
 function handleLiveTool(toolCall) {
   const entries = (toolCall?.functionCalls || []).map((call) => {
-    const entry = { call };
+    const entry = { call, epoch: voice.responseFence?.epoch, viewEpoch: aiActionEpoch };
     voice.pendingTools.set(call.id, entry);
     return entry;
   });
@@ -4011,6 +4045,8 @@ async function handleLiveToolNow(entries) {
   for (const entry of entries) {
     if (!pending(entry)) continue;
     const { call } = entry;
+    const stale = () => entry.epoch !== voice.responseFence?.epoch || entry.viewEpoch !== aiActionEpoch || voice.responseFence?.blocked;
+    if (stale()) { responses.push({ id: call.id, name: call.name, response: { ok: false, error: 'TURN_CANCELLED' } }); continue; }
     try {
       const midSpeech = voice.autoPresentation && (state.voice === 'speaking' || state.voice === 'processing');
       const boundaryQuery = voice.autoPresentation && AUTO_QUERY_TOOLS.has(call.name);
@@ -4033,6 +4069,7 @@ async function handleLiveToolNow(entries) {
         body: JSON.stringify({ sessionId: state.sessionId, name: call.name, args: call.args || {}, mode: 'live', portfolioContext: portfolioContext() })
       })).finally(() => toolAbort.abort());
       if (!pending(entry)) continue;
+      if (stale()) { responses.push({ id: call.id, name: call.name, response: { ok: false, error: 'TURN_CANCELLED' } }); continue; }
       let actions = result.ok ? result.actions || (result.action ? [result.action] : []) : [];
       const prematureEnd = result.ok
         && call.name === 'endPresentation'
@@ -4043,6 +4080,7 @@ async function handleLiveToolNow(entries) {
       const gated = voice.tourActive && !voice.tourVisitorSpoke && actions.length > 0;
       const applied = result.ok && !gated ? await runActions(actions) : null;
       if (!pending(entry)) continue;
+      if (stale()) { responses.push({ id: call.id, name: call.name, response: { ok: false, error: 'TURN_CANCELLED' } }); continue; }
       const presentationAction = actions.some((item) => item && (String(item.type || '').startsWith('presentation') || VISUAL_ACTIONS.has(item.type)));
       if ((applied && presentationAction) || prematureEnd) {
         if (applied && actions.some((item) => item?.type === 'presentationStart')) {
@@ -4144,6 +4182,8 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
   const generation = ++voice.generation;
   const lifecycle = new AbortController();
   voice.lifecycle = lifecycle;
+  voice.responseFence = new ResponseFence();
+  voice.responseInFlight = false;
   const setup = (operation) => boundedVoiceOperation(lifecycle.signal, VOICE_TIMEOUTS.setup, 'SETUP_TIMEOUT', operation);
   const gateway = state.meta?.voiceGateway === true;
   voice.gateway = gateway;
@@ -4266,6 +4306,8 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
           const activity = normalizeVoiceActivity(message);
           if (activity) handleProviderVoiceActivity(activity);
           if (message.serverContent?.interrupted) handleProviderInterrupted();
+          const suppressed = voice.responseFence.blocked;
+          if (!suppressed && (message.serverContent?.modelTurn || message.serverContent?.outputTranscription || message.toolCall)) voice.responseInFlight = true;
           if (message.serverContent?.inputTranscription?.text) {
             const now = Date.now();
             const confirmedSpeech = voice.userSpeaking
@@ -4279,13 +4321,13 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
             voice.userText += message.serverContent.inputTranscription.text;
             appendVoiceTranscript('user', message.serverContent.inputTranscription.text);
           }
-          if (message.serverContent?.outputTranscription?.text) {
+          if (!suppressed && message.serverContent?.outputTranscription?.text) {
             voice.narrationNudges = 0;
             voice.assistantText += message.serverContent.outputTranscription.text;
             appendVoiceTranscript('assistant', message.serverContent.outputTranscription.text);
             processNarrationCues();
           }
-          for (const part of message.serverContent?.modelTurn?.parts || []) {
+          for (const part of suppressed ? [] : message.serverContent?.modelTurn?.parts || []) {
             if (part.inlineData?.data) {
               voice.awaitingReply = false;
               voice.outputObserved = true;
@@ -4300,16 +4342,18 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
           }
           if (message.usageMetadata) { voice.usage = message.usageMetadata; noteLiveUsage(message.usageMetadata); }
           if (message.serverContent?.turnComplete) {
+            voice.responseFence.complete();
+            voice.responseInFlight = false;
             voice.pendingTools.clear();
             voice.awaitingReply = false;
-            processNarrationCues(true);
+            if (!suppressed) processNarrationCues(true);
             const finalText = voice.assistantText;
             setState('listening');
             const persisted = await persistVoiceTurn();
             if (generation !== voice.generation) return;
             if (persisted) voice.turnId = randomId(12);
             if (voice.contextPending) { voice.contextPending = false; sendLiveContextUpdate(true, { kind: 'state' }); }
-            if (!voice.presentationResume) {
+            if (!suppressed && !voice.presentationResume) {
               if (voice.autoPresentation) scheduleAutoPresentation(finalText);
               else schedulePresentationContinuation(finalText);
             }

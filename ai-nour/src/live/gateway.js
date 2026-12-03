@@ -407,7 +407,7 @@ export class VoiceGateway {
     if (content?.inputTranscription?.text || content?.modelTurn || message.toolCall) active.pendingUsage = true;
     const hasAudio = content?.modelTurn?.parts?.some((part) => part.inlineData?.data && part.inlineData.mimeType?.startsWith('audio/'));
     if (hasAudio || content?.outputTranscription?.text || message.toolCall) progressResponse(active, now);
-    if (content?.interrupted || content?.turnComplete) active.responseWatch = null;
+    if (content?.turnComplete) active.responseWatch = null;
     if (hasAudio) {
       active.firstAudioAt ??= now;
       count(active, 'providerAudioFrames');
@@ -417,10 +417,11 @@ export class VoiceGateway {
       }
     }
     if (content) {
+      if (content.interrupted) { active.outputInterrupted = true; active.assistant = ''; }
       if (content.inputTranscription?.text || content.modelTurn || content.outputTranscription?.text) active.audioTurnPending = true;
       if (content.inputTranscription?.text || content.outputTranscription?.text || content.modelTurn) active.lastActivity = now;
       active.user = (active.user + (content.inputTranscription?.text || '')).slice(0, this.config.limits.maxMessageChars);
-      active.assistant = (active.assistant + (content.outputTranscription?.text || '')).slice(0, 4000);
+      if (!active.outputInterrupted) active.assistant = (active.assistant + (content.outputTranscription?.text || '')).slice(0, 4000);
     }
     if (content?.turnComplete) {
       count(active, 'providerTurnCompletes');
@@ -438,6 +439,7 @@ export class VoiceGateway {
       active.pendingUsage = false;
       active.audioTailBytes = 0;
       await this.persist(active);
+      active.outputInterrupted = false;
     }
     for (const id of message.toolCallCancellation?.ids || []) this.retireTool(active, id);
     for (const call of message.toolCall?.functionCalls || []) {

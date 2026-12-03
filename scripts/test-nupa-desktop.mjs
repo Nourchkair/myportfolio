@@ -38,9 +38,16 @@ try {
   await context.addInitScript(() => {
     const getMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
     window.testMicTracks = [];
+    window.scheduledVoice = 0;
+    const startAudio = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      window.scheduledVoice++;
+      return startAudio.apply(this, args);
+    };
     navigator.mediaDevices.getUserMedia = async (options) => {
       const stream = await getMedia(options);
       window.testMicTracks.push(...stream.getTracks());
+      if (window.holdMic) await new Promise((resolve) => { window.releaseMic = resolve; });
       return stream;
     };
     localStorage.setItem('nour-os-scene', '3');
@@ -362,6 +369,7 @@ try {
   assert.equal(await page.evaluate(() => window.testMicTracks.at(-1).readyState), 'live');
   assert.equal(ends, 0);
   await capture('03-voice-paused');
+  sendFrame({ serverContent: { turnComplete: true } });
   await resume.click();
   await withTimeout(resumeBusy.promise, 'Mock gateway did not report a busy turn');
   await visible(dock.getByText('Resume pending…'));
@@ -369,12 +377,22 @@ try {
   assert.match(await withTimeout(resumeReceived.promise, 'Gateway did not receive the resume prompt'), /^\[Presentation resume]/);
   await dockState('state', 'processing');
   const audio = Buffer.alloc(24_000 * 2).toString('base64');
+  const outputFrame = { serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: audio } }] } } };
+  sendFrame(outputFrame);
+  await dockState('state', 'speaking');
+  const scheduled = await page.evaluate(() => window.scheduledVoice);
+  sendFrame({ serverContent: { interrupted: true } });
+  sendFrame(outputFrame);
+  sendFrame({ serverContent: { turnComplete: true } });
+  await dockState('state', 'listening');
+  assert.equal(await page.evaluate(() => window.scheduledVoice), scheduled);
   sendFrame({ serverContent: {
     outputTranscription: { text: 'The presentation is ready to continue.' },
     modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: audio } }] },
     turnComplete: true
   } });
   await dockState('state', 'speaking');
+  assert.equal(await page.evaluate(() => window.scheduledVoice), scheduled + 1);
   await capture('04-voice-speaking');
   await page.locator('#projectNavMe').click();
   await visible(end);
@@ -413,6 +431,16 @@ try {
   await end.click();
   await hidden(end);
   assert.equal(await page.evaluate(() => window.testMicTracks.at(-1).readyState), 'ended');
+
+  // Permission may resolve after End, even before the server sees a ticket.
+  await page.evaluate(() => { window.holdMic = true; });
+  await mic.click();
+  await wait(() => Boolean(window.releaseMic));
+  await end.click();
+  await hidden(end);
+  await page.evaluate(() => { window.holdMic = false; window.releaseMic(); window.releaseMic = null; });
+  await wait(() => window.testMicTracks.at(-1).readyState === 'ended');
+  assert.equal(ticketSessions.length, 4);
 
   gateway = null;
   socketReady = Promise.withResolvers();
