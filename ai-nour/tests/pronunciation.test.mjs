@@ -42,6 +42,18 @@ test('written names remain canonical in text and voice prompts', () => {
   }
 });
 
+test('Live voice prompt preserves the first-party receptionist authorization boundary in both locales', () => {
+  for (const locale of ['en', 'fr']) {
+    const prompt = buildSystemPrompt({ persona: 'Persona', mode: 'live', locale });
+    assert.match(prompt, /ordinary portfolio questions as ordinary conversation/i);
+    assert.match(prompt, /lookupMeetingAvailability/);
+    assert.match(prompt, /selectMeetingSlot/);
+    assert.match(prompt, /spoken “yes”/);
+    assert.match(prompt, /first-party confirmation control/);
+    assert.match(prompt, /recovery capability/);
+  }
+});
+
 test('written-name guidance never substitutes phonetic spellings', () => {
   const guidance = writtenNameGuidance();
   assert.match(guidance, /Nour Chkair/);

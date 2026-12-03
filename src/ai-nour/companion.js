@@ -41,6 +41,14 @@ const PLAYBACK_MIN_LEAD = 0.06;
 const PLAYBACK_MAX_LEAD = 0.25;
 const PLAYBACK_LEAD_STEP = 0.04;
 const AUTO_QUERY_TOOLS = new Set(['getProjectStep','getProjectDossier','searchPortfolio','getCurrentView','getVisibleElements','getElementDetails']);
+const LIVE_RECEPTIONIST_TOOLS = new Set([
+  'offerInquiryWorkflow', 'offerBookingWorkflow', 'offerAppointmentManagement',
+  'offerAppointmentRecoveryWorkflow', 'dismissReceptionistWorkflow',
+  'lookupMeetingAvailability', 'selectMeetingSlot', 'listMyAppointments'
+]);
+const RECEPTIONIST_ACTION_TYPES = new Set([
+  'receptionistFlow', 'receptionistAvailability', 'receptionistSlotSelection', 'receptionistDismiss'
+]);
 
 function readConsent() {
   try {
@@ -2269,6 +2277,9 @@ function actionLabel(action) {
     ? (fr ? 'Ouvrir les rendez-vous' : 'Open appointments')
     : action.workflow === 'booking' ? (fr ? 'Préparer une rencontre' : 'Prepare a meeting')
       : (fr ? 'Préparer une demande' : 'Prepare an inquiry');
+  if (action.type === 'receptionistAvailability') return fr ? 'Afficher les disponibilités vérifiées' : 'Show verified availability';
+  if (action.type === 'receptionistSlotSelection') return fr ? 'Sélectionner cette heure vérifiée' : 'Select this verified time';
+  if (action.type === 'receptionistDismiss') return fr ? 'Fermer le brouillon de réception' : 'Dismiss receptionist draft';
   return action.route || action.type;
 }
 
@@ -2651,17 +2662,31 @@ const VISUAL_ACTIONS = new Set([
 async function runActions(actions) {
   const all = (actions || []).filter(Boolean);
   const openedReceptionist = [];
-  for (const action of all.filter((item) => item.type === 'receptionistFlow')) {
-    if (['inquiry', 'booking', 'manage'].includes(action.workflow)) {
-      receptionistUi?.open(action.workflow);
-      openedReceptionist.push(action);
+  let receptionistFailed = false;
+  const receptionistTypes = new Set(['receptionistFlow', 'receptionistAvailability', 'receptionistSlotSelection', 'receptionistDismiss']);
+  for (const action of all.filter((item) => receptionistTypes.has(item.type))) {
+    let applied = false;
+    if (action.type === 'receptionistFlow' && ['inquiry', 'booking', 'manage'].includes(action.workflow)) {
+      applied = action.startRecovery
+        ? receptionistUi?.startRecovery() === true
+        : receptionistUi?.open(action.workflow, { prefill: action.prefill }) === true;
+    } else if (action.type === 'receptionistAvailability') {
+      applied = receptionistUi?.showAvailability(action) === true;
+    } else if (action.type === 'receptionistSlotSelection') {
+      applied = receptionistUi?.selectMeetingSlot(action) === true;
+    } else if (action.type === 'receptionistDismiss') {
+      applied = receptionistUi?.dismiss() === true;
     }
+    if (applied) {
+      openedReceptionist.push(action);
+      if (action.type !== 'receptionistDismiss') await openPanel({ focus: false });
+    }
+    else receptionistFailed = true;
   }
-  const list = all.filter((item) => item.type !== 'receptionistFlow');
-  if (!list.length && openedReceptionist.length) return { ok: true, applied: openedReceptionist };
-  if (!list.length) return { ok: true, applied: [] };
+  const list = all.filter((item) => !receptionistTypes.has(item.type));
+  if (!list.length) return { ok: !receptionistFailed, applied: openedReceptionist, failed: receptionistFailed };
   const applied = [...openedReceptionist];
-  let failed = false;
+  let failed = receptionistFailed;
   let cancelled = false;
   const runEpoch = aiActionEpoch;
   const status = window.NourOS;
@@ -4222,6 +4247,20 @@ async function handleLiveToolNow(entries) {
       || (entry.navigationRevision !== undefined && entry.navigationRevision !== interfaceNavigationRevision);
     if (stale()) { responses.push({ id: call.id, name: call.name, response: { ok: false, error: 'TURN_CANCELLED' } }); continue; }
     try {
+      const receptionistRequest = LIVE_RECEPTIONIST_TOOLS.has(call.name);
+      if (voice.autoPresentation && receptionistRequest) {
+        clearVisualTimers();
+        voice.autoPresentation = false;
+        voice.autoFinalPending = false;
+        voice.autoStartedAt = 0;
+        cancelPresentationContinuation();
+        voice.presentationActionPending = false;
+        if (state.presentation.active) {
+          state.presentation = { ...state.presentation, paused: true };
+          await window.NourOS?.applyPresentationAction?.({ type: 'presentationPause' });
+        }
+        updatePill();
+      }
       const midSpeech = voice.autoPresentation && (state.voice === 'speaking' || state.voice === 'processing');
       const boundaryQuery = voice.autoPresentation && AUTO_QUERY_TOOLS.has(call.name);
       if (voice.autoPresentation && (midSpeech || call.name === 'endPresentation' || !boundaryQuery)) {
@@ -4240,14 +4279,15 @@ async function handleLiveToolNow(entries) {
       const result = await boundedVoiceOperation(voice.lifecycle?.signal, VOICE_TIMEOUTS.tool, 'VOICE_TOOL_TIMEOUT', () => api('/api/tools/execute', {
         method: 'POST',
         signal: toolAbort.signal,
-        body: JSON.stringify({ sessionId: state.sessionId, name: call.name, args: call.args || {}, mode: 'live', portfolioContext: portfolioContext() })
+        body: JSON.stringify({ sessionId: state.sessionId, name: call.name, args: call.args || {}, mode: 'live', locale: conversationLocale(), portfolioContext: portfolioContext() })
       })).finally(() => toolAbort.abort());
       if (!pending(entry)) continue;
       if (stale()) { responses.push({ id: call.id, name: call.name, response: { ok: false, error: 'TURN_CANCELLED' } }); continue; }
       let actions = result.ok ? result.actions || (result.action ? [result.action] : []) : [];
       if (call.name === 'presentPortfolio') actions = actions.map((action) => action?.type === 'presentationTourStart'
         ? { ...action, toolInitiated: true } : action);
-      if (actions.length && voice.userText && (voice.evidenceRevision !== interfaceNavigationRevision ||
+      const portfolioActions = actions.filter((action) => !RECEPTIONIST_ACTION_TYPES.has(action.type));
+      if (portfolioActions.length && voice.userText && (voice.evidenceRevision !== interfaceNavigationRevision ||
           planPortfolioEvidence(voice.userText, {}, () => ({ ok: false })).noEffects)) {
         responses.push({ id: call.id, name: call.name, response: { ok: false, error: 'VISUAL_CANCELLED' } });
         continue;
@@ -4535,6 +4575,13 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
             }
             voice.userText += message.serverContent.inputTranscription.text;
             appendVoiceTranscript('user', message.serverContent.inputTranscription.text);
+            const detectedLocale = resolveConversationLocale({
+              message: voice.userText, previous: state.conversationLocale, server: state.locale
+            });
+            if (detectedLocale !== state.conversationLocale) {
+              state.conversationLocale = detectedLocale;
+              receptionistUi?.refresh();
+            }
           }
           if (!suppressed && message.serverContent?.outputTranscription?.text) {
             voice.narrationNudges = 0;

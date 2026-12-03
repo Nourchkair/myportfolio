@@ -31,9 +31,11 @@ test('professional contact intent is recognized in English and French without tr
   ]) assert.equal(classifyReceptionistIntent(text), null, text);
 });
 
-test('workflow tools are identifiable for the voice rollout exclusion boundary', () => {
+test('voice-safe receptionist tools are identifiable for narrow server-side allowlisting', () => {
   assert.equal(isReceptionistTool('offerInquiryWorkflow'), true);
   assert.equal(isReceptionistTool('lookupMeetingAvailability'), true);
+  assert.equal(isReceptionistTool('selectMeetingSlot'), true);
+  assert.equal(isReceptionistTool('offerAppointmentRecoveryWorkflow'), true);
   assert.equal(isReceptionistTool('openProject'), false);
 });
 
@@ -49,6 +51,16 @@ test('conversation-prefill avoids asking twice for explicit details and keeps dr
   assert.equal(prefill.inquiryType, 'recruitment');
   assert.match(prefill.summary, /recruiting Nour/);
   assert.doesNotMatch(prefill.summary, /alex@example.invalid|Maya Chen|Synthetic Studio/);
+  const french = prefillInquiryFromConversation([
+    { role: 'user', content: 'Mon nom est Élodie Martin et je travaille chez Atelier Synthétique.' },
+    { role: 'user', content: 'Nous voudrions discuter d’une collaboration avec Nour. Mon adresse est elodie@example.invalid.' }
+  ]);
+  assert.equal(french.fullName, 'Élodie Martin');
+  assert.equal(french.organization, 'Atelier Synthétique');
+  assert.equal(french.email, 'elodie@example.invalid');
+  assert.equal(french.inquiryType, 'partnership');
+  assert.match(french.summary, /collaboration avec Nour/);
+  assert.doesNotMatch(french.summary, /elodie@example.invalid|Élodie Martin|Atelier Synthétique/);
 
   const persisted = tokenFreeReceptionistTask({
     workflow: 'inquiry', requestKey: 'opaque-request-key',

@@ -41,19 +41,19 @@ export function prefillInquiryFromConversation(messages = []) {
   const visitors = messages.filter((message) => message?.role === 'user' && typeof message.content === 'string').slice(-8).map((message) => message.content.trim()).filter(Boolean);
   const all = visitors.join('\n');
   const email = all.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,63}/i)?.[0]?.toLowerCase() || '';
-  const explicitName = all.match(/\b(?:my name is|i am called|i'm called)\s+([^\n,;.!?]{2,100})/i)?.[1]
+  const explicitName = all.match(/\b(?:my name is|my name's|i am called|i'm called|mon nom est)\s+([^\n,;.!?]{2,100})/i)?.[1]
     || all.match(/\bje m'appelle\s+([^\n,;.!?]{2,100})/i)?.[1]
     || '';
-  const explicitOrganization = all.match(/\b(?:i work at|i work for|i'm with|i am with)\s+([^\n,;.!?]{2,100})/i)?.[1]
-    || all.match(/\b(?:je travaille chez|je represente)\s+([^\n,;.!?]{2,100})/i)?.[1]
+  const explicitOrganization = all.match(/\b(?:i work at|i work for|i'm with|i am with|my company is|my organization is)\s+([^\n,;.!?]{2,100})/i)?.[1]
+    || all.match(/\b(?:je travaille chez|je représente|je represente|mon entreprise est|mon organisme est)\s+([^\n,;.!?]{2,100})/i)?.[1]
     || '';
   const relevant = visitors.filter((text) => classifyReceptionistIntent(text) === 'inquiry' || /\b(?:project\w*|consult\w*|recruit\w*|hir\w*|collaborat\w*|partnership\w*|projet\w*|consultation\w*|recrut\w*|collaboration\w*)\b/i.test(normalized(text)));
   const sourceSummary = (relevant.at(-1) || visitors.at(-1) || '');
   const summary = sourceSummary
-    .replace(/\b(?:my name is|i am called|i'm called)\s+[^\n,;.!?]{2,100}/gi, '')
-    .replace(/\b(?:i work at|i work for|i'm with|i am with)\s+[^\n,;.!?]{2,100}/gi, '')
+    .replace(/\b(?:my name is|my name's|i am called|i'm called|mon nom est)\s+[^\n,;.!?]{2,100}/gi, '')
+    .replace(/\b(?:i work at|i work for|i'm with|i am with|my company is|my organization is)\s+[^\n,;.!?]{2,100}/gi, '')
     .replace(/\bje m'appelle\s+[^\n,;.!?]{2,100}/gi, '')
-    .replace(/\b(?:je travaille chez|je represente)\s+[^\n,;.!?]{2,100}/gi, '')
+    .replace(/\b(?:je travaille chez|je représente|je represente|mon entreprise est|mon organisme est)\s+[^\n,;.!?]{2,100}/gi, '')
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,63}/gi, '')
     .replace(/\b(?:please\s+)?(?:email|contact me|reach me)(?:\s+at)?\b.*$/i, '')
     .replace(/\b(?:veuillez\s+)?(?:m'ecrire|me joindre|me contacter)(?:\s+a)?\b.*$/i, '')

@@ -145,6 +145,35 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
     return { timezone: policy.timezone, durationMinutes: policy.durationMinutes, meet: policy.meet, fromUtc, toUtc, suspended: policy.bookingSuspended, slots };
   }
 
+  async function availabilityForLocalDate(localDate) {
+    if (typeof localDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(localDate)) throw badRequest('Invalid local calendar date');
+    const midnight = Date.parse(`${localDate}T00:00:00.000Z`);
+    if (!Number.isFinite(midnight) || new Date(midnight).toISOString().slice(0, 10) !== localDate) throw badRequest('Invalid local calendar date');
+    const policy = await readPolicy(db);
+    const now = clock();
+    const horizonEnd = now + policy.horizonDays * DAY;
+    // The +/-18/42 hour envelope covers all civil time zones and DST day lengths.
+    // Candidate generation and filtering use the administrator's actual timezone.
+    const fromUtc = Math.max(now, midnight - 18 * 3_600_000);
+    const toUtc = Math.min(horizonEnd, midnight + 42 * 3_600_000);
+    if (toUtc <= fromUtc) throw badRequest('Local date is outside the booking horizon');
+    const result = await availability({ fromUtc, toUtc });
+    return { ...result, slots: result.slots.filter((slot) => slot.localTime.startsWith(`${localDate} `)) };
+  }
+
+  async function selectAvailabilitySlot(startUtc) {
+    const now = clock();
+    if (!Number.isSafeInteger(startUtc) || startUtc < now) return null;
+    const policy = await readPolicy(db);
+    const horizonEnd = now + policy.horizonDays * DAY;
+    if (startUtc >= horizonEnd) return null;
+    const toUtc = Math.min(horizonEnd, startUtc + DAY);
+    if (toUtc <= startUtc) return null;
+    const current = await availability({ fromUtc: startUtc, toUtc });
+    const selected = current.slots.find((slot) => slot.startUtc === startUtc);
+    return selected ? { ...selected, durationMinutes: current.durationMinutes, meet: current.meet } : null;
+  }
+
   function result(row) {
     if (row.state === 'done') return { status: 'done', ...(row.action === 'inquiry' ? { inquiryId: row.outcome } : { appointmentId: row.outcome }) };
     if (row.state === 'failed' || (row.state === 'held' && row.expires_at <= clock())) return { status: 'failed', reason: row.outcome || 'expired' };
@@ -443,7 +472,7 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
     });
   }
 
-  return { prepare, execute, status, revoke, withdraw, availability, uncertainOperations, reconcileOperation, cleanup: () => store.cleanup(clock()),
+  return { prepare, execute, status, revoke, withdraw, availability, availabilityForLocalDate, selectAvailabilitySlot, uncertainOperations, reconcileOperation, cleanup: () => store.cleanup(clock()),
     recoveredAppointment, prepareRecovered, executeRecovered, recoveredStatus, revokeRecovered,
     listInquiries: async (owner) => (await db.listInquiries({ ownerHash: owner })).map((r) => ({ id: r.id, contactId: r.contact_id, type: r.inquiry_type, status: r.status })),
     listAppointments: async (owner) => (await db.listBookingsForOwner(owner)).map(bookingView) };

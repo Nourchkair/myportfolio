@@ -77,6 +77,8 @@ try {
   let allowVoice = true;
   let socketReady = Promise.withResolvers();
   let toolAcknowledged = Promise.withResolvers();
+  const mockAvailabilitySlots = [];
+  let receptionistWrites = 0;
   const typedCancelSeen = Promise.withResolvers();
   let expectedTypedCancelId = null;
   const resumeBusy = Promise.withResolvers();
@@ -99,7 +101,15 @@ try {
     socketReady.resolve(socket);
     socket.onMessage((wire) => {
       const frame = JSON.parse(wire);
-      if (frame.toolResponse) toolAcknowledged.resolve();
+      if (frame.toolResponse) {
+        assert.doesNotMatch(JSON.stringify(frame.toolResponse), /(?:visitor|elodie)@example\.invalid|confirmationToken|recovery(?:Capability|Code)/i,
+          'Receptionist tool results must not return contact data or bearer capabilities to the model');
+        toolAcknowledged.resolve();
+        if (frame.toolResponse.functionResponses?.some(({ name }) =>
+          ['offerInquiryWorkflow', 'offerBookingWorkflow', 'offerAppointmentManagement', 'offerAppointmentRecoveryWorkflow', 'dismissReceptionistWorkflow', 'lookupMeetingAvailability', 'selectMeetingSlot', 'listMyAppointments'].includes(name))) {
+          sendFrame({ serverContent: { turnComplete: true } });
+        }
+      }
       if (frame.clientContent?.typedId) {
         const { typedId, turns } = frame.clientContent;
         const typedText = turns[0].parts[0].text;
@@ -205,6 +215,35 @@ try {
       return json({ sessionId: body.sessionId, gatewayId: 'mock-gateway', ticket: 'mock-ticket', remainingMs, resetsAt });
     }
     if (pathname === '/api/tools/execute') {
+      if (['offerInquiryWorkflow', 'offerBookingWorkflow', 'offerAppointmentManagement', 'offerAppointmentRecoveryWorkflow', 'dismissReceptionistWorkflow'].includes(body.name)) {
+        const workflow = body.name === 'offerBookingWorkflow' ? 'booking'
+          : body.name === 'offerAppointmentManagement' || body.name === 'offerAppointmentRecoveryWorkflow' ? 'manage' : 'inquiry';
+        const action = body.name === 'dismissReceptionistWorkflow'
+          ? { type: 'receptionistDismiss' }
+          : { type: 'receptionistFlow', workflow, ...(Object.keys(body.args || {}).length ? { prefill: body.args } : {}),
+            ...(body.name === 'offerAppointmentRecoveryWorkflow' ? { startRecovery: true } : {}) };
+        return json({ ok: true, action, actions: [action], modelResponse: { ok: true, message: 'First-party draft only.' } });
+      }
+      if (body.name === 'lookupMeetingAvailability') {
+        const timezone = 'America/Toronto';
+        const firstStart = Math.ceil((Date.now() + 48 * 3_600_000) / 60_000) * 60_000;
+        mockAvailabilitySlots.splice(0, mockAvailabilitySlots.length,
+          ...[firstStart, firstStart + 3_600_000].map((startUtc) => ({
+            startUtc, endUtc: startUtc + 20 * 60_000, timezone, localTime: new Intl.DateTimeFormat('en-CA', {
+              year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: timezone
+            }).format(startUtc), localEndTime: new Intl.DateTimeFormat('en-CA', {
+              year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: timezone
+            }).format(startUtc + 20 * 60_000)
+          })));
+        const action = { type: 'receptionistAvailability', timezone, durationMinutes: 20, meet: true, suspended: false, slots: mockAvailabilitySlots };
+        return json({ ok: true, action, actions: [action], modelResponse: { ok: true, slots: mockAvailabilitySlots.map(({ startUtc, localTime, timezone }) => ({ startUtc, localTime, timezone })) } });
+      }
+      if (body.name === 'selectMeetingSlot') {
+        const slot = mockAvailabilitySlots.find(({ startUtc }) => startUtc === body.args?.startUtc);
+        if (!slot) return json({ ok: false, error: { code: 'SLOT_UNAVAILABLE' }, modelResponse: { ok: false, error: 'SLOT_UNAVAILABLE' } }, 200);
+        const action = { type: 'receptionistSlotSelection', slot, durationMinutes: 20, meet: true };
+        return json({ ok: true, action, actions: [action], modelResponse: { ok: true, message: 'Selected; not reserved.' } });
+      }
       if (body.name === 'presentPortfolio') return json({ ok: true,
         action: { type: 'presentationTourStart', scope: body.args?.scope || 'all' },
         modelResponse: { ok: true, content: 'Portfolio tour started.' } });
@@ -214,14 +253,11 @@ try {
         completeLateTool.resolve();
         return;
       }
-      return json({
-        ok: true,
-        result: { summary: 'Mock presentation' },
-        actions: [
-          { type: 'presentationStart', projectId: 'safiy', totalSteps: 3 },
-          { type: 'openProject', projectId: 'safiy', route: '/projects/safiy', waitForTarget: 'project:safiy' }
-        ]
-      });
+      return json({ ok: false, error: { code: 'TOOL_NOT_ALLOWED' }, modelResponse: { ok: false, error: 'TOOL_NOT_ALLOWED' } }, 403);
+    }
+    if (pathname.startsWith('/api/crm/')) {
+      if (/\/api\/crm\/(actions|confirmations)$/.test(pathname)) receptionistWrites++;
+      return json({ error: { code: 'MOCK_WRITE_DISABLED' } }, 503);
     }
     if (pathname === '/api/live/diagnostic') return json({ ok: true });
     unexpectedRequests.push(pathname);
@@ -414,6 +450,67 @@ try {
   assert.equal(await page.locator('#ainourVoiceAllowance').count(), 0,
     'Voice mode should not show a countdown');
   assert.equal(ticketSessions[0], chatSessions[0]);
+
+  toolAcknowledged = Promise.withResolvers();
+  sendFrame({ toolCall: { functionCalls: [{ id: 'voice-inquiry-draft', name: 'offerInquiryWorkflow', args: {
+    fullName: 'Synthetic Visitor', email: 'visitor@example.invalid', organization: 'Mock Studio',
+    summary: 'We would like to discuss an AI consulting project.', inquiryType: 'consulting'
+  } }] } });
+  await withTimeout(toolAcknowledged.promise, 'Voice inquiry workflow did not return a safe tool response');
+  await visible(page.locator('#ainourReceptionist'));
+  await visible(page.locator('#ainourReceptionist input[name="fullName"]'));
+  assert.equal(await page.locator('#ainourReceptionist input[name="fullName"]').inputValue(), 'Synthetic Visitor');
+  assert.equal(await page.locator('#ainourReceptionist input[name="email"]').inputValue(), 'visitor@example.invalid');
+  assert.equal(await page.locator('#ainourReceptionist input[name="store"]').isChecked(), false,
+    'Spoken or model-generated words must not grant consent');
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('ainour:receptionist-task')), null,
+    'Unconsented voice contact drafts must not be persisted');
+  assert.equal(receptionistWrites, 0, 'Opening a voice inquiry must not write to CRM');
+  await capture('03-voice-receptionist-inquiry-draft');
+  await page.locator('#ainourReceptionist [data-receptionist="dismiss"]').first().click();
+  await hidden(page.locator('#ainourReceptionist'));
+
+  toolAcknowledged = Promise.withResolvers();
+  sendFrame({ toolCall: { functionCalls: [{ id: 'voice-availability', name: 'lookupMeetingAvailability', args: {
+    fromUtc: Date.now(), toUtc: Date.now() + 7 * 86_400_000
+  } }] } });
+  await withTimeout(toolAcknowledged.promise, 'Voice availability lookup did not return');
+  await visible(page.locator('#ainourReceptionist input[name="fullName"]'));
+  await visible(page.locator('#ainourReceptionist .ainour-receptionist-slot-list'));
+  assert.equal(await page.locator('#ainourReceptionist input[name="receptionist-slot"]').count(), 2);
+  const selectedStart = mockAvailabilitySlots[1].startUtc;
+  toolAcknowledged = Promise.withResolvers();
+  sendFrame({ toolCall: { functionCalls: [{ id: 'voice-select-slot', name: 'selectMeetingSlot', args: { startUtc: selectedStart } }] } });
+  await withTimeout(toolAcknowledged.promise, 'Verified spoken slot selection did not return');
+  const selectedRadio = page.locator(`#ainourReceptionist input[name="receptionist-slot"][value="${selectedStart}"]`);
+  assert.equal(await selectedRadio.isChecked(), true);
+  await page.locator('#ainourReceptionist input[name="fullName"]').fill('Corrected Synthetic Visitor');
+  assert.equal(await page.locator('#ainourReceptionist input[name="fullName"]').inputValue(), 'Corrected Synthetic Visitor');
+  assert.equal(receptionistWrites, 0, 'Verified availability and slot selection must not book or submit');
+  await capture('04-voice-receptionist-verified-slots');
+  await page.locator('#ainourReceptionist [data-receptionist="dismiss"]').first().click();
+  await hidden(page.locator('#ainourReceptionist'));
+
+  sendFrame({ serverContent: { inputTranscription: { text: 'Je souhaite contacter Nour pour un projet professionnel. Mon nom est Élodie Martin et je travaille chez Atelier Synthétique.' } } });
+  toolAcknowledged = Promise.withResolvers();
+  sendFrame({ toolCall: { functionCalls: [{ id: 'voice-inquiry-french', name: 'offerInquiryWorkflow', args: {
+    fullName: 'Élodie Martin', email: 'elodie@example.invalid', organization: 'Atelier Synthétique',
+    summary: 'Nous voudrions discuter d’une collaboration avec Nour.', inquiryType: 'partnership'
+  } }] } });
+  await withTimeout(toolAcknowledged.promise, 'French voice inquiry workflow did not return');
+  const frenchFullName = page.locator('#ainourReceptionist label').filter({ hasText: 'Nom complet' });
+  await visible(frenchFullName);
+  assert.equal(await page.locator('#ainourReceptionist input[name="fullName"]').inputValue(), 'Élodie Martin');
+  assert.equal(await page.locator('#ainourReceptionist input[name="email"]').inputValue(), 'elodie@example.invalid');
+  assert.equal(await page.locator('#ainourReceptionist input[name="store"]').isChecked(), false);
+  await visible(page.locator('#ainourReceptionist').getByText('Vérifiez chaque caractère.'));
+  assert.equal(receptionistWrites, 0, 'French voice drafts must also remain unsubmitted');
+  await capture('03b-voice-receptionist-french-draft');
+  await page.locator('#ainourReceptionist [data-receptionist="dismiss"]').first().click();
+  await hidden(page.locator('#ainourReceptionist'));
+  await panel.locator('[data-ainour="minimize"]').click();
+  await hidden(panel);
+
   await mic.click();
   await dockState('muted', 'true');
   assert.equal(await page.evaluate(() => window.testMicTracks.at(-1).enabled), false);

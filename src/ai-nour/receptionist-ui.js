@@ -70,7 +70,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
   }
 
   function dismiss({ preserveRecovery = false } = {}) {
-    if (busy || (!task && !confirmation)) return;
+    if (busy || (!task && !confirmation)) return false;
     const previous = confirmation;
     if (!preserveRecovery && previous) revoke(previous);
     clearExpiry();
@@ -86,6 +86,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       saveTask();
     }
     render();
+    return true;
   }
 
   function button(label, action, variant = 'secondary', disabled = false) {
@@ -221,7 +222,13 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     const section = makeSection(title, description);
     rootElement.appendChild(section);
 
-    if (task.stage === 'inquiry-form') renderInquiryForm(section);
+    if (task.stage === 'inquiry-form') {
+      renderInquiryForm(section);
+      if (task.workflow === 'booking' && task.availability) {
+        if (!task.availability.suspended && task.availability.slots?.length) renderSlots(section, { inline: true });
+        else renderInlineAvailabilityNotice(section);
+      }
+    }
     else if (task.stage === 'preparing' || task.stage === 'loading-slots' || task.stage === 'loading-appointments' || task.stage === 'submitting') renderProgress(section);
     else if (task.stage === 'review') renderConfirmationReview(section);
     else if (task.stage === 'resume-review') renderResumeReview(section);
@@ -260,8 +267,14 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     const form = document.createElement('form');
     form.className = 'ainour-receptionist-form';
     form.dataset.receptionistForm = 'inquiry';
-    form.appendChild(field(say('Full name', 'Nom complet'), 'fullName', values.fullName, { required: true, maxLength: 120, autocomplete: 'name' }));
-    form.appendChild(field(say('Email address', 'Adresse courriel'), 'email', values.email, { type: 'email', required: true, maxLength: 254, autocomplete: 'email' }));
+    form.appendChild(field(say('Full name', 'Nom complet'), 'fullName', values.fullName, {
+      required: true, maxLength: 120, autocomplete: 'name',
+      hint: say('Check the exact spelling, especially if you spoke it.', 'Vérifiez l’orthographe exacte, surtout si vous l’avez dictée.')
+    }));
+    form.appendChild(field(say('Email address', 'Adresse courriel'), 'email', values.email, {
+      type: 'email', required: true, maxLength: 254, autocomplete: 'email',
+      hint: say('Check every character. Speech recognition can mishear names and email addresses.', 'Vérifiez chaque caractère. La reconnaissance vocale peut mal entendre les noms et les adresses courriel.')
+    }));
     form.appendChild(field(say('Company or organization (optional)', 'Entreprise ou organisme (facultatif)'), 'organization', values.organization, { maxLength: 160, autocomplete: 'organization' }));
 
     const categoryLabel = document.createElement('label');
@@ -336,7 +349,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     section.appendChild(form);
   }
 
-  function renderSlots(section) {
+  function renderSlots(section, { inline = false } = {}) {
     const result = availability || task.availability;
     const options = result?.slots || [];
     if (!options.length || result?.suspended) {
@@ -374,7 +387,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     }
     section.appendChild(list);
     addDisclosure(section, say('Availability is rechecked before booking. A selected time is not a reservation.', 'Les disponibilités sont revérifiées avant la réservation. Une heure choisie n’est pas une réservation.'));
-    addButtonRow(section,
+    if (!inline) addButtonRow(section,
       button(say('Review this time', 'Vérifier cette heure'), 'review-slot', 'primary', !task.selectedSlot),
       button(say('Back', 'Retour'), task.action === 'reschedule' ? 'back-to-appointment' : 'back-to-appointments', 'secondary', false));
   }
@@ -390,6 +403,17 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     addButtonRow(section,
       button(say('Check again', 'Vérifier de nouveau'), 'retry-slots', 'secondary'),
       button(say('Dismiss', 'Fermer'), 'dismiss', 'secondary'));
+  }
+
+  function renderInlineAvailabilityNotice(section) {
+    const notice = document.createElement('p');
+    notice.className = 'ainour-receptionist-status warning';
+    notice.setAttribute('role', 'status');
+    notice.textContent = say(
+      'No verified times are available in that window. Your inquiry details remain here; no time was guessed or reserved.',
+      'Aucune heure vérifiée n’est disponible dans cette période. Les détails de votre demande restent ici; aucune heure n’a été inventée ni réservée.'
+    );
+    section.appendChild(notice);
   }
 
   function renderAppointments(section) {
@@ -809,6 +833,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
 
   async function loadAvailability() {
     if (!task || busy) return;
+    const previousStart = Number(task.selectedSlot?.startUtc) || null;
     task.stage = 'loading-slots';
     setStatus(say('Checking verified availability…', 'Vérification des disponibilités…'), 'info');
     saveTask();
@@ -822,7 +847,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       });
       availability = response;
       task.availability = { timezone: response.timezone, durationMinutes: response.durationMinutes, meet: response.meet, suspended: response.suspended, slots: response.slots.slice(0, 8) };
-      task.selectedSlot = null;
+      task.selectedSlot = task.availability.slots.find((slot) => Number(slot.startUtc) === previousStart) || null;
       task.stage = response.suspended || !response.slots.length ? 'availability-unavailable' : 'slots';
       setStatus('');
     } catch (error) {
@@ -1024,7 +1049,8 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     if (action === 'back-to-appointments') { task.appointment = null; await loadAppointments(); return; }
     if (action === 'back-to-appointment') { task.stage = 'appointment-detail'; setStatus(''); saveTask(); render(); return; }
     if (action === 'review-slot') {
-      const selected = availability?.slots?.find((slot) => Number(slot.startUtc) === Number(task.selectedSlot?.startUtc));
+      const selected = (availability?.slots || task.availability?.slots || []).find((slot) =>
+        Number(slot.startUtc) === Number(task.selectedSlot?.startUtc));
       if (!selected) {
         setStatus(say('Choose one of the verified times first.', 'Choisissez d’abord une heure vérifiée.'), 'warning');
         render();
@@ -1064,20 +1090,77 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     }
   }
 
-  function open(workflow) {
-    if (busy || !VALID_WORKFLOWS.has(workflow) || !getSessionId?.()) return;
-    if (task && task.workflow === workflow && !rootElement.hidden) {
+  function applyInquiryPrefill(prefill) {
+    if (!task || !['inquiry', 'booking'].includes(task.workflow) || !prefill || typeof prefill !== 'object') return false;
+    const patch = {};
+    for (const key of ['fullName', 'email', 'organization', 'summary', 'inquiryType']) {
+      const value = prefill[key];
+      if (typeof value === 'string' && value.trim()) patch[key] = value;
+    }
+    if (!Object.keys(patch).length) return true;
+    if (task.operationResult?.status === 'done' && task.action === 'booking') return false;
+
+    const previouslySubmitted = task.workflow === 'booking' && Boolean(task.inquiryId);
+    if (confirmation) revoke(confirmation);
+    confirmation = null;
+    clearExpiry();
+    const base = task.inquiryDetails || task.prefill || {};
+    task.prefill = { ...base, ...patch };
+    task.inquiryDetails = { ...base, ...patch };
+    if (previouslySubmitted) {
+      task.inquiryId = null;
+      task.operationResult = null;
+      task.statusMessage = say(
+        'The earlier inquiry is unchanged. Review this corrected contact information as a new inquiry before booking.',
+        'La demande précédente reste inchangée. Vérifiez ces coordonnées corrigées dans une nouvelle demande avant de réserver.'
+      );
+      task.statusKind = 'warning';
+    } else {
+      task.statusMessage = '';
+      task.statusKind = 'info';
+    }
+    task.action = null;
+    task.details = null;
+    task.requestKey = idFactory();
+    task.stage = 'inquiry-form';
+    saveTask();
+    render();
+    return true;
+  }
+
+  function open(workflow, options = {}) {
+    if (busy || !VALID_WORKFLOWS.has(workflow) || !getSessionId?.()) return false;
+    if (task && task.workflow === workflow) {
+      if (options.startRecovery) {
+        if (confirmation) revoke(confirmation);
+        confirmation = null;
+        clearExpiry();
+        recovery = { reference: '', email: '', challengeId: null, capability: null };
+        task.recoveryFlow = false;
+        task.appointment = null;
+        task.action = null;
+        task.details = null;
+        task.stage = 'recovery-request';
+        setStatus('');
+        saveTask();
+        render();
+        return true;
+      }
+      if (options.prefill && !applyInquiryPrefill(options.prefill)) return false;
+      rootElement.hidden = false;
       rootElement.querySelector('button, input, select, textarea')?.focus({ preventScroll: true });
-      return;
+      return true;
     }
     dismiss();
+    const inferred = prefillInquiryFromConversation(getMessages?.() || []);
+    const prefill = { ...inferred, ...(options.prefill && typeof options.prefill === 'object' ? options.prefill : {}) };
     task = {
       workflow,
-      stage: workflow === 'manage' ? 'loading-appointments' : 'inquiry-form',
+      stage: workflow === 'manage' ? (options.startRecovery ? 'recovery-request' : 'loading-appointments') : 'inquiry-form',
       action: null,
       requestKey: idFactory(),
       sessionId: getSessionId(),
-      prefill: prefillInquiryFromConversation(getMessages?.() || []),
+      prefill,
       inquiryDetails: null,
       inquiryId: null,
       recoveryFlow: false,
@@ -1087,10 +1170,101 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       statusMessage: '',
       statusKind: 'info'
     };
-    recovery = null;
+    recovery = options.startRecovery ? { reference: '', email: '', challengeId: null, capability: null } : null;
     render();
     rootElement.querySelector('#ainourReceptionistTitle')?.focus({ preventScroll: true });
-    if (workflow === 'manage') void loadAppointments();
+    if (workflow === 'manage' && !options.startRecovery) void loadAppointments();
+    return true;
+  }
+
+  function verifiedAvailability(value) {
+    if (!value || typeof value !== 'object' || typeof value.timezone !== 'string'
+      || !Number.isInteger(value.durationMinutes) || value.durationMinutes < 5 || value.durationMinutes > 120
+      || !Array.isArray(value.slots) || value.slots.length > 8) return null;
+    try { new Intl.DateTimeFormat('en', { timeZone: value.timezone }); } catch { return null; }
+    const slots = [];
+    for (const item of value.slots) {
+      if (!item || !Number.isSafeInteger(item.startUtc) || !Number.isSafeInteger(item.endUtc)
+        || item.endUtc <= item.startUtc || item.endUtc - item.startUtc !== value.durationMinutes * 60_000
+        || (item.timezone && item.timezone !== value.timezone)) return null;
+      slots.push({
+        startUtc: item.startUtc,
+        endUtc: item.endUtc,
+        timezone: value.timezone,
+        ...(typeof item.localTime === 'string' ? { localTime: item.localTime.slice(0, 40) } : {}),
+        ...(typeof item.localEndTime === 'string' ? { localEndTime: item.localEndTime.slice(0, 40) } : {}),
+        ...(typeof item.utcOffset === 'string' ? { utcOffset: item.utcOffset.slice(0, 16) } : {}),
+        ...(typeof item.endUtcOffset === 'string' ? { endUtcOffset: item.endUtcOffset.slice(0, 16) } : {})
+      });
+    }
+    return { timezone: value.timezone, durationMinutes: value.durationMinutes, meet: value.meet === true,
+      suspended: value.suspended === true, slots };
+  }
+
+  function showAvailability(value) {
+    const next = verifiedAvailability(value);
+    if (!next || busy) return false;
+    if (!task || (task.workflow !== 'booking' && task.action !== 'reschedule')) {
+      if (!open('booking')) return false;
+    }
+    if (!task || (task.workflow !== 'booking' && task.action !== 'reschedule')) return false;
+    if (confirmation) revoke(confirmation);
+    confirmation = null;
+    clearExpiry();
+    const selectedStart = Number(task.selectedSlot?.startUtc) || null;
+    availability = next;
+    task.availability = next;
+    task.selectedSlot = next.slots.find((slot) => slot.startUtc === selectedStart) || null;
+    task.details = null;
+    if (task.workflow === 'booking') {
+      task.action = null;
+      task.stage = task.inquiryId ? 'slots' : 'inquiry-form';
+    } else {
+      task.stage = 'slots';
+    }
+    setStatus(next.suspended || !next.slots.length
+      ? say('No verified times were returned. No appointment is reserved.', 'Aucune heure vérifiée n’a été retournée. Aucun rendez-vous n’est réservé.')
+      : say('These times were verified by the scheduling service. A selection is not a reservation.', 'Ces heures ont été vérifiées par le service de planification. Une sélection ne constitue pas une réservation.'),
+    next.suspended || !next.slots.length ? 'warning' : 'info');
+    saveTask();
+    render();
+    return true;
+  }
+
+  function selectMeetingSlot(value) {
+    const slot = value?.slot;
+    const next = verifiedAvailability({
+      timezone: slot?.timezone,
+      durationMinutes: value?.durationMinutes || slot?.durationMinutes || (Number(slot?.endUtc) - Number(slot?.startUtc)) / 60_000,
+      meet: value?.meet === true || slot?.meet === true,
+      suspended: false,
+      slots: slot ? [slot] : []
+    });
+    if (!next?.slots.length || busy) return false;
+    if (!task || (task.workflow !== 'booking' && task.action !== 'reschedule')) {
+      if (!open('booking')) return false;
+    }
+    if (!task || (task.workflow !== 'booking' && task.action !== 'reschedule')) return false;
+    const currentSlots = availability?.slots || task.availability?.slots || [];
+    let selected = currentSlots.find((item) => item.startUtc === next.slots[0].startUtc && item.endUtc === next.slots[0].endUtc);
+    if (!selected) {
+      if (!showAvailability(next)) return false;
+      selected = task.availability.slots[0];
+    }
+    if (confirmation) revoke(confirmation);
+    confirmation = null;
+    clearExpiry();
+    task.selectedSlot = selected;
+    task.details = null;
+    task.stage = task.workflow === 'booking' && !task.inquiryId ? 'inquiry-form' : 'slots';
+    setStatus(say('That verified time is selected below. It is not booked or reserved.', 'Cette heure vérifiée est sélectionnée ci-dessous. Elle n’est ni réservée ni confirmée.'), 'info');
+    saveTask();
+    render();
+    return true;
+  }
+
+  function startRecovery() {
+    return open('manage', { startRecovery: true });
   }
 
   function restore() {
@@ -1129,7 +1303,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
   rootElement?.addEventListener('change', (event) => {
     if (event.target.matches('input[name="receptionist-slot"]')) {
       const startUtc = Number(event.target.value);
-      task.selectedSlot = availability?.slots?.find((slot) => Number(slot.startUtc) === startUtc) || null;
+      task.selectedSlot = (availability?.slots || task.availability?.slots || []).find((slot) => Number(slot.startUtc) === startUtc) || null;
       saveTask();
       const reviewButton = rootElement.querySelector('[data-receptionist="review-slot"]');
       if (reviewButton) reviewButton.disabled = busy || !task.selectedSlot;
@@ -1146,5 +1320,5 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     }
   });
 
-  return { open, dismiss, restore, refresh, handleAction, isBusy: () => busy };
+  return { open, dismiss, restore, refresh, handleAction, showAvailability, selectMeetingSlot, startRecovery, isBusy: () => busy };
 }

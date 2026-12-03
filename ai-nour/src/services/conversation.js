@@ -19,6 +19,7 @@ import { concurrentTokenBudget } from '../live/token-budget.js';
 import { sha256Hex } from '../auth/secure.js';
 import { visualIntent } from '../tools/visual-intent.js';
 import { classifyReceptionistIntent } from '../sessions/receptionist-intent.js';
+import { readPolicy } from './receptionist-policy.js';
 
 function cleanText(value, max) {
   const text = String(value || '').replace(/\s+/g, ' ').trim();
@@ -500,7 +501,7 @@ export async function buildLiveSetup({ db, config, flags, session, locale, body,
   }
   const overrides = normalizeOverrides(await db.listKnowledgeOverrides());
   const grounding = buildGroundingContext({ query: latestUserText, portfolioContext, overrides, mode: 'live' });
-  const systemInstruction = buildSystemPrompt({
+  const baseSystemInstruction = buildSystemPrompt({
     persona: flags.persona,
     context: grounding.text,
     brief,
@@ -510,6 +511,17 @@ export async function buildLiveSetup({ db, config, flags, session, locale, body,
     portfolioContext: contextInstruction(portfolioContext),
     visitor
   });
+  let schedulingClock = `Current server UTC time: ${new Date(now).toISOString()}.`;
+  try {
+    const timezone = (await readPolicy(db)).timezone;
+    const localNow = new Intl.DateTimeFormat('en-CA', {
+      year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: timezone
+    }).format(now);
+    schedulingClock += ` Business-local date and time: ${localNow} (${timezone}). For a requested calendar day, pass that exact YYYY-MM-DD as localDate; the service resolves and verifies slots in this configured timezone. If a relative date is ambiguous, ask one short clarification instead of guessing.`;
+  } catch {
+    schedulingClock += ' Do not guess a business-local date or timezone; ask one brief clarification if needed.';
+  }
+  const systemInstruction = `${baseSystemInstruction}\n\nSCHEDULING CLOCK\n${schedulingClock}`;
   const triggerTokens = Math.max(8_000, Number(config.limits.liveContextTriggerTokens) || 32_000);
   const targetTokens = Math.min(triggerTokens - 1_000, Math.max(4_000, Number(config.limits.liveContextTargetTokens) || 16_000));
   return {

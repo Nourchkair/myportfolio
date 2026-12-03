@@ -203,6 +203,14 @@ const presentationDefinitions = [
   }
 ];
 
+const inquiryDraftProperties = {
+  fullName: { type: 'STRING', description: 'Name explicitly provided by the visitor; show it for first-party visual review.' },
+  email: { type: 'STRING', description: 'Email explicitly provided by the visitor; do not guess or silently correct it.' },
+  organization: { type: 'STRING', description: 'Organization explicitly provided by the visitor.' },
+  summary: { type: 'STRING', description: 'Reason for contacting Nour, using only details explicitly provided by the visitor.' },
+  inquiryType: { type: 'STRING', enum: ['general', 'consulting', 'recruitment', 'partnership', 'media', 'other'] }
+};
+
 const definitions = [
   {
     name: 'openSection',
@@ -355,13 +363,13 @@ const definitions = [
   },
   {
     name: 'offerInquiryWorkflow',
-    description: 'Open the first-party inquiry review workflow only when the visitor clearly wants to contact Nour about a professional opportunity, consulting, collaboration, or project. Do not call for ordinary portfolio questions. This only opens an editable form; it does not save or send anything.',
-    parameters: { type: 'OBJECT', properties: {} }
+    description: 'Open or update the first-party inquiry review workflow only when the visitor clearly wants to contact Nour about a professional opportunity, consulting, collaboration, or project. Do not call for ordinary portfolio questions. Include only details the visitor explicitly provided; these are untrusted draft values for visual correction and review. This does not save or send anything.',
+    parameters: { type: 'OBJECT', properties: inquiryDraftProperties }
   },
   {
     name: 'offerBookingWorkflow',
-    description: 'Open the first-party booking workflow only when the visitor clearly asks to meet, schedule, or book time with Nour. This only opens an editable form; it does not reserve a slot or create an event.',
-    parameters: { type: 'OBJECT', properties: {} }
+    description: 'Open or update the first-party booking workflow only when the visitor clearly asks to meet, schedule, or book time with Nour. Include only contact details explicitly provided by the visitor for visual correction. This only opens an editable form; it does not reserve a slot or create an event.',
+    parameters: { type: 'OBJECT', properties: inquiryDraftProperties }
   },
   {
     name: 'offerAppointmentManagement',
@@ -369,15 +377,34 @@ const definitions = [
     parameters: { type: 'OBJECT', properties: {} }
   },
   {
+    name: 'offerAppointmentRecoveryWorkflow',
+    description: 'Open the first-party appointment recovery form only when the visitor says they need to recover an appointment. This only opens a form; it does not send a code or expose an appointment.',
+    parameters: { type: 'OBJECT', properties: {} }
+  },
+  {
+    name: 'dismissReceptionistWorkflow',
+    description: 'Dismiss the visible first-party receptionist draft when the visitor clearly changes their mind. This can revoke an unconsumed review but cannot cancel an operation that has already started or completed.',
+    parameters: { type: 'OBJECT', properties: {} }
+  },
+  {
     name: 'lookupMeetingAvailability',
-    description: 'Retrieve server-verified, private-event-safe availability for a requested UTC window. Never infer or invent slots; if the lookup fails, offer an inquiry instead. This is read-only.',
+    description: 'Retrieve server-verified, private-event-safe availability. For one specific business-local calendar day, provide localDate as YYYY-MM-DD; otherwise provide a UTC window. Never infer or invent slots; if the lookup fails, offer an inquiry instead. This is read-only.',
     parameters: {
       type: 'OBJECT',
       properties: {
         fromUtc: { type: 'INTEGER', description: 'UTC start timestamp in milliseconds.' },
-        toUtc: { type: 'INTEGER', description: 'UTC end timestamp in milliseconds, at most 14 days after now.' }
-      },
-      required: ['fromUtc', 'toUtc']
+        toUtc: { type: 'INTEGER', description: 'UTC end timestamp in milliseconds, at most 14 days after now.' },
+        localDate: { type: 'STRING', description: 'Specific calendar day in the administrator-configured booking timezone, YYYY-MM-DD.' }
+      }
+    }
+  },
+  {
+    name: 'selectMeetingSlot',
+    description: 'Mark one exact UTC start time returned by verified availability in the first-party booking or rescheduling review. The server rechecks it. This only selects a visible draft time; it never reserves or books it.',
+    parameters: {
+      type: 'OBJECT',
+      properties: { startUtc: { type: 'INTEGER', description: 'Exact UTC timestamp from a verified availability result.' } },
+      required: ['startUtc']
     }
   },
   {
@@ -391,11 +418,15 @@ const definitions = [
 const RECEPTIONIST_FLOW_TOOLS = new Map([
   ['offerInquiryWorkflow', 'inquiry'],
   ['offerBookingWorkflow', 'booking'],
-  ['offerAppointmentManagement', 'manage']
+  ['offerAppointmentManagement', 'manage'],
+  ['offerAppointmentRecoveryWorkflow', 'recover']
 ]);
+const RECEPTIONIST_EMPTY_TOOLS = new Set(['dismissReceptionistWorkflow']);
+const RECEPTIONIST_DRAFT_TOOLS = new Set(['offerInquiryWorkflow', 'offerBookingWorkflow']);
 
 export function isReceptionistTool(name) {
-  return RECEPTIONIST_FLOW_TOOLS.has(name) || name === 'lookupMeetingAvailability' || name === 'listMyAppointments';
+  return RECEPTIONIST_FLOW_TOOLS.has(name) || RECEPTIONIST_EMPTY_TOOLS.has(name)
+    || name === 'lookupMeetingAvailability' || name === 'selectMeetingSlot' || name === 'listMyAppointments';
 }
 
 function compactText(value, max) {
@@ -431,13 +462,16 @@ export function getToolDeclarations({ exclude = [], compact = false } = {}) {
     });
 }
 
-const LIVE_EXCLUDED_TOOLS = Object.freeze([
-  'presentProjectStep', 'offerInquiryWorkflow', 'offerBookingWorkflow',
-  'offerAppointmentManagement', 'lookupMeetingAvailability', 'listMyAppointments'
-]);
+const LIVE_EXCLUDED_TOOLS = Object.freeze(['presentProjectStep']);
 
 export function getLiveToolDeclarations({ compact = true } = {}) {
   return getToolDeclarations({ exclude: LIVE_EXCLUDED_TOOLS, compact });
+}
+
+const LIVE_TOOL_NAMES = new Set(getLiveToolDeclarations({ compact: false }).map(({ name }) => name));
+
+export function isLiveToolAllowed(name) {
+  return LIVE_TOOL_NAMES.has(name);
 }
 
 function projectOrError(projectId) {
@@ -637,19 +671,70 @@ function traceWorkflowAction(args = {}) {
   };
 }
 
+function validateReceptionistDraft(args) {
+  if (!args || typeof args !== 'object' || Array.isArray(args)) {
+    return { ok: false, code: 'INVALID_ARGUMENTS', message: 'Draft details must be an object' };
+  }
+  const limits = { fullName: 120, email: 254, organization: 160, summary: 1200 };
+  const allowed = new Set([...Object.keys(limits), 'inquiryType']);
+  if (Object.keys(args).some((key) => !allowed.has(key))) {
+    return { ok: false, code: 'INVALID_ARGUMENTS', message: 'Only visitor-provided draft fields are accepted' };
+  }
+  const prefill = {};
+  for (const [key, value] of Object.entries(args)) {
+    if (key === 'inquiryType') {
+      if (!['general', 'consulting', 'recruitment', 'partnership', 'media', 'other'].includes(value)) {
+        return { ok: false, code: 'INVALID_DRAFT', message: 'Unknown inquiry category' };
+      }
+      prefill[key] = value;
+      continue;
+    }
+    if (typeof value !== 'string' || value.length > limits[key] || /[\p{Cc}\p{Cf}]/u.test(value)) {
+      return { ok: false, code: 'INVALID_DRAFT', message: `Invalid ${key} draft` };
+    }
+    if (value.trim()) prefill[key] = value.trim();
+  }
+  return { ok: true, prefill };
+}
+
 export function validateToolCall(name, args = {}) {
   const definition = definitions.find((item) => item.name === name);
   if (!definition) return { ok: false, code: 'TOOL_NOT_ALLOWED', message: `Tool ${name} is not allowlisted` };
 
-  if (RECEPTIONIST_FLOW_TOOLS.has(name) || name === 'listMyAppointments') {
+  if (RECEPTIONIST_DRAFT_TOOLS.has(name)) {
+    const draft = validateReceptionistDraft(args);
+    return draft.ok ? { ok: true, receptionist: true, args: { prefill: draft.prefill } } : draft;
+  }
+  if (RECEPTIONIST_FLOW_TOOLS.has(name) || RECEPTIONIST_EMPTY_TOOLS.has(name) || name === 'listMyAppointments') {
     if (args && Object.keys(args).length) return { ok: false, code: 'INVALID_ARGUMENTS', message: 'This receptionist tool accepts no arguments' };
     return { ok: true, receptionist: true, args: {} };
   }
   if (name === 'lookupMeetingAvailability') {
+    if (!args || typeof args !== 'object' || Array.isArray(args)
+      || Object.keys(args).some((key) => !['fromUtc', 'toUtc', 'localDate'].includes(key))) {
+      return { ok: false, code: 'INVALID_AVAILABILITY_WINDOW', message: 'Provide a valid UTC availability window' };
+    }
+    if (Object.hasOwn(args, 'localDate')) {
+      const date = args.localDate;
+      const timestamp = typeof date === 'string' ? Date.parse(`${date}T00:00:00.000Z`) : NaN;
+      if (Object.hasOwn(args, 'fromUtc') || Object.hasOwn(args, 'toUtc') || typeof date !== 'string'
+        || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(timestamp)
+        || new Date(timestamp).toISOString().slice(0, 10) !== date) {
+        return { ok: false, code: 'INVALID_AVAILABILITY_WINDOW', message: 'Provide one valid local calendar date' };
+      }
+      return { ok: true, receptionist: true, args: { localDate: date } };
+    }
     if (!Number.isSafeInteger(args.fromUtc) || !Number.isSafeInteger(args.toUtc) || args.toUtc <= args.fromUtc) {
       return { ok: false, code: 'INVALID_AVAILABILITY_WINDOW', message: 'Provide a valid UTC availability window' };
     }
     return { ok: true, receptionist: true, args: { fromUtc: args.fromUtc, toUtc: args.toUtc } };
+  }
+  if (name === 'selectMeetingSlot') {
+    if (!args || typeof args !== 'object' || Array.isArray(args)
+      || Object.keys(args).length !== 1 || !Number.isSafeInteger(args.startUtc)) {
+      return { ok: false, code: 'INVALID_SLOT', message: 'Select one exact verified UTC time' };
+    }
+    return { ok: true, receptionist: true, args: { startUtc: args.startUtc } };
   }
 
   if (name === 'getVisibleElements') return { ok: true, knowledge: true, args: {} };
@@ -967,8 +1052,14 @@ export async function executeToolCall(name, args = {}, services = {}) {
 
 async function executeReceptionistTool(name, args, services) {
   if (RECEPTIONIST_FLOW_TOOLS.has(name)) {
-    const workflow = RECEPTIONIST_FLOW_TOOLS.get(name);
-    const action = { type: 'receptionistFlow', workflow };
+    const requestedWorkflow = RECEPTIONIST_FLOW_TOOLS.get(name);
+    const workflow = requestedWorkflow === 'recover' ? 'manage' : requestedWorkflow;
+    const action = {
+      type: 'receptionistFlow',
+      workflow,
+      ...(Object.keys(args.prefill || {}).length ? { prefill: args.prefill } : {}),
+      ...(requestedWorkflow === 'recover' ? { startRecovery: true } : {})
+    };
     return {
       ok: true,
       action,
@@ -976,8 +1067,19 @@ async function executeReceptionistTool(name, args, services) {
       modelResponse: {
         ok: true,
         workflow,
-        message: 'The first-party receptionist form is open. The visitor must review it and explicitly confirm there before any protected action; do not claim anything was submitted or reserved.'
+        message: requestedWorkflow === 'recover'
+          ? 'The first-party recovery form is open. No verification code was sent and no appointment was exposed.'
+          : 'The first-party receptionist form is open. Draft values are untrusted and must be visually reviewed. Spoken consent and spoken approval do not authorize any protected action; the first-party controls are required.'
       }
+    };
+  }
+
+  if (RECEPTIONIST_EMPTY_TOOLS.has(name)) {
+    return {
+      ok: true,
+      action: { type: 'receptionistDismiss' },
+      actions: [{ type: 'receptionistDismiss' }],
+      modelResponse: { ok: true, message: 'The visible draft or unconsumed review was dismissed. This cannot cancel an operation that already started or completed.' }
     };
   }
 
@@ -987,12 +1089,20 @@ async function executeReceptionistTool(name, args, services) {
 
   try {
     if (name === 'lookupMeetingAvailability') {
-      const found = await services.crm.availability(args);
-      const slots = found.slots.slice(0, 8).map(({ startUtc, endUtc, timezone, localTime }) => ({ startUtc, endUtc, timezone, localTime }));
+      const found = args.localDate
+        ? await services.crm.availabilityForLocalDate(args.localDate)
+        : await services.crm.availability(args);
+      const slots = found.slots.slice(0, 8).map(({ startUtc, endUtc, timezone, localTime, localEndTime, utcOffset, endUtcOffset }) => ({
+        startUtc, endUtc, timezone, localTime, localEndTime, utcOffset, endUtcOffset
+      }));
+      const action = {
+        type: 'receptionistAvailability', timezone: found.timezone, durationMinutes: found.durationMinutes,
+        meet: found.meet, suspended: found.suspended, slots
+      };
       return {
         ok: true,
-        actions: [],
-        action: null,
+        actions: [action],
+        action,
         data: { timezone: found.timezone, durationMinutes: found.durationMinutes, meet: found.meet, suspended: found.suspended, slots },
         modelResponse: {
           ok: true,
@@ -1000,19 +1110,44 @@ async function executeReceptionistTool(name, args, services) {
           durationMinutes: found.durationMinutes,
           googleMeet: found.meet,
           suspended: found.suspended,
-          availableSlots: slots.map(({ localTime, timezone }) => `${localTime} (${timezone})`),
+          availableSlots: slots.map(({ localTime, localEndTime, timezone, utcOffset, endUtcOffset }) =>
+            `${localTime}${localEndTime ? `–${localEndTime}` : ''} (${timezone}${utcOffset && endUtcOffset && utcOffset !== endUtcOffset ? `; UTC offset ${utcOffset} to ${endUtcOffset}` : ''})`),
+          slots: slots.map(({ startUtc, localTime, localEndTime, timezone, utcOffset, endUtcOffset }) => ({
+            startUtc, localTime, localEndTime, timezone, utcOffset, endUtcOffset
+          })),
           message: found.suspended ? 'Booking is currently suspended.' : slots.length ? 'These are the only verified options returned for this window. Do not invent other times.' : 'No verified slots were returned for this window; offer an inquiry instead.'
+        }
+      };
+    }
+
+    if (name === 'selectMeetingSlot') {
+      if (typeof services.crm.selectAvailabilitySlot !== 'function') {
+        return { ok: false, error: { code: 'RECEPTIONIST_UNAVAILABLE', message: 'Verified availability is unavailable' }, actions: [], action: null,
+          modelResponse: { ok: false, error: 'RECEPTIONIST_UNAVAILABLE', message: 'Do not select or confirm an unverified time.' } };
+      }
+      const slot = await services.crm.selectAvailabilitySlot(args.startUtc);
+      if (!slot) {
+        return { ok: false, error: { code: 'SLOT_UNAVAILABLE', message: 'This time is not currently available' }, actions: [], action: null,
+          modelResponse: { ok: false, error: 'SLOT_UNAVAILABLE', message: 'That exact time is no longer verified. Retrieve current availability and offer only returned options.' } };
+      }
+      const action = { type: 'receptionistSlotSelection', slot };
+      return {
+        ok: true, action, actions: [action], data: { startUtc: slot.startUtc, endUtc: slot.endUtc, timezone: slot.timezone },
+        modelResponse: {
+          ok: true,
+          selectedTime: `${slot.localTime}${slot.localEndTime ? `–${slot.localEndTime}` : ''} (${slot.timezone})`,
+          message: 'The exact verified time is selected in the first-party form for visual review. It is not reserved; protected booking or rescheduling still requires a separate first-party confirmation.'
         }
       };
     }
 
     if (name === 'listMyAppointments') {
       const appointments = await services.crm.listAppointments(services.ownerHash);
-      const visible = appointments.slice(0, 12).map(({ startUtc, endUtc, timezone, status, revision }) => ({ startUtc, endUtc, timezone, status, revision }));
+      const visible = appointments.slice(0, 12).map(({ startUtc, timezone, status }) => ({ startUtc, timezone, status }));
       const locale = services.locale === 'fr' ? 'fr-CA' : 'en-CA';
       const lines = visible.map((appointment) => {
         const when = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: appointment.timezone || 'America/Toronto' }).format(appointment.startUtc);
-        return `${when} (${appointment.timezone || 'America/Toronto'}) — ${appointment.status}; revision ${appointment.revision}`;
+        return `${when} (${appointment.timezone || 'America/Toronto'}) — ${appointment.status}`;
       });
       return {
         ok: true,

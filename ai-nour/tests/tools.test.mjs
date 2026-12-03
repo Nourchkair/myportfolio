@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getLiveToolDeclarations, getToolDeclarations, validateToolCall, executeToolCall } from '../src/tools/registry.js';
+import { getLiveToolDeclarations, getToolDeclarations, isLiveToolAllowed, validateToolCall, executeToolCall } from '../src/tools/registry.js';
 
 test('tool declarations are allowlisted and schema-shaped', () => {
   const tools = getToolDeclarations();
@@ -53,30 +53,55 @@ test('tool execution returns a model-safe response and action', async () => {
   assert.equal(rejected.action, null);
 });
 
-test('receptionist tools only open first-party workflows or retrieve owner-scoped minimal data', async () => {
-  const offer = await executeToolCall('offerInquiryWorkflow', {});
-  assert.deepEqual(offer.action, { type: 'receptionistFlow', workflow: 'inquiry' });
+test('receptionist tools only prepare first-party drafts or retrieve owner-scoped minimal data', async () => {
+  const offer = await executeToolCall('offerInquiryWorkflow', { fullName: 'Synthetic Visitor', email: 'visitor@example.invalid' }, { live: true });
+  assert.deepEqual(offer.action, {
+    type: 'receptionistFlow', workflow: 'inquiry',
+    prefill: { fullName: 'Synthetic Visitor', email: 'visitor@example.invalid' }
+  });
   assert.equal('confirmationToken' in offer, false);
-  assert.match(offer.modelResponse.message, /explicitly confirm/i);
+  assert.doesNotMatch(JSON.stringify(offer.modelResponse), /visitor@example\.invalid|Synthetic Visitor/);
+  assert.match(offer.modelResponse.message, /first-party controls/i);
   assert.equal(validateToolCall('offerBookingWorkflow', { details: { email: 'x' } }).ok, false);
+  assert.equal(validateToolCall('offerInquiryWorkflow', { email: 'visitor@example.invalid', consent: { store: true } }).ok, false);
+  assert.equal(validateToolCall('offerInquiryWorkflow', { fullName: 'x'.repeat(121) }).ok, false);
   assert.equal(validateToolCall('lookupMeetingAvailability', { fromUtc: 1, toUtc: 1 }).ok, false);
+  assert.equal(validateToolCall('lookupMeetingAvailability', { localDate: '2026-12-09' }).ok, true);
+  assert.equal(validateToolCall('lookupMeetingAvailability', { localDate: '2026-02-31' }).ok, false);
+  assert.equal(validateToolCall('lookupMeetingAvailability', { localDate: '2026-13-09' }).ok, false);
+  assert.equal(validateToolCall('lookupMeetingAvailability', { localDate: '2026-12-09', fromUtc: 1 }).ok, false);
+  assert.equal(validateToolCall('selectMeetingSlot', { startUtc: 1, confirmationToken: 'secret' }).ok, false);
 
   const crm = {
     availability: async () => ({ timezone: 'America/Toronto', durationMinutes: 20, meet: true, suspended: false, slots: [
-      { startUtc: 10, endUtc: 20, timezone: 'America/Toronto', localTime: '2026-12-10 10:00', privateEventTitle: 'must not leak' }
+      { startUtc: 10, endUtc: 20, timezone: 'America/Toronto', localTime: '2026-12-10 10:00', localEndTime: '2026-12-10 10:20', privateEventTitle: 'must not leak' }
     ] }),
+    availabilityForLocalDate: async (localDate) => {
+      assert.equal(localDate, '2026-12-10');
+      return { timezone: 'America/Toronto', durationMinutes: 20, meet: true, suspended: false, slots: [
+        { startUtc: 10, endUtc: 20, timezone: 'America/Toronto', localTime: '2026-12-10 10:00', localEndTime: '2026-12-10 10:20' }
+      ] };
+    },
+    selectAvailabilitySlot: async () => ({ startUtc: 10, endUtc: 20, timezone: 'America/Toronto', localTime: '2026-12-10 10:00', localEndTime: '2026-12-10 10:20', durationMinutes: 20, meet: true }),
     listAppointments: async (owner) => {
       assert.equal(owner, 'current-owner');
       return [{ id: 'private-id', startUtc: Date.UTC(2026, 11, 10, 15), endUtc: Date.UTC(2026, 11, 10, 15, 20), timezone: 'America/Toronto', status: 'confirmed', revision: 3, meetLink: 'https://meet.google.com/private' }];
     }
   };
   const availability = await executeToolCall('lookupMeetingAvailability', { fromUtc: 1, toUtc: 2 }, { crm });
-  assert.deepEqual(availability.modelResponse.availableSlots, ['2026-12-10 10:00 (America/Toronto)']);
+  assert.deepEqual(availability.modelResponse.availableSlots, ['2026-12-10 10:00–2026-12-10 10:20 (America/Toronto)']);
+  assert.equal(availability.action.type, 'receptionistAvailability');
   assert.equal(JSON.stringify(availability.modelResponse).includes('privateEventTitle'), false);
+  const dateAvailability = await executeToolCall('lookupMeetingAvailability', { localDate: '2026-12-10' }, { crm });
+  assert.equal(dateAvailability.modelResponse.slots[0].startUtc, 10);
+  const selection = await executeToolCall('selectMeetingSlot', { startUtc: 10 }, { crm });
+  assert.equal(selection.action.type, 'receptionistSlotSelection');
+  assert.match(selection.modelResponse.message, /not reserved/i);
   const appointments = await executeToolCall('listMyAppointments', {}, { crm, ownerHash: 'current-owner' });
   assert.equal(appointments.modelResponse.count, 1);
   assert.equal(JSON.stringify(appointments.modelResponse).includes('private-id'), false);
   assert.equal(JSON.stringify(appointments.modelResponse).includes('meet.google.com'), false);
+  assert.equal(JSON.stringify(appointments.modelResponse).includes('revision'), false);
 });
 
 test('knowledge tools return verified project and step content', async () => {
@@ -175,10 +200,15 @@ test('Live declarations can omit the model-driven presentation step tool', () =>
   assert.equal(tools.some((tool) => tool.name === 'presentProject'), true);
 });
 
-test('Live tool declarations exclude text-only receptionist workflows and owner data', () => {
+test('Live tool declarations expose only narrow receptionist capabilities and exclude protected execution', () => {
   const names = getLiveToolDeclarations().map((tool) => tool.name);
-  for (const excluded of ['presentProjectStep', 'offerInquiryWorkflow', 'offerBookingWorkflow', 'offerAppointmentManagement', 'lookupMeetingAvailability', 'listMyAppointments']) {
+  for (const included of ['offerInquiryWorkflow', 'offerBookingWorkflow', 'offerAppointmentManagement', 'offerAppointmentRecoveryWorkflow', 'dismissReceptionistWorkflow', 'lookupMeetingAvailability', 'selectMeetingSlot', 'listMyAppointments']) {
+    assert.equal(names.includes(included), true, included);
+    assert.equal(isLiveToolAllowed(included), true, included);
+  }
+  for (const excluded of ['presentProjectStep', 'executeCrmAction', 'confirmBooking', 'sendEmail', 'requestRecoveryCode']) {
     assert.equal(names.includes(excluded), false, excluded);
+    assert.equal(isLiveToolAllowed(excluded), false, excluded);
   }
 });
 

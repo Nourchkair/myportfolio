@@ -269,6 +269,20 @@ test('available slots contain no event details and subtract external, reserved a
   assert.equal(JSON.stringify(slots).includes('private@example.invalid'), false);
   assert.equal(slots.some((slot) => slot.startUtc === Date.UTC(2026, 11, 9, 15, 0)), false); // 10:00, 15m + 20m block
   assert.equal(slots.some((slot) => slot.startUtc === Date.UTC(2026, 11, 9, 16, 0)), true);
+  const selected = await f.crm.selectAvailabilitySlot(Date.UTC(2026, 11, 9, 16, 0));
+  assert.equal(selected.startUtc, Date.UTC(2026, 11, 9, 16, 0));
+  assert.equal(selected.durationMinutes, 20);
+  assert.equal(selected.meet, true);
+  assert.equal(await f.crm.selectAvailabilitySlot(Date.UTC(2026, 11, 9, 15, 0)), null);
+});
+
+test('local-date availability resolves the admin timezone and returns only verified slots on that date', async (t) => {
+  const f = await fixture(t);
+  const found = await f.crm.availabilityForLocalDate('2026-12-09');
+  assert.equal(found.timezone, 'America/Toronto');
+  assert.ok(found.slots.length > 0);
+  assert.ok(found.slots.every((slot) => slot.localTime.startsWith('2026-12-09 ')));
+  await assert.rejects(f.crm.availabilityForLocalDate('2026-02-31'), { status: 400 });
 });
 
 test('Toronto spring-forward and fall-back slots resolve to correct UTC offsets', () => {
