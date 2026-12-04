@@ -80,7 +80,7 @@ async function fixture(t) {
   const config = { appEnv: 'development', crmWritesEnabled: true, publicAccess: true, adminEnabled: true, adminToken: 'local-test-admin-token', limits: { rateLimitWindowMs: 600_000 }, email: { provider: 'resend', maxAttempts: 3, sendEnabled: true, approvedVisitors: [address], internalTo: 'operator@example.invalid', resendApiKey: 'synthetic', resendFrom: 'no-reply@example.invalid' } };
   const google = { configured: true, calendar };
   const crm = createCrmService({ db, config, google, clock });
-  for (const [id, ownerHash] of [['session-a', 'owner-a'], ['session-a2', 'owner-a'], ['session-b', 'owner-b']]) await db.createSession({ id, ownerHash, now, expiresAt: now + 100 * H, state: { consent: { age18: true, termsVersion: CONSENT_VERSION, privacyVersion: CONSENT_VERSION, acceptedAt: now } } });
+  for (const [id, ownerHash] of [['session-a', 'owner-a'], ['session-a2', 'owner-a'], ['session-b', 'owner-b']]) await db.createSession({ id, ownerHash, now, expiresAt: now + 100 * H, state: { consent: { age18: true, termsAccepted: true, privacyAccepted: true, termsVersion: CONSENT_VERSION, privacyVersion: CONSENT_VERSION, acceptedAt: now } } });
   const preview = (body, owner = 'owner-a') => crm.prepare({ owner, body });
   const finish = (body, confirmationToken, owner = 'owner-a') => crm.execute({ owner, body: { ...body, confirmationToken }, flags });
   const act = async (body, owner) => finish(body, (await preview(body, owner)).confirmationToken, owner);
@@ -398,7 +398,7 @@ test('routes enforce private settings, production action gate, legacy route remo
   const ownerToken = 'synthetic-owner-token-00000000000';
   const ownerHash = await sha256Hex(ownerToken);
   const sessionId = 'session-router';
-  await f.db.createSession({ id: sessionId, now: f.clock(), expiresAt: f.clock() + H, ownerHash, state: { consent: { age18: true, termsVersion: CONSENT_VERSION, privacyVersion: CONSENT_VERSION } } });
+  await f.db.createSession({ id: sessionId, now: f.clock(), expiresAt: f.clock() + H, ownerHash, state: { consent: { age18: true, termsAccepted: true, privacyAccepted: true, termsVersion: CONSENT_VERSION, privacyVersion: CONSENT_VERSION } } });
   const request = (method, path, body, headers = {}) => router.match(method, path).handler({ request: new Request(`http://localhost${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined }) });
   await assert.rejects(request('PATCH', '/api/admin/receptionist', { durationMinutes: 25 }), { status: 401 });
   const adminHeaders = { authorization: `Bearer ${config.adminToken}` };

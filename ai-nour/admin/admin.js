@@ -351,15 +351,15 @@ async function loadPrivacy() {
   state.privacyDeletionEnabled = Boolean(deletionData.deletionEnabled);
   const deletionEnvironmentEnabled = Boolean(deletionData.environmentEnabled);
   const approved = Boolean(data.retentionPolicy?.approved);
-  const schedule = data.retentionPolicy?.schedule || {};
+  const schedule = data.retentionPolicy?.schedule || data.retentionPolicy?.defaults || {};
   $('#retention-contact-days').value = schedule?.contactsAndInquiriesDays ?? '';
   $('#retention-appointment-days').value = schedule?.appointmentsAfterEndDays ?? '';
   $('#retention-consent-days').value = schedule?.consentEvidenceDays ?? '';
   $('#retention-email-days').value = schedule?.emailMetadataDays ?? '';
-  $('#privacy-retention-state').innerHTML = `<h3>Retention policy</h3><p>Current CRM proposal: <strong>${esc(humanize(data.retentionPolicy?.state || 'unavailable'))}</strong>.</p><p class="muted">Conversation and diagnostic-log retention are managed separately. No CRM period is assumed. D1 policy approval: ${approved ? 'yes' : 'no'} · environment gate: ${deletionEnvironmentEnabled ? 'enabled' : 'disabled'} · deletion processing gate: ${state.privacyDeletionEnabled ? 'ready' : 'closed'}. Admin controls alone cannot enable processing.</p>`;
+  $('#privacy-retention-state').innerHTML = `<h3>Retention policy</h3><p>D1 policy state: <strong>${esc(humanize(data.retentionPolicy?.state || 'unavailable'))}</strong>. ${data.retentionPolicy?.storedInD1 ? 'A schedule is stored in this D1 database.' : 'The displayed values are source defaults only; no schedule has been written to this D1 database.'}</p><p class="muted">No age-based CRM deletion job is implemented. Conversation and diagnostic-log cleanup are separate existing jobs. D1 policy approval: ${approved ? 'yes' : 'no'} · environment gate: ${deletionEnvironmentEnabled ? 'enabled' : 'disabled'} · deletion processing gate: ${state.privacyDeletionEnabled ? 'ready' : 'closed'}. Admin controls alone cannot enable processing.</p>`;
   $('#retention-policy-result').textContent = state.privacyDeletionEnabled
     ? 'D1 policy and environment gates are ready; each deletion still requires verified ownership and explicit administrator review.'
-    : 'No retention period is assumed or enforced; the deletion processing gate remains closed.';
+    : 'Approved target defaults are 365 / 365 / 730 / 30 days; no age-based CRM deletion is implemented and the deletion processing gate remains closed.';
   $('#retention-preview-results').innerHTML = '';
   $('#retention-preview-note').textContent = 'This will not delete records or change the configured policy.';
   renderPrivacyDeletionCases(deletionData.cases || []);

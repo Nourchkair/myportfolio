@@ -3,7 +3,7 @@ await p.setViewportSize({ width: 1440, height: 900 });
 await p.waitForFunction(() => Boolean(window.NourOS), { timeout: 30000 });
 await p.waitForSelector('#introChoices [data-explore="independent"]', { timeout: 20000 });
 await p.evaluate(() => {
-  localStorage.setItem('ainour:consent', JSON.stringify({ version: '2026-11-27-v1.4', age18: true, terms: true, privacy: true, acceptedAt: new Date().toISOString() }));
+  localStorage.setItem('ainour:consent', JSON.stringify({ version: '2026-12-04-v1.5', age18: true, terms: true, privacy: true, acceptedAt: new Date().toISOString() }));
   localStorage.setItem('ainour:locale', 'en');
   sessionStorage.setItem('ainour:key', 'local-test');
   sessionStorage.setItem('ainour:mic-consent', '1');

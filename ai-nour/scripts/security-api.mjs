@@ -38,6 +38,8 @@ const session = await api('/api/session', {
     locale: 'en',
     consent: {
       age18: true,
+      termsAccepted: true,
+      privacyAccepted: true,
       termsVersion: CONSENT_VERSION,
       privacyVersion: CONSENT_VERSION,
       acceptedAt: Date.now()

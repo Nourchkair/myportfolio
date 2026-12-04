@@ -34,7 +34,7 @@ const API_BASE = resolveApiBase({
 });
 const CHAPTER_BY_ID = Object.fromEntries(PROFESSIONAL_CHAPTERS.map((chapter) => [chapter.id, chapter]));
 const STORE = { key: 'ainour:key', owner: 'ainour:owner', session: 'ainour:session', locale: 'ainour:locale' };
-const CONSENT_VERSION = '2026-11-27-v1.4';
+const CONSENT_VERSION = '2026-12-04-v1.5';
 const CONSENT_STORE = 'ainour:consent';
 const MIC_CONSENT_STORE = 'ainour:mic-consent';
 const OWNER_SOURCE_STORE = 'ainour:owner-source';
@@ -277,6 +277,8 @@ function consentPayload() {
   if (!state.consent) return null;
   return {
     age18: true,
+    termsAccepted: state.consent.terms === true,
+    privacyAccepted: state.consent.privacy === true,
     termsVersion: CONSENT_VERSION,
     privacyVersion: CONSENT_VERSION,
     acceptedAt: state.consent.acceptedAt
@@ -284,6 +286,7 @@ function consentPayload() {
 }
 
 function saveConsent() {
+  if (!els.consentAge?.checked || !els.consentLegal?.checked) return false;
   const consent = {
     version: CONSENT_VERSION,
     age18: true,
@@ -293,6 +296,7 @@ function saveConsent() {
   };
   localStorage.setItem(CONSENT_STORE, JSON.stringify(consent));
   state.consent = consent;
+  return true;
 }
 
 async function ensureOwner() {
@@ -415,9 +419,12 @@ function consentMarkup() {
       </div>
       <h2 class="ainour-consent-welcome" id="ainourConsentIntro">Meet Nupa.</h2>
       <p class="ainour-consent-lede" id="ainourConsentLede">Your intelligent portfolio companion. Explore, ask questions and discover Nour’s work at your own pace.</p>
-      <p class="ainour-consent-disclosure" id="ainourConsentPrivacy">Text and voice are processed by Google Gemini under Google’s paid API terms, which do not use prompts or responses to improve Google’s products. Conversations are kept for up to 7 days after the last activity and can be reviewed by the site administrator for support and security. While you browse, Nupa also receives the current portfolio view and any portfolio text you select as context; it does not capture your screen or other browser content. Do not share personal, sensitive or confidential information.</p>
-      <p class="ainour-consent-accept" id="ainourConsentAccept">By selecting “Let’s explore”, you confirm you are 18 or older and agree to the <a href="/terms/" target="_blank" rel="noopener">Terms of Use</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>.</p>
-      <button id="ainourConsentBtn" type="button" aria-describedby="ainourConsentAccept ainourConsentPrivacy">Let’s explore</button>
+      <p class="ainour-consent-disclosure" id="ainourConsentPrivacy">Text and voice are processed by Google Gemini under Google’s paid API terms, which do not use prompts or responses to improve Google’s products. Conversations are kept for up to 7 days after the last activity and can be reviewed by the site administrator for support and security. While you browse, Nupa also receives the current portfolio view and any portfolio text you select as context; it does not capture your screen or other browser content. Keep sensitive, confidential and third-party details out of chat; provide only requested contact details in the first-party inquiry form. Never enter a password, access key or recovery code in chat.</p>
+      <div class="ainour-consent-checks" id="ainourConsentAccept">
+        <label for="ainourConsentAge"><input id="ainourConsentAge" type="checkbox"> <span id="ainourConsentAgeCopy">I confirm I am 18 or older.</span></label>
+        <label for="ainourConsentLegal"><input id="ainourConsentLegal" type="checkbox"> <span id="ainourConsentLegalCopy"><span id="ainourConsentLegalPrefix">I agree to the</span> <a id="ainourConsentTermsLink" href="/terms/" target="_blank" rel="noopener">Terms of Use</a> <span id="ainourConsentLegalJoin">and acknowledge the</span> <a id="ainourConsentPrivacyLink" href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
+      </div>
+      <button id="ainourConsentBtn" type="button" aria-describedby="ainourConsentAccept ainourConsentPrivacy" disabled>Let’s explore</button>
       <button id="ainourConsentDismiss" class="ainour-consent-dismiss" type="button">Not now</button>
       <p id="ainourConsentError" role="status" aria-live="polite" class="ainour-form-error"></p>
     </section>
@@ -433,7 +440,7 @@ function tourMarkup() {
       </div>
       <h2 class="ainour-consent-welcome" id="ainourTourTitle">Explore with Nupa.</h2>
       <p class="ainour-consent-lede" id="ainourTourLede">Let Nupa guide you through Nour’s work in a live, spoken presentation.</p>
-      <p class="ainour-consent-disclosure" id="ainourTourCopy">Nupa will use your microphone and stream audio to Google Gemini for real-time processing. Transcripts are kept for up to 7 days after the last activity and can be reviewed by the site administrator for support and security. Nupa also receives the current portfolio view and any portfolio text you select as context; it does not capture your screen or other browser content. Do not share personal, sensitive or confidential information.</p>
+      <p class="ainour-consent-disclosure" id="ainourTourCopy">Nupa will use your microphone and stream audio to Google Gemini for real-time processing. Transcripts are kept for up to 7 days after the last activity and can be reviewed by the site administrator for support and security. Nupa also receives the current portfolio view and any portfolio text you select as context; it does not capture your screen or other browser content. Keep sensitive details and credentials out of chat; use only requested fields in the first-party inquiry form.</p>
       <p class="ainour-consent-accept" id="ainourTourLegal">By starting the voice tour, you allow microphone access for this tab. You can stop at any time. <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a> · <a href="/terms/" target="_blank" rel="noopener">Terms of Use</a></p>
       <button id="ainourTourStart" type="button" aria-describedby="ainourTourCopy ainourTourLegal">Allow microphone and start</button>
       <button id="ainourTourText" class="ainour-consent-dismiss" type="button">Use text chat instead</button>
@@ -450,7 +457,7 @@ function micConsentMarkup() {
         <p class="ainour-consent-kicker">Nupa · Voice</p>
       </div>
       <h2 class="ainour-consent-welcome" id="ainourMicTitle">Voice with Nupa.</h2>
-      <p class="ainour-consent-disclosure" id="ainourMicCopy">Nupa’s voice uses your microphone and streams audio to Google Gemini for real-time processing. Transcripts are stored for up to 7 days in this service. Do not share personal or sensitive information.</p>
+      <p class="ainour-consent-disclosure" id="ainourMicCopy">Nupa’s voice uses your microphone and streams audio to Google Gemini for real-time processing. Transcripts are stored for up to 7 days in this service. Keep sensitive details, confidential information and credentials out of chat.</p>
       <div class="ainour-mic-actions">
         <button id="ainourMicAllow" type="button">Allow microphone</button>
         <button id="ainourMicCancel" type="button" class="ainour-secondary">Cancel</button>
@@ -473,7 +480,7 @@ function mount() {
   pill.setAttribute('aria-label', 'Nupa');
   pill.innerHTML = `<section class="ainour-panel" id="ainourPanel" aria-label="Nupa conversation" hidden>${panelMarkup()}</section>
     ${dockMarkup()}
-    <p class="ainour-disclaimer" id="ainourDisclaimer" hidden>Nupa can make mistakes. Do not share sensitive information. <a href="/privacy/" target="_blank" rel="noopener">Privacy</a> · <a href="/terms/" target="_blank" rel="noopener">Terms</a></p>`;
+    <p class="ainour-disclaimer" id="ainourDisclaimer" hidden>Nupa can make mistakes. Keep credentials and sensitive details out of chat; provide only requested contact details in the first-party form. <a href="/privacy/" target="_blank" rel="noopener">Privacy</a> · <a href="/terms/" target="_blank" rel="noopener">Terms</a></p>`;
   document.body.appendChild(pill);
 
   const exploreButton = document.querySelector('#introChoices [data-explore="ai"]');
@@ -531,6 +538,13 @@ function mount() {
     consentLede: consent.querySelector('#ainourConsentLede'),
     consentPrivacy: consent.querySelector('#ainourConsentPrivacy'),
     consentAccept: consent.querySelector('#ainourConsentAccept'),
+    consentAge: consent.querySelector('#ainourConsentAge'),
+    consentLegal: consent.querySelector('#ainourConsentLegal'),
+    consentAgeCopy: consent.querySelector('#ainourConsentAgeCopy'),
+    consentLegalPrefix: consent.querySelector('#ainourConsentLegalPrefix'),
+    consentLegalJoin: consent.querySelector('#ainourConsentLegalJoin'),
+    consentTermsLink: consent.querySelector('#ainourConsentTermsLink'),
+    consentPrivacyLink: consent.querySelector('#ainourConsentPrivacyLink'),
     consentBtn: consent.querySelector('#ainourConsentBtn'),
     consentDismiss: consent.querySelector('#ainourConsentDismiss'),
     consentError: consent.querySelector('#ainourConsentError'),
@@ -613,11 +627,32 @@ function mount() {
     els.consentError.textContent = '';
     updatePill();
   });
+  const syncConsentButton = () => {
+    els.consentBtn.disabled = !(els.consentAge.checked && els.consentLegal.checked);
+  };
+  els.consentAge.addEventListener('change', syncConsentButton);
+  els.consentLegal.addEventListener('change', syncConsentButton);
+  const switchCompanionLocale = (event) => {
+    if (!event.target.closest('[data-site-language-toggle]')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    state.locale = state.locale === 'fr' ? 'en' : 'fr';
+    try {
+      localStorage.setItem('nour-os-locale', state.locale);
+      localStorage.setItem(STORE.locale, state.locale);
+    } catch {}
+    document.documentElement.lang = state.locale;
+    document.documentElement.dataset.siteLocale = state.locale;
+    applyLocale();
+  };
+  els.consent.addEventListener('click', switchCompanionLocale);
+  els.tour.addEventListener('click', switchCompanionLocale);
   els.consentBtn.addEventListener('click', async () => {
+    if (!els.consentAge.checked || !els.consentLegal.checked) return;
     const intent = state.consentIntent;
     state.consentIntent = 'panel';
     els.consentError.textContent = '';
-    saveConsent();
+    if (!saveConsent()) return;
     els.consent.hidden = true;
     if (state.sessionId && state.sessionConsentRequired) {
       try {
@@ -998,20 +1033,22 @@ function updateLegalCopy() {
   }
   if (els.consentPrivacy) {
     els.consentPrivacy.textContent = fr
-      ? 'Le texte et la voix sont traités par Google Gemini selon les conditions des services payants, qui n’utilisent pas les requêtes ni les réponses pour améliorer les produits de Google. Les conversations sont conservées jusqu’à 7 jours après la dernière activité et peuvent être consultées par l’administrateur du site pour le soutien et la sécurité. Pendant votre navigation, Nupa reçoit aussi la vue actuelle du portfolio et le texte du portfolio que vous sélectionnez comme contexte; elle ne capture pas votre écran ni le contenu d’autres onglets. Ne communiquez pas de renseignements personnels, sensibles ou confidentiels.'
-      : 'Text and voice are processed by Google Gemini under Google’s paid API terms, which do not use prompts or responses to improve Google’s products. Conversations are kept for up to 7 days after the last activity and can be reviewed by the site administrator for support and security. While you browse, Nupa also receives the current portfolio view and any portfolio text you select as context; it does not capture your screen or other browser content. Do not share personal, sensitive or confidential information.';
+      ? 'Le texte et la voix sont traités par Google Gemini selon les conditions des services payants, qui n’utilisent pas les requêtes ni les réponses pour améliorer les produits de Google. Les conversations sont conservées jusqu’à 7 jours après la dernière activité et peuvent être consultées par l’administrateur du site pour le soutien et la sécurité. Pendant votre navigation, Nupa reçoit aussi la vue actuelle du portfolio et le texte du portfolio que vous sélectionnez comme contexte; elle ne capture pas votre écran ni le contenu d’autres onglets. Gardez les renseignements sensibles, confidentiels ou concernant des tiers hors du clavardage; fournissez uniquement les coordonnées demandées dans le formulaire de demande. Ne saisissez jamais de mot de passe, de clé d’accès ou de code de récupération dans le clavardage.'
+      : 'Text and voice are processed by Google Gemini under Google’s paid API terms, which do not use prompts or responses to improve Google’s products. Conversations are kept for up to 7 days after the last activity and can be reviewed by the site administrator for support and security. While you browse, Nupa also receives the current portfolio view and any portfolio text you select as context; it does not capture your screen or other browser content. Keep sensitive, confidential and third-party details out of chat; provide only requested contact details in the first-party inquiry form. Never enter a password, access key or recovery code in chat.';
   }
   if (els.consentAccept) {
-    els.consentAccept.innerHTML = fr
-      ? 'En choisissant « Explorons », vous confirmez avoir 18 ans ou plus et accepter les <a href="/terms/" target="_blank" rel="noopener">Conditions d’utilisation</a> et la <a href="/privacy/" target="_blank" rel="noopener">Politique de confidentialité</a>.'
-      : 'By selecting “Let’s explore”, you confirm you are 18 or older and agree to the <a href="/terms/" target="_blank" rel="noopener">Terms of Use</a> and <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>.';
+    if (els.consentAgeCopy) els.consentAgeCopy.textContent = fr ? 'Je confirme avoir 18 ans ou plus.' : 'I confirm I am 18 or older.';
+    if (els.consentLegalPrefix) els.consentLegalPrefix.textContent = fr ? 'J’accepte les' : 'I agree to the';
+    if (els.consentLegalJoin) els.consentLegalJoin.textContent = fr ? 'et reconnais avoir lu la' : 'and acknowledge the';
+    if (els.consentTermsLink) els.consentTermsLink.textContent = fr ? 'Conditions d’utilisation' : 'Terms of Use';
+    if (els.consentPrivacyLink) els.consentPrivacyLink.textContent = fr ? 'Politique de confidentialité' : 'Privacy Policy';
   }
   if (els.consentDismiss) els.consentDismiss.textContent = fr ? 'Pas maintenant' : 'Not now';
   if (els.consentBtn) {
     els.consentBtn.textContent = fr ? 'Explorons' : 'Let’s explore';
     els.consentBtn.setAttribute('aria-label', fr
-      ? 'Explorons : confirmer avoir 18 ans ou plus et accepter les Conditions d’utilisation et la Politique de confidentialité'
-      : 'Let’s explore: confirm you are 18 or older and agree to the Terms of Use and Privacy Policy');
+      ? 'Explorons après confirmation de l’âge et acceptation des Conditions et de la Politique de confidentialité'
+      : 'Let’s explore after separately confirming your age and accepting the Terms and Privacy Policy');
   }
   if (els.tourKicker) els.tourKicker.textContent = fr ? 'Visite vocale' : 'Voice tour';
   if (els.tourTitle) els.tourTitle.textContent = fr ? 'Explorez avec Nupa.' : 'Explore with Nupa.';
@@ -1022,8 +1059,8 @@ function updateLegalCopy() {
   }
   if (els.tourCopy) {
     els.tourCopy.textContent = fr
-      ? 'Nupa utilisera votre microphone et transmettra l’audio à Google Gemini pour un traitement en temps réel. Les transcriptions sont conservées jusqu’à 7 jours après la dernière activité et peuvent être consultées par l’administrateur du site pour le soutien et la sécurité. Nupa reçoit aussi la vue actuelle du portfolio et le texte du portfolio que vous sélectionnez comme contexte; elle ne capture pas votre écran ni le contenu d’autres onglets. Ne communiquez pas de renseignements personnels, sensibles ou confidentiels.'
-      : 'Nupa will use your microphone and stream audio to Google Gemini for real-time processing. Transcripts are kept for up to 7 days after the last activity and can be reviewed by the site administrator for support and security. Nupa also receives the current portfolio view and any portfolio text you select as context; it does not capture your screen or other browser content. Do not share personal, sensitive or confidential information.';
+      ? 'Nupa utilisera votre microphone et transmettra l’audio à Google Gemini pour un traitement en temps réel. Les transcriptions sont conservées jusqu’à 7 jours après la dernière activité et peuvent être consultées par l’administrateur du site pour le soutien et la sécurité. Nupa reçoit aussi la vue actuelle du portfolio et le texte du portfolio que vous sélectionnez comme contexte; elle ne capture pas votre écran ni le contenu d’autres onglets. Gardez les renseignements sensibles et les identifiants secrets hors du clavardage; utilisez uniquement les champs demandés dans le formulaire de demande.'
+      : 'Nupa will use your microphone and stream audio to Google Gemini for real-time processing. Transcripts are kept for up to 7 days after the last activity and can be reviewed by the site administrator for support and security. Nupa also receives the current portfolio view and any portfolio text you select as context; it does not capture your screen or other browser content. Keep sensitive details and credentials out of chat; use only requested fields in the first-party inquiry form.';
   }
   if (els.tourLegal) {
     els.tourLegal.innerHTML = fr
@@ -1040,15 +1077,15 @@ function updateLegalCopy() {
   if (els.tourDismiss) els.tourDismiss.textContent = fr ? 'Pas maintenant' : 'Not now';
   if (els.micCopy) {
     els.micCopy.textContent = fr
-      ? 'La voix de Nupa utilise votre microphone et transmet l’audio à Google Gemini pour un traitement en temps réel. Les transcriptions sont conservées jusqu’à 7 jours après la dernière activité. Ne communiquez pas de renseignements personnels ou sensibles.'
-      : 'Nupa’s voice uses your microphone and streams audio to Google Gemini for real-time processing. Transcripts are stored for up to 7 days after the last activity. Do not share personal or sensitive information.';
+      ? 'La voix de Nupa utilise votre microphone et transmet l’audio à Google Gemini pour un traitement en temps réel. Les transcriptions sont conservées jusqu’à 7 jours après la dernière activité. Gardez les renseignements sensibles, confidentiels et les identifiants secrets hors du clavardage.'
+      : 'Nupa’s voice uses your microphone and streams audio to Google Gemini for real-time processing. Transcripts are stored for up to 7 days after the last activity. Keep sensitive, confidential details and credentials out of chat.';
   }
   if (els.micAllow) els.micAllow.textContent = fr ? 'Autoriser le microphone' : 'Allow microphone';
   if (els.micCancel) els.micCancel.textContent = fr ? 'Annuler' : 'Cancel';
   if (els.disclaimer) {
     els.disclaimer.innerHTML = fr
-      ? 'Nupa peut se tromper. Ne communiquez pas de renseignements personnels ou sensibles. <a href="/privacy/" target="_blank" rel="noopener">Confidentialité</a> · <a href="/terms/" target="_blank" rel="noopener">Conditions</a>'
-      : 'Nupa can make mistakes. Do not share personal or sensitive information. <a href="/privacy/" target="_blank" rel="noopener">Privacy</a> · <a href="/terms/" target="_blank" rel="noopener">Terms</a>';
+      ? 'Nupa peut se tromper. Gardez les identifiants secrets et renseignements sensibles hors du clavardage; utilisez uniquement les coordonnées demandées dans le formulaire. <a href="/privacy/" target="_blank" rel="noopener">Confidentialité</a> · <a href="/terms/" target="_blank" rel="noopener">Conditions</a>'
+      : 'Nupa can make mistakes. Keep credentials and sensitive details out of chat; provide only requested contact details in the first-party form. <a href="/privacy/" target="_blank" rel="noopener">Privacy</a> · <a href="/terms/" target="_blank" rel="noopener">Terms</a>';
   }
 }
 
@@ -1074,7 +1111,7 @@ function showConsent(intent = 'panel') {
   els.consent.hidden = false;
   els.consentError.textContent = '';
   updatePill();
-  setTimeout(() => els.consentBtn?.focus({ preventScroll: true }), 40);
+  setTimeout(() => els.consentAge?.focus({ preventScroll: true }), 40);
 }
 
 function showBody() {

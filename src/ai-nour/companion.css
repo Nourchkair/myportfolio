@@ -377,6 +377,10 @@ body.minimal .ainour-pill[data-conversation="minimized"]:not([data-live="true"])
   font-size: 10px !important;
   line-height: 1.5 !important;
 }
+.ainour-consent-checks { display: grid; gap: 9px; margin: 0 0 14px; color: rgba(255,255,255,.78); font-size: 12px; line-height: 1.5; }
+.ainour-consent-checks label { display: flex; align-items: flex-start; gap: 9px; cursor: pointer; }
+.ainour-consent-checks input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: #ffd2a1; }
+.ainour-consent-checks a { color: rgba(201,240,255,.92); text-underline-offset: 2px; }
 .ainour-consent-accept a {
   color: rgba(201,240,255,.82);
   text-decoration: none;
@@ -496,6 +500,12 @@ body.minimal .ainour-pill[data-conversation="minimized"]:not([data-live="true"])
   background: linear-gradient(135deg, #ffe3c1, #f7c78f);
   color: #1a120b;
   outline: none;
+}
+.ainour-consent-modal #ainourConsentBtn:disabled,
+.ainour-consent-modal #ainourConsentBtn:disabled:hover {
+  opacity: .48;
+  cursor: not-allowed;
+  background: linear-gradient(135deg, #d1c4b6, #b9a590);
 }
 @keyframes ainour-cue { 0%, 100% { box-shadow: 0 16px 48px rgba(0,0,0,.32); } 50% { box-shadow: 0 0 0 7px rgba(255,210,161,.18), 0 16px 48px rgba(0,0,0,.32); } }
 @keyframes ainour-consent-fade { from { opacity: 0; } to { opacity: 1; } }

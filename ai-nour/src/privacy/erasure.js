@@ -4,6 +4,12 @@ import { productionCapabilityEnabled } from '../controls/receptionist-capabiliti
 
 const REF = /^[a-z0-9_-]{8,80}$/i;
 const RETENTION_KEYS = ['contactsAndInquiriesDays', 'appointmentsAfterEndDays', 'consentEvidenceDays', 'emailMetadataDays'];
+export const RETENTION_DEFAULTS = Object.freeze({
+  contactsAndInquiriesDays: 365,
+  appointmentsAfterEndDays: 365,
+  consentEvidenceDays: 730,
+  emailMetadataDays: 30
+});
 
 function jsonObject(raw) {
   try { const value = JSON.parse(raw || '{}'); return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; }
@@ -45,7 +51,14 @@ export function createPrivacyErasureService({ db, config, google, crmSheets, clo
     const schedule = raw ? validateRetention(jsonObject(raw)) : null;
     const approval = jsonObject(await db.getControl('privacy_retention_approval'));
     const approved = Boolean(schedule && approval.approved === true && JSON.stringify(approval.schedule) === JSON.stringify(schedule));
-    return { schedule, state: approved ? 'approved' : raw ? 'proposed_not_approved' : 'unset', approved, approvedAt: approved ? approval.approvedAt : null };
+    return {
+      schedule,
+      defaults: RETENTION_DEFAULTS,
+      state: approved ? 'approved' : raw ? 'proposed_not_approved' : 'unset',
+      approved,
+      approvedAt: approved ? approval.approvedAt : null,
+      storedInD1: Boolean(raw)
+    };
   }
 
   async function proposeRetention(input) {

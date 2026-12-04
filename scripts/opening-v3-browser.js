@@ -93,6 +93,7 @@ const consent = await beta.evaluate(() => ({
   button: document.querySelector('#ainourConsentBtn').innerText.trim(),
   buttonAria: document.querySelector('#ainourConsentBtn').getAttribute('aria-label'),
   checkboxCount: document.querySelectorAll('#ainourConsent input[type="checkbox"]').length,
+  acceptDisabled: document.querySelector('#ainourConsentBtn').disabled,
   choice: document.querySelector('#introChoices [data-explore="ai"]').innerText.trim(),
   pill: document.querySelector('#ainourPillLabel')?.innerText.trim(),
   tagline: document.querySelector('#ainourTagline')?.innerText.trim(),
@@ -101,26 +102,38 @@ const consent = await beta.evaluate(() => ({
 check('AI choice opens a centered consent modal outside the chat', consent.introDone === true && consent.panelHidden === true && consent.consentVisible === true && consent.consentModal === true && /blur/i.test(consent.blur) && consent.gateHidden === true, consent);
 check('opening choice and companion use Nupa branding', /explore with nupa/i.test(consent.choice) && !/AI Nour/i.test(consent.choice) && consent.pill === 'Nupa' && /intelligent portfolio companion/i.test(consent.tagline), { choice: consent.choice, pill: consent.pill, tagline: consent.tagline });
 check('consent opens with a short Meet Nupa introduction', /Meet Nupa\./i.test(consent.welcome) && /intelligent portfolio companion/i.test(consent.lede) && !/live, interactive, personalized/i.test(consent.welcome), { welcome: consent.welcome, lede: consent.lede });
-check('consent has no separate acceptance checkbox', consent.checkboxCount === 0, { checkboxCount: consent.checkboxCount });
-check('consent uses one Let’s explore action with age and legal confirmation', /Let’s explore/i.test(consent.button) && !/18/.test(consent.button) && /18 or older/i.test(consent.accept) && /Terms of Use/i.test(consent.accept) && /Privacy Policy/i.test(consent.accept) && /18 or older/i.test(consent.buttonAria) && /Terms of Use/i.test(consent.buttonAria) && /Privacy Policy/i.test(consent.buttonAria), { button: consent.button, buttonAria: consent.buttonAria, accept: consent.accept });
+check('consent separates age and legal affirmative choices and disables acceptance until both are checked', consent.checkboxCount === 2 && consent.acceptDisabled === true && /18 or older/i.test(consent.accept) && /Terms of Use/i.test(consent.accept) && /Privacy Policy/i.test(consent.accept), { checkboxCount: consent.checkboxCount, acceptDisabled: consent.acceptDisabled, accept: consent.accept });
+check('consent uses one Let’s explore action after affirmative choices', /Let’s explore/i.test(consent.button) && !/18/.test(consent.button) && /confirming your age/i.test(consent.buttonAria), { button: consent.button, buttonAria: consent.buttonAria, accept: consent.accept });
 check('consent button text has strong contrast', /linear-gradient/i.test(consent.buttonBgImage) && !/255, 255, 255/.test(consent.buttonColor) && !/rgba\(0, 0, 0, 0\)/.test(consent.buttonBgImage), { buttonBgImage: consent.buttonBgImage, buttonColor: consent.buttonColor });
 check('consent modal is light transparent glass, not a dark slab', /rgba\(255, 255, 255/.test(consent.modalBg) && /rgba\(2, 6, 9, 0\.3\)/.test(consent.overlayBg), { modalBg: consent.modalBg, overlayBg: consent.overlayBg });
-check('consent discloses paid Gemini processing, retention, admin access and sensitive-data warning', /Google Gemini/i.test(consent.disclosure) && /paid API terms/i.test(consent.disclosure) && /do not use prompts or responses to improve/i.test(consent.disclosure) && /7 days/i.test(consent.disclosure) && /administrator/i.test(consent.disclosure) && /Do not share personal, sensitive or confidential information/i.test(consent.disclosure), { disclosure: consent.disclosure });
+check('consent discloses paid Gemini processing, retention, admin access and contextual-data guidance', /Google Gemini/i.test(consent.disclosure) && /paid API terms/i.test(consent.disclosure) && /do not use prompts or responses to improve/i.test(consent.disclosure) && /7 days/i.test(consent.disclosure) && /administrator/i.test(consent.disclosure) && /Keep sensitive, confidential and third-party details out of chat/i.test(consent.disclosure) && /first-party inquiry form/i.test(consent.disclosure), { disclosure: consent.disclosure });
 check('consent carries legal links', consent.links.includes('/terms/') && consent.links.includes('/privacy/'), consent.links);
-await beta.locator('#ainourConsentLocale').click();
+await beta.locator('#ainourConsentAge').check();
+const partialChoice = await beta.evaluate(() => ({
+  age: document.querySelector('#ainourConsentAge').checked,
+  legal: document.querySelector('#ainourConsentLegal').checked,
+  disabled: document.querySelector('#ainourConsentBtn').disabled
+}));
+check('age confirmation alone does not accept legal terms or enable Nupa', partialChoice.age && !partialChoice.legal && partialChoice.disabled, partialChoice);
+await beta.locator('#ainourConsent [data-site-language-toggle]').click();
 await beta.waitForTimeout(150);
 const consentFr = await beta.evaluate(() => ({
-  locale: document.querySelector('#ainourConsentLocale')?.textContent.trim(),
+  locale: document.querySelector('#ainourConsent [data-site-language-toggle]')?.textContent.trim(),
   kicker: document.querySelector('#ainourConsentKicker')?.innerText.trim(),
   welcome: document.querySelector('#ainourConsentIntro')?.innerText.trim(),
   lede: document.querySelector('#ainourConsentLede')?.innerText.trim(),
   disclosure: document.querySelector('#ainourConsentPrivacy')?.innerText.trim(),
   accept: document.querySelector('#ainourConsentAccept')?.innerText.trim(),
-  button: document.querySelector('#ainourConsentBtn')?.innerText.trim()
+  button: document.querySelector('#ainourConsentBtn')?.innerText.trim(),
+  ageChecked: document.querySelector('#ainourConsentAge')?.checked,
+  legalChecked: document.querySelector('#ainourConsentLegal')?.checked,
+  buttonDisabled: document.querySelector('#ainourConsentBtn')?.disabled
 }));
-check('French consent is short, welcoming and complete', consentFr.locale === 'FR' && /compagnon de portfolio IA/i.test(consentFr.kicker) && /Voici Nupa/i.test(consentFr.welcome) && /Google Gemini/i.test(consentFr.disclosure) && /services payants/i.test(consentFr.disclosure) && /n’utilisent pas les requêtes/i.test(consentFr.disclosure) && /7 jours/i.test(consentFr.disclosure) && /administrateur/i.test(consentFr.disclosure) && /18 ans ou plus/i.test(consentFr.accept) && /Conditions d’utilisation/i.test(consentFr.accept) && /Politique de confidentialité/i.test(consentFr.accept) && /Explorons/i.test(consentFr.button), consentFr);
-await beta.locator('#ainourConsentLocale').click();
+check('French consent is localized and language changes preserve independent choices', consentFr.locale === 'FR' && /compagnon de portfolio IA/i.test(consentFr.kicker) && /Voici Nupa/i.test(consentFr.welcome) && /Google Gemini/i.test(consentFr.disclosure) && /services payants/i.test(consentFr.disclosure) && /n’utilisent pas les requêtes/i.test(consentFr.disclosure) && /7 jours/i.test(consentFr.disclosure) && /administrateur/i.test(consentFr.disclosure) && /18 ans ou plus/i.test(consentFr.accept) && /Conditions d’utilisation/i.test(consentFr.accept) && /Politique de confidentialité/i.test(consentFr.accept) && /Explorons/i.test(consentFr.button) && consentFr.ageChecked && !consentFr.legalChecked && consentFr.buttonDisabled, consentFr);
+await beta.locator('#ainourConsent [data-site-language-toggle]').click();
 await beta.waitForTimeout(150);
+await beta.locator('#ainourConsentAge').check();
+await beta.locator('#ainourConsentLegal').check();
 await beta.locator('#ainourConsentBtn').click();
 await beta.waitForSelector('#ainourGate:not([hidden])', { timeout: 15000 });
 const accepted = await beta.evaluate(() => ({
@@ -128,13 +141,13 @@ const accepted = await beta.evaluate(() => ({
   gateVisible: !document.querySelector('#ainourGate').hidden,
   consentHidden: document.querySelector('#ainourConsent').hidden
 }));
-check('Let’s explore alone records age, Terms and Privacy acceptance', accepted.consent.version === '2026-11-27-v1.4' && accepted.consent.age18 === true && accepted.consent.terms === true && accepted.consent.privacy === true && accepted.gateVisible === true && accepted.consentHidden === true, accepted);
+check('separate choices record fresh v1.5 age, Terms and Privacy acceptance', accepted.consent.version === '2026-12-04-v1.5' && accepted.consent.age18 === true && accepted.consent.terms === true && accepted.consent.privacy === true && accepted.gateVisible === true && accepted.consentHidden === true, accepted);
 
 const indie = await openTab(`${base}/?ainour=dev&ainour-api=${encodeURIComponent(api)}&v=${Date.now()}`);
 await indie.setViewportSize({ width: 1440, height: 900 });
 await indie.waitForSelector('#introChoices [data-explore="independent"]', { timeout: 30000 });
 await indie.evaluate((key) => {
-  localStorage.setItem('ainour:consent', JSON.stringify({ version: '2026-11-27-v1.4', age18: true, terms: true, privacy: true, acceptedAt: new Date().toISOString() }));
+  localStorage.setItem('ainour:consent', JSON.stringify({ version: '2026-12-04-v1.5', age18: true, terms: true, privacy: true, acceptedAt: new Date().toISOString() }));
   sessionStorage.setItem('ainour:key', key);
   localStorage.setItem('ainour:locale', 'en');
   localStorage.removeItem('ainour:session');
@@ -157,7 +170,7 @@ const ready = await openTab(`${base}/?ainour=dev&ainour-api=${encodeURIComponent
 await ready.setViewportSize({ width: 1440, height: 900 });
 await ready.waitForSelector('#introChoices [data-explore="ai"]:not([hidden])', { timeout: 30000 });
 await ready.evaluate((key) => {
-  localStorage.setItem('ainour:consent', JSON.stringify({ version: '2026-11-27-v1.4', age18: true, terms: true, privacy: true, acceptedAt: new Date().toISOString() }));
+  localStorage.setItem('ainour:consent', JSON.stringify({ version: '2026-12-04-v1.5', age18: true, terms: true, privacy: true, acceptedAt: new Date().toISOString() }));
   sessionStorage.setItem('ainour:key', key);
   localStorage.setItem('ainour:locale', 'en');
   localStorage.removeItem('ainour:session');

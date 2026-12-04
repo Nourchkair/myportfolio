@@ -1,4 +1,4 @@
-export const CONSENT_VERSION = '2026-11-27-v1.4';
+export const CONSENT_VERSION = '2026-12-04-v1.5';
 
 function timestamp(value, fallback) {
   const parsed = typeof value === 'string' ? Date.parse(value) : Number(value);
@@ -8,9 +8,12 @@ function timestamp(value, fallback) {
 export function normalizeConsent(input, now = Date.now()) {
   if (!input || typeof input !== 'object') return null;
   if (input.age18 !== true) return null;
+  if (input.termsAccepted !== true || input.privacyAccepted !== true) return null;
   if (input.termsVersion !== CONSENT_VERSION || input.privacyVersion !== CONSENT_VERSION) return null;
   return {
     age18: true,
+    termsAccepted: true,
+    privacyAccepted: true,
     termsVersion: CONSENT_VERSION,
     privacyVersion: CONSENT_VERSION,
     acceptedAt: timestamp(input.acceptedAt, now)

@@ -171,8 +171,8 @@ const COPY = {
     'legal.language': target => `Switch language to ${target === 'fr' ? 'French' : 'English'}`,
     'legal.privacyTitle': 'Privacy Policy — Nour Chkair / Nupa',
     'legal.termsTitle': 'Terms of Use — Nour Chkair / Nupa',
-    'legal.termsMeta': 'Version 1.4 · Effective 27 November 2026',
-    'legal.privacyMeta': 'Version 1.4 · Effective 27 November 2026 · Updated 28 November 2026',
+    'legal.termsMeta': 'Version 1.5 · Effective upon publication — date to be set when publication is approved',
+    'legal.privacyMeta': 'Version 1.5 · Effective upon publication — date to be set when publication is approved',
     'utility.hideDeck': 'Hide deck',
     'utility.showDeck': 'Show deck'
   },
@@ -334,8 +334,8 @@ const COPY = {
     'legal.language': target => `Passer en ${target === 'fr' ? 'français' : 'anglais'}`,
     'legal.privacyTitle': 'Politique de confidentialité — Nour Chkair / Nupa',
     'legal.termsTitle': 'Conditions d’utilisation — Nour Chkair / Nupa',
-    'legal.termsMeta': 'Version 1.4 · En vigueur depuis le 27 novembre 2026',
-    'legal.privacyMeta': 'Version 1.4 · En vigueur depuis le 27 novembre 2026 · Mise à jour le 28 novembre 2026',
+    'legal.termsMeta': 'Version 1.5 · En vigueur à la publication — date à fixer après approbation',
+    'legal.privacyMeta': 'Version 1.5 · En vigueur à la publication — date à fixer après approbation',
     'utility.hideDeck': 'Masquer le carrousel',
     'utility.showDeck': 'Afficher le carrousel'
   }
@@ -397,7 +397,7 @@ function applyLocaleToDocument() {
   if (document.body?.hasAttribute('data-legal-page')) {
     const terms = location.pathname.includes('/terms');
     document.title = siteText(terms ? 'legal.termsTitle' : 'legal.privacyTitle', locale);
-    const meta = document.querySelector('body[data-legal-page] .meta');
+    const meta = document.querySelector('body[data-legal-page] .legal-version');
     if (meta) meta.textContent = siteText(terms ? 'legal.termsMeta' : 'legal.privacyMeta', locale);
   }
 }

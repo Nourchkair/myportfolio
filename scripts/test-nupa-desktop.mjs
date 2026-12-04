@@ -185,8 +185,10 @@ try {
     if (pathname === '/api/session') {
       assert.deepEqual(
         [body.consent.age18, body.consent.termsVersion, body.consent.privacyVersion],
-        [true, '2026-11-27-v1.4', '2026-11-27-v1.4']
+        [true, '2026-12-04-v1.5', '2026-12-04-v1.5']
       );
+      assert.equal(body.consent.termsAccepted, true);
+      assert.equal(body.consent.privacyAccepted, true);
       const session = { id: `session-${sessions.size + 1}`, locale: body.locale, messages: [] };
       sessions.set(session.id, session);
       return json({ session });

@@ -129,11 +129,11 @@
 
     <section id="tab-privacy" class="panel hidden">
       <h2>Privacy and data management</h2>
-      <p class="muted">Inventory is aggregate. CRM retention periods are recommendations until explicitly approved. Deletion requests require verified ownership and administrator review; processing also requires separate environment approval.</p>
+      <p class="muted">Inventory is aggregate. The displayed retention defaults are approved targets, not an active age-based deletion job and not a change to this D1 database. Deletion requests require verified ownership and administrator review; processing also requires separate environment approval.</p>
       <div id="privacy-inventory" class="cards"></div>
       <div id="privacy-retention-state" class="block"></div>
       <form id="retention-policy-form" class="block">
-        <h3>Proposed CRM retention (days)</h3>
+        <h3>CRM retention target defaults (days)</h3>
         <div class="row">
           <label class="filter-label">Contacts and inquiries<input id="retention-contact-days" type="number" min="30" max="3650" placeholder="Not set" required></label>
           <label class="filter-label">Appointments after end<input id="retention-appointment-days" type="number" min="30" max="3650" placeholder="Not set" required></label>
@@ -141,7 +141,7 @@
           <label class="filter-label">Email metadata<input id="retention-email-days" type="number" min="30" max="3650" placeholder="Not set" required></label>
         </div>
         <div class="row"><button type="submit" class="secondary">Save proposal only</button><button id="approve-retention-policy" type="button" class="danger">Approve policy</button></div>
-        <p id="retention-policy-result" class="muted" role="status">No retention period is enforced by default.</p>
+        <p id="retention-policy-result" class="muted" role="status">Defaults are not saved to D1 or enforced. No age-based CRM deletion job is implemented.</p>
       </form>
       <form id="retention-preview-form" class="block">
         <h3>Preview older records</h3>

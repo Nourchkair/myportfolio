@@ -6,12 +6,12 @@
 
 | Item | Previously recorded state | Recommended next decision | Approval/status |
 | --- | --- | --- | --- |
-| Nupa eligibility/consent | 18+; portfolio remains open to everyone; current combined Terms/Privacy consent is `2026-11-27-v1.4`. | Keep unless legal review requires a material change. | Existing product/legal baseline; do not silently change it. |
+| Nupa eligibility/consent | 18+; portfolio remains open to everyone; v1.5 candidate uses separate affirmative age and Terms/Privacy choices with consent `2026-12-04-v1.5`. | Complete Canadian legal and French-language review before publication. | Candidate source only; not published or deployed. |
 | Google | A read-only Console audit on 27 Nov 2026 recorded development project `ai-nour`, External/Testing, one test user, and local-only redirects. Current Console/token state is unverified. | Keep development and production projects/clients separate; approve the exact minimum scopes and target calendar before reauthorization. | No new OAuth project, scope, publish, redirect, or token action authorized. |
 | Calendar | Code requires `calendar.events` and `calendar.events.freebusy`; attendee invitations default off and provider updates use `sendUpdates=none`. | Select a dedicated owner-controlled calendar; retain attendee-free events and `sendUpdates=none`. | Calendar ID and operating policy require owner confirmation. |
 | Email | Resend is the selected/preferred transactional integration; `EMAIL_SEND_ENABLED=false`; no account, domain, DNS, key, webhook, or message was set up here. | Resend Free, sender `Nupa <appointments@mail.nourchkair.com>`, one approved administrator recipient, and one controlled test send. | Provider preference is recorded; account/domain/send details remain approval gates. |
-| CRM retention | No automated age-based CRM schedule is active; the four D1 policy periods are unset. | Review the proposed schedule below with legal; approve explicitly before any policy enforcement. | Not approved or enforced. |
-| Privacy wording | English/French Phase 2.9.8 wording is a proposal; current consent remains v1.4. | Decide whether edits are material, approve dates/wording, and decide whether to issue v1.5 and request renewed consent. | Legal approval required. |
+| CRM retention | No automated age-based CRM schedule is active; the four periods are source defaults and no managed D1 value is written by this candidate. | Use the approved target schedule below for future policy configuration; implement age-based deletion only after separate authorization and tested design. | Targets approved for the candidate; not applied to managed D1 and not enforced. |
+| Privacy wording | English/French v1.5 candidate includes a publication-date placeholder and renewed consent. | Complete Canadian legal and French-language review; separately approve publication and effective date. | Not published; actual publication date remains unset. |
 | Real-provider acceptance | No provider/device acceptance in this run; test-window authorization and current billing headroom are not available. | Proposed maximum incremental test budget: **US$2 total within one UTC day**, without changing existing controls. | Proposal only; not approved and not a provider-side hard cap. |
 | Production | Receptionist, sending, Calendar-write, and deletion controls remain independently gated in source. The production voice gateway is a pre-existing deployment/control and is not changed by this candidate. | Authorize each capability separately only after combined acceptance and operational readiness. | No production activation authorized. |
 
@@ -110,31 +110,31 @@ Nupa est un assistant de portfolio indépendant basé sur l’IA, exploité par 
 
 The fixed library also contains inquiry acknowledgement, reschedule, cancellation, reminder, and verification-code templates in English/French. Inquiry acknowledgements state the inquiry was recorded for review; owner notifications contain only an opaque record reference and a pointer to the private admin dashboard. Confirmation, reschedule, and cancellation have distinct subjects and do not claim a notice was delivered until the provider reports it. Review all fixed copy before enabling mail.
 
-## 3. Proposed CRM retention schedule (owner/legal decision required)
+## 3. Approved target CRM retention schedule (not an active cleanup job)
 
-The following is a **working proposal only**. It is not configured, approved, or enforced. It applies to the four schedule fields accepted by the service; it does not create an automatic deletion job by itself.
+These periods are the approved v1.5 target defaults and are defined in source. This candidate does **not** write them to managed production D1, apply a migration, or create/enable age-based CRM deletion. The D1 policy remains unset unless separately configured; the administrative preview and manual request workflow are not an age-based deletion job.
 
-| Data class / field | Proposed period | Proposed starting event and rationale |
+| Data class / field | Approved target | Starting event |
 | --- | ---: | --- |
-| Contacts and inquiries — `contactsAndInquiriesDays` | **365 days** | From last meaningful inquiry/CRM update or resolution; supports a bounded period for responding to a professional inquiry, then minimizes stale leads. Earlier verified requests still follow the reviewed deletion process. |
-| Appointments after end — `appointmentsAfterEndDays` | **365 days** | From appointment end/cancellation; provides a finite window for scheduling disputes, reconciliation, and follow-up without keeping appointment detail indefinitely. |
-| Consent evidence — `consentEvidenceDays` | **730 days** | From capture or last scope change; retains a limited record of what optional permissions were granted/withdrawn. Legal reviewer should confirm the necessary proof period. |
-| Email metadata — `emailMetadataDays` | **30 days** | From last provider event; aligns with the current published 30-day email/webhook wording and the historically documented Resend Free retention. Excludes queued jobs until they are processed. |
+| Contacts and inquiries — `contactsAndInquiriesDays` | **365 days** | From last meaningful interaction or resolution. |
+| Appointments after end — `appointmentsAfterEndDays` | **365 days** | From appointment completion or cancellation. |
+| Consent evidence — `consentEvidenceDays` | **730 days** | From capture or latest scope change. |
+| Email metadata — `emailMetadataDays` | **30 days** | From the latest provider event; queued/sending local jobs are excluded from current cleanup until status changes. |
 
 Conversations/messages are separately configured for a 7-day rolling period; operational/error logs are separately described as up to 30 days. Cost, security, audit, idempotency, and privacy tombstone records need a distinct minimization/retention decision because they can be required for accounting, abuse prevention, or suppression after deletion. External provider copies are not automatically erased by a D1 schedule. The current privacy service leaves unknown/unverified external outcomes partial and requires operator verification for Google Sheets, Calendar, Resend, and inbox copies.
 
-If the owner approves periods, record the exact schedule and approver in D1 through the private admin flow. Approval of a schedule is not approval to enable deletion: production additionally requires `PRIVACY_RETENTION_POLICY_APPROVED`, `PRIVACY_DELETION_ENABLED`, the `privacy_deletion` production capability, the D1 policy approval, and an owner-reviewed process. Keep preview-only until every independent gate is authorized.
+The current source exposes these defaults to the local privacy admin as editable proposal values, but the schedule is not written or approved in a managed D1 database by this branch. Saving/approving a D1 proposal does not create an age-based deletion job. Production request deletion still requires independent server settings, the `privacy_deletion` production capability, an approved D1 policy and an owner-reviewed request. No deletion setting or production capability is enabled by this candidate.
 
 ## 4. Privacy policy and consent-version review
 
-The candidate's English and French Privacy text is a **proposal**. Legal review should decide whether to approve, revise, or reject language that:
+The candidate English/French Privacy Policy and Terms are v1.5 review copy. Canadian counsel and a qualified French-language reviewer must complete review before publication. They should confirm wording that:
 
-1. Clarifies no automated CRM age-based schedule is active until one is approved.
-2. Describes ownership/consent verification, a request/review step, and that acknowledgement is not completion.
-3. Explains that deletion can span D1, Sheets, and Calendar; already delivered email cannot be recalled; provider copies may remain; some accounting/security/dispute records may be retained; and incomplete verification remains partial.
-4. Reconciles the public-facing retention periods, the proposed CRM schedule, effective date, last-updated date, and English/French equivalence. Avoid promising provider deletion or zero retention.
+1. Distinguishes the approved 365/365/730/30-day targets from current cleanup and the not-yet-implemented age-based CRM deletion job.
+2. Describes actual inquiry fields, separate consent scopes, request/ownership verification, and that an acknowledgement is not completion.
+3. Explains first-party appointment confirmation, Calendar uncertainty, email delivery limits, and deletion checks across D1, Sheets, Calendar and provider/inbox copies.
+4. Keeps “effective upon publication—date to be set when publication is approved” until publication receives separate approval. Avoid provider-deletion or zero-retention promises.
 
-Current implementation/consent remains `2026-11-27-v1.4` (effective 27 Nov 2026). If the reviewer determines a material policy/Terms change requires renewed acceptance, approve the next identifier (for example `2026-12-04-v1.5`) and update **both** `src/ai-nour/companion.js` and `ai-nour/src/privacy/consent.js`, plus the English/French legal pages and their displayed dates, in one reviewed change. A version bump makes existing v1.4 consent non-current for guarded operations; visitors must accept the current Terms/Privacy before those operations continue. Do not retroactively claim the new text was previously accepted. No consent version was advanced in this candidate.
+The v1.5 source candidate now uses consent identifier `2026-12-04-v1.5` in the browser and Worker. The identifier is not a publication/effective date. Existing v1.4 or incomplete acceptance is non-current and must be re-accepted before guarded operations; the Worker requires an affirmative age confirmation and separate affirmative Terms/Privacy acceptance. Do not retroactively claim the new text was previously accepted. This source change does not publish pages or update a managed Worker.
 
 ## 5. Real-provider/device acceptance budget and isolated setup
 

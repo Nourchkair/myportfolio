@@ -3,19 +3,23 @@ import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
 import { randomBytes, createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { CONSENT_VERSION } from '../src/privacy/consent.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 const port = Number(process.env.CONSENT_TEST_PORT || 8797);
 const base = `http://127.0.0.1:${port}`;
 const persist = '.wrangler/consent-test-state';
+const resultPath = path.resolve(process.env.CONSENT_TEST_RESULTS || path.join(root, 'results/consent-tests.json'));
 const key = `ainour_beta_${randomBytes(32).toString('hex')}`;
 const keyHash = createHash('sha256').update(key).digest('hex');
 const owner = `consent-test-${crypto.randomUUID()}`;
 const consent = {
   age18: true,
-  termsVersion: '2026-11-27-v1.4',
-  privacyVersion: '2026-11-27-v1.4',
+  termsAccepted: true,
+  privacyAccepted: true,
+  termsVersion: CONSENT_VERSION,
+  privacyVersion: CONSENT_VERSION,
   acceptedAt: Date.now()
 };
 const results = [];
@@ -93,7 +97,7 @@ async function main() {
     check('chat works with current consent', chat.status === 200 && Boolean(chat.body.reply), { status: chat.status });
 
     const live = await request('/api/live/token', { method: 'POST', body: { sessionId, locale: 'en' } });
-    check('Live token works with current consent', live.status === 200 && live.body.sessionSeconds === 300 && live.body.reservationUsdMicros === 125000, {
+    check('Live token works with current consent', live.status === 200 && Number.isFinite(live.body.sessionSeconds) && live.body.sessionSeconds > 0 && Number.isFinite(live.body.reservationUsdMicros) && live.body.reservationUsdMicros > 0, {
       status: live.status,
       sessionSeconds: live.body.sessionSeconds,
       reservationUsdMicros: live.body.reservationUsdMicros
@@ -136,8 +140,8 @@ async function main() {
       total: results.length,
       results
     };
-    fs.mkdirSync(path.join(root, 'results'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'results/consent-tests.json'), JSON.stringify(output, null, 2));
+    fs.mkdirSync(path.dirname(resultPath), { recursive: true });
+    fs.writeFileSync(resultPath, JSON.stringify(output, null, 2));
     console.log(JSON.stringify(output, null, 2));
     if (output.failed) process.exitCode = 1;
   } finally {

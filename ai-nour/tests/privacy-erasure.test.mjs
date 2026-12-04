@@ -170,7 +170,14 @@ test('owner-scoped request, explicit approval, verified external tasks and conta
   let clock = now;
   const config = { appEnv: 'test', privacyDeletionEnabled: true, google: { spreadsheetId: 'synthetic-spreadsheet' } };
   const privacy = createPrivacyErasureService({ db, config, google, crmSheets, clock: () => clock });
-  assert.deepEqual(await privacy.retentionPolicy(), { schedule: null, state: 'unset', approved: false, approvedAt: null });
+  assert.deepEqual(await privacy.retentionPolicy(), {
+    schedule: null,
+    defaults: { contactsAndInquiriesDays: 365, appointmentsAfterEndDays: 365, consentEvidenceDays: 730, emailMetadataDays: 30 },
+    state: 'unset',
+    approved: false,
+    approvedAt: null,
+    storedInD1: false
+  });
   await assert.rejects(privacy.approveRetention({ confirmation: 'APPROVE_RETENTION_POLICY' }), { status: 409 });
   await privacy.proposeRetention({ contactsAndInquiriesDays: 120, appointmentsAfterEndDays: 180, consentEvidenceDays: 900, emailMetadataDays: 45 });
   await assert.rejects(privacy.approveRetention({ confirmation: 'wrong' }), { status: 400 });
