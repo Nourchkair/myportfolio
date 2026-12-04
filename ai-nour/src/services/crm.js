@@ -2,6 +2,8 @@ import { receptionistDb } from '../db/receptionist.js';
 import { sha256Hex } from '../auth/secure.js';
 import { badRequest, conflict, forbidden, notFound, unavailable } from '../http/errors.js';
 import { sessionHasCurrentConsent } from '../privacy/consent.js';
+import { isContactErasureApproved, isContactErasureSuppressed } from '../privacy/erasure.js';
+import { productionCapabilityEnabled } from '../controls/receptionist-capabilities.js';
 import { readFlags } from '../controls/flags.js';
 import { DAY, SCOPES, object, readPolicy, readNotificationPreferences, validateSlot, localSlot, candidateStarts } from './receptionist-policy.js';
 import { INTERNAL, NOTICES, outbox } from '../integrations/email/receptionist.js';
@@ -54,8 +56,8 @@ const bookingView = (row) => ({ id: row.id, inquiryId: row.inquiry_id, startUtc:
 
 export function createCrmService({ db, config, google, clock = Date.now }) {
   const store = receptionistDb(db.raw);
-  function requireWrites() {
-    if (!config.crmWritesEnabled || config.appEnv === 'production') throw forbidden('Receptionist actions are disabled');
+  function requireWrites(capability) {
+    if (!config.crmWritesEnabled || !productionCapabilityEnabled(config, capability)) throw forbidden('Receptionist actions are disabled');
   }
   async function requireSession(owner, session, recoveryAppointmentId = null) {
     if (typeof session !== 'string' || !ID.test(session)) throw forbidden('A current, owned session is required');
@@ -88,8 +90,8 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
     return { booking, inquiry: booking.inquiry_id, contactId: booking.contact_id };
   }
   async function prepare({ owner, body, recoveryAppointmentId = null }) {
-    requireWrites();
     const { sessionId, action, requestKey, details } = parse(body, false);
+    requireWrites(action === 'inquiry' ? 'inquiries' : action === 'booking' ? 'booking' : 'changes');
     if (recoveryAppointmentId && (!['reschedule', 'cancel'].includes(action) || details.appointmentId !== recoveryAppointmentId)) throw forbidden('Recovery is limited to its verified appointment');
     await requireSession(owner, sessionId, recoveryAppointmentId);
     const capabilities = await readFlags(db);
@@ -97,6 +99,8 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
     if (!capabilities[capability]) throw unavailable('This receptionist action is disabled');
     if ((action === 'booking' || action === 'reschedule') && !capabilities.receptionist_availability_enabled) throw unavailable('Calendar availability is disabled');
     const { booking } = await lookup(owner, action, details);
+    const linkedContactId = booking?.contact_id || (action === 'booking' ? (await db.getInquiry(details.inquiryId))?.contact_id : null);
+    if (linkedContactId && await isContactErasureSuppressed(db.raw, linkedContactId)) throw forbidden('This record is under privacy review');
     const policy = await readPolicy(db);
     if (details.startUtc !== undefined) validateSlot(details.startUtc, details.endUtc, policy, clock());
     if (booking && (!policy.selfService || booking.status !== 'confirmed' || booking.revision !== details.revision || booking.start_utc <= clock())) throw conflict('Appointment cannot be changed');
@@ -124,7 +128,7 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
     } catch { throw unavailable('Calendar availability cannot be verified'); }
   }
   async function availability({ fromUtc, toUtc }) {
-    requireWrites();
+    requireWrites('availability');
     if (!(await readFlags(db)).receptionist_availability_enabled) throw unavailable('Calendar availability is disabled');
     const now = clock();
     const policy = await readPolicy(db);
@@ -189,11 +193,12 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
   }
 
   async function reconcileOperation({ operationId }) {
-    requireWrites();
-    if (!(await readFlags(db)).google_writes_enabled) throw unavailable('Calendar reconciliation is disabled with Google writes');
+    requireWrites('reconciliation');
+    if (!(await readFlags(db)).google_writes_enabled || !productionCapabilityEnabled(config, 'calendar_writes')) throw unavailable('Calendar reconciliation is disabled with Google writes');
     if (!google?.configured || !google.calendar) throw unavailable('Calendar reconciliation is unavailable');
     const op = await store.getOperation(operationId);
     if (!op) throw notFound('Operation not found');
+    if (op.contact_id && await isContactErasureApproved(db.raw, op.contact_id)) throw conflict('Resolve the privacy review before Calendar reconciliation');
     if (op.state !== 'uncertain') return { operation: operationSummary(op), result: result(op) };
     const noted = await store.noteReconcile(op.id, clock());
     if (noted.meta.changes !== 1) throw conflict('Reconciliation attempt limit reached or operation is changing');
@@ -309,8 +314,8 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
   }
 
   async function execute({ owner, body, flags, recoveryAppointmentId = null }) {
-    requireWrites();
     const { sessionId, action, requestKey, details, confirmationToken } = parse(body, true);
+    requireWrites(action === 'inquiry' ? 'inquiries' : action === 'booking' ? 'booking' : 'changes');
     if (recoveryAppointmentId && (!['reschedule', 'cancel'].includes(action) || details.appointmentId !== recoveryAppointmentId)) throw forbidden('Recovery is limited to its verified appointment');
     await requireSession(owner, sessionId, recoveryAppointmentId);
     const capabilities = await readFlags(db);
@@ -318,6 +323,7 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
     if (!capabilities[capability]) throw unavailable('This receptionist action is disabled');
     if ((action === 'booking' || action === 'reschedule') && !capabilities.receptionist_availability_enabled) throw unavailable('Calendar availability is disabled');
     const { booking, inquiry, contactId } = await lookup(owner, action, details);
+    if (contactId && await isContactErasureSuppressed(db.raw, contactId)) throw forbidden('This record is under privacy review');
     const policy = await readPolicy(db);
     if (booking && !policy.selfService) throw forbidden('Self-service is disabled');
     const start = details.startUtc ?? null;
@@ -337,7 +343,7 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
     try {
       if (booking && booking.revision !== details.revision) throw conflict('Appointment has changed');
       if (start !== null) validateSlot(start, end, policy, now);
-      if (action !== 'inquiry' && (!capabilities.google_writes_enabled || !google?.configured || !google.calendar || (booking && !booking.calendar_event_id))) throw unavailable('Calendar writes are disabled or unavailable');
+      if (action !== 'inquiry' && (!capabilities.google_writes_enabled || !productionCapabilityEnabled(config, 'calendar_writes') || !google?.configured || !google.calendar || (booking && !booking.calendar_event_id))) throw unavailable('Calendar writes are disabled or unavailable');
       if (action !== 'inquiry' && google.calendarAuthorized && !(await google.calendarAuthorized())) throw unavailable('Calendar permission is incomplete');
       if (contactId) contact = await db.getContact(contactId);
       if (action !== 'inquiry' && action !== 'cancel' && contact?.owner_hash !== owner) throw forbidden('Contact is unavailable');
@@ -405,7 +411,7 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
   }
 
   async function recoveryCapability(capability) {
-    if (config.appEnv === 'production' || !config.crmWritesEnabled || !config.email.sendEnabled) throw forbidden('Appointment recovery is disabled');
+    if (!config.crmWritesEnabled || !config.email.sendEnabled || !productionCapabilityEnabled(config, 'appointment_recovery') || !productionCapabilityEnabled(config, 'transactional_email')) throw forbidden('Appointment recovery is disabled');
     const flags = await readFlags(db);
     const policy = await readPolicy(db);
     if (!flags.receptionist_appointment_recovery_enabled || !flags.receptionist_changes_enabled || !policy.selfService) {
@@ -413,7 +419,7 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
     }
     if (typeof capability !== 'string' || !TOKEN.test(capability)) throw forbidden('A valid appointment recovery capability is required');
     const tokenHash = await sha256Hex(capability);
-    const row = await db.raw.prepare(`SELECT cap.token_hash,cap.appointment_id,cap.owner_hash,cap.session_id,cap.expires_at
+    const row = await db.raw.prepare(`SELECT cap.token_hash,cap.appointment_id,cap.owner_hash,cap.session_id,cap.expires_at,b.contact_id
       FROM appointment_recovery_capabilities cap JOIN bookings b ON b.id=cap.appointment_id
       WHERE cap.token_hash=? AND cap.expires_at>? AND cap.revoked_at IS NULL
         AND (SELECT COUNT(*) FROM consent_current cc WHERE cc.contact_id=b.contact_id
@@ -421,6 +427,7 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
           AND (cc.expires_at IS NULL OR cc.expires_at>?))=3`)
       .bind(tokenHash, clock(), clock()).first();
     if (!row) throw forbidden('A valid appointment recovery capability is required');
+    if (await isContactErasureSuppressed(db.raw, row.contact_id)) throw forbidden('Appointment recovery is unavailable');
     return row;
   }
 

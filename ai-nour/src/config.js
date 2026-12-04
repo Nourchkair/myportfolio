@@ -58,8 +58,16 @@ function bool(env, key, fallback) {
 }
 
 export function loadConfig(env = {}) {
+  const appEnv = env.APP_ENV || DEFAULTS.appEnv;
+  const productionCapabilities = String(env.PRODUCTION_RECEPTIONIST_CAPABILITIES || '').split(',').map((value) => value.trim()).filter((value) => value && /^[a-z_]{2,40}$/.test(value));
+  const productionActivation = {
+    enabled: appEnv === 'production' && bool(env, 'PRODUCTION_RECEPTIONIST_ACTIVATION_ENABLED', false),
+    capabilities: [...new Set(productionCapabilities)]
+  };
+  const privacyRetentionApproved = bool(env, 'PRIVACY_RETENTION_POLICY_APPROVED', false);
+  const privacyDeletionRequested = bool(env, 'PRIVACY_DELETION_ENABLED', false);
   const config = {
-    appEnv: env.APP_ENV || DEFAULTS.appEnv,
+    appEnv,
     version: 'phase4-0.4.0',
     prototypeAccessKey: env.PROTOTYPE_ACCESS_KEY || '',
     betaAccessRequired: bool(env, 'BETA_ACCESS_REQUIRED', false),
@@ -67,6 +75,10 @@ export function loadConfig(env = {}) {
     adminToken: env.ADMIN_TOKEN || '',
     adminEnabled: bool(env, 'ADMIN_ENABLED', DEFAULTS.adminEnabled),
     crmWritesEnabled: bool(env, 'ENABLE_CRM_WRITES', false),
+    productionActivation,
+    privacyRetentionApproved,
+    privacyDeletionEnabled: privacyDeletionRequested && privacyRetentionApproved
+      && (appEnv !== 'production' || (productionActivation.enabled && productionActivation.capabilities.includes('privacy_deletion'))),
     allowedOrigins: String(env.ALLOWED_ORIGINS || 'http://localhost:8768,http://127.0.0.1:8768,http://localhost:8771,http://127.0.0.1:8771,http://localhost:8789,http://127.0.0.1:8789').split(',').map((origin) => origin.trim()).filter(Boolean),
     textProvider: env.TEXT_PROVIDER || DEFAULTS.textProvider,
     liveProvider: env.LIVE_PROVIDER || DEFAULTS.liveProvider,
@@ -88,7 +100,8 @@ export function loadConfig(env = {}) {
     },
     email: {
       provider: env.EMAIL_PROVIDER || 'resend',
-      sendEnabled: env.APP_ENV !== 'production' && bool(env, 'EMAIL_SEND_ENABLED', false),
+      sendEnabled: bool(env, 'EMAIL_SEND_ENABLED', false)
+        && (appEnv !== 'production' || (productionActivation.enabled && productionActivation.capabilities.includes('transactional_email'))),
       resendApiKey: env.RESEND_API_KEY || '',
       resendFrom: env.RESEND_FROM || '',
       internalTo: env.EMAIL_INTERNAL_TO || env.ADMIN_EMAIL || '',

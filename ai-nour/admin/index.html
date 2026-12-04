@@ -129,15 +129,27 @@
 
     <section id="tab-privacy" class="panel hidden">
       <h2>Privacy and data management</h2>
-      <p class="muted">Inventory is aggregate. Deletion and retention are preview-only; no retention period is assumed or enforced. Owner approval is required before any destructive policy is implemented.</p>
+      <p class="muted">Inventory is aggregate. CRM retention periods are recommendations until explicitly approved. Deletion requests require verified ownership and administrator review; processing also requires separate environment approval.</p>
       <div id="privacy-inventory" class="cards"></div>
       <div id="privacy-retention-state" class="block"></div>
+      <form id="retention-policy-form" class="block">
+        <h3>Proposed CRM retention (days)</h3>
+        <div class="row">
+          <label class="filter-label">Contacts and inquiries<input id="retention-contact-days" type="number" min="30" max="3650" placeholder="Not set" required></label>
+          <label class="filter-label">Appointments after end<input id="retention-appointment-days" type="number" min="30" max="3650" placeholder="Not set" required></label>
+          <label class="filter-label">Consent evidence<input id="retention-consent-days" type="number" min="30" max="3650" placeholder="Not set" required></label>
+          <label class="filter-label">Email metadata<input id="retention-email-days" type="number" min="30" max="3650" placeholder="Not set" required></label>
+        </div>
+        <div class="row"><button type="submit" class="secondary">Save proposal only</button><button id="approve-retention-policy" type="button" class="danger">Approve policy</button></div>
+        <p id="retention-policy-result" class="muted" role="status">No retention period is enforced by default.</p>
+      </form>
       <form id="retention-preview-form" class="block">
         <h3>Preview older records</h3>
         <div class="row"><label class="filter-label">Proposed age in days<input id="retention-days" type="number" min="1" max="3650" required></label><button type="submit" class="secondary">Preview only</button></div>
         <p id="retention-preview-note" class="muted" role="status">This will not delete records or change the configured policy.</p>
         <div id="retention-preview-results"></div>
       </form>
+      <div class="block"><h3>Deletion requests and external outcomes</h3><p class="muted">Only aggregate references and task states are shown. Delivered email copies cannot be recalled; external provider deletion is not assumed.</p><div id="privacy-deletion-cases" class="table-wrap"></div></div>
     </section>
 
     <section id="tab-controls" class="panel hidden">

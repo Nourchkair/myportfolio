@@ -4,6 +4,7 @@ import { BOOLEAN_FLAGS, readFlags, setBooleanFlag, setPersona } from '../control
 import { getCorpusMeta, listChunks, search } from '../knowledge/retrieval.js';
 import { badRequest, forbidden } from '../http/errors.js';
 import { DAY, readNotificationPreferences, readPolicy, validateNotificationPreferences, validatePolicy } from '../services/receptionist-policy.js';
+import { productionCapabilityEnabled } from '../controls/receptionist-capabilities.js';
 
 const notificationTemplates = [
   { id: 'inquiry_acknowledgement', status: 'approved', audience: 'visitor', editable: false },
@@ -67,8 +68,9 @@ export function receptionistIntegrationHealth({ config, flags, googleStatus, d1O
 }
 
 export function registerAdminRoutes(router, services) {
-  const { db, config, cost, google, email, crm, crmSheets, recovery } = services;
-  const reconciliationEnabled = async () => config.appEnv !== 'production' && config.crmWritesEnabled && (await readFlags(db)).google_writes_enabled;
+  const { db, config, cost, google, email, crm, crmSheets, recovery, privacy } = services;
+  const reconciliationEnabled = async () => config.crmWritesEnabled && productionCapabilityEnabled(config, 'reconciliation')
+    && productionCapabilityEnabled(config, 'calendar_writes') && (await readFlags(db)).google_writes_enabled;
 
   router.get('/api/admin/receptionist', async ({ request }) => {
     requireAdmin(request, config);
@@ -142,10 +144,12 @@ export function registerAdminRoutes(router, services) {
   router.get('/api/admin/receptionist/privacy', async ({ request }) => {
     requireAdmin(request, config);
     const policy = await readPolicy(db);
+    const retentionPolicy = privacy ? await privacy.retentionPolicy() : null;
     return json({
       inventory: await db.receptionistPrivacyInventory(),
       retention: { days: policy.retentionDays, state: policy.retentionDays === null ? 'unset' : 'proposed_not_enforced', enforced: false },
-      deletion: { available: false, mode: 'preview_only', ownerApprovalRequired: true }
+      retentionPolicy,
+      deletion: { available: Boolean(config.privacyDeletionEnabled && retentionPolicy?.approved), mode: config.privacyDeletionEnabled && retentionPolicy?.approved ? 'explicit_admin_task' : 'disabled', ownerApprovalRequired: true, environmentEnabled: Boolean(config.privacyDeletionEnabled) }
     });
   });
 
@@ -157,6 +161,59 @@ export function registerAdminRoutes(router, services) {
     const records = await db.receptionistRetentionPreview(now - body.retentionDays * DAY);
     await db.audit({ actor: 'admin-token', action: 'receptionist.retention.preview', detail: { proposedDays: body.retentionDays, deletionPerformed: false, recordCounts: records }, now });
     return json({ proposedDays: body.retentionDays, recordsOlderThanCutoff: records, deletionPerformed: false, ownerApprovalRequired: true, retentionPolicyChanged: false });
+  });
+
+  router.patch('/api/admin/receptionist/privacy/retention-policy', async ({ request }) => {
+    requireAdmin(request, config);
+    const policy = await privacy.proposeRetention(await readJson(request));
+    await db.audit({ actor: 'admin-token', action: 'privacy.retention.propose', detail: { schedule: policy.schedule, enforcementEnabled: false }, now: Date.now() });
+    return json({ retentionPolicy: policy, enforcementEnabled: false });
+  });
+
+  router.post('/api/admin/receptionist/privacy/retention-policy/approve', async ({ request }) => {
+    requireAdmin(request, config);
+    const body = await readJson(request);
+    if (!body || Object.keys(body).some((key) => key !== 'confirmation')) throw badRequest('Invalid retention approval fields');
+    return json({ retentionPolicy: await privacy.approveRetention(body), enforcementEnabled: Boolean(config.privacyDeletionEnabled) });
+  });
+
+  router.get('/api/admin/receptionist/privacy/deletions', async ({ request }) => {
+    requireAdmin(request, config);
+    const retentionPolicy = await privacy.retentionPolicy();
+    return json({
+      deletionEnabled: Boolean(config.privacyDeletionEnabled && retentionPolicy.approved),
+      environmentEnabled: Boolean(config.privacyDeletionEnabled),
+      retentionPolicyApproved: Boolean(retentionPolicy.approved),
+      cases: await privacy.listCases(100)
+    });
+  });
+
+  router.post('/api/admin/receptionist/privacy/deletions/:id/approve', async ({ request, params }) => {
+    requireAdmin(request, config);
+    const body = await readJson(request);
+    if (!body || Object.keys(body).some((key) => key !== 'confirmation')) throw badRequest('Invalid deletion approval fields');
+    return json(await privacy.approveDeletion({ id: params.id, confirmation: body.confirmation }));
+  });
+
+  router.post('/api/admin/receptionist/privacy/deletions/:id/reject', async ({ request, params }) => {
+    requireAdmin(request, config);
+    const body = await readJson(request);
+    if (!body || Object.keys(body).some((key) => !['reasonCode'].includes(key))) throw badRequest('Invalid deletion review fields');
+    return json(await privacy.rejectDeletion({ id: params.id, reasonCode: body.reasonCode || 'OWNER_REVIEW_DECLINED' }));
+  });
+
+  router.post('/api/admin/receptionist/privacy/deletions/:id/process', async ({ request, params }) => {
+    requireAdmin(request, config);
+    const body = await readJson(request);
+    if (!body || Object.keys(body).length) throw badRequest('Processing does not accept options');
+    return json(await privacy.processCase(params.id));
+  });
+
+  router.post('/api/admin/receptionist/privacy/deletions/:id/tasks/:taskId/outcome', async ({ request, params }) => {
+    requireAdmin(request, config);
+    const body = await readJson(request);
+    if (!body || Object.keys(body).some((key) => !['outcome', 'confirmation'].includes(key))) throw badRequest('Invalid external verification fields');
+    return json(await privacy.recordManualOutcome({ caseId: params.id, taskId: params.taskId, outcome: body.outcome, confirmation: body.confirmation }));
   });
 
   router.get('/api/admin/receptionist/operations', async ({ request }) => {
@@ -213,6 +270,15 @@ export function registerAdminRoutes(router, services) {
         betaAccessRequired: config.betaAccessRequired,
         publicAccess: config.publicAccess,
         adminEnabled: config.adminEnabled
+      },
+      productionActivation: {
+        environment: config.appEnv,
+        enabled: Boolean(config.productionActivation?.enabled),
+        approvedCapabilities: config.productionActivation?.capabilities || [],
+        crmWritesConfigured: Boolean(config.crmWritesEnabled),
+        emailDeliveryConfigured: Boolean(config.email.sendEnabled),
+        privacyDeletionConfigured: Boolean(config.privacyDeletionEnabled),
+        note: 'Database feature flags cannot enable a capability absent its separately configured environment approval.'
       },
       email: {
         provider: config.email.provider,
@@ -515,7 +581,7 @@ export function registerAdminRoutes(router, services) {
 
   router.post('/api/admin/email/:id/retry', async ({ request, params }) => {
     requireAdmin(request, config);
-    if (config.appEnv === 'production') throw forbidden('Receptionist email processing is disabled');
+    if (!config.email.sendEnabled || !productionCapabilityEnabled(config, 'transactional_email')) throw forbidden('Receptionist email processing is disabled');
     const changed = await db.retryEmailJob({ id: params.id, now: Date.now() });
     if (!changed) throw badRequest('Email job is not in a retryable state');
     await db.audit({ actor: 'admin-token', action: 'email.retry', detail: { id: params.id }, now: Date.now() });
@@ -524,7 +590,7 @@ export function registerAdminRoutes(router, services) {
 
   router.post('/api/admin/email/reminders', async ({ request }) => {
     requireAdmin(request, config);
-    if (config.appEnv === 'production') throw forbidden('Receptionist email processing is disabled');
+    if (!config.email.sendEnabled || !productionCapabilityEnabled(config, 'reminders')) throw forbidden('Receptionist email processing is disabled');
     const queued = await email.scheduleReminders({ db, now: Date.now() });
     await db.audit({ actor: 'admin-token', action: 'email.reminders', detail: { queued: queued.length }, now: Date.now() });
     return json({ ok: true, queued });
@@ -532,7 +598,7 @@ export function registerAdminRoutes(router, services) {
 
   router.post('/api/admin/email/process', async ({ request }) => {
     requireAdmin(request, config);
-    if (config.appEnv === 'production') throw forbidden('Receptionist email processing is disabled');
+    if (!config.email.sendEnabled || !productionCapabilityEnabled(config, 'transactional_email')) throw forbidden('Receptionist email processing is disabled');
     const results = await email.processQueued({ db, limit: 10, now: Date.now() });
     await db.audit({ actor: 'admin-token', action: 'email.process', detail: { count: results.length }, now: Date.now() });
     return json({ results, sendEnabled: config.email.sendEnabled, provider: email.provider });

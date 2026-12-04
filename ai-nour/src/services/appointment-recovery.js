@@ -1,6 +1,8 @@
 import { generateOwnerToken, sha256Hex, timingSafeEqual } from '../auth/secure.js';
 import { readFlags } from '../controls/flags.js';
 import { readPolicy } from './receptionist-policy.js';
+import { productionCapabilityEnabled } from '../controls/receptionist-capabilities.js';
+import { isContactErasureSuppressed } from '../privacy/erasure.js';
 import { encryptRecoveryCode, generateRecoveryCode, recoveryCodeHash } from './appointment-recovery-crypto.js';
 
 const WINDOW_MS = 10 * 60_000;
@@ -29,7 +31,8 @@ export function createAppointmentRecoveryService({ db, config, email, crm, clien
   }
 
   async function eligibleToIssue() {
-    if (!config.crmWritesEnabled || config.appEnv === 'production' || !config.email.sendEnabled
+    if (!config.crmWritesEnabled || !config.email.sendEnabled || !productionCapabilityEnabled(config, 'appointment_recovery')
+      || !productionCapabilityEnabled(config, 'transactional_email')
       || !config.email.recoverySecret || config.email.recoverySecret.length < 32) return false;
     const [flags, policy] = await Promise.all([readFlags(db), readPolicy(db)]);
     return flags.receptionist_appointment_recovery_enabled
@@ -53,6 +56,7 @@ export function createAppointmentRecoveryService({ db, config, email, crm, clien
         WHERE b.id=? AND lower(c.email)=? AND b.status='confirmed' AND b.start_utc>?`)
         .bind(reference, body.email.trim().toLowerCase(), now).first();
       if (!booking) return generic;
+      if (await isContactErasureSuppressed(db.raw, booking.contact_id)) return generic;
       const consent = await db.raw.prepare(`SELECT COUNT(*) AS total FROM consent_current
         WHERE contact_id=? AND scope IN ('store','contact','transactional_email') AND status='granted' AND (expires_at IS NULL OR expires_at>?)`)
         .bind(booking.contact_id, now).first();

@@ -53,25 +53,33 @@ export function createDb(d1) {
 
   async function getSessionForOwner(id, ownerHash, now = Date.now()) {
     const row = await d1.prepare(
-      'SELECT * FROM sessions WHERE id=? AND owner_hash=? AND expires_at>?'
+      `SELECT * FROM sessions WHERE id=? AND owner_hash=? AND expires_at>?
+        AND NOT EXISTS (SELECT 1 FROM privacy_deletion_requests WHERE session_id=sessions.id
+          AND status IN ('requested','approved','processing','partial'))`
     ).bind(id, ownerHash, now).first();
     return mapSession(row);
   }
 
   async function updateSession({ id, summary = '', state = {}, turnCount = 0, now, expiresAt }) {
     await d1.prepare(
-      'UPDATE sessions SET summary=?, state_json=?, turn_count=?, updated_at=?, expires_at=? WHERE id=?'
+      `UPDATE sessions SET summary=?, state_json=?, turn_count=?, updated_at=?, expires_at=? WHERE id=?
+        AND NOT EXISTS (SELECT 1 FROM privacy_deletion_requests WHERE session_id=sessions.id
+          AND status IN ('requested','approved','processing','partial'))`
     ).bind(summary, JSON.stringify(state), turnCount, now, expiresAt, id).run();
   }
 
   async function updateSessionSummary(id, summary, now) {
-    await d1.prepare('UPDATE sessions SET summary=?, updated_at=? WHERE id=?').bind(summary, now, id).run();
+    await d1.prepare(`UPDATE sessions SET summary=?, updated_at=? WHERE id=?
+      AND NOT EXISTS (SELECT 1 FROM privacy_deletion_requests WHERE session_id=sessions.id
+        AND status IN ('requested','approved','processing','partial'))`).bind(summary, now, id).run();
   }
 
   async function appendMessage({ id, sessionId, role, content, locale = null, createdAt, tokenCount = null, meta = {} }) {
     await d1.prepare(
-      'INSERT INTO session_messages(id,session_id,role,content,locale,created_at,token_count,meta_json) VALUES(?,?,?,?,?,?,?,?)'
-    ).bind(id, sessionId, role, content, locale, createdAt, tokenCount, JSON.stringify(meta)).run();
+      `INSERT INTO session_messages(id,session_id,role,content,locale,created_at,token_count,meta_json)
+        SELECT ?,?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM sessions s WHERE s.id=? AND NOT EXISTS
+          (SELECT 1 FROM privacy_deletion_requests WHERE session_id=s.id AND status IN ('requested','approved','processing','partial')))`
+    ).bind(id, sessionId, role, content, locale, createdAt, tokenCount, JSON.stringify(meta), sessionId).run();
   }
 
   async function appendGatewayTurn({ sessionId, ownerHash, locale, userText, assistantText, now, expiresAt, deliveryId, lease }) {
@@ -82,6 +90,7 @@ export function createDb(d1) {
         INSERT INTO session_messages(id,session_id,role,content,locale,created_at,meta_json)
         SELECT ?,id,?,?,?,MAX(?,COALESCE((SELECT MAX(created_at)+1 FROM session_messages WHERE session_id=?),0)),?
         FROM sessions WHERE id=? AND owner_hash=? AND expires_at>? AND ${gate}
+          AND NOT EXISTS (SELECT 1 FROM privacy_deletion_requests WHERE session_id=sessions.id AND status IN ('requested','approved','processing','partial'))
       `).bind(role === 'assistant' && deliveryId ? deliveryId : crypto.randomUUID(), role, content, locale, now + index, sessionId,
         JSON.stringify({ source: 'live_gateway', ...(role === 'assistant' && deliveryId ? { delivery: 'unconfirmed' } : {}) }), sessionId, ownerHash, now, ...fence)
     ] : []);
@@ -90,7 +99,8 @@ export function createDb(d1) {
       d1.prepare(`
         UPDATE sessions SET state_json=json_set(state_json,'$.locale',?,'$.lastTurnAt',?),
           turn_count=turn_count+?, updated_at=MAX(updated_at+1,?), expires_at=MAX(expires_at,?)
-        WHERE id=? AND owner_hash=? AND expires_at>? AND ${gate}
+          WHERE id=? AND owner_hash=? AND expires_at>? AND ${gate}
+            AND NOT EXISTS (SELECT 1 FROM privacy_deletion_requests WHERE session_id=sessions.id AND status IN ('requested','approved','processing','partial'))
       `).bind(locale, now, Number(Boolean(assistantText)), now, expiresAt, sessionId, ownerHash, now, ...fence)
     ]);
   }
@@ -122,8 +132,10 @@ export function createDb(d1) {
   }
 
   async function appendTextTurn({ sessionId, turnId, userText, assistantText, locale, usage, meta, visitor, now, expiresAt, lease }) {
-    const gate = `(? IS NULL OR EXISTS (SELECT 1 FROM action_ledger WHERE action_key=? AND action_type='conversation_lease' AND payload=? AND created_at>?))`;
-    const fence = [lease ?? null, `conversation:${sessionId}`, lease ?? null, now];
+    const gate = `(? IS NULL OR EXISTS (SELECT 1 FROM action_ledger WHERE action_key=? AND action_type='conversation_lease' AND payload=? AND created_at>?))
+      AND EXISTS (SELECT 1 FROM sessions s WHERE s.id=? AND s.expires_at>? AND NOT EXISTS
+        (SELECT 1 FROM privacy_deletion_requests WHERE session_id=s.id AND status IN ('requested','approved','processing','partial')))`;
+    const fence = [lease ?? null, `conversation:${sessionId}`, lease ?? null, now, sessionId, now];
     const write = (role, text, timestamp, tokens, metadata) => d1.prepare(`
       INSERT INTO session_messages(id,session_id,role,content,locale,created_at,token_count,meta_json)
       SELECT ?,?,?,?,?,MAX(?,COALESCE((SELECT MAX(created_at)+1 FROM session_messages WHERE session_id=?),0)),?,? WHERE ${gate}
@@ -335,7 +347,10 @@ export function createDb(d1) {
       (SELECT COUNT(*) FROM appointment_recovery_capabilities) AS recovery_capabilities,
       (SELECT COUNT(*) FROM sessions) AS sessions,
       (SELECT COUNT(*) FROM session_messages) AS session_messages,
-      (SELECT COUNT(*) FROM crm_operations) AS receptionist_operations`).first();
+      (SELECT COUNT(*) FROM crm_operations) AS receptionist_operations,
+      (SELECT COUNT(*) FROM privacy_deletion_requests) AS deletion_requests,
+      (SELECT COUNT(*) FROM privacy_deletion_tasks) AS deletion_tasks,
+      (SELECT COUNT(*) FROM privacy_deletion_requests WHERE contact_id IS NULL AND status IN ('completed','partial')) AS deletion_tombstones`).first();
     return Object.fromEntries(Object.entries(row || {}).map(([key, value]) => [key, Number(value || 0)]));
   }
 
@@ -351,7 +366,9 @@ export function createDb(d1) {
       (SELECT COUNT(*) FROM appointment_recovery_capabilities WHERE created_at<?) AS recovery_capabilities,
       (SELECT COUNT(*) FROM sessions WHERE created_at<?) AS sessions,
       (SELECT COUNT(*) FROM session_messages WHERE created_at<?) AS session_messages,
-      (SELECT COUNT(*) FROM crm_operations WHERE created_at<?) AS receptionist_operations`).bind(cutoff, cutoff, cutoff, cutoff, cutoff, cutoff, cutoff, cutoff, cutoff, cutoff, cutoff).first();
+      (SELECT COUNT(*) FROM crm_operations WHERE created_at<?) AS receptionist_operations,
+      (SELECT COUNT(*) FROM privacy_deletion_requests WHERE created_at<?) AS deletion_requests,
+      (SELECT COUNT(*) FROM privacy_deletion_tasks WHERE created_at<?) AS deletion_tasks`).bind(cutoff, cutoff, cutoff, cutoff, cutoff, cutoff, cutoff, cutoff, cutoff, cutoff, cutoff, cutoff, cutoff).first();
     return Object.fromEntries(Object.entries(row || {}).map(([key, value]) => [key, Number(value || 0)]));
   }
 
@@ -564,6 +581,14 @@ export function createDb(d1) {
     return d1.prepare('SELECT * FROM email_jobs WHERE id=?').bind(id).first();
   }
 
+  async function getEmailJobContactId(id) {
+    const row = await d1.prepare(`SELECT COALESCE(i.contact_id,b.contact_id,bi.contact_id) AS contact_id FROM email_jobs j
+      LEFT JOIN inquiries i ON i.id=j.inquiry_id
+      LEFT JOIN bookings b ON b.id=j.appointment_id
+      LEFT JOIN inquiries bi ON bi.id=b.inquiry_id WHERE j.id=?`).bind(id).first();
+    return row?.contact_id || null;
+  }
+
   async function listEmailJobs(limit = 50) {
     const result = await d1.prepare('SELECT * FROM email_jobs ORDER BY created_at DESC LIMIT ?').bind(limit).all();
     return result.results || [];
@@ -685,7 +710,7 @@ export function createDb(d1) {
 
   async function listBookingsForReminder({ from, to, now = Date.now() }) {
     const result = await d1.prepare(`
-      SELECT b.*, c.full_name, c.email, c.locale
+      SELECT b.*, c.id AS contact_id, c.full_name, c.email, c.locale
       FROM bookings b JOIN contacts c ON c.id=b.contact_id
       WHERE b.status='confirmed' AND b.start_utc>=? AND b.start_utc<=? AND c.email IS NOT NULL
         AND (SELECT COUNT(*) FROM consent_current WHERE contact_id=c.id AND scope IN ('store','contact','transactional_email')
@@ -1024,6 +1049,7 @@ export function createDb(d1) {
     receptionistOverview,
     receptionistPrivacyInventory,
     receptionistRetentionPreview,
+    getEmailJobContactId,
     createBooking,
     getBookingForOwner,
     findBookingByOwnerIdempotency,

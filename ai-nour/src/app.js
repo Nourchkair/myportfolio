@@ -14,6 +14,7 @@ import { createEmailService } from './integrations/email/index.js';
 import { createCrmService } from './services/crm.js';
 import { createAppointmentRecoveryService } from './services/appointment-recovery.js';
 import { createCrmSheetsService } from './services/crm-sheets.js';
+import { createPrivacyErasureService } from './privacy/erasure.js';
 import { registerHealthRoutes } from './routes/health.js';
 import { registerSessionRoutes } from './routes/session.js';
 import { registerAdminRoutes } from './routes/admin.js';
@@ -60,6 +61,8 @@ export function createApp(env) {
   const emailService = createEmailService({ config, gmail: google.gmail });
   const crmService = createCrmService({ db, config, google });
   const recoveryService = createAppointmentRecoveryService({ db, config, email: emailService, crm: crmService, clientKey });
+  const crmSheets = createCrmSheetsService({ db, config, google });
+  const privacy = createPrivacyErasureService({ db, config, google, crmSheets });
   const services = {
     config,
     db,
@@ -71,7 +74,8 @@ export function createApp(env) {
     email: emailService,
     crm: crmService,
     recovery: recoveryService,
-    crmSheets: createCrmSheetsService({ db, config, google }),
+    crmSheets,
+    privacy,
     clientKey
   };
   const router = createRouter();
@@ -179,8 +183,8 @@ export function createApp(env) {
       const liveSettlement = await services.cost.settleExpiredLiveTokens({ now });
       const textSettlement = await services.cost.settleExpiredTextReservations({ now });
       let reminders = [], emails = [];
-      if (config.crmWritesEnabled && config.appEnv !== 'production') {
-        await services.crm.cleanup();
+      if (config.crmWritesEnabled) await services.crm.cleanup();
+      if (config.email.sendEnabled) {
         await emailService.queueDaily({ db, now });
         reminders = await emailService.scheduleReminders({ db, now });
         emails = await emailService.processQueued({ db, limit: 20, now });

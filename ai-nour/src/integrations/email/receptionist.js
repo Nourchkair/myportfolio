@@ -2,6 +2,8 @@ import { DAY, localParts, readPolicy } from '../../services/receptionist-policy.
 import { readFlags } from '../../controls/flags.js';
 import { readNotificationPreferences } from '../../services/receptionist-policy.js';
 import { decryptRecoveryCode } from '../../services/appointment-recovery-crypto.js';
+import { productionCapabilityEnabled } from '../../controls/receptionist-capabilities.js';
+import { isContactErasureSuppressed } from '../../privacy/erasure.js';
 import { appointmentCancelled, appointmentConfirmation, appointmentRecoveryVerification, appointmentReminder, appointmentRescheduled, inquiryAcknowledgement } from './templates.js';
 import { calendarAttachment } from './calendar-invite.js';
 
@@ -25,9 +27,11 @@ export async function approvedMessage(db, config, job, now) {
   const internal = Object.hasOwn(INTERNAL, job.kind);
   const [flags, preferences] = await Promise.all([readFlags(db), readNotificationPreferences(db)]);
   if (job.kind === 'appointment_recovery_verification') {
-    if (config.appEnv === 'production' || !config.crmWritesEnabled || !config.email.sendEnabled
+    if (!config.crmWritesEnabled || !config.email.sendEnabled
+      || !productionCapabilityEnabled(config, 'appointment_recovery')
+      || !productionCapabilityEnabled(config, 'transactional_email')
       || !config.email.recoverySecret || config.email.recoverySecret.length < 32
-      || !job.recovery_challenge_id || !flags.receptionist_appointment_recovery_enabled
+       || !job.recovery_challenge_id || !flags.receptionist_appointment_recovery_enabled
       || !flags.receptionist_changes_enabled || !flags.receptionist_transactional_emails_enabled) return null;
     const policy = await readPolicy(db);
     if (!policy.selfService) return null;
@@ -42,6 +46,7 @@ export async function approvedMessage(db, config, job, now) {
     if (!row || Number(activeConsent?.total) !== 3 || !row.encrypted_code || row.expires_at <= now || row.attempts >= row.max_attempts || row.status !== 'confirmed'
       || row.start_utc <= now || row.email !== job.to_email || row.email_consent !== 'granted'
       || (row.email_consent_expires !== null && row.email_consent_expires <= now)) return null;
+    if (await isContactErasureSuppressed(d1, row.contact_id)) return null;
     const code = await decryptRecoveryCode(config.email.recoverySecret, row.id, row.encrypted_code);
     return appointmentRecoveryVerification({ code, locale: row.locale });
   }
@@ -49,22 +54,22 @@ export async function approvedMessage(db, config, job, now) {
     const policy = await readPolicy(db);
     if (!policy[INTERNAL[job.kind]] || !config.email.internalTo || job.to_email !== config.email.internalTo) return null;
     if (job.kind === 'daily_internal') {
-      if (!flags.receptionist_activity_summaries_enabled || !preferences.activitySummaryEnabled) return null;
+      if (!flags.receptionist_activity_summaries_enabled || !productionCapabilityEnabled(config, 'activity_summaries') || !preferences.activitySummaryEnabled) return null;
       if (!/^Period: \d{4}-\d\d-\d\dT[^\n]+ to \d{4}-\d\d-\d\dT[^\n]+\nVisitor sessions: \d+\nText interactions: \d+\nVoice sessions: \d+\nProfessional inquiries: \d+\nConfirmed appointments: \d+\nRescheduled appointments: \d+\nCancelled appointments: \d+\nPending operations at period end: \d+\nFailed notification deliveries: \d+\nAI usage: \d+ input tokens; \d+ output tokens\nEstimated internal AI cost: \$\d+\.\d{4} USD$/.test(job.body)) return null;
       return { subject: 'Nupa — daily activity totals', text: job.body };
     }
-    if (!flags.receptionist_owner_notifications_enabled) return null;
+    if (!flags.receptionist_owner_notifications_enabled || !productionCapabilityEnabled(config, 'owner_notifications')) return null;
     const actionPreference = { inquiry_internal: 'inquiryImmediate', booking_internal: 'bookingImmediate', reschedule_internal: 'reschedulingImmediate', cancel_internal: 'cancellationImmediate' }[job.kind];
     if (!actionPreference || !preferences[actionPreference]) return null;
   } else {
     if (!Object.hasOwn(VISITOR, job.kind) || !config.email.approvedVisitors?.includes(job.to_email)) return null;
     if (job.kind.startsWith('appointment_reminder_')) {
-      if (!flags.receptionist_reminders_enabled || !preferences.remindersEnabled) return null;
+      if (!flags.receptionist_reminders_enabled || !productionCapabilityEnabled(config, 'reminders') || !preferences.remindersEnabled) return null;
       const lead = job.kind === 'appointment_reminder_24h' ? 24 : 1;
       if (!preferences.reminderLeadHours.includes(lead)) return null;
     } else {
       const actionPreference = { inquiry_acknowledgement: 'inquiryImmediate', appointment_confirmation: 'bookingImmediate', appointment_rescheduled: 'reschedulingImmediate', appointment_cancelled: 'cancellationImmediate' }[job.kind];
-      if (!flags.receptionist_transactional_emails_enabled || !actionPreference || !preferences[actionPreference]) return null;
+      if (!flags.receptionist_transactional_emails_enabled || !productionCapabilityEnabled(config, 'transactional_email') || !actionPreference || !preferences[actionPreference]) return null;
     }
   }
   const booking = job.appointment_id ? await d1.prepare('SELECT * FROM bookings WHERE id=?').bind(job.appointment_id).first() : null;
@@ -74,6 +79,7 @@ export async function approvedMessage(db, config, job, now) {
   if (!internal && booking && await d1.prepare("SELECT 1 FROM crm_operations WHERE target_id=? AND state IN ('applying','uncertain') LIMIT 1").bind(booking.id).first()) return null;
   const contactId = booking?.contact_id || inquiry?.contact_id;
   if (!contactId) return null;
+  if (await isContactErasureSuppressed(d1, contactId)) return null;
   const contact = await db.getContact(contactId);
   if (!contact || (!internal && contact.email !== job.to_email)) return null;
   if (internal) {
@@ -118,7 +124,7 @@ export async function approvedMessage(db, config, job, now) {
 export async function queueDaily(db, config, now) {
   const policy = await readPolicy(db);
   const [flags, preferences] = await Promise.all([readFlags(db), readNotificationPreferences(db)]);
-  if (!flags.receptionist_activity_summaries_enabled || !preferences.activitySummaryEnabled || !policy.dailySummary || !config.email.internalTo) return;
+  if (!flags.receptionist_activity_summaries_enabled || !productionCapabilityEnabled(config, 'activity_summaries') || !preferences.activitySummaryEnabled || !policy.dailySummary || !config.email.internalTo) return;
   const local = localParts(now, preferences.activitySummaryTimezone);
   const [hour, minute] = preferences.activitySummaryTime.split(':').map(Number);
   const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(local.weekday) + 1;

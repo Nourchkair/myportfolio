@@ -4,7 +4,7 @@ import { requireAssistant } from '../controls/flags.js';
 import { tooMany } from '../http/errors.js';
 import { object } from '../services/receptionist-policy.js';
 
-export function registerCrmRoutes(router, { db, config, crm, clientKey, email, recovery }) {
+export function registerCrmRoutes(router, { db, config, crm, clientKey, email, recovery, privacy }) {
   function route(group, handler) {
     return async ({ request, ctx }) => {
       await requirePrototypeKey(request, config, db);
@@ -32,6 +32,7 @@ export function registerCrmRoutes(router, { db, config, crm, clientKey, email, r
   router.post('/api/crm/actions', route('action', crm.execute));
   router.post('/api/crm/actions/status', route('read', crm.status));
   router.post('/api/crm/consent/withdraw', route('privacy', crm.withdraw));
+  router.post('/api/crm/privacy/deletion-request', route('privacy', ({ owner, body }) => privacy.requestDeletion({ owner, ...object(body, ['sessionId', 'contactId', 'requestKey']) })));
   router.post('/api/crm/availability', route('read', ({ body }) => crm.availability(object(body, ['fromUtc', 'toUtc']))));
   router.get('/api/crm/inquiries', route('read', async ({ owner }) => ({ inquiries: await crm.listInquiries(owner) })));
   router.get('/api/crm/appointments', route('read', async ({ owner }) => ({ appointments: await crm.listAppointments(owner) })));

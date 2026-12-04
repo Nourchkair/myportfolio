@@ -74,7 +74,7 @@ export function createCalendarAdapter({ auth, calendarId, allowInvites = false }
   async function findEvent(id) {
     try { return { found: true, event: await getEvent(id) }; }
     catch (error) {
-      if (error?.details?.providerStatus === 404 || error?.details?.error === 'notFound' || error?.status === 404) return { found: false, event: null };
+      if ([404, 410].includes(error?.details?.providerStatus) || error?.details?.error === 'notFound' || [404, 410].includes(error?.status)) return { found: false, event: null };
       throw error;
     }
   }

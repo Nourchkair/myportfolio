@@ -23,10 +23,13 @@ import { createPortfolioPresentation, portfolioStepPrompt } from './portfolio-pr
 const params = new URLSearchParams(location.search);
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 const DEV = params.get('ainour') === 'dev' && LOCAL;
+const DEVICE_TEST = params.get('ainour-device-test') === '1';
 const PUBLIC_ACCESS = !LOCAL;
 const API_BASE = resolveApiBase({
   search: location.search,
   local: LOCAL,
+  deviceTest: DEVICE_TEST,
+  currentOrigin: location.origin,
   defaultBase: LOCAL ? 'http://127.0.0.1:8789' : 'https://api.nourchkair.com'
 });
 const CHAPTER_BY_ID = Object.fromEntries(PROFESSIONAL_CHAPTERS.map((chapter) => [chapter.id, chapter]));
@@ -223,6 +226,7 @@ function randomId(bytes = 24) {
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
 
 function resolveApi(path) {
+  if (!API_BASE) throw new Error('Device-test mode is fail-closed: use the isolated HTTPS LAN harness without an API override.');
   return `${API_BASE}${path}`;
 }
 

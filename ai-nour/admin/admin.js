@@ -8,6 +8,7 @@ const state = {
   receptionistPolicy: null,
   notificationPreferences: null,
   notificationTemplatePreviews: {},
+  privacyDeletionEnabled: false,
   active: 'overview'
 };
 
@@ -343,11 +344,86 @@ async function saveNotifications(event) {
 }
 
 async function loadPrivacy() {
-  const data = await api('/api/admin/receptionist/privacy');
+  const [data, deletionData] = await Promise.all([
+    api('/api/admin/receptionist/privacy'), api('/api/admin/receptionist/privacy/deletions')
+  ]);
   $('#privacy-inventory').innerHTML = cards(Object.entries(data.inventory || {}).map(([key, value]) => ({ label: humanize(key), value: String(value), sub: 'D1 records' })));
-  $('#privacy-retention-state').innerHTML = `<h3>Retention policy</h3><p>Current value: <strong>${data.retention.days === null ? 'unset' : `${esc(data.retention.days)} days (not enforced)`}</strong> · ${esc(humanize(data.retention.state))}</p><p class="muted">Deletion available: no · preview only · owner approval required.</p>`;
+  state.privacyDeletionEnabled = Boolean(deletionData.deletionEnabled);
+  const deletionEnvironmentEnabled = Boolean(deletionData.environmentEnabled);
+  const approved = Boolean(data.retentionPolicy?.approved);
+  const schedule = data.retentionPolicy?.schedule || {};
+  $('#retention-contact-days').value = schedule?.contactsAndInquiriesDays ?? '';
+  $('#retention-appointment-days').value = schedule?.appointmentsAfterEndDays ?? '';
+  $('#retention-consent-days').value = schedule?.consentEvidenceDays ?? '';
+  $('#retention-email-days').value = schedule?.emailMetadataDays ?? '';
+  $('#privacy-retention-state').innerHTML = `<h3>Retention policy</h3><p>Current CRM proposal: <strong>${esc(humanize(data.retentionPolicy?.state || 'unavailable'))}</strong>.</p><p class="muted">Conversation and diagnostic-log retention are managed separately. No CRM period is assumed. D1 policy approval: ${approved ? 'yes' : 'no'} · environment gate: ${deletionEnvironmentEnabled ? 'enabled' : 'disabled'} · deletion processing gate: ${state.privacyDeletionEnabled ? 'ready' : 'closed'}. Admin controls alone cannot enable processing.</p>`;
+  $('#retention-policy-result').textContent = state.privacyDeletionEnabled
+    ? 'D1 policy and environment gates are ready; each deletion still requires verified ownership and explicit administrator review.'
+    : 'No retention period is assumed or enforced; the deletion processing gate remains closed.';
   $('#retention-preview-results').innerHTML = '';
   $('#retention-preview-note').textContent = 'This will not delete records or change the configured policy.';
+  renderPrivacyDeletionCases(deletionData.cases || []);
+}
+
+function renderPrivacyDeletionCases(cases) {
+  const target = $('#privacy-deletion-cases');
+  if (!cases.length) { target.innerHTML = '<p class="muted">No deletion requests.</p>'; return; }
+  target.innerHTML = table(['Request', 'State', 'Targets', 'Action'], cases.map((item) => {
+    const request = item.request || item;
+    const tasks = item.tasks || [];
+    const targets = tasks.map((task) => `${esc(humanize(task.target))}: ${esc(humanize(task.status))}`).join('<br>') || 'Awaiting review';
+    const actions = request.status === 'requested'
+      ? `<button class="secondary" data-privacy-approve="${esc(request.id)}">Review and approve</button> <button class="danger" data-privacy-reject="${esc(request.id)}">Reject</button>`
+      : ['approved', 'partial', 'processing'].includes(request.status)
+        ? `<button class="secondary" data-privacy-process="${esc(request.id)}" ${state.privacyDeletionEnabled ? '' : 'disabled'}>Process verified tasks</button>`
+        : '';
+    const manual = tasks.filter((task) => ['manual_required', 'failed'].includes(task.status)
+      && ['resend_retention', 'admin_inbox', 'google_calendar', 'google_sheets'].includes(task.target))
+      .map((task) => `<button class="secondary" data-privacy-outcome="${esc(request.id)}" data-privacy-task="${esc(task.id)}">Record external outcome · ${esc(humanize(task.target))}</button>`).join(' ');
+    return [esc(request.id), `${esc(humanize(request.status))}<br><small>${time(request.created_at)}</small>`, targets, `${actions} ${manual}`];
+  }));
+}
+
+async function saveRetentionProposal(event) {
+  event.preventDefault();
+  const schedule = {
+    contactsAndInquiriesDays: Number($('#retention-contact-days').value),
+    appointmentsAfterEndDays: Number($('#retention-appointment-days').value),
+    consentEvidenceDays: Number($('#retention-consent-days').value),
+    emailMetadataDays: Number($('#retention-email-days').value)
+  };
+  await api('/api/admin/receptionist/privacy/retention-policy', { method: 'PATCH', body: JSON.stringify(schedule) });
+  $('#retention-policy-result').textContent = 'Proposal saved and audited. No data was deleted.';
+  await loadPrivacy();
+}
+
+async function approveRetentionProposal() {
+  if (!window.confirm('Approve these retention periods? This does not start deletion; separate server-side settings remain required.')) return;
+  await api('/api/admin/receptionist/privacy/retention-policy/approve', { method: 'POST', body: JSON.stringify({ confirmation: 'APPROVE_RETENTION_POLICY' }) });
+  await loadPrivacy();
+}
+
+async function handlePrivacyDeletionAction(event) {
+  const button = event.target.closest('button[data-privacy-approve],button[data-privacy-reject],button[data-privacy-process],button[data-privacy-outcome]');
+  if (!button) return;
+  if (button.dataset.privacyApprove) {
+    if (!window.confirm('Approve this verified visitor request for deletion? This action does not bypass the disabled server processing gate.')) return;
+    await api(`/api/admin/receptionist/privacy/deletions/${encodeURIComponent(button.dataset.privacyApprove)}/approve`, { method: 'POST', body: JSON.stringify({ confirmation: 'DELETE' }) });
+  } else if (button.dataset.privacyReject) {
+    if (!window.confirm('Reject this deletion request?')) return;
+    await api(`/api/admin/receptionist/privacy/deletions/${encodeURIComponent(button.dataset.privacyReject)}/reject`, { method: 'POST', body: '{}' });
+  } else if (button.dataset.privacyProcess) {
+    if (!state.privacyDeletionEnabled || !window.confirm('Run the approved, idempotent deletion tasks now? External effects will be recorded and verified.')) return;
+    await api(`/api/admin/receptionist/privacy/deletions/${encodeURIComponent(button.dataset.privacyProcess)}/process`, { method: 'POST', body: '{}' });
+  } else if (button.dataset.privacyOutcome) {
+    const outcome = window.prompt('Enter deletion_verified or not_recallable only after checking the provider:');
+    if (!['deletion_verified', 'not_recallable'].includes(outcome)) return;
+    if (!window.confirm(`Record external outcome: ${outcome}?`)) return;
+    await api(`/api/admin/receptionist/privacy/deletions/${encodeURIComponent(button.dataset.privacyOutcome)}/tasks/${encodeURIComponent(button.dataset.privacyTask)}/outcome`, {
+      method: 'POST', body: JSON.stringify({ outcome, confirmation: 'VERIFIED' })
+    });
+  }
+  await loadPrivacy();
 }
 
 async function previewRetention(event) {
@@ -651,6 +727,9 @@ $('#schedule-form').addEventListener('submit', (event) => saveScheduling(event).
 $('#notification-form').addEventListener('submit', (event) => saveNotifications(event).catch((error) => showError(error.message)));
 $('#notification-preview-select').addEventListener('change', renderNotificationPreview);
 $('#retention-preview-form').addEventListener('submit', (event) => previewRetention(event).catch((error) => showError(error.message)));
+$('#retention-policy-form').addEventListener('submit', (event) => saveRetentionProposal(event).catch((error) => showError(error.message)));
+$('#approve-retention-policy').addEventListener('click', () => approveRetentionProposal().catch((error) => showError(error.message)));
+$('#privacy-deletion-cases').addEventListener('click', (event) => handlePrivacyDeletionAction(event).catch((error) => showError(error.message)));
 $('#add-unavailable-date').addEventListener('click', () => {
   const date = $('#unavailable-date').value;
   if (!date) return showError('Select an unavailable date.');

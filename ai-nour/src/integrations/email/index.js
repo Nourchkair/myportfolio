@@ -2,6 +2,8 @@ import { IntegrationError } from '../errors.js';
 import { timingSafeEqual } from '../../auth/secure.js';
 import { readFlags } from '../../controls/flags.js';
 import { readNotificationPreferences } from '../../services/receptionist-policy.js';
+import { productionCapabilityEnabled } from '../../controls/receptionist-capabilities.js';
+import { isContactErasureSuppressed } from '../../privacy/erasure.js';
 import { approvedMessage, outbox, queueDaily } from './receptionist.js';
 import {
   appointmentCancelled,
@@ -188,7 +190,7 @@ export function createEmailService({ config, gmail = null, fetchImpl = fetch, cl
 
   async function scheduleReminders({ db, now = Date.now() }) {
     const [flags, preferences] = await Promise.all([readFlags(db), readNotificationPreferences(db)]);
-    if (!flags.receptionist_reminders_enabled || !preferences.remindersEnabled) return [];
+    if (!flags.receptionist_reminders_enabled || !productionCapabilityEnabled(config, 'reminders') || !preferences.remindersEnabled) return [];
     const windows = [
       { leadHours: 24, from: now + 23 * 3_600_000, to: now + 25 * 3_600_000 },
       { leadHours: 1, from: now + 30 * 60_000, to: now + 90 * 60_000 }
@@ -197,6 +199,7 @@ export function createEmailService({ config, gmail = null, fetchImpl = fetch, cl
     for (const window of windows) {
       const rows = await db.listBookingsForReminder({ from: window.from, to: window.to, now });
       for (const row of rows) {
+        if (await isContactErasureSuppressed(db.raw, row.contact_id)) continue;
         if (!config.email.approvedVisitors?.includes(row.email)) continue;
         const result = await outbox(db.raw, {
           kind: `appointment_reminder_${window.leadHours}h`, to: row.email,

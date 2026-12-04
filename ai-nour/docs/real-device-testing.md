@@ -1,6 +1,6 @@
 # Nupa (formerly AI Nour) — real-device test plan
 
-This plan is for the isolated Phase 3 launch candidate. It does not require production deployment. Use the local Worker and portfolio; the only public exposure should be a temporary HTTPS tunnel if iOS microphone access is required.
+This plan is for the isolated Phase 3 launch candidate. It does not require production deployment. The preferred phone/tablet visual and text-only check is the isolated HTTPS LAN harness below; it has no real-provider, CRM, Calendar, email, or voice path. A live-provider/device test remains a separate owner-approved activity.
 
 **Status: prepared, not yet executed by a human.** No real-device result is marked passed. Automated mock UI checks cannot substitute for microphone, Bluetooth, iOS Safari, interruption, French pronunciation, or visual judgement.
 
@@ -67,24 +67,28 @@ Repeat the Chrome checklist. Pay special attention to:
 
 ## 4. iOS Safari checklist
 
-iOS requires HTTPS for microphone access. Use a temporary HTTPS tunnel for the portfolio and Worker (for example two Cloudflare Quick Tunnels), or an approved dev preview. Do not change production DNS.
+iOS requires HTTPS for microphone access. The local harness below is synthetic and has Live voice disabled, so it validates layout, navigation, consent UI and local mock text only—not microphone/audio behavior. Do not use a public tunnel or production API for this phase without separate owner authorization.
 
-1. Start the portfolio on `8771` and Worker on `8789`.
-2. Expose each with an HTTPS quick tunnel.
-3. Open `https://<portfolio-tunnel>/?ainour=dev&ainour-api=https://<worker-tunnel>`.
-4. Enter the prototype access key.
-5. Test:
+### Isolated HTTPS phone/tablet harness
+
+From the repository root, first build the static portfolio, then start the read-only static server and in-memory mock API:
+
+```bash
+npm run build
+npm run device-test:server
+```
+
+Open the printed `https://<private-LAN-IP>:8792/?ainour-device-test=1#/home` URL on a device on the same Wi-Fi. The short-lived self-signed certificate must be trusted by the device for secure-context behavior. The server prints its certificate path on the development computer; if you explicitly approve certificate installation, transfer that public certificate through an owner-approved local method and install it manually. Never bypass a browser certificate warning or install/trust a certificate without approval. Remove the certificate profile from the test device after testing. Stop with Ctrl-C; the temporary private key and certificate are removed. If the certificate cannot be trusted, use the harness for visual checks without attempting microphone access.
+
+`ainour-device-test=1` selects only the page’s same-origin private-LAN HTTPS origin. Any API override, HTTP origin, public hostname, or invalid origin fails closed; it cannot fall back to `api.nourchkair.com`. The mock API holds no conversation text, returns synthetic text, and rejects Live, CRM, Calendar, email, and tools. This harness makes no outbound requests by design.
+
+1. Open the printed harness URL; no prototype key or cloud credential is needed.
+2. Test only:
    - [ ] Page loads without layout breakage at 390×844 and 430×932.
-   - [ ] The Nupa pill is reachable with one hand and the mic starts voice mode.
+   - [ ] The Nupa pill is reachable with one hand; Live voice remains disabled.
    - [ ] Bottom sheet opens, scrolls, and respects safe-area insets.
-   - [ ] Microphone permission prompt appears; denial produces a clear error.
-   - [ ] Voice playback routes to the speaker; Bluetooth headset switch works.
-   - [ ] Talking over the assistant interrupts it.
-   - [ ] Closing the bottom sheet while speaking keeps the session alive; reopening Voice restores it.
-   - [ ] Switching to another app and back preserves the session; reconnect works.
-   - [ ] French pronunciation is understandable and the answer is in French.
-   - [ ] Text fallback works with the software keyboard.
-   - [ ] Conversation restores after reload.
+   - [ ] Synthetic text works in English and French with the software keyboard.
+   - [ ] Reload, viewport rotation, background/foreground and manual portfolio navigation remain stable.
 
 ## 5. Bluetooth / audio routing
 
@@ -110,9 +114,9 @@ Record for each device:
 ## 7. Known constraints
 
 - Live tokens are one-use and carry a configurable provider-enforced expiry (default 300 seconds / 5 minutes, 600-second maximum). A new session can be started while the transcript and D1 context remain.
-- Each Live token carries a prepaid reservation; admission is blocked when the remaining daily or UTC calendar-month budget cannot cover it. Production voice also has a 600-active-second daily allowance per anonymous browser credential and a two-connection global ceiling; the gateway remains disabled until launch checks pass.
-- Resend is prepared but not enabled. Email jobs are dry runs (or mock deliveries in tests). No real email should be sent during device testing.
-- The real microphone and Bluetooth path are not exercised by the automated mock UI tests; this plan is the required human validation.
+- Each Live token carries a prepaid reservation; admission is blocked when the remaining daily or UTC calendar-month budget cannot cover it. Production voice also has a 600-active-second daily allowance per anonymous browser credential and a two-connection global ceiling. The public gateway is managed separately; see `production-deployment.md` for its last recorded state. This device-test plan does not connect to it or change it.
+- Resend is disabled in the last recorded production deployment snapshot. Email jobs are dry runs (or mock deliveries in tests). No real email should be sent during device testing.
+- The isolated LAN harness does not test microphone, Bluetooth, Live, CRM, provider latency, or external writes. Those remain separately approved acceptance gates.
 - Automated checks are **not** evidence of human audio quality, Bluetooth routing, French pronunciation, or iOS behavior.
 
 ## 8. What to report back
