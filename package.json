@@ -8,6 +8,7 @@
     "validate": "node scripts/build.mjs && node scripts/validate.mjs",
     "test": "node scripts/build.mjs && node scripts/validate.mjs",
     "device-test:server": "node scripts/device-test-server.mjs",
+    "test:device-test-proxy": "node scripts/test-device-test-proxy.mjs",
     "deploy": "node scripts/assert-main-deploy.mjs && npm run build && node scripts/assert-main-deploy.mjs && npx --yes wrangler pages deploy dist --project-name=nourchkair --branch=main",
     "validate:legal": "node scripts/validate-legal.mjs"
   }

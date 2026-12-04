@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import http from 'node:http';
 import https from 'node:https';
 import os from 'node:os';
 import path from 'node:path';
@@ -12,6 +13,26 @@ const dist = path.join(root, 'dist');
 const requestedBind = process.env.NUPA_DEVICE_TEST_BIND || '';
 const port = Math.max(1024, Math.min(65535, Number(process.env.NUPA_DEVICE_TEST_PORT) || 8792));
 const explicitLanAddress = process.env.NUPA_DEVICE_TEST_ADDRESS || '';
+const mode = process.env.NUPA_DEVICE_TEST_MODE || 'mock';
+
+if (!['mock', 'worker-proxy'].includes(mode)) {
+  throw new Error('NUPA_DEVICE_TEST_MODE must be "mock" or "worker-proxy".');
+}
+
+function localWorkerOrigin(value) {
+  let url;
+  try { url = new URL(value || ''); }
+  catch { throw new Error('Worker-proxy mode requires NUPA_DEVICE_TEST_WORKER_ORIGIN=http://127.0.0.1:<port>.'); }
+  if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1' || url.username || url.password
+    || url.pathname !== '/' || url.search || url.hash) {
+    throw new Error('Device-test Worker upstream must be a plain HTTP loopback origin (127.0.0.1 only), without credentials, path, query or fragment.');
+  }
+  return url;
+}
+
+const workerOrigin = mode === 'worker-proxy'
+  ? localWorkerOrigin(process.env.NUPA_DEVICE_TEST_WORKER_ORIGIN)
+  : null;
 
 function privateIpv4(value) {
   const parts = value.split('.').map(Number);
@@ -107,6 +128,51 @@ async function api(request, response, pathname) {
   return sendJson(response, 404, { error: { code: 'NOT_FOUND', message: 'Mock API route not found.' } });
 }
 
+function deviceRouteAllowed(pathname) {
+  return pathname === '/api/meta'
+    || pathname === '/api/owner'
+    || pathname === '/api/session'
+    || /^\/api\/session\/[a-f0-9-]{36}(?:\/consent)?$/i.test(pathname)
+    || pathname === '/api/chat'
+    || pathname === '/api/live/gateway-ticket'
+    || pathname === '/api/live/gateway'
+    || pathname === '/api/live/end'
+    || pathname === '/api/live/turn'
+    || pathname === '/api/tools/execute';
+}
+
+function proxyApi(request, response, pathname) {
+  if (!deviceRouteAllowed(pathname)) {
+    return sendJson(response, 403, { error: { code: 'DEVICE_TEST_ROUTE_BLOCKED', message: 'This route is disabled in the isolated device-test proxy.' } });
+  }
+  const target = new URL(request.url, workerOrigin);
+  const headers = { ...request.headers, host: workerOrigin.host };
+  const upstream = http.request({
+    hostname: workerOrigin.hostname,
+    port: workerOrigin.port || 80,
+    method: request.method,
+    path: `${target.pathname}${target.search}`,
+    headers
+  }, (upstreamResponse) => {
+    if (upstreamResponse.statusCode >= 300 && upstreamResponse.statusCode < 400 && upstreamResponse.headers.location) {
+      upstreamResponse.resume();
+      return sendJson(response, 502, { error: { code: 'DEVICE_TEST_REDIRECT_BLOCKED', message: 'Redirects are blocked in the isolated device-test proxy.' } });
+    }
+    const responseHeaders = { ...upstreamResponse.headers };
+    for (const name of ['connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization', 'te', 'trailer', 'transfer-encoding', 'upgrade']) {
+      delete responseHeaders[name];
+    }
+    response.writeHead(upstreamResponse.statusCode || 502, responseHeaders);
+    upstreamResponse.pipe(response);
+  });
+  upstream.on('error', () => {
+    if (!response.headersSent) sendJson(response, 502, { error: { code: 'DEVICE_TEST_WORKER_UNAVAILABLE', message: 'The pinned local test Worker is unavailable; no fallback destination is configured.' } });
+    else response.destroy();
+  });
+  request.on('aborted', () => upstream.destroy());
+  request.pipe(upstream);
+}
+
 const mime = new Map([
   ['.html', 'text/html; charset=utf-8'], ['.js', 'text/javascript; charset=utf-8'], ['.css', 'text/css; charset=utf-8'],
   ['.svg', 'image/svg+xml'], ['.png', 'image/png'], ['.jpg', 'image/jpeg'], ['.jpeg', 'image/jpeg'],
@@ -138,7 +204,9 @@ const server = https.createServer(options, async (request, response) => {
   let pathname;
   try { pathname = decodeURIComponent(new URL(request.url, `https://${request.headers.host}`).pathname); }
   catch { return sendJson(response, 400, { error: { code: 'BAD_URL', message: 'Invalid URL.' } }); }
-  if (pathname.startsWith('/api/')) return api(request, response, pathname);
+  if (pathname.startsWith('/api/')) {
+    return mode === 'worker-proxy' ? proxyApi(request, response, pathname) : api(request, response, pathname);
+  }
   if (request.method !== 'GET' && request.method !== 'HEAD') return sendJson(response, 405, { error: { code: 'METHOD_NOT_ALLOWED', message: 'Static files are read-only.' } });
   const requested = pathname === '/' ? '/index.html' : pathname;
   const file = path.resolve(dist, `.${requested}`);
@@ -152,6 +220,44 @@ const server = https.createServer(options, async (request, response) => {
   }
 });
 
+server.on('upgrade', (request, socket, head) => {
+  const requestUrl = new URL(request.url || '/', `https://${request.headers.host || 'localhost'}`);
+  if (mode !== 'worker-proxy' || requestUrl.pathname !== '/api/live/gateway') {
+    socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
+    return;
+  }
+  const upstream = http.request({
+    hostname: workerOrigin.hostname,
+    port: workerOrigin.port || 80,
+    method: request.method,
+    path: `${requestUrl.pathname}${requestUrl.search}`,
+    headers: { ...request.headers, host: workerOrigin.host }
+  });
+  upstream.on('upgrade', (upstreamResponse, upstreamSocket, upstreamHead) => {
+    const status = `HTTP/1.1 ${upstreamResponse.statusCode || 101} ${upstreamResponse.statusMessage || 'Switching Protocols'}\r\n`;
+    const responseHeaders = Object.entries(upstreamResponse.headers)
+      .flatMap(([name, value]) => (Array.isArray(value) ? value.map((entry) => [name, entry]) : [[name, value]]))
+      .map(([name, value]) => `${name}: ${value}\r\n`).join('');
+    socket.write(`${status}${responseHeaders}\r\n`);
+    if (upstreamHead.length) socket.write(upstreamHead);
+    if (head.length) upstreamSocket.write(head);
+    socket.pipe(upstreamSocket);
+    upstreamSocket.pipe(socket);
+    socket.on('error', () => upstreamSocket.destroy());
+    upstreamSocket.on('error', () => socket.destroy());
+    upstreamSocket.on('close', () => socket.destroy());
+    socket.on('close', () => upstreamSocket.destroy());
+  });
+  upstream.on('response', (upstreamResponse) => {
+    socket.write(`HTTP/1.1 ${upstreamResponse.statusCode || 502} ${upstreamResponse.statusMessage || 'Bad Gateway'}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+    socket.destroy();
+  });
+  upstream.on('error', () => {
+    socket.end('HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
+  });
+  upstream.end();
+});
+
 let closing = false;
 async function close() {
   if (closing) return;
@@ -163,9 +269,14 @@ process.once('SIGINT', () => { void close().then(() => process.exit(0)); });
 process.once('SIGTERM', () => { void close().then(() => process.exit(0)); });
 server.listen(port, host, () => {
   console.log(`Isolated Nupa device harness: https://${address}:${port}/?ainour-device-test=1#/home`);
-  console.log(`Local computer: https://localhost:${port}/?ainour-device-test=1#/home`);
+  console.log(`${requestedBind === '127.0.0.1' ? 'Local computer' : 'MacBook and device'}: https://${requestedBind === '127.0.0.1' ? 'localhost' : address}:${port}/?ainour-device-test=1#/home`);
   console.log(`Temporary self-signed certificate for optional manual installation: ${certPath}`);
-  console.log('Mock API only: no Gemini, Google, Resend, CRM, Calendar, provider credentials, or external API calls. Live voice is disabled.');
+  if (mode === 'mock') {
+    console.log('Mock API only: no Gemini, Google, Resend, CRM, Calendar, provider credentials, or external API calls. Live voice is disabled.');
+  } else {
+    console.log(`Worker-proxy mode: API calls are pinned to ${workerOrigin.origin}; arbitrary upstreams, admin, webhook and CRM routes are blocked. There is no production fallback.`);
+    console.log('The Worker must use a fresh local D1, keep CRM/Calendar/email writes disabled, and store any separately approved provider credential server-side only. Provider traffic can occur only after that local Worker is explicitly configured and a user starts a test.');
+  }
   console.log('The certificate is self-signed and valid for 7 days. Do not install/trust it unless you approve doing so on the test device.');
   console.log('Press Ctrl-C to stop the server and remove the temporary private key.');
 });

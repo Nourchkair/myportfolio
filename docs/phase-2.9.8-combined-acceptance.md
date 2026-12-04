@@ -6,7 +6,8 @@
 
 - Phase 2.9.7 remains accepted at its documented local-mock level; see [`phase-2.9.7-voice-receptionist.md`](phase-2.9.7-voice-receptionist.md). No real-provider or physical-device acceptance is inferred.
 - The Phase 2.10 implementation already on this branch was checked against checkpoint `6c2072c`: `git range-diff 63fcb25..6c2072c eee40c0..83b9be8` reports `6c2072c = 83b9be8`. Phase 2.10 changes were not duplicated. The 31 bilingual presentation segments and their existing workflow, cancellation, and financial boundaries remain covered by the Worker/root validations.
-- Candidate base before this work: `052fa21` on `phase2/phase-2.9-secure-data-foundations`. The new work is a preparation candidate, not a production release.
+- Final combined acceptance was run from clean baseline `b26342c` on `phase2/phase-2.9-secure-data-foundations`; the owner approvals and resulting changes in this report are a preparation candidate, not a production release.
+- Outstanding owner decisions and the exact gated setup are consolidated in [`phase-2.9.8-owner-configuration.md`](phase-2.9.8-owner-configuration.md). Recommendations there are proposals, not approvals.
 
 ## Work covered
 
@@ -15,6 +16,7 @@
 - Calendar deletion uses the Google Calendar delete endpoint and is verified by a subsequent lookup. A still-present event remains failed/unverified. Sheets rows are deleted by stable first-column record ID and re-read to verify absence. Resend and administrator-inbox copies require explicit operator review; delivered messages are not assumed recallable. A case is completed only when every target is verified; unresolved or retained copies remain partial.
 - Added a production capability allowlist. Database flags alone cannot activate a production capability. CRM writes, email delivery, and privacy deletion retain separate environment and capability checks. Deletion additionally requires explicit server-side approval settings and an approved D1 retention policy; no periods are assumed by default.
 - Added a fail-closed LAN/device API resolver and an isolated, in-memory HTTPS mock harness. Device-test mode is same-origin, HTTPS-only, private-network scoped, rejects API overrides, and cannot fall back to production. The mock exposes no Gemini, Google, Resend, CRM, Calendar, tool, or Live path.
+- Added an opt-in test-server `worker-proxy` mode for later, separately approved physical-device testing. It pins HTTP and gateway WebSocket traffic to a loopback Worker, allowlists only assistant routes, blocks admin/CRM/webhook routes and redirects, and returns a local 502 on upstream failure. Mock mode remains the default; automated proxy checks use local mocks only.
 - Updated the bilingual privacy-policy text as a **proposal only**; see the review gate below. The existing legal/consent version was not advanced.
 
 ## Validation evidence
@@ -23,23 +25,26 @@ All new lifecycle data was synthetic. Provider-facing services were mocked; no r
 
 | Check | Result |
 | --- | --- |
-| `cd ai-nour && npm test` | **219/219 tests passed** (216 top-level, including nested subtests). Includes migration upgrade paths, owner/contact isolation, active-session suppression, default-deny gates, stale-task recovery, Calendar verification failure/retry, and Sheets deletion verification. |
-| `npm run validate` | **296/296 checks passed**; 5 projects, 6 journey chapters, and 21 active assets. |
-| `npm run validate:legal` | **81/81 checks passed**. This checks repository text/build consistency; it is not legal approval of the proposed wording. |
-| `cd ai-nour && npm run build` | Passed; knowledge build reported 108 chunks and content hash `eddbfb26e24f8bce`; UI bundle built. Timestamp-only generated corpus/entity changes were excluded from the candidate. |
-| Changed JavaScript `node --check` | Passed for the API resolver, companion, privacy service, DB, admin routes/UI, mock harness, and privacy tests. |
-| Local-only HTTPS harness smoke | Passed on `127.0.0.1`: static page, mock owner/session, French NDJSON reply, `live_enabled=false`, and Live/CRM requests rejected with 503. The server was stopped and its temporary certificate/key removed. No physical device was used and no certificate was installed/trusted. |
-| `git diff --check` | Passed on the final candidate before staging. |
+| Root/Worker regression | **296/296** root checks and **219/219** Worker tests passed. Coverage includes the five-project flows, the 31 ordered English/French presentation segments, receptionist confirmation/cancellation/ownership/consent/privacy, and the existing voice, budget, and session boundaries. |
+| Browser acceptance | With Playwright 1.63.0 / Chromium 1255, desktop mock acceptance passed; mobile-fix checks passed at **12 viewports**; project/profile workflows passed **30/30 cases**; portfolio checks passed across five viewport profiles (**30 page / 25 project checks**); contextual mobile passed four layouts. No page errors or unexpected network requests were reported. The prior Chromium 1243 timeout did not recur on 1255 and is treated as a runner-version issue, not a confirmed product defect. |
+| Accessibility | axe-core 4.14.1 reported **0 violations** across six states at 390×844. This is a scoped automated scan, not a general WCAG conformance claim. |
+| Legal validation | `npm run validate:legal` passed **81/81** sequentially after the build. This checks repository text/build consistency; it is not legal approval of the proposed wording. |
+| Worker build and static checks | `cd ai-nour && npm run build` passed. Changed JavaScript syntax checks and `git diff --check` passed. |
+| Gateway integration | Normal resumption and provider-rejected resumption passed with local Wrangler/workerd, separate fresh local D1 stores, and a mock WebSocket provider. No real provider was contacted. |
+| Wrangler local D1 migrations | With Wrangler 4.168.0 and isolated local stores: fresh **0001→0015**, upgrade **0010→0015**, and upgrade **0014→0015** passed. Synthetic conversation, financial ledger, appointment, inquiry, consent, and email rows were preserved on upgrade; booking defaults and legacy sent→accepted normalization were verified. No remote/managed migration was run. |
+| Privacy processing/recovery | Local Worker + D1 case passed: stale diagnostic task recovered and verified; synthetic D1/session/message/diagnostic records were erased; the suppression tombstone remained; repeat processing was idempotent. Result stayed **partial** because the unconfigured external Google Sheets task correctly remained `manual_required`; no external deletion was attempted. |
+| Device proxy isolation | `npm run test:device-test-proxy` passed against loopback HTTP/WebSocket mocks: pinned upstream, blocked admin/CRM paths, rejected simulated redirect to production, and local 502 on Worker outage. This does not certify a physical device or a real provider. |
 
-The harness smoke exercised the mock API directly, not a full browser/mobile acceptance run. No human device, microphone, Bluetooth, real-provider latency, Calendar/Sheets account, or external email behavior is certified here.
+All browser suites intercepted API/provider traffic. Tests and local D1 fixtures used synthetic data. No human device, microphone, Bluetooth, real-provider latency, Calendar/Sheets account, or external email behavior is certified here. No real Gemini/provider call, external write, provider/account/DNS change, credential installation, managed migration, production change, merge, or deployment occurred.
 
 ## Open owner/legal gates
 
 1. **Privacy policy and consent version:** the English/French changes clarify that no automated CRM-age schedule is active, requests require review, and delivered/provider copies may remain. Owner/legal review must decide whether these are material changes, reconcile the effective/updated dates, and determine whether the combined Terms/Privacy consent version must advance (the client currently uses `2026-11-27-v1.4`). Do not publish these edits or deploy them as an approved policy before that review.
 2. **Retention policy:** CRM retention periods remain `unset`. The owner/legal reviewer must choose the four periods (`contactsAndInquiriesDays`, `appointmentsAfterEndDays`, `consentEvidenceDays`, `emailMetadataDays`) and approve the proposal explicitly in D1. No recommendation is silently adopted or enforced.
 3. **Production capabilities:** review and approve each capability separately, with least privilege and a rollback plan. Runtime environment activation, `ENABLE_CRM_WRITES`, `EMAIL_SEND_ENABLED`, database feature flags, and provider/OAuth readiness are independent checks. Privacy deletion additionally requires `PRIVACY_RETENTION_POLICY_APPROVED`, `PRIVACY_DELETION_ENABLED`, the `privacy_deletion` production capability, and the approved D1 policy. All remain off unless separately approved.
-4. **External acceptance:** real Gemini/provider calls; real Calendar/Sheets delete verification; Resend/admin-inbox retention; physical-device/browser acceptance; and any controlled recipient test require a separately approved test window, owner, safe synthetic records, spend limit, and stop/rollback plan.
-5. **Operations and migration:** migration `0015` has only been exercised through isolated SQLite fresh/upgrade tests. No Wrangler-managed or production D1 migration was run. Review the exact target SHA and migration ordering before any separately approved local Wrangler or managed operation.
+4. **External acceptance:** real Gemini/provider calls; real Calendar/Sheets delete verification; Resend/admin-inbox retention; physical-device microphone/audio acceptance; and any controlled recipient test require a separately approved test window, owner, safe synthetic records, verified provider billing headroom, spend limit, and stop/rollback plan. The proposed US$2 one-day provider-test envelope in the owner guide is not approved and is not a provider-side billing cap.
+5. **Operations and migration:** fresh and upgrade paths now pass against isolated **local Wrangler D1** stores through migration `0015`, with synthetic data-preservation checks. No remote/managed or production D1 migration was run. Review the exact target SHA and migration ordering before any separately approved operation.
+6. **Configuration decisions:** Google project split/scopes and Calendar ownership/schedule; Resend plan/sender/admin recipient/domain/webhook; retention periods; legal wording/effective dates and whether consent must advance; provider/device window; and production/rollback owners remain pending in the [owner guide](phase-2.9.8-owner-configuration.md).
 
 ## Operator procedure if separately authorized
 
@@ -52,4 +57,4 @@ The harness smoke exercised the mock API directly, not a full browser/mobile acc
 
 ## Release boundary
 
-This candidate remains unmerged and undeployed. No production receptionist activation, production privacy deletion, real external write, managed migration, DNS/account/credential change, provider call, or Phase 3 work was performed. Physical-device and real-provider acceptance remain pending explicit approval.
+**Acceptance matrix:** local implementation, automated regression, browser mock, local gateway, isolated Wrangler D1 migration, privacy-processing/recovery, and proxy-isolation checks are **passed**. Legal/owner approval, real-provider/device acceptance, controlled Calendar/email acceptance, provider billing-headroom check, production authorization, and any remote/managed migration remain **pending or blocked**. This candidate remains unmerged and undeployed; no production receptionist activation, production privacy deletion, external write, DNS/account/credential change, provider call, or Phase 3 work was performed. Freeze Phase 2 unless a later separately authorized acceptance finds a reproducible defect.
