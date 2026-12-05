@@ -42,11 +42,16 @@ function memoryDb(sqlite) {
   return { d1, db: createDb(d1) };
 }
 
-test('migration 0015 upgrades fresh, schema-0010, and latest receptionist databases without invalid foreign keys', (t) => {
+test('migrations 0015 and 0016 upgrade fresh, schema-0010, and latest receptionist databases in order', (t) => {
+  const versions = migrationNames.map((name) => name.match(/^(\d{4})_/ )?.[1]);
+  assert.ok(versions.every(Boolean), 'every SQL migration has a four-digit sequence');
+  assert.equal(new Set(versions).size, versions.length, 'migration sequence numbers are unique');
+
   const fresh = new DatabaseSync(':memory:');
   t.after(() => fresh.close());
   apply(fresh);
   assert.equal(fresh.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='privacy_deletion_requests'").get()?.name, 'privacy_deletion_requests');
+  assert.ok(fresh.prepare('PRAGMA table_info(crm_operations)').all().some((column) => column.name === 'booking_details'));
   assert.deepEqual(fresh.prepare('PRAGMA foreign_key_check').all(), []);
 
   const from0010 = new DatabaseSync(':memory:');
@@ -57,11 +62,14 @@ test('migration 0015 upgrades fresh, schema-0010, and latest receptionist databa
 
   const latestReceptionist = new DatabaseSync(':memory:');
   t.after(() => latestReceptionist.close());
-  apply(latestReceptionist, migrationNames.filter((name) => name !== '0015_privacy_erasure_tasks.sql'));
+  apply(latestReceptionist, migrationNames.filter((name) => name < '0015_privacy_erasure_tasks.sql'));
   assert.equal(latestReceptionist.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='privacy_deletion_tasks'").get(), undefined);
+  assert.equal(latestReceptionist.prepare('PRAGMA table_info(crm_operations)').all().some((column) => column.name === 'booking_details'), false);
   latestReceptionist.exec(migration('0015_privacy_erasure_tasks.sql'));
+  latestReceptionist.exec(migration('0016_booking_intent_details.sql'));
   assert.deepEqual(latestReceptionist.prepare('PRAGMA foreign_key_check').all(), []);
   assert.equal(latestReceptionist.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='privacy_deletion_tasks'").get()?.name, 'privacy_deletion_tasks');
+  assert.ok(latestReceptionist.prepare('PRAGMA table_info(crm_operations)').all().some((column) => column.name === 'booking_details'));
 });
 
 test('production receptionist and deletion capabilities are default-deny and independent of D1 flags', () => {
