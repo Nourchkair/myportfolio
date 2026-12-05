@@ -39,12 +39,14 @@ const legalReduction = 1 - legalWordTotal / 4413;
 for (const [name, html] of [['privacy', privacy], ['terms', terms]]) {
   check(`${name}: bilingual sections`, html.includes('id="english"') && html.includes('id="francais"'));
   check(`${name}: one shared locale module`, (html.match(/<script\b[^>]*>/gi) || []).length === 1 && /<script type="module" src="\/src\/i18n\/site-locale\.js\?v=1"><\/script>/i.test(html));
-  check(`${name}: indexable and effective date awaits publication`, /name="robots" content="index,follow"/i.test(html) && /Effective upon publication — date to be set when publication is approved/.test(html));
-  check(`${name}: version 1.8 review draft`, /Version 1\.8 draft/.test(html));
+  check(`${name}: indexable with actual publication date`, /name="robots" content="index,follow"/i.test(html) && /Effective December 5, 2026/.test(html));
+  check(`${name}: version 1.8 published`, /Version 1\.8 · Effective December 5, 2026/.test(html));
   const english = html.match(/<section id="english"[^>]*>([\s\S]*?)<\/section>/i)?.[1] || '';
   const french = html.match(/<section id="francais"[^>]*>([\s\S]*?)<\/section>/i)?.[1] || '';
   check(`${name}: eight concise sections in both languages`, (english.match(/<h2>/g) || []).length === 8 && (french.match(/<h2>/g) || []).length === 8);
 }
+const locale = read('src/i18n/site-locale.js');
+check('legal publication metadata is bilingual and date-aligned', /Version 1\.8 · Effective December 5, 2026/.test(locale) && /Version 1\.8 · Entrée en vigueur le 5 décembre 2026/.test(locale));
 check('legal copy meets the 40% reduction target', legalWordTotal <= 4413 * 0.6);
 check('privacy: controller, contact, and independent assistant identity', /Nour Chkair/.test(privacy) && /Ottawa, Ontario, Canada/.test(privacy) && /nourchkair@gmail\.com/.test(privacy) && /independent Google Gemini assistant/i.test(privacy));
 check('privacy: AI context, inference, and screen limits', /relevant portfolio context/i.test(privacy) && /may infer interests to shape replies/i.test(privacy) && /not significant decisions about you/i.test(privacy) && /does not capture your screen or unrelated pages/i.test(privacy));

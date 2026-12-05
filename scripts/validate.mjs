@@ -120,6 +120,7 @@ check('spatial2 redirects with hash',redirectHTML.includes('location.hash')&&red
 check('404 returns visitors to the portfolio',read('404.html').includes('href="index.html#/home"')&&!read('404.html').includes('read.html'));
 check('immersive Me and Selected Work expose French equivalents',read('src/app/immersive.js').includes('ABOUT_ME_INTRO_FR')&&read('src/app/immersive.js').includes('SELECTED_WORK_DESCRIPTION_FR'));
 check('voice capture requires enabled metadata after anonymous session initialization',/await init\(\{ silent: true, consentIntent: tour \? 'explore' : 'voice' \}\)[\s\S]+flags\?\.live_enabled !== true[\s\S]+getUserMedia\(micConstraints\(\)\)/.test(read('src/ai-nour/companion.js')));
+check('Nupa client remains private behind the production beta gate',/const PUBLIC_ACCESS = false;/.test(read('src/ai-nour/companion.js')));
 check('dock uses one contextual send/stop action and hides controls with the hidden attribute',read('src/ai-nour/companion.js').includes('els.send.hidden = !typing && !stoppable;')&&read('src/ai-nour/companion.js').includes("els.send.type = stoppable ? 'button' : 'submit';")&&read('src/ai-nour/companion.css').includes('.ainour-compose-btn[hidden],\n.ainour-pill-action[hidden] { display: none; }'));
 
 /* ---------- CSS cleanup ---------- */
