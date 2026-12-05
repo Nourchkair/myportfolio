@@ -18,6 +18,7 @@ const consent = {
   age18: true,
   termsAccepted: true,
   privacyAccepted: true,
+  acceptedAction: 'lets_explore',
   termsVersion: CONSENT_VERSION,
   privacyVersion: CONSENT_VERSION,
   acceptedAt: Date.now()

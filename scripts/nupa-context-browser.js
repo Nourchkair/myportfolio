@@ -5,11 +5,10 @@ await p.setViewportSize({ width: 1440, height: 900 });
 await p.waitForFunction(() => Boolean(window.NourOS), { timeout: 30000 });
 await p.waitForSelector('#introChoices [data-explore="independent"]', { timeout: 20000 });
 await p.evaluate(() => {
-  localStorage.setItem('ainour:consent', JSON.stringify({ version: '2026-12-04-v1.5', age18: true, terms: true, privacy: true, acceptedAt: new Date().toISOString() }));
+  localStorage.setItem('ainour:consent', JSON.stringify({ version: '2026-12-05-v1.8', age18: true, terms: true, privacy: true, acceptedAction: 'lets_explore', acceptedAt: new Date().toISOString() }));
   localStorage.setItem('ainour:locale', 'en');
   localStorage.removeItem('ainour:session');
   sessionStorage.setItem('ainour:key', 'local-test');
-  sessionStorage.setItem('ainour:mic-consent', '1');
 });
 await p.reload({ ignoreCache: true });
 await p.waitForFunction(() => Boolean(window.NourOS), { timeout: 30000 });

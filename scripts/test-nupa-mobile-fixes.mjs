@@ -345,9 +345,9 @@ async function main() {
   report.interactions.push({ name:'collapsed composer is a single pill with a green ready dot', ...collapsedReady });
 
   await mic.tap();
-  await visible(page, '#ainourMicGate');
+  await visible(page, '#ainourMicCopy');
+  assert.equal(await mic.getAttribute('aria-describedby'), 'ainourMicCopy');
   const ready = withTimeout(socketReady.promise, 'Mock voice gateway did not connect');
-  await page.locator('#ainourMicAllow').tap();
   await ready;
   sendFrame({ gateway: { remainingMs, resetsAt } });
   sendFrame({ setupComplete: {} });

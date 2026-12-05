@@ -71,7 +71,7 @@ export function prefillInquiryFromConversation(messages = []) {
 
 const TASK_FIELDS = [
   'workflow', 'stage', 'action', 'requestKey', 'sessionId', 'details', 'inquiryDetails',
-  'inquiryId', 'appointment', 'selectedSlot', 'statusMessage', 'statusKind', 'operationResult',
+  'bookingDetails', 'inquiryId', 'inquiryPrefilled', 'submissionStarted', 'appointment', 'selectedSlot', 'statusMessage', 'statusKind', 'operationResult',
   'appointmentId', 'completedAt', 'prefill', 'recovering', 'availability', 'operationMissing'
 ];
 

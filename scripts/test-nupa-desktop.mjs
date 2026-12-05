@@ -78,7 +78,9 @@ try {
   let socketReady = Promise.withResolvers();
   let toolAcknowledged = Promise.withResolvers();
   const mockAvailabilitySlots = [];
+  const mockAppointments = [];
   let receptionistWrites = 0;
+  let receptionistActionCalls = 0;
   const typedCancelSeen = Promise.withResolvers();
   let expectedTypedCancelId = null;
   const resumeBusy = Promise.withResolvers();
@@ -185,10 +187,11 @@ try {
     if (pathname === '/api/session') {
       assert.deepEqual(
         [body.consent.age18, body.consent.termsVersion, body.consent.privacyVersion],
-        [true, '2026-12-04-v1.5', '2026-12-04-v1.5']
+        [true, '2026-12-05-v1.8', '2026-12-05-v1.8']
       );
       assert.equal(body.consent.termsAccepted, true);
       assert.equal(body.consent.privacyAccepted, true);
+      assert.equal(body.consent.acceptedAction, 'lets_explore');
       const session = { id: `session-${sessions.size + 1}`, locale: body.locale, messages: [] };
       sessions.set(session.id, session);
       return json({ session });
@@ -257,10 +260,24 @@ try {
       }
       return json({ ok: false, error: { code: 'TOOL_NOT_ALLOWED' }, modelResponse: { ok: false, error: 'TOOL_NOT_ALLOWED' } }, 403);
     }
-    if (pathname.startsWith('/api/crm/')) {
-      if (/\/api\/crm\/(actions|confirmations)$/.test(pathname)) receptionistWrites++;
-      return json({ error: { code: 'MOCK_WRITE_DISABLED' } }, 503);
+    if (pathname === '/api/crm/availability') return json({ timezone: 'America/Toronto', durationMinutes: 20, meet: true, suspended: false, slots: mockAvailabilitySlots });
+    if (pathname === '/api/crm/confirmations') {
+      receptionistWrites++;
+      return json({ confirmationToken: 'a'.repeat(64), expiresAt: Date.now() + 5 * 60_000, action: body.action, details: body.details, timezone: 'America/Toronto', durationMinutes: 20, meet: true });
     }
+    if (pathname === '/api/crm/confirmations/revoke') return json({ revoked: true });
+    if (pathname === '/api/crm/actions') {
+      receptionistWrites++;
+      receptionistActionCalls++;
+      if (body.action === 'booking') {
+        const appointment = { id: 'mock-booking-id-0001', startUtc: body.details.startUtc, endUtc: body.details.endUtc, timezone: 'America/Toronto', revision: 1, status: 'confirmed', meetLink: 'https://meet.google.com/abc-defg-hij' };
+        mockAppointments.push(appointment);
+        return json({ status: 'done', appointmentId: appointment.id });
+      }
+      return json({ status: 'done', inquiryId: 'mock-inquiry-id-0001' });
+    }
+    if (pathname === '/api/crm/appointments') return json({ appointments: mockAppointments });
+    if (pathname.startsWith('/api/crm/')) return json({ error: { code: 'MOCK_UNAVAILABLE' } }, 503);
     if (pathname === '/api/live/diagnostic') return json({ ok: true });
     unexpectedRequests.push(pathname);
     return json({}, 404);
@@ -431,15 +448,12 @@ try {
       panelHidden: document.querySelector('#ainourPanel')?.hidden }));
     throw new Error(`Clearing the composer did not restore the voice control: ${JSON.stringify(state)}; ${error.message}`);
   });
-  await mic.click();
-  await visible(page.locator('#ainourMicGate'));
-  assert.equal(ticketSessions.length, 0);
-  await page.locator('#ainourMicCancel').click();
-  await hidden(page.locator('#ainourMicGate'));
+  await visible(page.locator('#ainourMicCopy'));
+  assert.match(await page.locator('#ainourMicCopy').innerText(), /sends your microphone audio to Google Gemini/i);
+  assert.equal(await mic.getAttribute('aria-describedby'), 'ainourMicCopy');
   assert.equal(await page.evaluate(() => window.testMicTracks.length), 0);
-  await mic.click();
   const firstSocket = nextSocket();
-  await page.locator('#ainourMicAllow').click();
+  await mic.click();
   await dockState('state', 'connecting');
   await hidden(panel);
   await wait(() => window.testMicTracks.length === 1);
@@ -455,21 +469,29 @@ try {
 
   toolAcknowledged = Promise.withResolvers();
   sendFrame({ toolCall: { functionCalls: [{ id: 'voice-inquiry-draft', name: 'offerInquiryWorkflow', args: {
-    fullName: 'Synthetic Visitor', email: 'visitor@example.invalid', organization: 'Mock Studio',
-    summary: 'We would like to discuss an AI consulting project.', inquiryType: 'consulting'
+    summary: 'I would like to discuss an AI consulting project.'
   } }] } });
-  await withTimeout(toolAcknowledged.promise, 'Voice inquiry workflow did not return a safe tool response');
+  await withTimeout(toolAcknowledged.promise, 'Voice inquiry workflow did not return a first-party draft');
   await visible(page.locator('#ainourReceptionist'));
   await visible(page.locator('#ainourReceptionist input[name="fullName"]'));
-  assert.equal(await page.locator('#ainourReceptionist input[name="fullName"]').inputValue(), 'Synthetic Visitor');
-  assert.equal(await page.locator('#ainourReceptionist input[name="email"]').inputValue(), 'visitor@example.invalid');
-  assert.equal(await page.locator('#ainourReceptionist input[name="store"]').isChecked(), false,
-    'Spoken or model-generated words must not grant consent');
+  assert.equal(await page.locator('#ainourReceptionist input[name="fullName"]').inputValue(), '');
+  assert.equal(await page.locator('#ainourReceptionist input[name="email"]').inputValue(), '');
+  assert.equal(await page.locator('#ainourReceptionist input[type="checkbox"]').count(), 0,
+    'The visitor flow should not add unnecessary consent checkboxes');
+  await visible(page.locator('#ainourReceptionist').getByRole('button', { name: 'Send inquiry' }));
   assert.equal(await page.evaluate(() => sessionStorage.getItem('ainour:receptionist-task')), null,
-    'Unconsented voice contact drafts must not be persisted');
-  assert.equal(receptionistWrites, 0, 'Opening a voice inquiry must not write to CRM');
+    'Unsubmitted contact details must not be persisted');
+  assert.equal(receptionistWrites, 0, 'A conversation tool must not submit an inquiry');
+  await page.locator('#ainourReceptionist input[name="fullName"]').fill('Synthetic Visitor');
+  await page.locator('#ainourReceptionist input[name="email"]').fill('visitor@example.invalid');
+  await page.locator('#ainourReceptionist input[name="organization"]').fill('Mock Studio');
+  await page.locator('#ainourReceptionist select[name="inquiryType"]').selectOption('consulting');
+  await page.locator('#ainourReceptionist textarea[name="summary"]').fill('We would like to discuss an AI consulting project.');
+  await page.locator('#ainourReceptionist').getByRole('button', { name: 'Send inquiry' }).click();
+  await visible(page.getByText('Your inquiry has been received. This does not mean an email was sent.'));
+  assert.equal(receptionistActionCalls, 1, 'The single first-party Send inquiry action should submit once');
   await capture('03-voice-receptionist-inquiry-draft');
-  await page.locator('#ainourReceptionist [data-receptionist="dismiss"]').first().click();
+  await page.locator('#ainourReceptionist').getByRole('button', { name: 'Done' }).click();
   await hidden(page.locator('#ainourReceptionist'));
 
   toolAcknowledged = Promise.withResolvers();
@@ -477,20 +499,33 @@ try {
     fromUtc: Date.now(), toUtc: Date.now() + 7 * 86_400_000
   } }] } });
   await withTimeout(toolAcknowledged.promise, 'Voice availability lookup did not return');
-  await visible(page.locator('#ainourReceptionist input[name="fullName"]'));
   await visible(page.locator('#ainourReceptionist .ainour-receptionist-slot-list'));
   assert.equal(await page.locator('#ainourReceptionist input[name="receptionist-slot"]').count(), 2);
+  assert.equal(await page.locator('#ainourReceptionist input[name="fullName"]').count(), 0,
+    'Availability must be shown before the booking form collects personal details');
   const selectedStart = mockAvailabilitySlots[1].startUtc;
   toolAcknowledged = Promise.withResolvers();
   sendFrame({ toolCall: { functionCalls: [{ id: 'voice-select-slot', name: 'selectMeetingSlot', args: { startUtc: selectedStart } }] } });
   await withTimeout(toolAcknowledged.promise, 'Verified spoken slot selection did not return');
   const selectedRadio = page.locator(`#ainourReceptionist input[name="receptionist-slot"][value="${selectedStart}"]`);
   assert.equal(await selectedRadio.isChecked(), true);
-  await page.locator('#ainourReceptionist input[name="fullName"]').fill('Corrected Synthetic Visitor');
-  assert.equal(await page.locator('#ainourReceptionist input[name="fullName"]').inputValue(), 'Corrected Synthetic Visitor');
-  assert.equal(receptionistWrites, 0, 'Verified availability and slot selection must not book or submit');
+  assert.equal(await page.locator('#ainourReceptionist input[name="fullName"]').count(), 0);
+  assert.equal(receptionistActionCalls, 1, 'Availability and slot selection must not submit a booking');
   await capture('04-voice-receptionist-verified-slots');
-  await page.locator('#ainourReceptionist [data-receptionist="dismiss"]').first().click();
+  await page.locator('#ainourReceptionist').getByRole('button', { name: 'Continue' }).click();
+  await visible(page.locator('#ainourReceptionist input[name="fullName"]'));
+  await page.locator('#ainourReceptionist input[name="fullName"]').fill('Booked Synthetic Visitor');
+  await page.locator('#ainourReceptionist input[name="email"]').fill('booked@example.invalid');
+  await page.locator('#ainourReceptionist input[name="organization"]').fill('Mock Booking Studio');
+  await page.locator('#ainourReceptionist').getByRole('button', { name: 'Confirm booking' }).click();
+  await visible(page.getByText('Your meeting is confirmed.'));
+  assert.equal(receptionistActionCalls, 2, 'Only the explicit Confirm booking action should submit the booking');
+  const bookingCopy = await page.locator('#ainourReceptionist').innerText();
+  assert.doesNotMatch(bookingCopy, /mock-booking-id|mock-inquiry-id|revision|owner credential/i,
+    'Visitor-facing booking status must not expose internal identifiers or revision details');
+  await capture('04b-voice-receptionist-booking-confirmed');
+  await page.locator('#ainourReceptionist').getByRole('button', { name: 'Done' }).click();
+  await hidden(page.locator('#ainourReceptionist'));
   await hidden(page.locator('#ainourReceptionist'));
 
   sendFrame({ serverContent: { inputTranscription: { text: 'Je souhaite contacter Nour pour un projet professionnel. Mon nom est Élodie Martin et je travaille chez Atelier Synthétique.' } } });
@@ -504,9 +539,10 @@ try {
   await visible(frenchFullName);
   assert.equal(await page.locator('#ainourReceptionist input[name="fullName"]').inputValue(), 'Élodie Martin');
   assert.equal(await page.locator('#ainourReceptionist input[name="email"]').inputValue(), 'elodie@example.invalid');
-  assert.equal(await page.locator('#ainourReceptionist input[name="store"]').isChecked(), false);
+  assert.equal(await page.locator('#ainourReceptionist input[type="checkbox"]').count(), 0);
   await visible(page.locator('#ainourReceptionist').getByText('Vérifiez chaque caractère.'));
-  assert.equal(receptionistWrites, 0, 'French voice drafts must also remain unsubmitted');
+  await visible(page.locator('#ainourReceptionist').getByRole('button', { name: 'Envoyer la demande' }));
+  assert.equal(receptionistActionCalls, 2, 'Opening a French AI-prefilled inquiry must not submit it');
   await capture('03b-voice-receptionist-french-draft');
   await page.locator('#ainourReceptionist [data-receptionist="dismiss"]').first().click();
   await hidden(page.locator('#ainourReceptionist'));

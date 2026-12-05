@@ -10,11 +10,16 @@ const MAX_HORIZON_MS = 14 * 86_400_000;
 const VALID_WORKFLOWS = new Set(['inquiry', 'booking', 'manage']);
 const VALID_ACTIONS = new Set(['inquiry', 'booking', 'reschedule', 'cancel']);
 const VALID_STAGES = new Set([
-  'inquiry-form', 'preparing', 'review', 'resume-review', 'loading-slots', 'slots',
+  'inquiry-form', 'booking-form', 'preparing', 'review', 'resume-review', 'loading-slots', 'slots',
   'availability-unavailable', 'loading-appointments', 'appointments', 'appointment-detail', 'recovery-request', 'recovery-code',
   'submitting', 'outcome'
 ]);
 const INQUIRY_TYPES = ['general', 'consulting', 'recruitment', 'partnership', 'media', 'other'];
+const PREFILL_FIELDS = ['fullName', 'email', 'organization', 'summary'];
+
+function hasExtractedInquiryDetails(value) {
+  return Boolean(value && PREFILL_FIELDS.some((key) => typeof value[key] === 'string' && value[key].trim()));
+}
 
 export function createReceptionistController({ root, api, getSessionId, getLocale, getMessages, idFactory }) {
   let task = null;
@@ -37,11 +42,9 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     task.statusKind = kind;
   }
 
-  function persistenceAllowed() {
-    if (!task || task.recoveryFlow || task.stage === 'recovery-request' || task.stage === 'recovery-code') return false;
-    if (task.workflow === 'manage' || task.inquiryId) return true;
-    const scopes = task.inquiryDetails?.consent || task.details?.consent;
-    return scopes?.store === true && scopes?.contact === true;
+function persistenceAllowed() {
+  if (!task || task.recoveryFlow || task.stage === 'recovery-request' || task.stage === 'recovery-code') return false;
+  return task.workflow === 'manage' || task.submissionStarted === true;
   }
 
   function saveTask() {
@@ -127,9 +130,6 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     const heading = document.createElement('div');
     heading.className = 'ainour-receptionist-heading';
     const copy = document.createElement('div');
-    const kicker = document.createElement('p');
-    kicker.className = 'ainour-receptionist-kicker';
-    kicker.textContent = say('Nupa · Visitor confirmation', 'Nupa · Confirmation visiteur');
     const h = document.createElement('h3');
     h.textContent = title;
     h.id = 'ainourReceptionistTitle';
@@ -137,7 +137,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     const sub = document.createElement('p');
     sub.className = 'ainour-receptionist-description';
     sub.textContent = description;
-    copy.append(kicker, h, sub);
+    copy.append(h, sub);
     heading.appendChild(copy);
     heading.appendChild(button(say('Dismiss', 'Fermer'), 'dismiss', 'icon', busy));
     section.setAttribute('aria-labelledby', h.id);
@@ -185,9 +185,9 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
 
   function statusLabel(value) {
     const labels = fr()
-      ? { confirmed: 'confirmé', cancelled: 'annulé', canceled: 'annulé', rescheduled: 'reporté', pending: 'en attente', calendar_pending: 'Calendar en attente', change_pending: 'modification en attente', reserved: 'réservé', failed: 'échoué' }
-      : { confirmed: 'confirmed', cancelled: 'cancelled', canceled: 'cancelled', rescheduled: 'rescheduled', pending: 'pending', calendar_pending: 'Calendar pending', change_pending: 'change pending', reserved: 'reserved', failed: 'failed' };
-    return labels[value] || String(value || '').replaceAll('_', ' ');
+      ? { confirmed: 'confirmé', cancelled: 'annulé', canceled: 'annulé', rescheduled: 'reporté', pending: 'en attente', calendar_pending: 'en attente', change_pending: 'modification en cours', reserved: 'en attente', failed: 'échoué' }
+      : { confirmed: 'confirmed', cancelled: 'cancelled', canceled: 'cancelled', rescheduled: 'rescheduled', pending: 'pending', calendar_pending: 'pending', change_pending: 'change in progress', reserved: 'pending', failed: 'failed' };
+    return labels[value] || say('pending', 'en attente');
   }
 
   function inquiryTypeLabel(value) {
@@ -207,28 +207,28 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     if (!task) return;
 
     let title = workflowTitle();
-    let description = say(
-      'Review the information here. Nothing is submitted unless you choose the confirmation button below.',
-      'Vérifiez les renseignements ici. Rien ne sera soumis sans votre confirmation explicite ci-dessous.'
-    );
+    let description = task.stage === 'inquiry-form'
+      ? task.inquiryPrefilled
+        ? say('Please review your details before sending.', 'Veuillez vérifier vos coordonnées avant l’envoi.')
+        : say('Complete the form, then select Send inquiry.', 'Remplissez le formulaire, puis sélectionnez Envoyer la demande.')
+      : task.stage === 'booking-form'
+        ? say('Review your meeting time and contact details, then confirm your booking.', 'Vérifiez l’heure et vos coordonnées, puis confirmez le rendez-vous.')
+        : say('Review the change before continuing.', 'Vérifiez la modification avant de continuer.');
     if (task.stage === 'review' || task.stage === 'resume-review') {
-      title = say('Review before confirming', 'Vérifier avant de confirmer');
-      description = say('This first-party review is separate from the conversation. A reply such as “yes” cannot submit it.', 'Cette vérification est distincte de la conversation. Un « oui » dans le clavardage ne peut pas la soumettre.');
+      title = say('Review this change', 'Vérifier la modification');
+      description = say('Only the action you choose here can change your meeting.', 'Seule l’action choisie ici peut modifier votre rendez-vous.');
     }
     if (task.stage === 'outcome') {
-      title = say('Request status', 'État de la demande');
-      description = say('The status shown here comes from the receptionist service.', 'L’état affiché provient du service de réception.');
+      title = say('Your request', 'Votre demande');
+      description = say('Here’s the latest update.', 'Voici la dernière mise à jour.');
     }
     const section = makeSection(title, description);
     rootElement.appendChild(section);
 
     if (task.stage === 'inquiry-form') {
       renderInquiryForm(section);
-      if (task.workflow === 'booking' && task.availability) {
-        if (!task.availability.suspended && task.availability.slots?.length) renderSlots(section, { inline: true });
-        else renderInlineAvailabilityNotice(section);
-      }
     }
+    else if (task.stage === 'booking-form') renderBookingForm(section);
     else if (task.stage === 'preparing' || task.stage === 'loading-slots' || task.stage === 'loading-appointments' || task.stage === 'submitting') renderProgress(section);
     else if (task.stage === 'review') renderConfirmationReview(section);
     else if (task.stage === 'resume-review') renderResumeReview(section);
@@ -248,7 +248,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
         if (!confirmation || Date.now() < confirmation.expiresAt) return;
         confirmation = null;
         task.stage = 'resume-review';
-        setStatus(say('This review expired. Reopen it to get a fresh server-issued confirmation.', 'Cette vérification a expiré. Rouvrez-la pour obtenir une nouvelle confirmation du serveur.'), 'warning');
+        setStatus(say('This confirmation expired. Refresh it to continue.', 'Cette confirmation a expiré. Actualisez-la pour continuer.'), 'warning');
         saveTask();
         render();
       }, Math.max(0, confirmation.expiresAt - Date.now()) + 50);
@@ -258,7 +258,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
   function renderProgress(section) {
     const message = document.createElement('p');
     message.className = 'ainour-receptionist-progress';
-    message.textContent = task.statusMessage || say('Checking with the receptionist service…', 'Vérification auprès du service de réception…');
+    message.textContent = task.statusMessage || say('Checking…', 'Vérification…');
     section.appendChild(message);
   }
 
@@ -267,6 +267,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     const form = document.createElement('form');
     form.className = 'ainour-receptionist-form';
     form.dataset.receptionistForm = 'inquiry';
+    if (task.inquiryPrefilled) addDisclosure(form, say('Please review your details before sending.', 'Veuillez vérifier vos coordonnées avant l’envoi.'));
     form.appendChild(field(say('Full name', 'Nom complet'), 'fullName', values.fullName, {
       required: true, maxLength: 120, autocomplete: 'name',
       hint: say('Check the exact spelling, especially if you spoke it.', 'Vérifiez l’orthographe exacte, surtout si vous l’avez dictée.')
@@ -309,42 +310,57 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     summaryLabel.append(summaryCaption, summary);
     form.appendChild(summaryLabel);
 
-    const consentLegend = document.createElement('p');
-    consentLegend.className = 'ainour-receptionist-consent-title';
-    consentLegend.textContent = say('Consent choices', 'Choix de consentement');
-    form.appendChild(consentLegend);
-    const choices = [
-      ['store', say('Required: store this inquiry and its details so it can be handled.', 'Obligatoire : conserver cette demande et ses détails pour pouvoir y donner suite.'), true],
-      ['contact', say('Required: use these details to respond to this request.', 'Obligatoire : utiliser ces renseignements pour répondre à cette demande.'), true],
-      ['transactional_email', say('Optional: allow transactional email updates if delivery is available.', 'Facultatif : autoriser les courriels transactionnels si l’envoi est disponible.'), false],
-      ['followup', say('Optional: allow a separate future follow-up.', 'Facultatif : autoriser un suivi ultérieur distinct.'), false]
-    ];
-    for (const [scope, copy, required] of choices) {
-      const consentLabel = document.createElement('label');
-      consentLabel.className = 'ainour-receptionist-consent';
-      const checkbox = document.createElement('input');
-      checkbox.type = 'checkbox';
-      checkbox.name = scope;
-      checkbox.checked = values.consent?.[scope] === true;
-      checkbox.required = required;
-      const text = document.createElement('span');
-      text.textContent = copy;
-      consentLabel.append(checkbox, text);
-      form.appendChild(consentLabel);
-    }
     addDisclosure(form, say(
-      'A token-free draft may stay in this browser tab so you can resume after refresh; dismissing it clears the draft. Storage consent above controls whether the submitted inquiry is stored for handling. This review does not itself send an email.',
-      'Un brouillon sans jeton peut rester dans cet onglet pour reprendre après actualisation; le fermer efface le brouillon. Le consentement de conservation ci-dessus autorise le stockage de la demande soumise. Cette vérification n’envoie pas de courriel à elle seule.'
+      'Sending this inquiry lets Nour keep these details to respond and, if enabled, send related service email. It does not authorize marketing or unrelated follow-up.',
+      'L’envoi permet à Nour de conserver ces renseignements pour vous répondre et, si cette fonction est activée, de vous transmettre des courriels de service liés à votre demande. Il n’autorise ni marketing ni suivi sans lien.'
+    ));
+    addDisclosure(form, say('Your unfinished form is not saved.', 'Votre formulaire incomplet n’est pas enregistré.'));
+    const actions = document.createElement('div');
+    actions.className = 'ainour-receptionist-actions';
+    const submit = document.createElement('button');
+    submit.type = 'submit';
+    submit.className = 'ainour-receptionist-button primary';
+    submit.textContent = say('Send inquiry', 'Envoyer la demande');
+    submit.disabled = busy;
+    const dismissButton = button(say('Not now', 'Pas maintenant'), 'dismiss', 'secondary');
+    actions.append(submit, dismissButton);
+    form.appendChild(actions);
+    section.appendChild(form);
+  }
+
+  function renderBookingForm(section) {
+    const values = task.bookingDetails || task.prefill || {};
+    const selected = task.selectedSlot;
+    if (!selected) {
+      task.stage = 'slots';
+      renderSlots(section);
+      return;
+    }
+    const list = document.createElement('dl');
+    list.className = 'ainour-receptionist-details';
+    addDetail(list, say('Meeting time', 'Heure du rendez-vous'), `${formatReceptionistTime(selected.startUtc, locale(), selected.timezone)} (${selected.timezone})`);
+    addDetail(list, say('Length', 'Durée'), `${task.availability?.durationMinutes || 20} ${say('minutes', 'minutes')}`);
+    section.appendChild(list);
+
+    const form = document.createElement('form');
+    form.className = 'ainour-receptionist-form';
+    form.dataset.receptionistForm = 'booking';
+    if (task.inquiryPrefilled) addDisclosure(form, say('Please review your details before confirming.', 'Veuillez vérifier vos coordonnées avant de confirmer.'));
+    form.appendChild(field(say('Full name', 'Nom complet'), 'fullName', values.fullName, { required: true, maxLength: 120, autocomplete: 'name' }));
+    form.appendChild(field(say('Email address', 'Adresse courriel'), 'email', values.email, { type: 'email', required: true, maxLength: 254, autocomplete: 'email' }));
+    form.appendChild(field(say('Company or organization (optional)', 'Entreprise ou organisme (facultatif)'), 'organization', values.organization, { maxLength: 160, autocomplete: 'organization' }));
+    addDisclosure(form, say(
+      'Confirming saves your details with this meeting so it can be arranged and managed. If enabled, you may receive email about this meeting only. No marketing or unrelated follow-up.',
+      'La confirmation enregistre vos coordonnées avec ce rendez-vous afin de l’organiser et de le gérer. Si cette fonction est activée, vous pourriez recevoir des courriels concernant ce rendez-vous seulement. Aucun marketing ni suivi sans lien.'
     ));
     const actions = document.createElement('div');
     actions.className = 'ainour-receptionist-actions';
     const submit = document.createElement('button');
     submit.type = 'submit';
     submit.className = 'ainour-receptionist-button primary';
-    submit.textContent = say('Review inquiry', 'Vérifier la demande');
+    submit.textContent = say('Confirm booking', 'Confirmer le rendez-vous');
     submit.disabled = busy;
-    const dismissButton = button(say('Not now', 'Pas maintenant'), 'dismiss', 'secondary');
-    actions.append(submit, dismissButton);
+    actions.append(submit, button(say('Change time', 'Changer l’heure'), 'back-to-slots'), button(say('Not now', 'Pas maintenant'), 'dismiss'));
     form.appendChild(actions);
     section.appendChild(form);
   }
@@ -365,7 +381,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     section.appendChild(policy);
     const instructions = document.createElement('p');
     instructions.className = 'ainour-receptionist-description';
-    instructions.textContent = say('Choose a verified time. These options respect the current schedule and booking rules.', 'Choisissez une heure vérifiée. Les options respectent l’horaire et les règles de réservation en vigueur.');
+    instructions.textContent = say('Choose a time that works for you.', 'Choisissez l’heure qui vous convient.');
     section.appendChild(instructions);
     const list = document.createElement('fieldset');
     list.className = 'ainour-receptionist-slot-list';
@@ -386,18 +402,18 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       list.appendChild(label);
     }
     section.appendChild(list);
-    addDisclosure(section, say('Availability is rechecked before booking. A selected time is not a reservation.', 'Les disponibilités sont revérifiées avant la réservation. Une heure choisie n’est pas une réservation.'));
+    addDisclosure(section, say('Choosing a time does not book it. We’ll check availability again when you confirm.', 'Choisir une heure ne réserve pas le rendez-vous. Nous vérifierons de nouveau les disponibilités lorsque vous confirmerez.'));
     if (!inline) addButtonRow(section,
-      button(say('Review this time', 'Vérifier cette heure'), 'review-slot', 'primary', !task.selectedSlot),
-      button(say('Back', 'Retour'), task.action === 'reschedule' ? 'back-to-appointment' : 'back-to-appointments', 'secondary', false));
+      button(task.workflow === 'booking' ? say('Continue', 'Continuer') : say('Review this time', 'Vérifier cette heure'), 'review-slot', 'primary', !task.selectedSlot),
+      task.action === 'reschedule' ? button(say('Back', 'Retour'), 'back-to-appointment') : button(say('Close', 'Fermer'), 'dismiss'));
   }
 
   function renderAvailabilityUnavailable(section) {
     const copy = document.createElement('p');
     copy.className = 'ainour-receptionist-status warning';
     copy.textContent = say(
-      'Scheduling is temporarily unavailable or no verified times remain. No time was guessed or reserved. You can continue the conversation or try again later.',
-      'La planification est temporairement indisponible ou aucune heure vérifiée ne reste. Aucune heure n’a été inventée ni réservée. Vous pouvez poursuivre la conversation ou réessayer plus tard.'
+      'No meeting times are available right now. You can try again later.',
+      'Aucune heure de rendez-vous n’est disponible pour le moment. Vous pourrez réessayer plus tard.'
     );
     section.appendChild(copy);
     addButtonRow(section,
@@ -410,8 +426,8 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     notice.className = 'ainour-receptionist-status warning';
     notice.setAttribute('role', 'status');
     notice.textContent = say(
-      'No verified times are available in that window. Your inquiry details remain here; no time was guessed or reserved.',
-      'Aucune heure vérifiée n’est disponible dans cette période. Les détails de votre demande restent ici; aucune heure n’a été inventée ni réservée.'
+      'No meeting times are available right now. No meeting has been booked.',
+      'Aucune heure de rendez-vous n’est disponible pour le moment. Aucun rendez-vous n’a été pris.'
     );
     section.appendChild(notice);
   }
@@ -420,7 +436,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     if (!appointments.length) {
       const empty = document.createElement('p');
       empty.className = 'ainour-receptionist-progress';
-      empty.textContent = say('No appointments are available under this owner credential.', 'Aucun rendez-vous n’est accessible avec ces justificatifs.');
+      empty.textContent = say('No meetings are saved in this browser. If yours is missing, use its email reference to recover it.', 'Aucun rendez-vous n’est enregistré dans ce navigateur. Si le vôtre manque, utilisez sa référence courriel pour le récupérer.');
       section.appendChild(empty);
       addButtonRow(section,
         button(say('Recover an appointment', 'Récupérer un rendez-vous'), 'start-recovery', 'primary'),
@@ -436,7 +452,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       const date = document.createElement('strong');
       date.textContent = formatReceptionistTime(appointment.startUtc, locale(), appointment.timezone);
       const status = document.createElement('span');
-      status.textContent = `${statusLabel(appointment.status)} · ${say('revision', 'révision')} ${appointment.revision}`;
+      status.textContent = statusLabel(appointment.status);
       details.append(date, status);
       const review = button(say('Review', 'Vérifier'), 'select-appointment', 'secondary');
       review.dataset.appointmentId = appointment.id;
@@ -444,7 +460,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       list.appendChild(row);
     }
     section.appendChild(list);
-    addDisclosure(section, say('Only appointments available to your current browser credential are shown. If you lost access, recover one appointment with its email reference.', 'Seuls les rendez-vous accessibles avec les justificatifs de ce navigateur sont affichés. Si vous avez perdu l’accès, récupérez un rendez-vous avec sa référence courriel.'));
+    addDisclosure(section, say('Only meetings saved in this browser are shown. If yours is missing, use its email reference to recover it.', 'Seuls les rendez-vous enregistrés dans ce navigateur sont affichés. Si le vôtre manque, utilisez sa référence courriel pour le récupérer.'));
     addButtonRow(section, button(say('Recover another appointment', 'Récupérer un autre rendez-vous'), 'start-recovery', 'secondary'));
   }
 
@@ -452,7 +468,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     const form = document.createElement('form');
     form.className = 'ainour-receptionist-form';
     form.dataset.receptionistForm = 'recovery-request';
-    form.appendChild(field(say('Appointment reference', 'Référence du rendez-vous'), 'reference', recovery?.reference, { required: true, maxLength: 80, autocomplete: 'off', hint: say('Use the reference in your appointment email.', 'Utilisez la référence indiquée dans le courriel du rendez-vous.') }));
+    form.appendChild(field(say('Meeting reference', 'Référence du rendez-vous'), 'reference', recovery?.reference, { required: true, maxLength: 80, autocomplete: 'off', hint: say('Use the reference in your meeting email.', 'Utilisez la référence indiquée dans le courriel du rendez-vous.') }));
     form.appendChild(field(say('Original appointment email', 'Courriel d’origine du rendez-vous'), 'email', recovery?.email, { type: 'email', required: true, maxLength: 254, autocomplete: 'email' }));
     addDisclosure(form, say('The response is the same whether or not the appointment can be matched. Verification is sent only to the email already stored for that appointment.', 'La réponse est la même, que le rendez-vous puisse être trouvé ou non. Le code est envoyé uniquement à l’adresse déjà enregistrée pour ce rendez-vous.'));
     const actions = document.createElement('div');
@@ -499,7 +515,6 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     list.className = 'ainour-receptionist-details';
     addDetail(list, say('Current time', 'Heure actuelle'), `${formatReceptionistTime(appointment.startUtc, locale(), appointment.timezone)} (${appointment.timezone})`);
     addDetail(list, say('Status', 'État'), statusLabel(appointment.status));
-    addDetail(list, say('Revision', 'Révision'), appointment.revision);
     section.appendChild(list);
     if (appointment.meetLink && /^https:\/\/meet\.google\.com\/[a-z0-9-]+$/.test(appointment.meetLink)) {
       const link = document.createElement('a');
@@ -512,8 +527,8 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     }
     const canChange = appointment.status === 'confirmed' && appointment.startUtc > Date.now();
     addDisclosure(section, task.recoveryFlow
-      ? say('Temporary access is scoped to this appointment. Each change still requires a new explicit review and the current appointment revision.', 'L’accès temporaire est limité à ce rendez-vous. Chaque modification exige toujours une nouvelle vérification explicite et la révision actuelle.')
-      : say('A separate confirmation is required for each change. The appointment revision will be checked again by the server.', 'Une confirmation distincte est requise pour chaque modification. Le serveur revérifiera la révision du rendez-vous.'));
+      ? say('You can manage this meeting for about fifteen minutes. Each change needs your confirmation.', 'Vous pouvez gérer ce rendez-vous pendant environ quinze minutes. Chaque modification exige votre confirmation.')
+      : say('We’ll check your meeting details again before making a change.', 'Nous vérifierons de nouveau les détails du rendez-vous avant toute modification.'));
     addButtonRow(section,
       button(say('Reschedule', 'Reporter'), 'reschedule-appointment', 'primary', !canChange),
       button(say('Cancel appointment', 'Annuler le rendez-vous'), 'cancel-appointment', 'danger', !canChange),
@@ -537,40 +552,36 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       addDetail(list, say('Category', 'Catégorie'), inquiryTypeLabel(details.inquiryType));
       addDetail(list, say('Message', 'Message'), details.summary);
       addDetail(list, say('Language', 'Langue'), details.locale === 'fr' ? 'Français' : 'English');
-      addDetail(list, say('Storage consent', 'Consentement de conservation'), details.consent.store ? say('Yes', 'Oui') : say('No', 'Non'));
-      addDetail(list, say('Contact consent', 'Consentement de contact'), details.consent.contact ? say('Yes', 'Oui') : say('No', 'Non'));
-      addDetail(list, say('Transactional email consent', 'Consentement aux courriels transactionnels'), details.consent.transactional_email ? say('Yes', 'Oui') : say('No', 'Non'));
-      addDetail(list, say('Optional follow-up consent', 'Consentement facultatif au suivi'), details.consent.followup ? say('Yes', 'Oui') : say('No', 'Non'));
     } else if (current.action === 'booking' || current.action === 'reschedule') {
-      if (task.inquiryDetails?.fullName) addDetail(list, say('Contact', 'Contact'), task.inquiryDetails.fullName);
-      if (task.inquiryDetails?.email) addDetail(list, say('Email', 'Courriel'), task.inquiryDetails.email);
-      if (current.action === 'booking' && details.inquiryId) addDetail(list, say('Linked inquiry', 'Demande liée'), details.inquiryId);
+      if (current.action === 'booking') {
+        addDetail(list, say('Full name', 'Nom complet'), details.fullName);
+        addDetail(list, say('Email', 'Courriel'), details.email);
+        if (details.organization) addDetail(list, say('Organization', 'Organisme'), details.organization);
+      }
       if (task.action === 'reschedule' && task.appointment) {
         addDetail(list, say('Current appointment', 'Rendez-vous actuel'), formatReceptionistTime(task.appointment.startUtc, locale(), task.appointment.timezone));
-        addDetail(list, say('Revision to change', 'Révision à modifier'), task.appointment.revision);
       }
       addDetail(list, say('New meeting time', 'Nouvelle heure de rencontre'), `${formatReceptionistTime(details.startUtc, locale(), current.timezone)} (${current.timezone})`);
       addDetail(list, say('Meeting end', 'Fin de rencontre'), `${formatReceptionistTime(details.endUtc, locale(), current.timezone)} (${current.timezone})`);
       addDetail(list, say('Duration', 'Durée'), `${current.durationMinutes || 20} ${say('minutes', 'minutes')}`);
       addDetail(list, say('Meeting link', 'Lien de rencontre'), current.meet ? 'Google Meet' : say('Not included', 'Non inclus'));
     } else if (current.action === 'cancel') {
-      addDetail(list, say('Appointment to cancel', 'Rendez-vous à annuler'), task.appointment ? formatReceptionistTime(task.appointment.startUtc, locale(), task.appointment.timezone) : details.appointmentId);
-      addDetail(list, say('Revision to cancel', 'Révision à annuler'), details.revision);
-      addDetail(list, say('Change', 'Modification'), say('Cancellation', 'Annulation'));
+      addDetail(list, say('Meeting to cancel', 'Rendez-vous à annuler'), task.appointment ? formatReceptionistTime(task.appointment.startUtc, locale(), task.appointment.timezone) : say('Your meeting', 'Votre rendez-vous'));
+      addDetail(list, say('Change', 'Modification'), say('Cancel this meeting', 'Annuler ce rendez-vous'));
     }
     section.appendChild(list);
     addDisclosure(section, current.action === 'inquiry'
-      ? say('This submits the inquiry details and consent choices shown above. It does not mean an email has been sent.', 'Cela soumet la demande et les choix de consentement affichés. Cela ne signifie pas qu’un courriel a été envoyé.')
-      : say('Only the change shown above is submitted. The server verifies ownership, revision, expiry and availability again.', 'Seule la modification affichée ci-dessus est soumise. Le serveur revérifie les droits, la révision, l’expiration et les disponibilités.'));
+      ? say('Sending allows Nour to use these details to respond and, if enabled, send related service email. No email is promised.', 'L’envoi permet à Nour d’utiliser ces renseignements pour vous répondre et, si cette fonction est activée, de transmettre des courriels de service liés. Aucun courriel n’est garanti.')
+      : say('We’ll check that your meeting is still available before making this change.', 'Nous vérifierons que votre rendez-vous est toujours disponible avant d’appliquer cette modification.'));
     const remaining = current.expiresAt - Date.now();
     const expiry = document.createElement('p');
     expiry.className = 'ainour-receptionist-expiry';
     expiry.id = 'ainourReceptionistExpiry';
     expiry.textContent = remaining > 0
-      ? say('Confirmation expires in about two minutes.', 'La confirmation expire dans environ deux minutes.')
-      : say('Confirmation expired. Reopen the review before submitting.', 'La confirmation a expiré. Rouvrez la vérification avant de soumettre.');
+      ? say('This confirmation is valid for five minutes.', 'Cette confirmation est valide pendant cinq minutes.')
+      : say('This confirmation expired. Refresh it to continue.', 'Cette confirmation a expiré. Actualisez-la pour continuer.');
     section.appendChild(expiry);
-    const confirmLabel = ({ inquiry: say('Confirm and submit inquiry', 'Confirmer et soumettre la demande'), booking: say('Confirm meeting', 'Confirmer la rencontre'), reschedule: say('Confirm reschedule', 'Confirmer le report'), cancel: say('Confirm cancellation', 'Confirmer l’annulation') })[current.action];
+    const confirmLabel = ({ inquiry: say('Send inquiry', 'Envoyer la demande'), booking: say('Confirm booking', 'Confirmer le rendez-vous'), reschedule: say('Confirm change', 'Confirmer la modification'), cancel: say('Cancel meeting', 'Annuler le rendez-vous') })[current.action];
     addButtonRow(section,
       button(confirmLabel, 'confirm', 'primary', remaining <= 0),
       button(current.action === 'inquiry' ? say('Edit details', 'Modifier les détails') : current.action === 'cancel' ? say('Back to appointment', 'Retour au rendez-vous') : say('Edit time', 'Modifier l’heure'), 'edit-review'),
@@ -584,7 +595,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       addDetail(list, say('Full name', 'Nom complet'), task.details.fullName);
       addDetail(list, say('Email', 'Courriel'), task.details.email);
       if (task.details.organization) addDetail(list, say('Organization', 'Organisme'), task.details.organization);
-      addDetail(list, say('Category', 'Catégorie'), task.details.inquiryType);
+      addDetail(list, say('Category', 'Catégorie'), inquiryTypeLabel(task.details.inquiryType));
       addDetail(list, say('Message', 'Message'), task.details.summary);
     } else if (task.details?.startUtc) {
       addDetail(list, say('Meeting time', 'Heure de rencontre'), `${formatReceptionistTime(task.details.startUtc, locale(), task.availability?.timezone || task.appointment?.timezone)} (${task.availability?.timezone || task.appointment?.timezone || 'America/Toronto'})`);
@@ -594,10 +605,10 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       addDetail(list, say('Requested change', 'Modification demandée'), task.action === 'cancel' ? say('Cancellation', 'Annulation') : say('Reschedule', 'Report'));
     }
     section.appendChild(list);
-    addDisclosure(section, say('The confirmation token is not saved. Reopen the server review to get a fresh, short-lived confirmation; nothing is submitted by reopening it.', 'Le jeton de confirmation n’est pas enregistré. Rouvrez la vérification du serveur pour obtenir une nouvelle confirmation à courte durée; cette action ne soumet rien.'));
+    addDisclosure(section, say('Nothing was submitted by reopening this screen. Refresh the confirmation to continue.', 'La réouverture de cet écran n’a rien envoyé. Actualisez la confirmation pour continuer.'));
     addButtonRow(section,
-      button(say('Refresh confirmation review', 'Actualiser la vérification'), 'refresh-review', 'primary'),
-      button(task.action === 'inquiry' ? say('Edit details', 'Modifier les détails') : say('Edit or choose time', 'Modifier ou choisir une heure'), 'edit-review'),
+      button(say('Refresh confirmation', 'Actualiser la confirmation'), 'refresh-review', 'primary'),
+      button(task.action === 'inquiry' ? say('Edit details', 'Modifier les détails') : say('Change time', 'Changer l’heure'), 'edit-review'),
       button(say('Dismiss', 'Fermer'), 'dismiss'));
   }
 
@@ -608,22 +619,26 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     message.className = `ainour-receptionist-status ${state === 'done' ? 'success' : state === 'failed' ? 'error' : 'warning'}`;
     if (state === 'done') {
       if (task.action === 'inquiry') {
-        message.textContent = task.workflow === 'booking'
-          ? say('Inquiry recorded. No email is claimed or implied. Next, choose a meeting time.', 'Demande enregistrée. Aucun courriel n’est affirmé ni sous-entendu. Choisissez maintenant une heure de rencontre.')
-          : say('Inquiry recorded. This receipt does not mean an email was sent.', 'Demande enregistrée. Ce reçu ne signifie pas qu’un courriel a été envoyé.');
+        message.textContent = say('Your inquiry has been received. This does not mean an email was sent.', 'Votre demande a été reçue. Cela ne signifie pas qu’un courriel a été envoyé.');
       } else if (task.action === 'booking') {
-        message.textContent = say('Meeting confirmed. The Calendar result was verified by the service.', 'Rencontre confirmée. Le service a vérifié le résultat dans Calendar.');
+        message.textContent = say('Your meeting is confirmed.', 'Votre rendez-vous est confirmé.');
       } else if (task.action === 'reschedule') {
-        message.textContent = say('Reschedule confirmed.', 'Report confirmé.');
+        message.textContent = say('Your meeting time has been changed.', 'L’heure de votre rendez-vous a été modifiée.');
       } else {
-        message.textContent = say('Cancellation confirmed.', 'Annulation confirmée.');
+        message.textContent = say('Your meeting has been cancelled.', 'Votre rendez-vous a été annulé.');
       }
     } else if (state === 'failed') {
-      message.textContent = say('The service reports that this operation did not complete. Review the details and prepare a new confirmation if you still want to proceed.', 'Le service indique que cette opération n’a pas abouti. Vérifiez les détails et préparez une nouvelle confirmation si vous souhaitez toujours continuer.');
+      message.textContent = say('This change could not be completed. Check the details and try again if you still want to proceed.', 'Cette modification n’a pas pu être effectuée. Vérifiez les renseignements et réessayez si vous souhaitez toujours continuer.');
     } else {
-      message.textContent = say('The operation is pending or its result could not be verified. Do not assume it succeeded; check its status before trying again.', 'L’opération est en attente ou son résultat n’a pas pu être vérifié. Ne supposez pas qu’elle a réussi; vérifiez son état avant de réessayer.');
+      message.textContent = say('We’re still checking the result. Your meeting may not be confirmed yet. Check again before trying again.', 'Nous vérifions toujours le résultat. Votre rendez-vous n’est peut-être pas encore confirmé. Vérifiez de nouveau avant de réessayer.');
     }
     section.appendChild(message);
+    if (state === 'done' && completedAppointment && ['booking', 'reschedule'].includes(task.action)) {
+      const details = document.createElement('dl');
+      details.className = 'ainour-receptionist-details';
+      addDetail(details, say('Meeting time', 'Heure du rendez-vous'), `${formatReceptionistTime(completedAppointment.startUtc, locale(), completedAppointment.timezone)} (${completedAppointment.timezone})`);
+      section.appendChild(details);
+    }
     if (state === 'done' && task.action !== 'inquiry' && completedAppointment?.meetLink && /^https:\/\/meet\.google\.com\/[a-z0-9-]+$/.test(completedAppointment.meetLink) && completedAppointment.status === 'confirmed') {
       const link = document.createElement('a');
       link.className = 'ainour-receptionist-link';
@@ -633,22 +648,14 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       link.textContent = say('Open Google Meet', 'Ouvrir Google Meet');
       section.appendChild(link);
     }
-    if (result?.inquiryId || result?.appointmentId) {
-      const reference = document.createElement('p');
-      reference.className = 'ainour-receptionist-expiry';
-      reference.textContent = `${say('Reference', 'Référence')}: ${result.inquiryId || result.appointmentId}`;
-      section.appendChild(reference);
-    }
     if (state === 'failed' || task.operationMissing === true) {
       addButtonRow(section,
-        button(say('Prepare a fresh review', 'Préparer une nouvelle vérification'), 'retry-operation', 'primary'),
+        button(say('Try again', 'Réessayer'), 'retry-operation', 'primary'),
         button(say('Dismiss', 'Fermer')));
     } else if (state !== 'done') {
       addButtonRow(section,
-        button(say('Check status', 'Vérifier l’état'), 'check-status', 'primary'),
+        button(say('Check again', 'Vérifier de nouveau'), 'check-status', 'primary'),
         button(say('Dismiss', 'Fermer'), 'dismiss'));
-    } else if (task.action === 'inquiry' && task.workflow === 'booking' && state === 'done') {
-      addButtonRow(section, button(say('Choose a meeting time', 'Choisir une heure'), 'continue-booking', 'primary'));
     } else {
       addButtonRow(section, button(say('Done', 'Terminé'), 'dismiss', 'secondary'));
     }
@@ -656,15 +663,25 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
 
   function formDetails(form) {
     const data = new FormData(form);
-    const consent = Object.fromEntries(['store', 'contact', 'transactional_email', 'followup'].map((scope) => [scope, data.get(scope) === 'on']));
     return {
       fullName: String(data.get('fullName') || '').trim(),
       email: String(data.get('email') || '').trim(),
       organization: String(data.get('organization') || '').trim() || null,
       inquiryType: String(data.get('inquiryType') || 'general'),
       summary: String(data.get('summary') || '').trim(),
+      locale: locale()
+    };
+  }
+
+  function bookingFormDetails(form) {
+    const data = new FormData(form);
+    return {
+      fullName: String(data.get('fullName') || '').trim(),
+      email: String(data.get('email') || '').trim(),
+      organization: String(data.get('organization') || '').trim() || null,
       locale: locale(),
-      consent
+      startUtc: task.selectedSlot.startUtc,
+      endUtc: task.selectedSlot.endUtc
     };
   }
 
@@ -674,10 +691,12 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     if (!form) return;
     const details = formDetails(form);
     task.inquiryDetails = details;
-    if (details.consent.store && details.consent.contact) saveTask();
-    else {
-      try { sessionStorage.removeItem(TASK_STORE); } catch {}
-    }
+  }
+
+  function captureBookingDraft() {
+    if (!task || task.stage !== 'booking-form') return;
+    const form = rootElement.querySelector('form[data-receptionist-form="booking"]');
+    if (form) task.bookingDetails = bookingFormDetails(form);
   }
 
   async function submitForm(event) {
@@ -693,13 +712,27 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       await verifyRecovery(form);
       return;
     }
+    if (form.dataset.receptionistForm === 'booking') {
+      const details = bookingFormDetails(form);
+      task.bookingDetails = details;
+      task.details = details;
+      task.action = 'booking';
+      task.requestKey ||= idFactory();
+      task.submissionStarted = true;
+      saveTask();
+      await prepareConfirmation('booking', details);
+      if (confirmation) await confirm();
+      return;
+    }
     const details = formDetails(form);
     task.inquiryDetails = details;
     task.details = details;
     task.action = 'inquiry';
     task.requestKey ||= idFactory();
+    task.submissionStarted = true;
     saveTask();
     await prepareConfirmation('inquiry', details);
+    if (confirmation) await confirm();
   }
 
   async function requestRecovery(form) {
@@ -771,7 +804,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     task.details = details;
     task.requestKey ||= idFactory();
     task.stage = 'preparing';
-    setStatus(say('Preparing an exact review. Nothing is being submitted.', 'Préparation d’une vérification exacte. Rien n’est soumis.'), 'info');
+    setStatus(say('Preparing your request…', 'Préparation de votre demande…'), 'info');
     saveTask();
     busy = true;
     render();
@@ -802,7 +835,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       saveTask();
     } catch (error) {
       confirmation = null;
-      task.stage = action === 'inquiry' ? 'inquiry-form' : action === 'cancel' ? 'appointment-detail' : 'slots';
+      task.stage = action === 'inquiry' ? 'inquiry-form' : action === 'booking' ? 'booking-form' : action === 'cancel' ? 'appointment-detail' : 'slots';
       setStatus(errorMessage(error), 'error');
       saveTask();
     } finally {
@@ -813,29 +846,29 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
 
   function errorMessage(error) {
     if (error?.status === 503 || error?.code === 'UNAVAILABLE') return say(
-      'This receptionist service is temporarily unavailable. No action was submitted. You can keep talking with Nupa or try again later.',
-      'Le service de réception est temporairement indisponible. Aucune action n’a été soumise. Vous pouvez poursuivre la conversation avec Nupa ou réessayer plus tard.'
+      'This is temporarily unavailable. Nothing was sent. Please try again later.',
+      'Ce service est temporairement indisponible. Rien n’a été envoyé. Veuillez réessayer plus tard.'
     );
     if (error?.code === 'NETWORK_ERROR') return say(
-      'The network could not reach the service. No action will be replayed automatically; check status before preparing again.',
-      'Le réseau n’a pas pu joindre le service. Aucune action ne sera rejouée automatiquement; vérifiez l’état avant de préparer une nouvelle confirmation.'
+      'We couldn’t connect. Check again before trying again.',
+      'La connexion a échoué. Vérifiez de nouveau avant de réessayer.'
     );
     if (error?.status === 404 || error?.code === 'NOT_FOUND') return say(
-      'That appointment or inquiry is not available under this owner credential.',
-      'Ce rendez-vous ou cette demande n’est pas accessible avec ces justificatifs.'
+      'That meeting or inquiry is not available in this browser.',
+      'Ce rendez-vous ou cette demande n’est pas accessible dans ce navigateur.'
     );
     if (error?.status === 409 || error?.code === 'CONFLICT') return say(
-      'The details or appointment revision changed, or the selected time is no longer available. Review current information and try again.',
-      'Les détails ou la révision du rendez-vous ont changé, ou l’heure choisie n’est plus disponible. Vérifiez les renseignements à jour et réessayez.'
+      'The meeting details changed or that time is no longer available. Review the latest details and try again.',
+      'Les détails du rendez-vous ont changé ou cette heure n’est plus disponible. Vérifiez les renseignements à jour et réessayez.'
     );
-    return say('The service could not prepare this review. Nothing was submitted.', 'Le service n’a pas pu préparer cette vérification. Rien n’a été soumis.');
+    return say('We couldn’t prepare your request. Nothing was sent.', 'Nous n’avons pas pu préparer votre demande. Rien n’a été envoyé.');
   }
 
   async function loadAvailability() {
     if (!task || busy) return;
     const previousStart = Number(task.selectedSlot?.startUtc) || null;
     task.stage = 'loading-slots';
-    setStatus(say('Checking verified availability…', 'Vérification des disponibilités…'), 'info');
+    setStatus(say('Checking meeting times…', 'Vérification des heures disponibles…'), 'info');
     saveTask();
     render();
     busy = true;
@@ -864,7 +897,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
   async function loadAppointments() {
     if (!task || busy) return;
     task.stage = 'loading-appointments';
-    setStatus(say('Loading appointments available to this owner credential…', 'Chargement des rendez-vous accessibles avec ces justificatifs…'), 'info');
+    setStatus(say('Loading your meetings…', 'Chargement de vos rendez-vous…'), 'info');
     saveTask();
     render();
     busy = true;
@@ -908,16 +941,17 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     if (Date.now() >= confirmation.expiresAt) {
       confirmation = null;
       task.stage = 'resume-review';
-      setStatus(say('This review expired. Refresh it before submitting.', 'Cette vérification a expiré. Actualisez-la avant de soumettre.'), 'warning');
+      setStatus(say('This confirmation expired. Refresh it before continuing.', 'Cette confirmation a expiré. Actualisez-la pour continuer.'), 'warning');
       saveTask();
       render();
       return;
     }
     const active = confirmation;
     confirmation = null;
+    if (active.action === 'inquiry') task.submissionStarted = true;
     clearExpiry();
     task.stage = 'submitting';
-    setStatus(say('Submitting only the action you reviewed…', 'Soumission de la seule action vérifiée…'), 'info');
+    setStatus(say('Processing your request…', 'Traitement de votre demande…'), 'info');
     saveTask();
     busy = true;
     render();
@@ -926,11 +960,18 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       result = await api(task.recoveryFlow ? '/api/crm/recovery/actions' : '/api/crm/actions', {
         method: 'POST',
         body: JSON.stringify(task.recoveryFlow
-          ? { capability: recovery?.capability, action: active.action, requestKey: active.requestKey, details: active.details, confirmationToken: active.token }
-          : { sessionId: getSessionId(), action: active.action, requestKey: active.requestKey, details: active.details, confirmationToken: active.token })
+          ? { capability: recovery?.capability, action: active.action, requestKey: active.requestKey, details: { ...active.details, ...(active.action === 'inquiry' ? { submissionAccepted: true } : {}) }, confirmationToken: active.token }
+          : { sessionId: getSessionId(), action: active.action, requestKey: active.requestKey, details: { ...active.details, ...(active.action === 'inquiry' ? { submissionAccepted: true } : {}) }, confirmationToken: active.token })
       });
-    } catch {
+    } catch (error) {
       result = await queryStatusSilently();
+      if (!result && error?.status === 403) {
+        task.stage = 'resume-review';
+        setStatus(say('This confirmation is no longer valid. Refresh it to continue. Nothing was submitted.', 'Cette confirmation n’est plus valide. Actualisez-la pour continuer. Rien n’a été envoyé.'), 'warning');
+        saveTask();
+        render();
+        return;
+      }
       if (!result) {
         result = { status: 'unknown' };
       }
@@ -954,7 +995,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     if (!task || busy) return;
     busy = true;
     task.stage = 'submitting';
-    setStatus(say('Checking the saved operation status. No action is being replayed…', 'Vérification de l’état enregistré. Aucune action n’est rejouée…'), 'info');
+    setStatus(say('Checking your request…', 'Vérification de votre demande…'), 'info');
     saveTask();
     render();
     let result;
@@ -969,7 +1010,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       task.operationResult = { status: 'unknown' };
       task.operationMissing = error?.status === 404;
       setStatus(error?.status === 404
-        ? say('No saved operation result was found. Nothing has been replayed. Reopen the review only if you still want to proceed.', 'Aucun résultat d’opération enregistré. Rien n’a été rejoué. Rouvrez la vérification seulement si vous souhaitez toujours continuer.')
+        ? say('We couldn’t find an update yet. Nothing was sent again. Refresh the confirmation only if you still want to continue.', 'Aucune mise à jour n’a encore été trouvée. Rien n’a été envoyé de nouveau. Actualisez la confirmation seulement si vous souhaitez continuer.')
         : errorMessage(error), 'warning');
       busy = false;
       saveTask();
@@ -985,18 +1026,6 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     task.operationResult = result || { status: 'unknown' };
     task.stage = 'outcome';
     setStatus('');
-    if (result?.status === 'done' && task.action === 'inquiry' && task.workflow === 'booking') {
-      task.inquiryId = result.inquiryId;
-      task.action = null;
-      task.details = null;
-      task.operationResult = null;
-      task.requestKey = idFactory();
-      task.stage = 'loading-slots';
-      setStatus(say('Your inquiry is recorded. Now checking verified meeting times…', 'Votre demande est enregistrée. Vérification des heures de rencontre…'), 'info');
-      saveTask();
-      await loadAvailability();
-      return;
-    }
     if (result?.status === 'done' && result.appointmentId) {
       if (task.recoveryFlow && recovery?.capability) {
         try {
@@ -1052,14 +1081,34 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       const selected = (availability?.slots || task.availability?.slots || []).find((slot) =>
         Number(slot.startUtc) === Number(task.selectedSlot?.startUtc));
       if (!selected) {
-        setStatus(say('Choose one of the verified times first.', 'Choisissez d’abord une heure vérifiée.'), 'warning');
+        setStatus(say('Choose a time first.', 'Choisissez d’abord une heure.'), 'warning');
         render();
         return;
       }
-      const details = task.action === 'reschedule'
-        ? { appointmentId: task.appointment.id, revision: task.appointment.revision, startUtc: selected.startUtc, endUtc: selected.endUtc }
-        : { inquiryId: task.inquiryId, startUtc: selected.startUtc, endUtc: selected.endUtc };
-      await prepareConfirmation(task.action === 'reschedule' ? 'reschedule' : 'booking', details);
+      if (task.workflow === 'booking') {
+        task.selectedSlot = selected;
+        task.bookingDetails ||= task.prefill || {};
+        task.action = null;
+        task.details = null;
+        task.stage = 'booking-form';
+        setStatus('');
+        saveTask();
+        render();
+        rootElement.querySelector('input[name="fullName"]')?.focus({ preventScroll: true });
+        return;
+      }
+      const details = { appointmentId: task.appointment.id, revision: task.appointment.revision, startUtc: selected.startUtc, endUtc: selected.endUtc };
+      await prepareConfirmation('reschedule', details);
+      return;
+    }
+    if (action === 'back-to-slots') {
+      captureBookingDraft();
+      task.stage = 'slots';
+      task.action = null;
+      task.details = null;
+      setStatus('');
+      saveTask();
+      render();
       return;
     }
     if (action === 'select-appointment') {
@@ -1100,29 +1149,20 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     if (!Object.keys(patch).length) return true;
     if (task.operationResult?.status === 'done' && task.action === 'booking') return false;
 
-    const previouslySubmitted = task.workflow === 'booking' && Boolean(task.inquiryId);
     if (confirmation) revoke(confirmation);
     confirmation = null;
     clearExpiry();
-    const base = task.inquiryDetails || task.prefill || {};
+    const base = task.workflow === 'booking' ? task.bookingDetails || task.prefill || {} : task.inquiryDetails || task.prefill || {};
     task.prefill = { ...base, ...patch };
-    task.inquiryDetails = { ...base, ...patch };
-    if (previouslySubmitted) {
-      task.inquiryId = null;
-      task.operationResult = null;
-      task.statusMessage = say(
-        'The earlier inquiry is unchanged. Review this corrected contact information as a new inquiry before booking.',
-        'La demande précédente reste inchangée. Vérifiez ces coordonnées corrigées dans une nouvelle demande avant de réserver.'
-      );
-      task.statusKind = 'warning';
-    } else {
-      task.statusMessage = '';
-      task.statusKind = 'info';
-    }
+    if (task.workflow === 'booking') task.bookingDetails = { ...base, ...patch };
+    else task.inquiryDetails = { ...base, ...patch };
+    task.inquiryPrefilled = true;
+    task.statusMessage = '';
+    task.statusKind = 'info';
     task.action = null;
     task.details = null;
     task.requestKey = idFactory();
-    task.stage = 'inquiry-form';
+    task.stage = task.workflow === 'booking' ? (task.selectedSlot ? 'booking-form' : 'slots') : 'inquiry-form';
     saveTask();
     render();
     return true;
@@ -1156,12 +1196,14 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     const prefill = { ...inferred, ...(options.prefill && typeof options.prefill === 'object' ? options.prefill : {}) };
     task = {
       workflow,
-      stage: workflow === 'manage' ? (options.startRecovery ? 'recovery-request' : 'loading-appointments') : 'inquiry-form',
+      stage: workflow === 'manage' ? (options.startRecovery ? 'recovery-request' : 'loading-appointments') : workflow === 'booking' ? 'loading-slots' : 'inquiry-form',
       action: null,
       requestKey: idFactory(),
       sessionId: getSessionId(),
       prefill,
+      inquiryPrefilled: hasExtractedInquiryDetails(inferred) || hasExtractedInquiryDetails(options.prefill),
       inquiryDetails: null,
+      bookingDetails: null,
       inquiryId: null,
       recoveryFlow: false,
       appointment: null,
@@ -1174,6 +1216,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     render();
     rootElement.querySelector('#ainourReceptionistTitle')?.focus({ preventScroll: true });
     if (workflow === 'manage' && !options.startRecovery) void loadAppointments();
+    else if (workflow === 'booking') void loadAvailability();
     return true;
   }
 
@@ -1218,13 +1261,13 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     task.details = null;
     if (task.workflow === 'booking') {
       task.action = null;
-      task.stage = task.inquiryId ? 'slots' : 'inquiry-form';
+      task.stage = 'slots';
     } else {
       task.stage = 'slots';
     }
     setStatus(next.suspended || !next.slots.length
-      ? say('No verified times were returned. No appointment is reserved.', 'Aucune heure vérifiée n’a été retournée. Aucun rendez-vous n’est réservé.')
-      : say('These times were verified by the scheduling service. A selection is not a reservation.', 'Ces heures ont été vérifiées par le service de planification. Une sélection ne constitue pas une réservation.'),
+      ? say('No meeting times are available right now.', 'Aucune heure de rendez-vous n’est disponible pour le moment.')
+      : say('Choose a time that works for you. It is not booked until you confirm.', 'Choisissez l’heure qui vous convient. Le rendez-vous ne sera pris qu’après votre confirmation.'),
     next.suspended || !next.slots.length ? 'warning' : 'info');
     saveTask();
     render();
@@ -1256,8 +1299,8 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     clearExpiry();
     task.selectedSlot = selected;
     task.details = null;
-    task.stage = task.workflow === 'booking' && !task.inquiryId ? 'inquiry-form' : 'slots';
-    setStatus(say('That verified time is selected below. It is not booked or reserved.', 'Cette heure vérifiée est sélectionnée ci-dessous. Elle n’est ni réservée ni confirmée.'), 'info');
+    task.stage = 'slots';
+    setStatus(say('That time is selected. It is not booked yet.', 'Cette heure est sélectionnée. Le rendez-vous n’est pas encore pris.'), 'info');
     saveTask();
     render();
     return true;
@@ -1275,6 +1318,11 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       try { sessionStorage.removeItem(TASK_STORE); } catch {}
       return;
     }
+    if (stored.workflow !== 'manage' && stored.submissionStarted !== true) {
+      // Remove unsubmitted drafts saved by an older UI version.
+      try { sessionStorage.removeItem(TASK_STORE); } catch {}
+      return;
+    }
     if (stored.action && !VALID_ACTIONS.has(stored.action)) return;
     task = tokenFreeReceptionistTask(stored);
     confirmation = null;
@@ -1282,7 +1330,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     if (task.stage === 'submitting') {
       task.stage = 'outcome';
       task.operationResult = { status: 'unknown' };
-      task.statusMessage = say('This tab refreshed while a request was in progress. Check status; the action was not replayed.', 'L’onglet a été actualisé pendant une requête. Vérifiez l’état; l’action n’a pas été rejouée.');
+      task.statusMessage = say('This page refreshed while your request was in progress. Check again; it was not sent a second time.', 'La page s’est actualisée pendant le traitement de votre demande. Vérifiez de nouveau; elle n’a pas été envoyée une deuxième fois.');
       task.statusKind = 'warning';
     }
     render();
@@ -1297,8 +1345,8 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
 
   rootElement?.addEventListener('submit', (event) => { void submitForm(event); });
   rootElement?.addEventListener('input', (event) => {
-    if (event.target.matches('input[type="checkbox"][name="store"],input[type="checkbox"][name="contact"]')) captureDraft();
-    else if (event.target.form?.dataset.receptionistForm === 'inquiry') captureDraft();
+    if (event.target.form?.dataset.receptionistForm === 'inquiry') captureDraft();
+    if (event.target.form?.dataset.receptionistForm === 'booking') captureBookingDraft();
   });
   rootElement?.addEventListener('change', (event) => {
     if (event.target.matches('input[name="receptionist-slot"]')) {
@@ -1308,6 +1356,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       const reviewButton = rootElement.querySelector('[data-receptionist="review-slot"]');
       if (reviewButton) reviewButton.disabled = busy || !task.selectedSlot;
     } else if (event.target.form?.dataset.receptionistForm === 'inquiry') captureDraft();
+    else if (event.target.form?.dataset.receptionistForm === 'booking') captureBookingDraft();
   });
   rootElement?.addEventListener('click', (event) => {
     const control = event.target.closest('[data-receptionist]');

@@ -34,9 +34,8 @@ const API_BASE = resolveApiBase({
 });
 const CHAPTER_BY_ID = Object.fromEntries(PROFESSIONAL_CHAPTERS.map((chapter) => [chapter.id, chapter]));
 const STORE = { key: 'ainour:key', owner: 'ainour:owner', session: 'ainour:session', locale: 'ainour:locale' };
-const CONSENT_VERSION = '2026-12-04-v1.5';
+const CONSENT_VERSION = '2026-12-05-v1.8';
 const CONSENT_STORE = 'ainour:consent';
-const MIC_CONSENT_STORE = 'ainour:mic-consent';
 const OWNER_SOURCE_STORE = 'ainour:owner-source';
 const AUDIO_WORKLET_VERSION = '1';
 const MIC_TARGET_RATE = 16000;
@@ -56,7 +55,7 @@ const RECEPTIONIST_ACTION_TYPES = new Set([
 function readConsent() {
   try {
     const value = JSON.parse(localStorage.getItem(CONSENT_STORE) || 'null');
-    if (value?.version === CONSENT_VERSION && value.age18 === true && value.terms === true && value.privacy === true) return value;
+    if (value?.version === CONSENT_VERSION && value.age18 === true && value.terms === true && value.privacy === true && value.acceptedAction === 'lets_explore') return value;
   } catch {}
   return null;
 }
@@ -88,7 +87,6 @@ const state = {
   aiPausedUntil: 0,
   aiPauseError: null,
   initError: null,
-  micConsentResolver: null,
   voiceError: ''
 };
 document.documentElement.dataset.ainourLocale = state.locale;
@@ -279,6 +277,7 @@ function consentPayload() {
     age18: true,
     termsAccepted: state.consent.terms === true,
     privacyAccepted: state.consent.privacy === true,
+    acceptedAction: state.consent.acceptedAction,
     termsVersion: CONSENT_VERSION,
     privacyVersion: CONSENT_VERSION,
     acceptedAt: state.consent.acceptedAt
@@ -286,12 +285,12 @@ function consentPayload() {
 }
 
 function saveConsent() {
-  if (!els.consentAge?.checked || !els.consentLegal?.checked) return false;
   const consent = {
     version: CONSENT_VERSION,
     age18: true,
     terms: true,
     privacy: true,
+    acceptedAction: 'lets_explore',
     acceptedAt: new Date().toISOString()
   };
   localStorage.setItem(CONSENT_STORE, JSON.stringify(consent));
@@ -329,7 +328,7 @@ function mountCss() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=46', import.meta.url).href;
+  link.href = new URL('./companion.css?v=47', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
@@ -369,13 +368,14 @@ function composerMarkup() {
       <div class="ainour-compose-bar">
         <span class="ainour-status-icon" aria-hidden="true"></span>
         <textarea id="ainourInput" rows="1" maxlength="2000" placeholder="Ask Nupa anything…" aria-label="Message Nupa"></textarea>
-        <button class="ainour-compose-btn ainour-pill-mic" type="button" data-ainour="mode-voice" aria-label="Start voice with Nupa" title="Voice">
+        <button class="ainour-compose-btn ainour-pill-mic" type="button" data-ainour="mode-voice" aria-label="Start voice with Nupa" aria-describedby="ainourMicCopy" title="Voice">
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7.1" y="3.1" width="5.8" height="9.2" rx="2.9"/><path d="M4.8 9.6a5.2 5.2 0 0 0 10.4 0M10 15v2.2M7.8 17.2h4.4"/><path class="ainour-mic-slash" d="M3 3l14 14"/></svg>
         </button>
         <button class="ainour-compose-btn ainour-send" id="ainourSend" type="submit" aria-label="Send message" title="Send" hidden>
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16.5v-13M4.5 9 10 3.5 15.5 9"/><rect x="5" y="5" width="10" height="10" rx="1" hidden/></svg>
         </button>
       </div>
+      <p class="ainour-mic-disclosure" id="ainourMicCopy">Voice audio is processed by Google Gemini in real time.</p>
     </form>`;
 }
 
@@ -412,19 +412,16 @@ function panelMarkup() {
 
 function consentMarkup() {
   return `
-    <section class="ainour-consent-modal" role="dialog" aria-modal="true" aria-labelledby="ainourConsentIntro" aria-describedby="ainourConsentPrivacy ainourConsentAccept">
+    <section class="ainour-consent-modal" role="dialog" aria-modal="true" aria-labelledby="ainourConsentIntro" aria-describedby="ainourConsentPrivacy ainourConsentStatement">
       <div class="ainour-consent-head">
         <p class="ainour-consent-kicker" id="ainourConsentKicker">Nupa · AI portfolio companion</p>
         <button class="ainour-consent-language site-language-toggle" type="button" data-site-language-toggle>FR</button>
       </div>
       <h2 class="ainour-consent-welcome" id="ainourConsentIntro">Meet Nupa.</h2>
-      <p class="ainour-consent-lede" id="ainourConsentLede">Your intelligent portfolio companion. Explore, ask questions and discover Nour’s work at your own pace.</p>
-      <p class="ainour-consent-disclosure" id="ainourConsentPrivacy">Text and voice are processed by Google Gemini under Google’s paid API terms, which do not use prompts or responses to improve Google’s products. Conversations are kept for up to 7 days after the last activity and can be reviewed by the site administrator for support and security. While you browse, Nupa also receives the current portfolio view and any portfolio text you select as context; it does not capture your screen or other browser content. Keep sensitive, confidential and third-party details out of chat; provide only requested contact details in the first-party inquiry form. Never enter a password, access key or recovery code in chat.</p>
-      <div class="ainour-consent-checks" id="ainourConsentAccept">
-        <label for="ainourConsentAge"><input id="ainourConsentAge" type="checkbox"> <span id="ainourConsentAgeCopy">I confirm I am 18 or older.</span></label>
-        <label for="ainourConsentLegal"><input id="ainourConsentLegal" type="checkbox"> <span id="ainourConsentLegalCopy"><span id="ainourConsentLegalPrefix">I agree to the</span> <a id="ainourConsentTermsLink" href="/terms/" target="_blank" rel="noopener">Terms of Use</a> <span id="ainourConsentLegalJoin">and acknowledge the</span> <a id="ainourConsentPrivacyLink" href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
-      </div>
-      <button id="ainourConsentBtn" type="button" aria-describedby="ainourConsentAccept ainourConsentPrivacy" disabled>Let’s explore</button>
+      <p class="ainour-consent-lede" id="ainourConsentLede">Your AI companion for exploring my work, asking questions and discovering my portfolio.</p>
+      <p class="ainour-consent-disclosure" id="ainourConsentPrivacy">Nupa sends your messages and relevant portfolio context, including interests inferred from what you share, to Google Gemini; when you start voice, it also sends live microphone audio. Sessions are set to expire after 7 days without activity; cleanup may be delayed. The administrator may review conversations for support and security. Avoid sensitive or confidential details.</p>
+      <p class="ainour-consent-accept" id="ainourConsentStatement">By continuing, you confirm that you are 18 or older, accept the <a id="ainourConsentTermsLink" href="/terms/" target="_blank" rel="noopener">Terms of Use</a> and consent to the processing described above and in the <a id="ainourConsentPrivacyLink" href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+      <button id="ainourConsentBtn" type="button" aria-describedby="ainourConsentStatement ainourConsentPrivacy">Let's explore</button>
       <button id="ainourConsentDismiss" class="ainour-consent-dismiss" type="button">Not now</button>
       <p id="ainourConsentError" role="status" aria-live="polite" class="ainour-form-error"></p>
     </section>
@@ -433,36 +430,18 @@ function consentMarkup() {
 
 function tourMarkup() {
   return `
-    <section class="ainour-consent-modal ainour-tour-modal" role="dialog" aria-modal="true" aria-labelledby="ainourTourTitle" aria-describedby="ainourTourCopy ainourTourLegal">
+    <section class="ainour-consent-modal ainour-tour-modal" role="dialog" aria-modal="true" aria-labelledby="ainourTourTitle" aria-describedby="ainourTourCopy">
       <div class="ainour-consent-head">
         <p class="ainour-consent-kicker" id="ainourTourKicker">Voice tour</p>
         <button class="ainour-consent-language site-language-toggle" type="button" data-site-language-toggle>FR</button>
       </div>
       <h2 class="ainour-consent-welcome" id="ainourTourTitle">Explore with Nupa.</h2>
-      <p class="ainour-consent-lede" id="ainourTourLede">Let Nupa guide you through Nour’s work in a live, spoken presentation.</p>
-      <p class="ainour-consent-disclosure" id="ainourTourCopy">Nupa will use your microphone and stream audio to Google Gemini for real-time processing. Transcripts are kept for up to 7 days after the last activity and can be reviewed by the site administrator for support and security. Nupa also receives the current portfolio view and any portfolio text you select as context; it does not capture your screen or other browser content. Keep sensitive details and credentials out of chat; use only requested fields in the first-party inquiry form.</p>
-      <p class="ainour-consent-accept" id="ainourTourLegal">By starting the voice tour, you allow microphone access for this tab. You can stop at any time. <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a> · <a href="/terms/" target="_blank" rel="noopener">Terms of Use</a></p>
-      <button id="ainourTourStart" type="button" aria-describedby="ainourTourCopy ainourTourLegal">Allow microphone and start</button>
-      <button id="ainourTourText" class="ainour-consent-dismiss" type="button">Use text chat instead</button>
+      <p class="ainour-consent-lede" id="ainourTourLede">Let Nupa guide you through my portfolio.</p>
+      <p class="ainour-consent-disclosure" id="ainourTourCopy">Your microphone audio is sent to Google Gemini for real-time processing. Your browser will ask for microphone permission. You can stop at any time.</p>
+      <button id="ainourTourStart" type="button" aria-describedby="ainourTourCopy">Start voice tour</button>
+      <button id="ainourTourText" class="ainour-consent-dismiss" type="button">Use text instead</button>
       <button id="ainourTourDismiss" class="ainour-consent-dismiss" type="button">Not now</button>
       <p id="ainourTourError" role="status" aria-live="polite" class="ainour-form-error"></p>
-    </section>
-  `;
-}
-
-function micConsentMarkup() {
-  return `
-    <section class="ainour-consent-modal ainour-mic-modal" id="ainourMicConsent" role="dialog" aria-modal="true" aria-labelledby="ainourMicTitle" aria-describedby="ainourMicCopy">
-      <div class="ainour-consent-head">
-        <p class="ainour-consent-kicker">Nupa · Voice</p>
-      </div>
-      <h2 class="ainour-consent-welcome" id="ainourMicTitle">Voice with Nupa.</h2>
-      <p class="ainour-consent-disclosure" id="ainourMicCopy">Nupa’s voice uses your microphone and streams audio to Google Gemini for real-time processing. Transcripts are stored for up to 7 days in this service. Keep sensitive details, confidential information and credentials out of chat.</p>
-      <div class="ainour-mic-actions">
-        <button id="ainourMicAllow" type="button">Allow microphone</button>
-        <button id="ainourMicCancel" type="button" class="ainour-secondary">Cancel</button>
-      </div>
-      <p class="ainour-legal-links"><a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a> · <a href="/terms/" target="_blank" rel="noopener">Terms of Use</a></p>
     </section>
   `;
 }
@@ -503,13 +482,6 @@ function mount() {
   tour.innerHTML = tourMarkup();
   document.body.appendChild(tour);
 
-  const micGate = document.createElement('div');
-  micGate.className = 'ainour-consent-overlay';
-  micGate.id = 'ainourMicGate';
-  micGate.hidden = true;
-  micGate.innerHTML = micConsentMarkup();
-  document.body.appendChild(micGate);
-
   els = {
     pill,
     voiceControls: pill.querySelector('#ainourVoiceControls'),
@@ -537,14 +509,7 @@ function mount() {
     consentIntro: consent.querySelector('#ainourConsentIntro'),
     consentLede: consent.querySelector('#ainourConsentLede'),
     consentPrivacy: consent.querySelector('#ainourConsentPrivacy'),
-    consentAccept: consent.querySelector('#ainourConsentAccept'),
-    consentAge: consent.querySelector('#ainourConsentAge'),
-    consentLegal: consent.querySelector('#ainourConsentLegal'),
-    consentAgeCopy: consent.querySelector('#ainourConsentAgeCopy'),
-    consentLegalPrefix: consent.querySelector('#ainourConsentLegalPrefix'),
-    consentLegalJoin: consent.querySelector('#ainourConsentLegalJoin'),
-    consentTermsLink: consent.querySelector('#ainourConsentTermsLink'),
-    consentPrivacyLink: consent.querySelector('#ainourConsentPrivacyLink'),
+    consentStatement: consent.querySelector('#ainourConsentStatement'),
     consentBtn: consent.querySelector('#ainourConsentBtn'),
     consentDismiss: consent.querySelector('#ainourConsentDismiss'),
     consentError: consent.querySelector('#ainourConsentError'),
@@ -553,16 +518,11 @@ function mount() {
     tourTitle: tour.querySelector('#ainourTourTitle'),
     tourLede: tour.querySelector('#ainourTourLede'),
     tourCopy: tour.querySelector('#ainourTourCopy'),
-    tourLegal: tour.querySelector('#ainourTourLegal'),
     tourStart: tour.querySelector('#ainourTourStart'),
     tourText: tour.querySelector('#ainourTourText'),
     tourDismiss: tour.querySelector('#ainourTourDismiss'),
     tourError: tour.querySelector('#ainourTourError'),
-    micGate,
-    micConsent: micGate.querySelector('#ainourMicConsent'),
-    micCopy: micGate.querySelector('#ainourMicCopy'),
-    micAllow: micGate.querySelector('#ainourMicAllow'),
-    micCancel: micGate.querySelector('#ainourMicCancel'),
+    micCopy: pill.querySelector('#ainourMicCopy'),
     voiceError: panel.querySelector('#ainourVoiceError'),
     availability: panel.querySelector('#ainourAvailability'),
     disclaimer: pill.querySelector('#ainourDisclaimer'),
@@ -597,7 +557,10 @@ function mount() {
   });
   els.pillVoice.addEventListener('click', () => {
     if (voice.active && state.voice !== 'connecting') toggleMicMute();
-    else if (!voiceIsActive()) void startVoice();
+    else if (!voiceIsActive()) {
+      if (!state.consent) showConsent('voice');
+      else void startVoice({ openPanel: false });
+    }
   });
   els.send.addEventListener('click', (event) => {
     if (!state.chatCancel) return;
@@ -627,11 +590,6 @@ function mount() {
     els.consentError.textContent = '';
     updatePill();
   });
-  const syncConsentButton = () => {
-    els.consentBtn.disabled = !(els.consentAge.checked && els.consentLegal.checked);
-  };
-  els.consentAge.addEventListener('change', syncConsentButton);
-  els.consentLegal.addEventListener('change', syncConsentButton);
   const switchCompanionLocale = (event) => {
     if (!event.target.closest('[data-site-language-toggle]')) return;
     event.preventDefault();
@@ -648,7 +606,6 @@ function mount() {
   els.consent.addEventListener('click', switchCompanionLocale);
   els.tour.addEventListener('click', switchCompanionLocale);
   els.consentBtn.addEventListener('click', async () => {
-    if (!els.consentAge.checked || !els.consentLegal.checked) return;
     const intent = state.consentIntent;
     state.consentIntent = 'panel';
     els.consentError.textContent = '';
@@ -668,7 +625,7 @@ function mount() {
       }
     }
     if (intent === 'explore') await prepareExploreTour();
-    else if (intent === 'voice') await startVoice({ openPanel: false });
+    else if (intent === 'voice') await prepareVoice();
     else if (intent === 'message') await submitDraft();
     else await openPanel();
   });
@@ -683,8 +640,6 @@ function mount() {
     state.unread = true;
     updatePill();
   });
-  els.micAllow.addEventListener('click', () => resolveMicConsent(true));
-  els.micCancel.addEventListener('click', () => resolveMicConsent(false));
   window.addEventListener('ainour:explore', openExplore);
   window.addEventListener('ainour:independent', () => {
     state.exploreRequested = false;
@@ -1028,60 +983,47 @@ function updateLegalCopy() {
   }
   if (els.consentLede) {
     els.consentLede.textContent = fr
-      ? 'Votre compagnon de portfolio intelligent. Explorez, posez des questions et découvrez le travail de Nour à votre rythme.'
-      : 'Your intelligent portfolio companion. Explore, ask questions and discover Nour’s work at your own pace.';
+      ? 'Votre compagne IA pour explorer mon travail, poser des questions et découvrir mon portfolio.'
+      : 'Your AI companion for exploring my work, asking questions and discovering my portfolio.';
   }
   if (els.consentPrivacy) {
     els.consentPrivacy.textContent = fr
-      ? 'Le texte et la voix sont traités par Google Gemini selon les conditions des services payants, qui n’utilisent pas les requêtes ni les réponses pour améliorer les produits de Google. Les conversations sont conservées jusqu’à 7 jours après la dernière activité et peuvent être consultées par l’administrateur du site pour le soutien et la sécurité. Pendant votre navigation, Nupa reçoit aussi la vue actuelle du portfolio et le texte du portfolio que vous sélectionnez comme contexte; elle ne capture pas votre écran ni le contenu d’autres onglets. Gardez les renseignements sensibles, confidentiels ou concernant des tiers hors du clavardage; fournissez uniquement les coordonnées demandées dans le formulaire de demande. Ne saisissez jamais de mot de passe, de clé d’accès ou de code de récupération dans le clavardage.'
-      : 'Text and voice are processed by Google Gemini under Google’s paid API terms, which do not use prompts or responses to improve Google’s products. Conversations are kept for up to 7 days after the last activity and can be reviewed by the site administrator for support and security. While you browse, Nupa also receives the current portfolio view and any portfolio text you select as context; it does not capture your screen or other browser content. Keep sensitive, confidential and third-party details out of chat; provide only requested contact details in the first-party inquiry form. Never enter a password, access key or recovery code in chat.';
+      ? 'Nupa transmet vos messages et le contexte pertinent du portfolio, y compris les intérêts déduits de ce que vous partagez, à Google Gemini; lorsque vous démarrez la voix, l’audio en direct du microphone est aussi transmis. Les sessions sont configurées pour expirer après 7 jours sans activité; le nettoyage peut être retardé. L’administrateur peut consulter les conversations pour le soutien et la sécurité. Évitez les renseignements sensibles ou confidentiels.'
+      : 'Nupa sends your messages and relevant portfolio context, including interests inferred from what you share, to Google Gemini; when you start voice, it also sends live microphone audio. Sessions are set to expire after 7 days without activity; cleanup may be delayed. The administrator may review conversations for support and security. Avoid sensitive or confidential details.';
   }
-  if (els.consentAccept) {
-    if (els.consentAgeCopy) els.consentAgeCopy.textContent = fr ? 'Je confirme avoir 18 ans ou plus.' : 'I confirm I am 18 or older.';
-    if (els.consentLegalPrefix) els.consentLegalPrefix.textContent = fr ? 'J’accepte les' : 'I agree to the';
-    if (els.consentLegalJoin) els.consentLegalJoin.textContent = fr ? 'et reconnais avoir lu la' : 'and acknowledge the';
-    if (els.consentTermsLink) els.consentTermsLink.textContent = fr ? 'Conditions d’utilisation' : 'Terms of Use';
-    if (els.consentPrivacyLink) els.consentPrivacyLink.textContent = fr ? 'Politique de confidentialité' : 'Privacy Policy';
+  if (els.consentStatement) {
+    els.consentStatement.innerHTML = fr
+      ? 'En continuant, vous confirmez avoir 18 ans ou plus, acceptez les <a id="ainourConsentTermsLink" href="/terms/" target="_blank" rel="noopener">Conditions d’utilisation</a> et consentez au traitement décrit ci-dessus et dans la <a id="ainourConsentPrivacyLink" href="/privacy/" target="_blank" rel="noopener">Politique de confidentialité</a>.'
+      : 'By continuing, you confirm that you are 18 or older, accept the <a id="ainourConsentTermsLink" href="/terms/" target="_blank" rel="noopener">Terms of Use</a> and consent to the processing described above and in the <a id="ainourConsentPrivacyLink" href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a>.';
   }
   if (els.consentDismiss) els.consentDismiss.textContent = fr ? 'Pas maintenant' : 'Not now';
   if (els.consentBtn) {
-    els.consentBtn.textContent = fr ? 'Explorons' : 'Let’s explore';
-    els.consentBtn.setAttribute('aria-label', fr
-      ? 'Explorons après confirmation de l’âge et acceptation des Conditions et de la Politique de confidentialité'
-      : 'Let’s explore after separately confirming your age and accepting the Terms and Privacy Policy');
+    els.consentBtn.textContent = fr ? 'Explorons' : "Let's explore";
+    els.consentBtn.setAttribute('aria-label', els.consentBtn.textContent);
   }
   if (els.tourKicker) els.tourKicker.textContent = fr ? 'Visite vocale' : 'Voice tour';
   if (els.tourTitle) els.tourTitle.textContent = fr ? 'Explorez avec Nupa.' : 'Explore with Nupa.';
   if (els.tourLede) {
     els.tourLede.textContent = fr
-      ? 'Laissez Nupa vous guider à travers le travail de Nour dans une présentation vocale en direct.'
-      : 'Let Nupa guide you through Nour’s work in a live, spoken presentation.';
+      ? 'Laissez Nupa vous guider à travers mon portfolio.'
+      : 'Let Nupa guide you through my portfolio.';
   }
   if (els.tourCopy) {
     els.tourCopy.textContent = fr
-      ? 'Nupa utilisera votre microphone et transmettra l’audio à Google Gemini pour un traitement en temps réel. Les transcriptions sont conservées jusqu’à 7 jours après la dernière activité et peuvent être consultées par l’administrateur du site pour le soutien et la sécurité. Nupa reçoit aussi la vue actuelle du portfolio et le texte du portfolio que vous sélectionnez comme contexte; elle ne capture pas votre écran ni le contenu d’autres onglets. Gardez les renseignements sensibles et les identifiants secrets hors du clavardage; utilisez uniquement les champs demandés dans le formulaire de demande.'
-      : 'Nupa will use your microphone and stream audio to Google Gemini for real-time processing. Transcripts are kept for up to 7 days after the last activity and can be reviewed by the site administrator for support and security. Nupa also receives the current portfolio view and any portfolio text you select as context; it does not capture your screen or other browser content. Keep sensitive details and credentials out of chat; use only requested fields in the first-party inquiry form.';
-  }
-  if (els.tourLegal) {
-    els.tourLegal.innerHTML = fr
-      ? 'En démarrant la visite vocale, vous autorisez l’accès au microphone pour cet onglet. Vous pouvez arrêter en tout temps. <a href="/privacy/" target="_blank" rel="noopener">Politique de confidentialité</a> · <a href="/terms/" target="_blank" rel="noopener">Conditions d’utilisation</a>'
-      : 'By starting the voice tour, you allow microphone access for this tab. You can stop at any time. <a href="/privacy/" target="_blank" rel="noopener">Privacy Policy</a> · <a href="/terms/" target="_blank" rel="noopener">Terms of Use</a>';
+      ? 'L’audio de votre microphone est transmis à Google Gemini pour traitement en temps réel. Votre navigateur vous demandera l’autorisation d’utiliser le microphone. Vous pouvez arrêter en tout temps.'
+      : 'Your microphone audio is sent to Google Gemini for real-time processing. Your browser will ask for microphone permission. You can stop at any time.';
   }
   if (els.tourStart) {
-    els.tourStart.textContent = fr ? 'Autoriser le microphone et démarrer' : 'Allow microphone and start';
-    els.tourStart.setAttribute('aria-label', fr
-      ? 'Autoriser le microphone et démarrer la visite vocale de Nupa'
-      : 'Allow microphone and start the Nupa voice tour');
+    els.tourStart.textContent = fr ? 'Démarrer la visite vocale' : 'Start voice tour';
+    els.tourStart.setAttribute('aria-label', els.tourStart.textContent);
   }
-  if (els.tourText) els.tourText.textContent = fr ? 'Utiliser le clavardage texte' : 'Use text chat instead';
+  if (els.tourText) els.tourText.textContent = fr ? 'Utiliser le texte' : 'Use text instead';
   if (els.tourDismiss) els.tourDismiss.textContent = fr ? 'Pas maintenant' : 'Not now';
   if (els.micCopy) {
     els.micCopy.textContent = fr
-      ? 'La voix de Nupa utilise votre microphone et transmet l’audio à Google Gemini pour un traitement en temps réel. Les transcriptions sont conservées jusqu’à 7 jours après la dernière activité. Gardez les renseignements sensibles, confidentiels et les identifiants secrets hors du clavardage.'
-      : 'Nupa’s voice uses your microphone and streams audio to Google Gemini for real-time processing. Transcripts are stored for up to 7 days after the last activity. Keep sensitive, confidential details and credentials out of chat.';
+      ? 'En démarrant la voix, l’audio de votre microphone sera transmis à Google Gemini pour traitement en temps réel. Votre navigateur vous demandera l’autorisation du microphone.'
+      : 'Starting voice sends your microphone audio to Google Gemini for real-time processing. Your browser will ask for microphone permission.';
   }
-  if (els.micAllow) els.micAllow.textContent = fr ? 'Autoriser le microphone' : 'Allow microphone';
-  if (els.micCancel) els.micCancel.textContent = fr ? 'Annuler' : 'Cancel';
   if (els.disclaimer) {
     els.disclaimer.innerHTML = fr
       ? 'Nupa peut se tromper. Gardez les identifiants secrets et renseignements sensibles hors du clavardage; utilisez uniquement les coordonnées demandées dans le formulaire. <a href="/privacy/" target="_blank" rel="noopener">Confidentialité</a> · <a href="/terms/" target="_blank" rel="noopener">Conditions</a>'
@@ -1111,7 +1053,7 @@ function showConsent(intent = 'panel') {
   els.consent.hidden = false;
   els.consentError.textContent = '';
   updatePill();
-  setTimeout(() => els.consentAge?.focus({ preventScroll: true }), 40);
+  setTimeout(() => els.consentBtn?.focus({ preventScroll: true }), 40);
 }
 
 function showBody() {
@@ -1121,23 +1063,20 @@ function showBody() {
   els.body.hidden = false;
 }
 
-function showMicConsent() {
-  if (sessionStorage.getItem(MIC_CONSENT_STORE) === '1') return Promise.resolve(true);
-  if (!els.micGate || !els.micConsent) return Promise.resolve(false);
+async function prepareVoice() {
+  if (!state.consent) {
+    showConsent('voice');
+    return;
+  }
+  if (!state.ready) {
+    const ready = await init({ silent: true, consentIntent: 'voice' });
+    if (!ready) return;
+  }
+  if (!state.ready) return;
   updateLegalCopy();
-  return new Promise((resolve) => {
-    state.micConsentResolver = resolve;
-    els.micGate.hidden = false;
-    els.micAllow?.focus({ preventScroll: true });
-  });
-}
-
-function resolveMicConsent(allowed) {
-  if (!els.micGate) return;
-  els.micGate.hidden = true;
-  const resolve = state.micConsentResolver;
-  state.micConsentResolver = null;
-  if (resolve) resolve(Boolean(allowed));
+  // Keep the disclosure visible beside the control. The next activation
+  // invokes the native browser permission request directly.
+  els.pillVoice?.focus({ preventScroll: true });
 }
 
 function showVoiceError(message) {
@@ -2092,7 +2031,7 @@ function scheduleVoiceRecovery(code, muted = false) {
       return;
     }
     liveDiagnostic('recovery_started');
-    const started = await startVoice({ openPanel: false, skipMicConsent: true, recovery: true, muted });
+    const started = await startVoice({ openPanel: false, recovery: true, muted });
     if (!started) liveDiagnostic('recovery_failed');
   }, VOICE_TIMEOUTS.recovery);
   setState('reconnecting');
@@ -2475,15 +2414,17 @@ async function prepareExploreTour() {
 async function startVoiceTour() {
   if (!els.tourStart) return;
   els.tourError.textContent = '';
-  sessionStorage.setItem(MIC_CONSENT_STORE, '1');
   hideTourPanel();
+  // Begin the browser permission request synchronously from the visitor's
+  // activation before asynchronous portfolio navigation can consume it.
+  const start = startVoice({ openPanel: false, tour: true });
   try { await window.NourOS?.navigateTo?.('home'); } catch {}
-  const started = await startVoice({ openPanel: false, skipMicConsent: true, tour: true });
+  const started = await start;
   if (started) return;
   showTourPanel();
   els.tourError.textContent = state.voiceError || (state.locale === 'fr'
-    ? 'La visite vocale n’a pas pu démarrer. Autorisez le microphone ou utilisez le clavardage texte.'
-    : 'The voice tour could not start. Allow microphone access or use text chat.');
+    ? 'La visite vocale n’a pas pu démarrer. Vous pouvez autoriser le microphone dans votre navigateur ou utiliser le texte.'
+    : 'The voice tour could not start. You can allow microphone access in your browser or use text instead.');
 }
 
 function startExploreIntroIfNeeded() {
@@ -4417,7 +4358,7 @@ function startVoice(options) {
   return pendingVoiceStart = starting;
 }
 
-async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent = false, tour = false, recovery = false, muted = false } = {}) {
+async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, recovery = false, muted = false } = {}) {
   if (voice.stopping || state.resetting || state.busy || state.submitting) return false;
   if (voiceIsActive()) {
     if (shouldOpenPanel) openPanel();
@@ -4454,11 +4395,6 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, skipMicConsent
   }
   if (intentGeneration !== voice.generation) return false;
   if (shouldOpenPanel) openPanel();
-  if (!skipMicConsent && sessionStorage.getItem(MIC_CONSENT_STORE) !== '1') {
-    const allowed = await showMicConsent();
-    if (!allowed || intentGeneration !== voice.generation) return false;
-    sessionStorage.setItem(MIC_CONSENT_STORE, '1');
-  }
   clearVoiceError();
   voice.starting = true;
   voice.stopping = false;
@@ -4825,7 +4761,6 @@ async function sendTourPromptIfNeeded() {
 
 function endVoiceOnPageHide() {
   cancelVoiceRecovery();
-  resolveMicConsent(false);
   if (!voice.active && !voice.starting) { voice.generation++; return; }
   if (voice.gateway) {
     voice.endReason = 'page_hidden';
@@ -4912,7 +4847,6 @@ async function stopVoice() {
   voice.lifecycle?.abort();
   voice.lifecycle = null;
   pendingVoiceStart = null;
-  resolveMicConsent(false);
   voice.stopping = true;
   voice.active = false;
   voice.socketOpen = false;

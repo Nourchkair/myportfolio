@@ -206,6 +206,7 @@ check('API reports BUSY during transitions',busyResult.ok===false&&busyResult.er
 
 /* ---------- voice pipeline contracts ---------- */
 const companionSource=read('src/ai-nour/companion.js');
+const micClickFlow=companionSource.match(/els\.pillVoice\.addEventListener\('click',[\s\S]*?\n  \}\);/)?.[0]||'';
 const livePromptSource=read('ai-nour/src/sessions/manager.js');
 check('voice worklet exists',exists('src/ai-nour/audio-worklet.js'));
 check('voice pipeline uses AudioWorklet',/audioWorklet\.addModule/.test(companionSource)&&/nupa-mic-resampler/.test(companionSource));
@@ -231,7 +232,7 @@ check('context priority prefers latest selection and route',/Context priority is
 check('manual navigation invalidates presentation state',/presentationEnd/.test(read('src/ai-nour/companion.js'))&&/manual navigation/i.test(read('ai-nour/src/sessions/manager.js')));
 check('managed presentation applies workflow camera effects without repositioning panels',/applyOpeningVisual/.test(read('src/ai-nour/companion.js'))&&/traceConnection/.test(read('src/ai-nour/companion.js'))&&/zoomToElement/.test(read('src/ai-nour/companion.js'))&&!/ai-focus-panel/.test(read('src/ai-nour/companion.css'))&&!/applyFocusPanel/.test(read('src/app/presentation.js')));
 check('presentation emphasis avoids rectangular outlines',!/outline:\s*1\.5px solid rgba\(255, 210, 161/.test(read('src/ai-nour/companion.css'))&&/\.ai-text-highlight/.test(read('src/ai-nour/companion.css')));
-check('microphone activation does not open the chat panel',/startVoice\(\{ openPanel: false \}\)/.test(companionSource)&&/ainourMicGate/.test(companionSource));
+check('microphone disclosure is accessible and one activation reaches browser permission',/class="ainour-mic-disclosure" id="ainourMicCopy"/.test(companionSource)&&/aria-describedby="ainourMicCopy"/.test(companionSource)&&/if \(!state\.consent\) showConsent\('voice'\);\s*else void startVoice\(\{ openPanel: false \}\)/.test(micClickFlow)&&/navigator\.mediaDevices\.getUserMedia\(micConstraints\(\)\)/.test(companionSource)&&!/ainourMicStart|ainourMicCancel|ainourMicPrompt/.test(companionSource));
 check('prepayment depletion is treated as non-retryable quota',/isQuotaCloseReason/.test(companionSource)&&/prepayment/.test(read('src/ai-nour/live-errors.js'))&&/prepayment credits are depleted/.test(companionSource));
 check('text provider failures use specific messages',/GEMINI_TEXT_HTTP_ERROR/.test(companionSource)&&/prepayment credits are depleted/.test(companionSource));
 check('API destination overrides are allowlisted',/resolveApiBase/.test(companionSource)&&/TRUSTED_API_ORIGINS/.test(read('src/ai-nour/api-destination.js'))&&/api\.nourchkair\.com/.test(read('src/ai-nour/api-destination.js')));

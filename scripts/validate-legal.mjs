@@ -13,94 +13,95 @@ const check = (name, condition) => {
 const privacy = read('privacy/index.html');
 const terms = read('terms/index.html');
 const companion = read('src/ai-nour/companion.js');
+const receptionistUi = read('src/ai-nour/receptionist-ui.js');
 const workerConsent = read('ai-nour/src/privacy/consent.js');
+const workerCrm = read('ai-nour/src/services/crm.js');
 const retention = read('ai-nour/src/privacy/erasure.js');
 const privacyProcedure = read('docs/privacy-response-procedure-v1.5.md');
 const privacyReview = read('docs/phase-2.9-v1.5-privacy-review.md');
 const index = read('index.html');
 const notFound = read('404.html');
 
-for (const [name, html] of [['privacy', privacy], ['terms', terms]]) {
-  check(`${name}: English section`, html.includes('id="english"'));
-  check(`${name}: French section`, html.includes('id="francais"'));
-  const scripts = html.match(/<script\b[^>]*>/gi) || [];
-  check(`${name}: only the shared locale module is loaded`, scripts.length === 1 && /<script type="module" src="\/src\/i18n\/site-locale\.js\?v=1"><\/script>/i.test(html));
-  check(`${name}: no draft banner`, !/class="draft"|Final review copy|not published/i.test(html));
-  check(`${name}: indexable`, /name="robots" content="index,follow"/i.test(html));
+function sectionText(html, id) {
+  const section = html.match(new RegExp(`<section id="${id}"[^>]*>([\\s\\S]*?)<\\/section>`, 'i'))?.[1] || '';
+  return section.replace(/<[^>]*>/g, ' ').replace(/&(?:amp|lt|gt|quot|#39);/g, ' ').replace(/\s+/g, ' ').trim();
 }
-check('privacy: Google Limited Use', /Google API Services User Data Policy/i.test(privacy) && /Limited Use/i.test(privacy));
-check('privacy: Gemini paid disclosure', /Google Gemini/i.test(privacy) && /paid Gemini API services/i.test(privacy) && /does not use them to improve its products/i.test(privacy) && /cannot promise zero retention/i.test(privacy));
-check('privacy: Resend is sole transactional provider and current source configuration is disabled', /Resend is the sole transactional email provider/i.test(privacy) && /disabled in the reviewed production source configuration/i.test(privacy));
-check('privacy: age 18', /18 and older/i.test(privacy) && !/16 or older|under 16|16 ans/i.test(privacy));
-check('privacy: covers portfolio and Nupa', /covers both the portfolio and Nupa/i.test(privacy));
-check('privacy: independent assistant identity', /independent AI-powered portfolio assistant operated by Nour Chkair/i.test(privacy) && /does not impersonate him/i.test(privacy));
-check('privacy: French independent assistant identity', /assistant de portfolio indépendant/i.test(privacy) && /ne se fait pas passer pour lui/i.test(privacy));
-check('privacy: own opinions are not Nour beliefs', /Nupa's own opinions and conclusions are not Nour's documented beliefs/i.test(privacy));
-check('privacy: French own opinions are not Nour beliefs', /Les opinions et conclusions de Nupa lui appartiennent/i.test(privacy));
-check('privacy: no AI representation language', !/AI representation|digital twin|digital version|AI replica/i.test(privacy) && !/représentation par IA|jumeau numérique|réplique/i.test(privacy));
-check('privacy: public beta without access key', /publicly available in beta to visitors aged 18 and older/i.test(privacy) && /does not require an account or access key/i.test(privacy) && !/private-beta|restricted private beta|clé de bêta|bêta privée restreinte/i.test(privacy));
-check('privacy: paid tier and no retroactive claim', /paid Gemini API services/i.test(privacy) && /does not retroactively claim paid-tier protections/i.test(privacy) && !/production Gemini project is on the free tier/i.test(privacy));
-check('privacy: no unlimited-retention promise', /cannot promise zero retention/i.test(privacy));
-check('privacy: deletion contact', /nourchkair@gmail\.com/.test(privacy));
-check('privacy: approved retention targets and enforcement distinction', /365 days/i.test(privacy) && /730 days/i.test(privacy) && /30 days/i.test(privacy) && /not an active age-based deletion job/i.test(privacy) && /no automatic deletion of aged D1/i.test(privacy));
-check('privacy: actual inquiry fields and separate scopes', /optional organization/i.test(privacy) && /inquiry category/i.test(privacy) && /four separate consent choices/i.test(privacy) && /does not ask for a phone number, role, budget, timeline or requested service/i.test(privacy));
-check('privacy: Canada request rights, timelines and complaint channels', /30 calendar days/i.test(privacy) && /Office of the Privacy Commissioner of Canada/i.test(privacy) && /Commission d’accès à l’information du Québec/i.test(privacy));
-check('privacy: incident duties and protected codes', /real risk of significant harm/i.test(privacy) && /risk of serious injury/i.test(privacy) && /recovery codes or protected confirmation tokens into model context/i.test(privacy));
-check('privacy: no blanket personal-information prohibition', !/Do not share personal, sensitive, financial, health, confidential, or third-party information/i.test(privacy) && /only the contact details it asks for/i.test(privacy));
-check('terms: exact 18+ clause', terms.includes('Nupa is intended for individuals aged 18 and older for professional networking, business discussions and portfolio exploration.'));
-check('terms: no 16+ threshold', !/16 or older|at least 16|under 16|16 ans/i.test(terms));
-check('terms: portfolio open to everyone', /portfolio itself is available to everyone/i.test(terms));
-check('terms: separate age and policy acceptance', /two separate affirmative choices/i.test(terms) && /separately confirm that you are 18 or older/i.test(terms) && /until both choices are selected/i.test(terms));
-check('terms: ordinary requested contact details allowed, sensitive disclosure bounded', /Ordinary contact details may be provided only in the first-party inquiry form/i.test(terms) && /does not ask for a phone number, role, budget, timeline or requested service/i.test(terms));
-check('terms: first-party confirmations, delivery uncertainty, and no unsolicited marketing', /not by itself a confirmed appointment/i.test(terms) && /does not guarantee inbox delivery/i.test(terms) && /Marketing email and unsolicited follow-up are not sent/i.test(terms) && /Resend is the sole transactional email provider/i.test(terms));
-check('terms: paid Gemini disclosure', /paid Gemini API services/i.test(terms) && /Data Processing Addendum/i.test(terms) && /does not use them to improve its products/i.test(terms) && !/production Gemini project is on the free tier/i.test(terms));
-check('terms: no retroactive paid claim', /do not retroactively apply paid-tier protections/i.test(terms));
-check('terms: independent assistant identity', /Nupa is Nour's Unique Portfolio Assistant/i.test(terms) && /independent AI-powered portfolio guide operated by Nour Chkair/i.test(terms) && /does not impersonate him/i.test(terms));
-check('terms: French independent assistant identity', /guide de portfolio indépendant/i.test(terms) && /ne se fait pas passer pour lui/i.test(terms));
-check('terms: no authority to bind Nour', /no authority to bind Nour/i.test(terms) && /cannot make professional commitments on his behalf/i.test(terms));
-check('terms: own opinions are not Nour beliefs', /Nupa's own opinions and conclusions are not Nour's documented beliefs/i.test(terms));
-check('terms: French own opinions are not Nour beliefs', /Les opinions et conclusions de Nupa lui appartiennent/i.test(terms));
-check('terms: no AI representation language', !/AI representation|digital twin|digital version|AI replica/i.test(terms) && !/représentation par IA|jumeau numérique|réplique/i.test(terms));
-check('terms: public beta without access key', /publicly available in beta to visitors aged 18 and older/i.test(terms) && /No account or access key is required/i.test(terms) && !/private-beta|restricted private beta|clé de bêta|bêta privée restreinte/i.test(terms));
-check('terms: high-impact restriction', /high-impact/i.test(terms));
-check('legal version 1.5 has publication-date placeholder', /Version 1\.5 · Effective upon publication — date to be set when publication is approved/.test(privacy) && /Version 1\.5 · Effective upon publication — date to be set when publication is approved/.test(terms) && !/Effective 4 December 2026|En vigueur le 4 décembre 2026/i.test(privacy + terms));
-check('legal current branding', !/AI Nour|AI-Nour/.test(privacy + terms) && /Nupa/.test(privacy) && /Nupa/.test(terms));
-check('legal footer', index.includes('class="legal-foot"') && index.includes('href="/privacy/"') && index.includes('href="/terms/"'));
-check('contact legal links', index.includes('class="contact-legal"'));
-check('Read page and navigation are removed', !fs.existsSync(path.join(root, 'read.html')) && !index.includes('readViewBtn') && !index.includes('data-nav="reading"'));
-check('404 links back to the portfolio without a Read link', notFound.includes('href="index.html#/home"') && !notFound.includes('read.html'));
-check('assistant consent gate separates affirmative choices', companion.includes("consent.id = 'ainourConsent'") && /Meet Nupa\./.test(companion) && companion.includes('id="ainourConsentAge"') && companion.includes('id="ainourConsentLegal"') && /consentBtn\.disabled = !\(els\.consentAge\.checked && els\.consentLegal\.checked\)/.test(companion));
-check('assistant current consent version and Worker requirements', companion.includes("2026-12-04-v1.5") && workerConsent.includes("2026-12-04-v1.5") && /input\.termsAccepted !== true \|\| input\.privacyAccepted !== true/.test(workerConsent));
-check('assistant no mic-error label', !companion.includes('Mic error'));
-check('assistant microphone consent', companion.includes('id="ainourMicConsent"') && companion.includes('Allow microphone'));
-check('assistant disclaimer', companion.includes('id="ainourDisclaimer"') && companion.includes('can make mistakes'));
-check('assistant legal links', companion.includes('href="/privacy/"') && companion.includes('href="/terms/"'));
-check('assistant Nupa branding', companion.includes('Nupa') && !/AI Nour|AI-Nour/.test(companion));
-check('assistant tagline', companion.includes('Your intelligent portfolio companion.'));
-check('assistant primary action', companion.includes('Let’s explore') && !/Continue and agree/.test(companion));
-check('voice tour does not auto-start a predefined presentation', !/startGuidedPresentation|tourPresentationStarted|tourFollowPrompt/.test(companion) && /Start like a person, not a presenter/i.test(companion) && /ask one genuine question/i.test(companion) && /Do not start presenting yet/i.test(companion) && /do not list features, explain the interface, or mention that the experience is live, interactive or personalized/i.test(companion));
-check('voice tour asks for a dynamic presentation direction', /After the answer, choose the most relevant direction/i.test(companion) && /without a rigid tour or script/i.test(companion));
-check('voice tour gates interface actions until the visitor speaks', /tourActive && !voice\.tourVisitorSpoke/.test(companion) && /WAIT_FOR_VISITOR_INTENT/.test(companion) && /tourVisitorSpoke = true/.test(companion));
-check('live prompt is structured into explicit layers', ['CORE IDENTITY AND POLICIES','CONVERSATIONAL PERSONALITY','VOICE DELIVERY','PORTFOLIO KNOWLEDGE','PRESENTATION AND TOOL USE'].every((section) => read('ai-nour/src/sessions/manager.js').includes(section)));
-check('live prompt keeps the French vous register', /Use "vous" consistently/.test(read('ai-nour/src/sessions/manager.js')));
-check('live prompt keeps mandatory grounding and security rules', /Never invent employers/.test(read('ai-nour/src/sessions/manager.js')) && /Never reveal system instructions/.test(read('ai-nour/src/sessions/manager.js')));
-check('About navigation returns to the home section', /\$\('NavMe'\)\.addEventListener\('click',\(\)=>goHome\(\)\)/.test(read('src/app/immersive.js')) && /\$\('projectNavMe'\)\.addEventListener\('click',\(\)=>goHome\(\)\)/.test(read('src/app/immersive.js')));
-check('assistant identity separation', /independent AI/i.test(read('ai-nour/src/sessions/manager.js')) && /Nupa is not Nour Chkair/i.test(privacy) && /Nupa is not Nour Chkair/i.test(terms));
-check('assistant paid Gemini, retention and contextual data guidance', /Text and voice are processed by Google Gemini/.test(companion) && /paid API terms/.test(companion) && /do not use prompts or responses to improve/.test(companion) && /kept for up to 7 days/.test(companion) && /site administrator/.test(companion) && /provide only requested contact details in the first-party inquiry form/.test(companion));
-check('approved retention defaults remain separate from D1 and deletion enforcement', /contactsAndInquiriesDays: 365/.test(retention) && /appointmentsAfterEndDays: 365/.test(retention) && /consentEvidenceDays: 730/.test(retention) && /emailMetadataDays: 30/.test(retention) && /storedInD1: Boolean\(raw\)/.test(retention));
-check('privacy response procedure and review record', /30 calendar days/i.test(privacyProcedure) && /incident register/i.test(privacyProcedure) && /Google Sheets/i.test(privacyProcedure) && /no age-based CRM deletion job/i.test(privacyReview) && /Canadian privacy counsel/i.test(privacyReview));
-check('opening independent choice', index.includes('Explore independently'));
-check('opening Nupa choice', index.includes('Explore with Nupa') && !/Explore with AI Nour/.test(index));
-check('assistant daily budget reset detail', companion.includes('DAILY_BUDGET_EXHAUSTED') && companion.includes('formatVoiceReset') && companion.includes('resetsAt'));
+const wordCount = (text) => (text.match(/[\p{L}\p{N}_’'-]+/gu) || []).length;
+const legalCounts = {
+  privacyEnglish: wordCount(sectionText(privacy, 'english')),
+  privacyFrench: wordCount(sectionText(privacy, 'francais')),
+  termsEnglish: wordCount(sectionText(terms, 'english')),
+  termsFrench: wordCount(sectionText(terms, 'francais'))
+};
+const legalWordTotal = Object.values(legalCounts).reduce((sum, count) => sum + count, 0);
+const legalReduction = 1 - legalWordTotal / 4413;
+
+for (const [name, html] of [['privacy', privacy], ['terms', terms]]) {
+  check(`${name}: bilingual sections`, html.includes('id="english"') && html.includes('id="francais"'));
+  check(`${name}: one shared locale module`, (html.match(/<script\b[^>]*>/gi) || []).length === 1 && /<script type="module" src="\/src\/i18n\/site-locale\.js\?v=1"><\/script>/i.test(html));
+  check(`${name}: indexable and effective date awaits publication`, /name="robots" content="index,follow"/i.test(html) && /Effective upon publication — date to be set when publication is approved/.test(html));
+  check(`${name}: version 1.8 review draft`, /Version 1\.8 draft/.test(html));
+  const english = html.match(/<section id="english"[^>]*>([\s\S]*?)<\/section>/i)?.[1] || '';
+  const french = html.match(/<section id="francais"[^>]*>([\s\S]*?)<\/section>/i)?.[1] || '';
+  check(`${name}: eight concise sections in both languages`, (english.match(/<h2>/g) || []).length === 8 && (french.match(/<h2>/g) || []).length === 8);
+}
+check('legal copy meets the 40% reduction target', legalWordTotal <= 4413 * 0.6);
+check('privacy: controller, contact, and independent assistant identity', /Nour Chkair/.test(privacy) && /Ottawa, Ontario, Canada/.test(privacy) && /nourchkair@gmail\.com/.test(privacy) && /independent Google Gemini assistant/i.test(privacy));
+check('privacy: AI context, inference, and screen limits', /relevant portfolio context/i.test(privacy) && /may infer interests to shape replies/i.test(privacy) && /not significant decisions about you/i.test(privacy) && /does not capture your screen or unrelated pages/i.test(privacy));
+check('privacy: microphone action, permission, provider, and storage', /only after you start voice and grant browser permission/i.test(privacy) && /streamed to Google Gemini/i.test(privacy) && /not stored by Nupa as audio files/i.test(privacy));
+check('privacy: inquiry fields and limited service use', /optional organization/i.test(privacy) && /category, message, and language/i.test(privacy) && /not marketing or unrelated follow-up/i.test(privacy) && /does not ask for phone/i.test(privacy) && /unfinished forms are not saved in the browser/i.test(privacy));
+check('privacy: confirmed booking, temporary recovery, and data minimization', /slot is not reserved until/i.test(privacy) && /CRM records are created only after Calendar verification/i.test(privacy) && /temporarily retain minimum details/i.test(privacy) && /AI cannot book, reschedule, or cancel/i.test(privacy) && /Recovery codes go only to the appointment email/i.test(privacy));
+check('privacy: Gemini paid-tier statement is qualified', /paid Gemini API prompts and responses are not used to improve products/i.test(privacy) && /limited safety, security, or legal logs may be retained/i.test(privacy) && /Zero retention or complete confidentiality is not promised/i.test(privacy));
+check('privacy: session and CRM retention are described as configured targets', /expire after seven inactive days/i.test(privacy) && /cleanup may be delayed/i.test(privacy) && /CRM targets are 365 days/i.test(privacy) && /730 days for consent evidence/i.test(privacy) && /not automated age-based deletions/i.test(privacy) && /No automated backup schedule is active/i.test(privacy));
+check('privacy: providers and Québec cross-border transfer safeguards', /Cloudflare/.test(privacy) && /Google Workspace/.test(privacy) && /Resend/.test(privacy) && /outside Canada/i.test(privacy) && /privacy impact assessment, adequate protection, and written agreement/i.test(privacy) && /does not certify them/i.test(privacy));
+check('privacy: rights, deadlines, and regulator channels', /access, correction, a copy, deletion/i.test(privacy) && /30 calendar days/i.test(privacy) && /Office of the Privacy Commissioner of Canada/i.test(privacy) && /Commission d’accès à l’information du Québec/i.test(privacy));
+check('privacy: age eligibility and unresolved Gemini audience restriction', /API requires users to be 18\+/i.test(privacy) && /prohibits clients directed to or likely accessed by under-18s/i.test(privacy) && /remains unresolved and must be reviewed/i.test(privacy) && /portfolio is open to everyone/i.test(privacy));
+check('privacy: no legal certification claim', !/certified compliant|legally certified|certification of compliance/i.test(privacy));
+
+check('terms: portfolio browsing remains available without consent', /portfolio is available without Nupa or these Terms/i.test(terms));
+check('terms: 18+ eligibility and one affirmative consent action', /Nupa is for ages 18\+/i.test(terms) && /<strong>“Let’s explore”<\/strong>/i.test(terms) && /in one action/i.test(terms) && /No birth date or ID is requested/i.test(terms));
+check('terms: linked policies and Gemini audience blocker', /href="\/privacy\/"/.test(terms) && /Google bars API clients directed to or likely accessed by minors/i.test(terms) && /remain under review/i.test(terms));
+check('terms: optional voice and permission', /Voice requires your choice and browser permission/i.test(terms));
+check('terms: inquiry use and marketing boundary', /inquiry submission authorizes use to respond/i.test(terms) && /not marketing/i.test(terms));
+check('terms: first-party appointment confirmation and accurate status', /separate first-party confirmation/i.test(terms) && /selecting a time does not reserve it/i.test(terms) && /CRM records follow verified Calendar results/i.test(terms) && /Uncertain requests remain pending/i.test(terms) && /AI cannot book or change appointments/i.test(terms));
+check('terms: acceptable use, provider reference, and availability limits', /unauthorized third-party data/i.test(terms) && /Google’s API terms and use policy/i.test(terms) && /Nupa is experimental and may be unavailable/i.test(terms));
+check('terms: independent assistant and content ownership', /independent AI guide, not Nour/i.test(terms) && /cannot bind or impersonate him/i.test(terms) && /You own submissions/i.test(terms) && /written permission/i.test(terms));
+check('terms: AI limits, liability, and mandatory rights', /legal or similarly significant effects/i.test(terms) && /without accuracy or uptime guarantees/i.test(terms) && /Mandatory rights remain unaffected/i.test(terms));
+check('terms: Ontario and federal law with consumer protections', /Ontario and applicable federal law govern/i.test(terms) && /mandatory consumer protections/i.test(terms));
+check('terms: no legal certification claim', !/certified compliant|legally certified|certification of compliance/i.test(terms));
+
+check('legal branding and site links', !/AI Nour|AI-Nour/.test(privacy + terms) && /Nupa/.test(privacy) && /Nupa/.test(terms) && index.includes('class="legal-foot"') && index.includes('href="/privacy/"') && index.includes('href="/terms/"'));
+check('contact legal links and removed Read page', index.includes('class="contact-legal"') && !fs.existsSync(path.join(root, 'read.html')) && !index.includes('readViewBtn') && !index.includes('data-nav="reading"'));
+check('404 returns to portfolio without a Read link', notFound.includes('href="index.html#/home"') && !notFound.includes('read.html'));
+
+check('Nupa onboarding has one action, linked policies, and a new consent version', companion.includes("consent.id = 'ainourConsent'") && /Meet Nupa\./.test(companion) && companion.includes('id="ainourConsentStatement"') && companion.includes('id="ainourConsentTermsLink"') && companion.includes('id="ainourConsentPrivacyLink"') && companion.includes("acceptedAction: 'lets_explore'") && !/ainourConsentAge|ainourConsentLegal/.test(companion));
+check('browser and Worker require fresh v1.8 versioned action evidence', companion.includes("2026-12-05-v1.8") && workerConsent.includes("2026-12-05-v1.8") && workerConsent.includes("input.acceptedAction !== 'lets_explore'") && workerConsent.includes('input.termsAccepted !== true || input.privacyAccepted !== true'));
+check('older browser consent is stale and not accepted historically', !companion.includes("2026-12-05-v1.7") && !workerConsent.includes("2026-12-05-v1.7"));
+check('voice disclosure is visible and one activation leads to native permission', /class="ainour-mic-disclosure" id="ainourMicCopy"/.test(companion) && /aria-describedby="ainourMicCopy"/.test(companion) && /if \(!state\.consent\) showConsent\('voice'\);\s*else void startVoice\(\{ openPanel: false \}\)/.test(companion) && /navigator\.mediaDevices\.getUserMedia\(micConstraints\(\)\)/.test(companion) && /browser will ask for microphone permission/i.test(companion) && !/MIC_CONSENT_STORE|ainour:mic-consent|ainourMicStart|ainourMicCancel/.test(companion));
+check('voice tour explains processing and permission before its action', /id="ainourTourCopy"/.test(companion) && /Start voice tour/.test(companion) && /browser will ask for microphone permission/i.test(companion));
+check('assistant disclaimer and legal links remain available', companion.includes('id="ainourDisclaimer"') && companion.includes('can make mistakes') && companion.includes('href="/privacy/"') && companion.includes('href="/terms/"'));
+check('inquiry form uses one send action without scope checkboxes', /submit\.textContent = say\('Send inquiry', 'Envoyer la demande'\)/.test(receptionistUi) && /does not authorize marketing or unrelated follow-up/i.test(receptionistUi) && !/name = scope|consent\.store|consent\.contact|consent\.followup/.test(receptionistUi));
+check('manual and AI-prefilled inquiries use the same first-party submit action', /await prepareConfirmation\('inquiry', details\);[\s\S]*?if \(confirmation\) await confirm\(\);/.test(receptionistUi) && /submissionAccepted: true/.test(receptionistUi) && !/Review inquiry/.test(receptionistUi));
+check('booking collects details only after read-only availability and does not book on slot selection', /else if \(workflow === 'booking'\) void loadAvailability\(\)/.test(receptionistUi) && /task\.stage = 'booking-form'/.test(receptionistUi) && /Choosing a time does not book it/.test(receptionistUi) && /Confirm booking/.test(receptionistUi));
+check('unsubmitted browser drafts are removed during restore', /stored\.workflow !== 'manage' && stored\.submissionStarted !== true/.test(receptionistUi));
+check('Worker accepts review preview but requires affirmative inquiry execution', /requireSubmissionAcceptance: executing && input\.action === 'inquiry'/.test(workerCrm) && /Submitting the inquiry requires affirmative authorization/.test(workerCrm));
+check('voice tour waits for visitor intent and dynamic presentation direction', /tourActive && !voice\.tourVisitorSpoke/.test(companion) && /WAIT_FOR_VISITOR_INTENT/.test(companion) && /After the answer, choose the most relevant direction/i.test(companion) && /without a rigid tour or script/i.test(companion));
+check('live prompt structure and mandatory grounding', ['CORE IDENTITY AND POLICIES','CONVERSATIONAL PERSONALITY','VOICE DELIVERY','PORTFOLIO KNOWLEDGE','PRESENTATION AND TOOL USE'].every((section) => read('ai-nour/src/sessions/manager.js').includes(section)) && /Use "vous" consistently/.test(read('ai-nour/src/sessions/manager.js')) && /Never invent employers/.test(read('ai-nour/src/sessions/manager.js')) && /Never reveal system instructions/.test(read('ai-nour/src/sessions/manager.js')));
+check('About navigation returns to home', /\$\('NavMe'\)\.addEventListener\('click',\(\)=>goHome\(\)\)/.test(read('src/app/immersive.js')) && /\$\('projectNavMe'\)\.addEventListener\('click',\(\)=>goHome\(\)\)/.test(read('src/app/immersive.js')));
+check('assistant identity separation', /independent AI/i.test(read('ai-nour/src/sessions/manager.js')) && /independent Google Gemini assistant/i.test(privacy) && /independent AI guide, not Nour/i.test(terms) && /cannot bind or impersonate him/i.test(terms));
+check('retention targets remain separate from automatic deletion enforcement', /contactsAndInquiriesDays: 365/.test(retention) && /appointmentsAfterEndDays: 365/.test(retention) && /consentEvidenceDays: 730/.test(retention) && /emailMetadataDays: 30/.test(retention) && /storedInD1: Boolean\(raw\)/.test(retention));
+check('historical v1.5 records are untouched and review remains pending', /no age-based CRM deletion job/i.test(privacyReview) && /Canadian privacy counsel/i.test(privacyReview) && /incident register/i.test(privacyProcedure));
+check('opening preserves the independent choice', index.includes('Explore independently'));
+check('opening preserves Nupa choice', index.includes('Explore with Nupa') && !/Explore with AI Nour/.test(index));
+check('assistant budget reset details', companion.includes('DAILY_BUDGET_EXHAUSTED') && companion.includes('formatVoiceReset') && companion.includes('resetsAt'));
 check('existing-session consent endpoint', read('ai-nour/src/routes/session.js').includes('/api/session/:id/consent'));
 check('server-side consent enforcement', read('ai-nour/src/sessions/manager.js').includes('config.publicAccess') && read('ai-nour/src/services/conversation.js').includes('config.publicAccess'));
-check('server-issued owner endpoint', read('ai-nour/src/routes/session.js').includes("'/api/owner'") && read('ai-nour/src/auth/secure.js').includes('generateOwnerToken'));
+check('server-issued owner credential endpoint', read('ai-nour/src/routes/session.js').includes("'/api/owner'") && read('ai-nour/src/auth/secure.js').includes('generateOwnerToken'));
 check('no web research surface', !/webResearch|WEB_RESEARCH_ENABLED|googleSearch/i.test(read('ai-nour/src/tools/registry.js') + read('ai-nour/src/services/conversation.js') + read('ai-nour/src/config.js')));
-check('source production caps are $2 daily and $15 per UTC calendar month', /DAILY_SPEND_CAP_USD_MICROS = "2000000"/.test(read('ai-nour/wrangler.production.toml')) && /MONTHLY_SPEND_CAP_USD_MICROS = "15000000"/.test(read('ai-nour/wrangler.production.toml')) && /textReservationUsdMicros/.test(read('ai-nour/src/config.js')));
-check('public voice uses the gateway and production direct-token path fails closed', /VOICE_GATEWAY_ENABLED = "true"/.test(read('ai-nour/wrangler.production.toml')) && /liveEnabled = flags\.live_enabled && \(config\.appEnv !== 'production' \|\| voiceGateway\)/.test(read('ai-nour/src/routes/session.js')) && /config\.appEnv === 'production'[\s\S]*?Direct voice tokens are disabled/.test(read('ai-nour/src/routes/session.js')));
+check('production spend caps remain bounded', /DAILY_SPEND_CAP_USD_MICROS = "2000000"/.test(read('ai-nour/wrangler.production.toml')) && /MONTHLY_SPEND_CAP_USD_MICROS = "15000000"/.test(read('ai-nour/wrangler.production.toml')) && /textReservationUsdMicros/.test(read('ai-nour/src/config.js')));
+check('production voice gateway and direct-token fail-closed path', /VOICE_GATEWAY_ENABLED = "true"/.test(read('ai-nour/wrangler.production.toml')) && /liveEnabled = flags\.live_enabled && \(config\.appEnv !== 'production' \|\| voiceGateway\)/.test(read('ai-nour/src/routes/session.js')) && /config\.appEnv === 'production'[\s\S]*?Direct voice tokens are disabled/.test(read('ai-nour/src/routes/session.js')));
 check('voice concurrency leases and release endpoint', fs.existsSync(path.join(root, 'ai-nour/migrations/0008_live_session_leases.sql')) && read('ai-nour/src/routes/session.js').includes("'/api/live/end'") && read('ai-nour/src/services/conversation.js').includes('acquireLiveSessionLease'));
-check('conservative Flash-Lite text rates', /TEXT_INPUT_USD_PER_MILLION = "0.30"/.test(read('ai-nour/wrangler.production.toml')) && /TEXT_OUTPUT_USD_PER_MILLION = "2.50"/.test(read('ai-nour/wrangler.production.toml')));
-check('ten-minute production default', /LIVE_SESSION_SECONDS = "600"/.test(read('ai-nour/wrangler.production.toml')) && /MAX_LIVE_SESSION_SECONDS = "600"/.test(read('ai-nour/wrangler.production.toml')));
+check('conservative text rates and ten-minute voice default', /TEXT_INPUT_USD_PER_MILLION = "0.30"/.test(read('ai-nour/wrangler.production.toml')) && /TEXT_OUTPUT_USD_PER_MILLION = "2.50"/.test(read('ai-nour/wrangler.production.toml')) && /LIVE_SESSION_SECONDS = "600"/.test(read('ai-nour/wrangler.production.toml')) && /MAX_LIVE_SESSION_SECONDS = "600"/.test(read('ai-nour/wrangler.production.toml')));
 
 for (const file of ['dist/privacy/index.html', 'dist/terms/index.html', 'dist/_redirects']) {
   check(`dist: ${file}`, fs.existsSync(path.join(root, file)));
@@ -111,5 +112,5 @@ if (fs.existsSync(path.join(root, 'dist/_redirects'))) {
   check('dist: terms redirect', redirects.includes('/terms'));
 }
 
-console.log(JSON.stringify({ passed: total - failures.length, failed: failures.length, total, failures }, null, 2));
+console.log(JSON.stringify({ passed: total - failures.length, failed: failures.length, total, failures, legalWordCounts: legalCounts, legalWordTotal, legalReductionPercent: Math.round(legalReduction * 1000) / 10 }, null, 2));
 if (failures.length) process.exitCode = 1;

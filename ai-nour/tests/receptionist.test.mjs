@@ -19,8 +19,9 @@ import { readFlags } from '../src/controls/flags.js';
 const H = 3_600_000;
 const start = Date.UTC(2026, 11, 9, 15); // Wednesday, 10 AM in Toronto.
 const address = 'visitor@example.invalid';
-const inquiry = { fullName: 'Synthetic Visitor', email: address, summary: 'Discuss a portfolio project', inquiryType: 'consulting', consent: { store: true, contact: true, transactional_email: true, followup: false } };
+const inquiry = { fullName: 'Synthetic Visitor', email: address, summary: 'Discuss a portfolio project', inquiryType: 'consulting', submissionAccepted: true };
 const period = (startUtc) => ({ startUtc, endUtc: startUtc + 20 * 60_000 });
+const bookingDetails = (startUtc, overrides = {}) => ({ fullName: 'Synthetic Visitor', email: address, organization: null, locale: 'en', ...period(startUtc), ...overrides });
 const inputs = (action, details, sessionId = 'session-a', requestKey = crypto.randomUUID()) => ({ action, details, sessionId, requestKey });
 const flags = {
   google_writes_enabled: true,
@@ -52,6 +53,10 @@ async function fixture(t) {
       return { ...bind(), bind };
     },
     async batch(statements) {
+      if (d1.failNextBatch) {
+        d1.failNextBatch = false;
+        throw new Error('synthetic D1 batch failure');
+      }
       sqlite.exec('BEGIN IMMEDIATE');
       try { const results = statements.map((s) => s.run()); sqlite.exec('COMMIT'); return results; }
       catch (error) { sqlite.exec('ROLLBACK'); throw error; }
@@ -80,13 +85,13 @@ async function fixture(t) {
   const config = { appEnv: 'development', crmWritesEnabled: true, publicAccess: true, adminEnabled: true, adminToken: 'local-test-admin-token', limits: { rateLimitWindowMs: 600_000 }, email: { provider: 'resend', maxAttempts: 3, sendEnabled: true, approvedVisitors: [address], internalTo: 'operator@example.invalid', resendApiKey: 'synthetic', resendFrom: 'no-reply@example.invalid' } };
   const google = { configured: true, calendar };
   const crm = createCrmService({ db, config, google, clock });
-  for (const [id, ownerHash] of [['session-a', 'owner-a'], ['session-a2', 'owner-a'], ['session-b', 'owner-b']]) await db.createSession({ id, ownerHash, now, expiresAt: now + 100 * H, state: { consent: { age18: true, termsAccepted: true, privacyAccepted: true, termsVersion: CONSENT_VERSION, privacyVersion: CONSENT_VERSION, acceptedAt: now } } });
+  for (const [id, ownerHash] of [['session-a', 'owner-a'], ['session-a2', 'owner-a'], ['session-b', 'owner-b']]) await db.createSession({ id, ownerHash, now, expiresAt: now + 100 * H, state: { consent: { age18: true, termsAccepted: true, privacyAccepted: true, acceptedAction: 'lets_explore', termsVersion: CONSENT_VERSION, privacyVersion: CONSENT_VERSION, acceptedAt: now } } });
   const preview = (body, owner = 'owner-a') => crm.prepare({ owner, body });
   const finish = (body, confirmationToken, owner = 'owner-a') => crm.execute({ owner, body: { ...body, confirmationToken }, flags });
   const act = async (body, owner) => finish(body, (await preview(body, owner)).confirmationToken, owner);
   const add = async (owner = 'owner-a', details = inquiry) => (await act(inputs('inquiry', details, owner === 'owner-a' ? 'session-a' : 'session-b'), owner)).inquiryId;
-  const book = async () => (await act(inputs('booking', { inquiryId: await add(), ...period(start) }))).appointmentId;
-  return { db, sqlite, calendar, events, google, calls, crm, config, clock, advance: (ms) => { now += ms; }, preview, finish, act, add, book };
+  const book = async (details = bookingDetails(start)) => (await act(inputs('booking', details))).appointmentId;
+  return { db, d1, sqlite, calendar, events, google, calls, crm, config, clock, advance: (ms) => { now += ms; }, preview, finish, act, add, book };
 }
 
 test('confirmation is owner, session, action, key and detail bound; only one claim succeeds', async (t) => {
@@ -94,7 +99,7 @@ test('confirmation is owner, session, action, key and detail bound; only one cla
   const body = inputs('inquiry', inquiry);
   const token = (await f.preview(body)).confirmationToken;
   await assert.rejects(f.finish(body), { status: 403 });
-  for (const changed of [{ sessionId: 'session-a2' }, { requestKey: 'different-key' }, { details: { ...inquiry, summary: 'Changed' } }, { action: 'booking', details: { inquiryId: 'missing-id', ...period(start) } }]) await assert.rejects(f.finish({ ...body, ...changed }, token), (e) => [403, 404].includes(e.status));
+  for (const changed of [{ sessionId: 'session-a2' }, { requestKey: 'different-key' }, { details: { ...inquiry, summary: 'Changed' } }, { action: 'booking', details: bookingDetails(start) }]) await assert.rejects(f.finish({ ...body, ...changed }, token), (e) => [403, 404].includes(e.status));
   await assert.rejects(f.finish({ ...body, sessionId: 'session-b' }, token, 'owner-b'), { status: 403 });
   const race = await Promise.allSettled([f.finish(body, token), f.finish(body, token)]);
   assert.equal(race.filter((r) => r.status === 'fulfilled').length, 1);
@@ -104,12 +109,13 @@ test('confirmation is owner, session, action, key and detail bound; only one cla
   await assert.rejects(f.act(inputs('inquiry', inquiry)), { status: 409 });
   await assert.rejects(f.crm.status({ owner: 'owner-b', body: { sessionId: 'session-b', requestKey: body.requestKey } }), { status: 404 });
   const late = await f.preview(body);
-  f.advance(120_001);
+  assert.equal(late.expiresAt, f.clock() + 5 * 60_000);
+  f.advance(300_001);
   await assert.rejects(f.finish(body, late.confirmationToken), { status: 403 });
   assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS total FROM contacts').get().total, 1);
 });
 
-test('inquiry stores optional organization and locale while preserving separate consent scopes', async (t) => {
+test('inquiry submission records only its disclosed purposes with versioned evidence', async (t) => {
   const f = await fixture(t);
   const body = inputs('inquiry', { ...inquiry, organization: 'Synthetic Studio', locale: 'fr' });
   const prepared = await f.preview(body);
@@ -119,8 +125,23 @@ test('inquiry stores optional organization and locale while preserving separate 
   const contact = f.sqlite.prepare('SELECT organization,locale FROM contacts').get();
   assert.equal(contact.organization, 'Synthetic Studio');
   assert.equal(contact.locale, 'fr');
+  const consents = f.sqlite.prepare('SELECT scope,status,captured_at,source,evidence FROM consents ORDER BY scope').all();
+  assert.deepEqual(consents.map((row) => [row.scope, row.status]), [
+    ['contact', 'granted'], ['store', 'granted'], ['transactional_email', 'granted']
+  ]);
+  assert.ok(consents.every((row) => row.source === 'receptionist-v1.7'));
+  assert.ok(consents.every((row) => {
+    const evidence = JSON.parse(row.evidence);
+    return evidence.version === CONSENT_VERSION && evidence.action === 'submit_inquiry'
+      && evidence.locale === 'fr' && evidence.acceptedAt === row.captured_at;
+  }));
+  const visitorJobs = f.sqlite.prepare("SELECT kind FROM email_jobs WHERE kind NOT LIKE '%_internal'").all().map((row) => row.kind);
+  assert.deepEqual(visitorJobs, ['inquiry_acknowledgement']);
   assert.equal(f.sqlite.prepare("SELECT COUNT(*) AS total FROM consents WHERE scope='followup' AND status='granted'").get().total, 0);
-  await assert.rejects(f.preview(inputs('inquiry', { ...inquiry, consent: { ...inquiry.consent, contact: false } })), { status: 400 });
+  const declined = { ...body, details: { ...body.details, submissionAccepted: false }, requestKey: crypto.randomUUID() };
+  const declinedPreview = await f.preview(declined);
+  await assert.rejects(f.finish(declined, declinedPreview.confirmationToken), { status: 400 });
+  await assert.rejects(f.preview(inputs('inquiry', { ...inquiry, consent: { store: true, contact: true, followup: true } })), { status: 400 });
 });
 
 test('material edits replace an unclaimed confirmation and dismissal revokes it', async (t) => {
@@ -139,33 +160,74 @@ test('material edits replace an unclaimed confirmation and dismissal revokes it'
   await assert.rejects(f.finish(cancel, confirmation.confirmationToken), { status: 403 });
 });
 
+test('availability and an abandoned booking confirmation create no contact, inquiry, appointment or operation', async (t) => {
+  const f = await fixture(t);
+  await f.crm.availability({ fromUtc: start, toUtc: start + 8 * H });
+  const request = inputs('booking', bookingDetails(start));
+  await f.preview(request);
+  for (const table of ['contacts', 'inquiries', 'bookings', 'crm_operations']) {
+    assert.equal(f.sqlite.prepare(`SELECT COUNT(*) AS total FROM ${table}`).get().total, 0, `${table} should remain empty before explicit booking confirmation`);
+  }
+});
+
+test('confirmed bookings atomically create linked records and retries cannot duplicate them', async (t) => {
+  const f = await fixture(t);
+  const request = inputs('booking', bookingDetails(start, { organization: 'Synthetic Studio', locale: 'fr' }));
+  const prepared = await f.preview(request);
+  assert.deepEqual(prepared.details, bookingDetails(start, { organization: 'Synthetic Studio', locale: 'fr' }));
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS total FROM contacts').get().total, 0);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS total FROM inquiries').get().total, 0);
+
+  const result = await f.finish(request, prepared.confirmationToken);
+  assert.equal(result.status, 'done');
+  const booking = f.sqlite.prepare('SELECT * FROM bookings WHERE id=?').get(result.appointmentId);
+  const inquiryRow = f.sqlite.prepare('SELECT * FROM inquiries WHERE id=?').get(booking.inquiry_id);
+  const contact = f.sqlite.prepare('SELECT * FROM contacts WHERE id=?').get(booking.contact_id);
+  assert.equal(inquiryRow.contact_id, contact.id);
+  assert.equal(inquiryRow.owner_hash, 'owner-a');
+  assert.equal(contact.full_name, 'Synthetic Visitor');
+  assert.equal(contact.email, address);
+  assert.equal(contact.organization, 'Synthetic Studio');
+  assert.equal(contact.locale, 'fr');
+  const consent = f.sqlite.prepare("SELECT scope,source,evidence FROM consents WHERE contact_id=? ORDER BY scope").all(contact.id);
+  assert.deepEqual(consent.map((row) => row.scope), ['contact', 'store', 'transactional_email']);
+  assert.ok(consent.every((row) => row.source === 'receptionist-v1.7'));
+  assert.ok(consent.every((row) => {
+    const evidence = JSON.parse(row.evidence);
+    return evidence.version === CONSENT_VERSION && evidence.action === 'confirm_booking' && evidence.locale === 'fr';
+  }));
+  assert.equal(f.sqlite.prepare("SELECT COUNT(*) AS total FROM crm_operations WHERE id=? AND booking_details IS NULL").get(f.sqlite.prepare("SELECT id FROM crm_operations WHERE action='booking'").get().id).total, 1);
+  await assert.rejects(f.finish(request, prepared.confirmationToken), { status: 403 });
+  const duplicate = await f.act(request);
+  assert.deepEqual(duplicate, { ...result, duplicate: true });
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS total FROM contacts').get().total, 1);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS total FROM inquiries').get().total, 1);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS total FROM bookings').get().total, 1);
+  assert.deepEqual(f.calls.map(([name]) => name), ['create']);
+});
+
 test('different overlapping and buffered slots contend atomically across owners', async (t) => {
   const f = await fixture(t);
-  const a = await f.add();
-  const b = await f.add('owner-b');
-  const result = await Promise.allSettled([f.act(inputs('booking', { inquiryId: a, ...period(start) })), f.act(inputs('booking', { inquiryId: b, ...period(start + 20 * 60_000) }, 'session-b'), 'owner-b')]);
+  const result = await Promise.allSettled([f.act(inputs('booking', bookingDetails(start))), f.act(inputs('booking', bookingDetails(start + 20 * 60_000), 'session-b'), 'owner-b')]);
   assert.equal(result.filter((r) => r.status === 'fulfilled' && r.value.status === 'done').length, 1);
   assert.deepEqual(f.calls.map(([name]) => name), ['create']);
-  const owner = result[0].status === 'fulfilled' ? 'owner-b' : 'owner-a';
-  const losingInquiry = owner === 'owner-b' ? b : a;
-  const session = owner === 'owner-b' ? 'session-b' : 'session-a';
-  await assert.rejects(f.act(inputs('booking', { inquiryId: losingInquiry, ...period(start + 20 * 60_000) }, session), owner), { status: 409 });
-  await assert.rejects(f.preview(inputs('booking', { inquiryId: a, ...period(start) }, 'session-b'), 'owner-b'), { status: 404 });
+  const losingOwner = result[0].status === 'fulfilled' ? 'owner-b' : 'owner-a';
+  const session = losingOwner === 'owner-b' ? 'session-b' : 'session-a';
+  await assert.rejects(f.act(inputs('booking', bookingDetails(start + 20 * 60_000), session), losingOwner), { status: 409 });
+  await assert.rejects(f.preview(inputs('booking', bookingDetails(start), 'session-a'), 'owner-b'), { status: 403 });
 });
 
 test('expired pre-write holds release interval and cannot perform provider writes', async (t) => {
   const f = await fixture(t);
-  const a = await f.add();
-  const b = await f.add('owner-b');
   let unblock, entered;
   const enteredBusy = new Promise((resolve) => { entered = resolve; });
   f.calendar.freeBusy = () => { entered(); return new Promise((resolve) => { unblock = resolve; }); };
-  const slow = f.act(inputs('booking', { inquiryId: a, ...period(start) }));
+  const slow = f.act(inputs('booking', bookingDetails(start)));
   await enteredBusy;
   f.advance(120_001);
   await f.crm.cleanup();
   f.calendar.freeBusy = async () => [];
-  assert.equal((await f.act(inputs('booking', { inquiryId: b, ...period(start) }, 'session-b'), 'owner-b')).status, 'done');
+  assert.equal((await f.act(inputs('booking', bookingDetails(start), 'session-b'), 'owner-b')).status, 'done');
   unblock([]);
   await assert.rejects(slow, { status: 409 });
   assert.deepEqual(f.calls.map(([name]) => name), ['create']);
@@ -173,8 +235,7 @@ test('expired pre-write holds release interval and cannot perform provider write
 
 test('Calendar fails closed; ambiguous create blocks interval without booking or notification', async (t) => {
   const f = await fixture(t);
-  const a = await f.add();
-  const body = inputs('booking', { inquiryId: a, ...period(start) });
+  const body = inputs('booking', bookingDetails(start));
   f.calendar.freeBusy = async () => { throw new Error('synthetic outage'); };
   await assert.rejects(f.act(body), { status: 503 });
   await assert.rejects(f.crm.availability({ fromUtc: start, toUtc: start + H }), { status: 503 });
@@ -188,7 +249,79 @@ test('Calendar fails closed; ambiguous create blocks interval without booking or
   assert.deepEqual(await f.act(uncertain), { status: 'pending', confirmed: false, duplicate: true });
   await assert.rejects(f.act(inputs('booking', uncertain.details)), { status: 409 });
   assert.equal((await f.crm.listAppointments('owner-a')).length, 0);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS total FROM contacts').get().total, 0);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS total FROM inquiries').get().total, 0);
+  const unresolved = f.sqlite.prepare("SELECT booking_details FROM crm_operations WHERE action='booking' AND state='uncertain'").get();
+  assert.equal(JSON.parse(unresolved.booking_details).email, address);
   assert.equal(f.sqlite.prepare("SELECT COUNT(*) AS total FROM email_jobs WHERE kind LIKE 'booking%' OR kind LIKE 'appointment%'").get().total, 0);
+});
+
+test('Calendar success with a failed CRM batch is visible and reconciles exactly once', async (t) => {
+  const f = await fixture(t);
+  const request = inputs('booking', bookingDetails(start));
+  const createEvent = f.calendar.createEvent;
+  f.calendar.createEvent = async (args) => {
+    const event = await createEvent(args);
+    f.d1.failNextBatch = true;
+    return event;
+  };
+
+  assert.deepEqual(await f.act(request), { status: 'pending', confirmed: false });
+  const op = f.sqlite.prepare("SELECT * FROM crm_operations WHERE action='booking'").get();
+  assert.equal(op.state, 'uncertain');
+  assert.ok(op.calendar_event_id);
+  assert.equal(JSON.parse(op.booking_details).email, address);
+  for (const table of ['contacts', 'inquiries', 'bookings']) {
+    assert.equal(f.sqlite.prepare(`SELECT COUNT(*) AS total FROM ${table}`).get().total, 0);
+  }
+
+  const listed = await f.crm.uncertainOperations();
+  assert.equal(listed.some((item) => item.operationId === op.id && item.status === 'uncertain'), true);
+  const recovered = await f.crm.reconcileOperation({ operationId: op.id });
+  assert.equal(recovered.result.status, 'done');
+  assert.equal(recovered.operation.status, 'done');
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS total FROM contacts').get().total, 1);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS total FROM inquiries').get().total, 1);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS total FROM bookings').get().total, 1);
+  assert.equal((await f.crm.reconcileOperation({ operationId: op.id })).result.status, 'done');
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS total FROM contacts').get().total, 1);
+  assert.deepEqual(f.calls.map(([name]) => name), ['create']);
+});
+
+test('stale applying Calendar operations become reconcilable without a late worker commit', async (t) => {
+  const f = await fixture(t);
+  const request = inputs('booking', bookingDetails(start));
+  let entered;
+  let release;
+  const providerEntered = new Promise((resolve) => { entered = resolve; });
+  const providerWait = new Promise((resolve) => { release = resolve; });
+  const createEvent = f.calendar.createEvent;
+  f.calendar.createEvent = async (args) => {
+    entered();
+    await providerWait;
+    return createEvent(args);
+  };
+
+  const running = f.act(request);
+  await providerEntered;
+  const op = f.sqlite.prepare("SELECT * FROM crm_operations WHERE action='booking'").get();
+  assert.equal(op.state, 'applying');
+  // Model an interruption before the Calendar event identifier was saved.
+  f.sqlite.prepare('UPDATE crm_operations SET calendar_event_id=NULL WHERE id=?').run(op.id);
+  f.advance(6 * 60_000);
+  await f.crm.cleanup();
+  assert.equal(f.sqlite.prepare('SELECT state FROM crm_operations WHERE id=?').get(op.id).state, 'uncertain');
+  assert.equal((await f.crm.uncertainOperations()).some((item) => item.operationId === op.id), true);
+
+  release();
+  assert.deepEqual(await running, { status: 'pending', confirmed: false });
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS total FROM bookings').get().total, 0);
+  const recovered = await f.crm.reconcileOperation({ operationId: op.id });
+  assert.equal(recovered.result.status, 'done');
+  assert.ok(f.sqlite.prepare('SELECT calendar_event_id FROM bookings WHERE id=?').get(op.booking_id).calendar_event_id);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS total FROM contacts').get().total, 1);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS total FROM inquiries').get().total, 1);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS total FROM bookings').get().total, 1);
 });
 
 test('reschedule and cancellation check ownership, revisions, Calendar and durable status', async (t) => {
@@ -213,12 +346,12 @@ test('reschedule and cancellation check ownership, revisions, Calendar and durab
 test('ambiguous reschedule locks both times and blocks a conflicting cancellation', async (t) => {
   const f = await fixture(t);
   const appointmentId = await f.book();
-  const b = await f.add('owner-b');
+  await f.add('owner-b');
   const change = inputs('reschedule', { appointmentId, revision: 1, ...period(start + H) });
   f.calendar.reschedule = async () => { throw new Error('synthetic timeout'); };
   assert.deepEqual(await f.act(change), { status: 'pending', confirmed: false });
   assert.equal((await f.crm.listAppointments('owner-a'))[0].status, 'change_pending');
-  for (const time of [start, start + H]) await assert.rejects(f.act(inputs('booking', { inquiryId: b, ...period(time) }, 'session-b'), 'owner-b'), { status: 409 });
+  for (const time of [start, start + H]) await assert.rejects(f.act(inputs('booking', bookingDetails(time), 'session-b'), 'owner-b'), { status: 409 });
   await assert.rejects(f.act(inputs('cancel', { appointmentId, revision: 1 })), { status: 409 });
   assert.deepEqual(f.calls.map(([name]) => name), ['create']);
 });
@@ -240,7 +373,7 @@ test('withdrawal blocks queued and stale recipient delivery; approved internal m
   await email.queueDaily({ db: f.db, now: f.clock() });
   await email.queueDaily({ db: f.db, now: f.clock() });
   await email.processQueued({ db: f.db, now: f.clock() });
-  assert.equal(delivered.length, 3);
+  assert.equal(delivered.length, 2);
   assert.ok(delivered.every((mail) => mail.to[0] === f.config.email.internalTo && !JSON.stringify(mail).includes(inquiry.summary)));
   assert.equal(delivered.filter((mail) => mail.subject.includes('daily')).length, 1);
 });
@@ -312,10 +445,9 @@ test('custom local opening times anchor duration alignment to opening time', () 
 
 test('operator reconciliation finds a created event after timeout without duplicating it', async (t) => {
   const f = await fixture(t);
-  const inquiryId = await f.add();
   const originalCreate = f.calendar.createEvent;
   f.calendar.createEvent = async (args) => { await originalCreate(args); throw new Error('response lost after provider commit'); };
-  const request = inputs('booking', { inquiryId, ...period(start) });
+  const request = inputs('booking', bookingDetails(start));
   assert.deepEqual(await f.act(request), { status: 'pending', confirmed: false });
   const before = f.sqlite.prepare("SELECT id,calendar_event_id FROM crm_operations WHERE action='booking'").get();
   assert.equal(before.calendar_event_id, before.id.replaceAll('-', ''));
@@ -326,6 +458,9 @@ test('operator reconciliation finds a created event after timeout without duplic
   const reconciled = await f.crm.reconcileOperation({ operationId: before.id });
   assert.equal(reconciled.result.status, 'done');
   assert.equal((await f.crm.listAppointments('owner-a')).length, 1);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS total FROM contacts').get().total, 1);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS total FROM inquiries').get().total, 1);
+  assert.equal(f.sqlite.prepare('SELECT booking_details FROM crm_operations WHERE id=?').get(before.id).booking_details, null);
   assert.equal(f.events.size, 1);
   await f.crm.reconcileOperation({ operationId: before.id });
   assert.equal(f.events.size, 1);
@@ -334,11 +469,10 @@ test('operator reconciliation finds a created event after timeout without duplic
 
 test('missing-after-timeout create retries the same deterministic ID, while Meet provisioning stays pending', async (t) => {
   const f = await fixture(t);
-  const inquiryId = await f.add();
   const originalCreate = f.calendar.createEvent;
   let first = true;
   f.calendar.createEvent = async (args) => { if (first) { first = false; f.calls.push(['create', args.id]); throw new Error('request timed out before provider commit'); } return originalCreate(args); };
-  const request = inputs('booking', { inquiryId, ...period(start) });
+  const request = inputs('booking', bookingDetails(start));
   assert.equal((await f.act(request)).status, 'pending');
   const operation = f.sqlite.prepare("SELECT id FROM crm_operations WHERE action='booking'").get();
   const retried = await f.crm.reconcileOperation({ operationId: operation.id });
@@ -346,13 +480,12 @@ test('missing-after-timeout create retries the same deterministic ID, while Meet
   assert.equal(f.events.size, 1);
   assert.deepEqual(f.calls.filter(([name]) => name === 'create').map(([, id]) => id), [operation.id.replaceAll('-', ''), operation.id.replaceAll('-', '')]);
 
-  const otherInquiry = await f.add('owner-a', { ...inquiry, summary: 'A separate synthetic meeting request.' });
   f.calendar.createEvent = async ({ id, start: from, end: to }) => {
     f.calls.push(['create', id]);
     f.events.set(id, { id, status: 'confirmed', start: { dateTime: from }, end: { dateTime: to }, meetLink: null, conferenceStatus: 'pending' });
     throw new Error('Meet is still provisioning');
   };
-  const delayed = inputs('booking', { inquiryId: otherInquiry, ...period(start + 2 * H) });
+  const delayed = inputs('booking', bookingDetails(start + 2 * H, { email: 'second@example.invalid' }));
   assert.equal((await f.act(delayed)).status, 'pending');
   const delayedOp = f.sqlite.prepare("SELECT id FROM crm_operations WHERE action='booking' AND state='uncertain' ORDER BY created_at DESC LIMIT 1").get();
   const pending = await f.crm.reconcileOperation({ operationId: delayedOp.id });
@@ -398,7 +531,7 @@ test('routes enforce private settings, production action gate, legacy route remo
   const ownerToken = 'synthetic-owner-token-00000000000';
   const ownerHash = await sha256Hex(ownerToken);
   const sessionId = 'session-router';
-  await f.db.createSession({ id: sessionId, now: f.clock(), expiresAt: f.clock() + H, ownerHash, state: { consent: { age18: true, termsAccepted: true, privacyAccepted: true, termsVersion: CONSENT_VERSION, privacyVersion: CONSENT_VERSION } } });
+  await f.db.createSession({ id: sessionId, now: f.clock(), expiresAt: f.clock() + H, ownerHash, state: { consent: { age18: true, termsAccepted: true, privacyAccepted: true, acceptedAction: 'lets_explore', termsVersion: CONSENT_VERSION, privacyVersion: CONSENT_VERSION } } });
   const request = (method, path, body, headers = {}) => router.match(method, path).handler({ request: new Request(`http://localhost${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined }) });
   await assert.rejects(request('PATCH', '/api/admin/receptionist', { durationMinutes: 25 }), { status: 401 });
   const adminHeaders = { authorization: `Bearer ${config.adminToken}` };
@@ -468,26 +601,25 @@ test('schedule exceptions, closures, unavailable dates and vacations are validat
 
 test('receptionist capability flags are independent and cannot bypass Calendar or production gates', async (t) => {
   const f = await fixture(t);
-  const inquiryId = await f.add();
-  const booking = await f.act(inputs('booking', { inquiryId, ...period(start) }));
+  const booking = await f.act(inputs('booking', bookingDetails(start)));
   assert.equal(booking.status, 'done');
   await f.db.setControl('receptionist_availability_enabled', 'false', f.clock());
   await assert.rejects(f.crm.availability({ fromUtc: start, toUtc: start + H }), { status: 503 });
-  const secondInquiry = await f.add('owner-a', { ...inquiry, summary: 'A second synthetic inquiry.' });
-  await assert.rejects(f.preview(inputs('booking', { inquiryId: secondInquiry, ...period(start + 2 * H) })), { status: 503 });
+  const secondBooking = inputs('booking', bookingDetails(start + 2 * H, { email: 'second@example.invalid' }));
+  await assert.rejects(f.preview(secondBooking), { status: 503 });
   const cancel = inputs('cancel', { appointmentId: booking.appointmentId, revision: 1 });
   assert.equal((await f.act(cancel)).status, 'done');
 
   await f.db.setControl('receptionist_availability_enabled', 'true', f.clock());
   await f.db.setControl('receptionist_booking_enabled', 'false', f.clock());
-  await assert.rejects(f.preview(inputs('booking', { inquiryId: secondInquiry, ...period(start + 2 * H) })), { status: 503 });
+  await assert.rejects(f.preview(secondBooking), { status: 503 });
   await f.db.setControl('receptionist_booking_enabled', 'true', f.clock());
   await f.db.setControl('receptionist_changes_enabled', 'false', f.clock());
   await assert.rejects(f.preview(inputs('cancel', { appointmentId: booking.appointmentId, revision: 2 })), { status: 503 });
 
   await f.db.setControl('receptionist_changes_enabled', 'true', f.clock());
   await f.db.setControl('google_writes_enabled', 'false', f.clock());
-  const guarded = inputs('booking', { inquiryId: secondInquiry, ...period(start + 2 * H) });
+  const guarded = secondBooking;
   const token = (await f.preview(guarded)).confirmationToken;
   await assert.rejects(f.finish(guarded, token), { status: 503 });
   assert.equal(f.calls.filter(([action]) => action === 'create').length, 1); // no second Calendar event was created.
@@ -705,8 +837,8 @@ test('uncertain or stale email sends are never automatically retried; 429 respon
 
 test('admin receptionist APIs protect inquiry data and support filters, preferences, health and preview-only privacy', async (t) => {
   const f = await fixture(t);
-  const inquiryId = await f.add();
-  const appointmentId = (await f.act(inputs('booking', { inquiryId, ...period(start) }))).appointmentId;
+  const appointmentId = await f.book();
+  const inquiryId = f.sqlite.prepare('SELECT inquiry_id FROM bookings WHERE id=?').get(appointmentId).inquiry_id;
   const move = inputs('reschedule', { appointmentId, revision: 1, ...period(start + H) });
   assert.equal((await f.act(move)).status, 'done');
 
