@@ -1,4 +1,5 @@
 const STORAGE_KEY = 'nour-os-locale';
+const SESSION_LOCALE_KEY = 'nour-os-session-locale';
 const RESUME_KEY = 'nour-os-resume-after-locale-change';
 const RESUME_HASH_KEY = 'nour-os-locale-change-hash';
 
@@ -26,7 +27,6 @@ const COPY = {
     'nav.scene': 'Alpine Dawn',
     'nav.portfolioCards': "Nour's portfolio cards",
     'nav.portfolioCardGroup': 'Portfolio cards',
-    'nav.dragHint': 'Drag / ← →',
     'nav.previousPanel': 'Previous panel',
     'nav.nextPanel': 'Next panel',
     'nav.legal': 'Legal',
@@ -166,15 +166,11 @@ const COPY = {
     'app.ready': 'Nour OS ready. Use the arrow keys or the card navigation to explore.',
     'app.loading': 'Loading Nour OS.',
     'contact.opened': 'Contact Nour',
-    'utility.minimalView': 'Minimal view',
-    'utility.deckShown': 'Deck shown',
     'legal.language': target => `Switch language to ${target === 'fr' ? 'French' : 'English'}`,
     'legal.privacyTitle': 'Privacy Policy — Nour Chkair / Nupa',
     'legal.termsTitle': 'Terms of Use — Nour Chkair / Nupa',
     'legal.termsMeta': 'Version 1.8 · Effective December 5, 2026',
-    'legal.privacyMeta': 'Version 1.8 · Effective December 5, 2026',
-    'utility.hideDeck': 'Hide deck',
-    'utility.showDeck': 'Show deck'
+    'legal.privacyMeta': 'Version 1.8 · Effective December 5, 2026'
   },
   fr: {
     'skip.content': 'Passer au contenu',
@@ -188,7 +184,6 @@ const COPY = {
     'nav.localEnvironment': 'Heure locale et environnement',
     'nav.portfolioCards': 'Cartes du portfolio de Nour',
     'nav.portfolioCardGroup': 'Cartes du portfolio',
-    'nav.dragHint': 'Glisser / ← →',
     'nav.previousPanel': 'Panneau précédent',
     'nav.nextPanel': 'Panneau suivant',
     'nav.scene': 'Aube alpine',
@@ -329,29 +324,30 @@ const COPY = {
     'app.ready': 'Nour OS est prêt. Utilisez les flèches ou la navigation des cartes pour explorer.',
     'app.loading': 'Chargement de Nour OS.',
     'contact.opened': 'Contacter Nour',
-    'utility.minimalView': 'Vue épurée',
-    'utility.deckShown': 'Carrousel affiché',
     'legal.language': target => `Passer en ${target === 'fr' ? 'français' : 'anglais'}`,
     'legal.privacyTitle': 'Politique de confidentialité — Nour Chkair / Nupa',
     'legal.termsTitle': 'Conditions d’utilisation — Nour Chkair / Nupa',
     'legal.termsMeta': 'Version 1.8 · Entrée en vigueur le 5 décembre 2026',
-    'legal.privacyMeta': 'Version 1.8 · Entrée en vigueur le 5 décembre 2026',
-    'utility.hideDeck': 'Masquer le carrousel',
-    'utility.showDeck': 'Afficher le carrousel'
+    'legal.privacyMeta': 'Version 1.8 · Entrée en vigueur le 5 décembre 2026'
   }
 };
 
 export function getSiteLocale() {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === 'en' || saved === 'fr') return saved;
-    const legacy = localStorage.getItem('ainour:locale');
-    if (legacy === 'en' || legacy === 'fr') {
-      localStorage.setItem(STORAGE_KEY, legacy);
-      return legacy;
-    }
+    const selected = sessionStorage.getItem(SESSION_LOCALE_KEY);
+    if (selected === 'en' || selected === 'fr') return selected;
   } catch {}
-  return typeof document !== 'undefined' && document.documentElement?.dataset.siteLocale === 'fr' ? 'fr' : 'en';
+  return 'en';
+}
+
+export function setSiteLocale(locale) {
+  const selected = locale === 'fr' ? 'fr' : 'en';
+  try {
+    sessionStorage.setItem(SESSION_LOCALE_KEY, selected);
+    localStorage.setItem(STORAGE_KEY, selected);
+    localStorage.setItem('ainour:locale', selected);
+  } catch {}
+  return selected;
 }
 
 export function siteText(key, locale = getSiteLocale(), ...args) {
@@ -406,7 +402,14 @@ if (typeof document !== 'undefined') {
   applyLocaleToDocument();
   document.addEventListener('site:locale-change', applyLocaleToDocument);
   window.addEventListener('storage', event => {
-    if (event.key !== STORAGE_KEY) return;
+    if (event.key !== STORAGE_KEY && event.key !== 'ainour:locale') return;
+    try {
+      if (event.newValue === 'en' || event.newValue === 'fr') {
+        sessionStorage.setItem(SESSION_LOCALE_KEY, event.newValue);
+      } else {
+        sessionStorage.removeItem(SESSION_LOCALE_KEY);
+      }
+    } catch {}
     applyLocaleToDocument();
     document.dispatchEvent(new CustomEvent('site:locale-change', { detail: { locale: getSiteLocale() } }));
   });
@@ -414,9 +417,18 @@ if (typeof document !== 'undefined') {
     const button = event.target.closest('[data-site-language-toggle]');
     if (!button) return;
     const locale = getSiteLocale() === 'fr' ? 'en' : 'fr';
+    setSiteLocale(locale);
     try {
-      localStorage.setItem(STORAGE_KEY, locale);
-      localStorage.setItem('ainour:locale', locale);
+      const panel = document.getElementById('ainourPanel');
+      const input = document.getElementById('ainourInput');
+      if (panel && !panel.hidden) {
+        sessionStorage.setItem('ainour-resume-panel-after-locale-change', 'true');
+        if (input?.value) sessionStorage.setItem('ainour-draft-after-locale-change', input.value);
+        else sessionStorage.removeItem('ainour-draft-after-locale-change');
+      } else {
+        sessionStorage.removeItem('ainour-resume-panel-after-locale-change');
+        sessionStorage.removeItem('ainour-draft-after-locale-change');
+      }
     } catch {}
     if (document.body?.classList.contains('ready')) {
       try {

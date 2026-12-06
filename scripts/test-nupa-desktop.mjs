@@ -57,6 +57,8 @@ try {
       return stream;
     };
     localStorage.setItem('nour-os-scene', '3');
+    localStorage.setItem('nour-os-locale', 'fr');
+    localStorage.setItem('ainour:locale', 'fr');
   });
 
   const resetsAt = Date.now() + 3_600_000;
@@ -313,6 +315,8 @@ try {
   };
 
   await page.goto(`${portfolio}/`);
+  assert.equal(await page.evaluate(() => document.documentElement.lang), 'en',
+    'Stale French local-storage values must not override the English default');
   await page.locator('[data-explore="independent"]').click();
   await page.waitForFunction(() => typeof window.NourOS?.getPresentationState === 'function');
   await page.evaluate(() => {
@@ -326,11 +330,16 @@ try {
     throw new Error(`${error.message}; browser diagnostics: ${errors.join(' | ')}`);
   });
   await visible(mic);
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.ainourLocale), 'en',
+    'Nupa should initialize from the English site default');
   await hidden(send);
-  assert.equal(await input.getAttribute('placeholder'), 'Ask Nupa anything…');
+  assert.equal(await input.getAttribute('placeholder'), 'Ask anything…');
   assert.equal(await page.locator('.scene img').getAttribute('src'), 'assets/scenes/alpine-optimized.webp');
   assert.equal(await page.locator('.tb-mark, #utilityReadout, [data-scene-dot]').count(), 0);
   assert.equal(await page.locator('#readViewBtn, .mobile-navigation [data-nav="reading"], .intro-language-toggle').count(), 0);
+  assert.equal(await page.locator('.swipe-hint').count(), 0);
+  assert.equal(await page.locator('#quickMinimalToggle, #utilityDock').count(), 0);
+  assert.ok(await page.locator('#cardDots .card-dot').count() > 0, 'Card navigation dots should remain');
   assert.match(await page.locator('#greetingText').innerText(), /^Good (morning|afternoon|evening),$/);
   const me = page.locator('.os-card[data-type="profile"]');
   assert.match(await me.innerText(), /I’m Nour Chkair/);
@@ -448,8 +457,8 @@ try {
       panelHidden: document.querySelector('#ainourPanel')?.hidden }));
     throw new Error(`Clearing the composer did not restore the voice control: ${JSON.stringify(state)}; ${error.message}`);
   });
-  await visible(page.locator('#ainourMicCopy'));
-  assert.match(await page.locator('#ainourMicCopy').innerText(), /sends your microphone audio to Google Gemini/i);
+  assert.ok(await page.locator('#ainourMicCopy').evaluate(element => element.classList.contains('sr-only')));
+  assert.match(await page.locator('#ainourMicCopy').textContent(), /sends your microphone audio to Google Gemini/i);
   assert.equal(await mic.getAttribute('aria-describedby'), 'ainourMicCopy');
   assert.equal(await page.evaluate(() => window.testMicTracks.length), 0);
   const firstSocket = nextSocket();
@@ -782,8 +791,7 @@ try {
   await toggle.click();
   await visible(panel);
   assert.equal(await dock.evaluate((element) => element.getAnimations().length), 0);
-  await input.press('Escape');
-  await hidden(panel);
+  await input.fill('Draft survives language changes.');
   await page.locator('#desktopLanguageToggle').click();
   await wait(() =>
     document.documentElement.lang === 'fr' &&
@@ -791,6 +799,12 @@ try {
   );
   assert.equal(await page.evaluate(() => localStorage.getItem('nour-os-locale')), 'fr');
   assert.equal(await page.evaluate(() => localStorage.getItem('ainour:locale')), 'fr');
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('nour-os-session-locale')), 'fr');
+  await visible(panel);
+  assert.equal(await input.inputValue(), 'Draft survives language changes.');
+  assert.equal(await dock.getAttribute('data-conversation'), 'expanded');
+  await input.press('Escape');
+  await hidden(panel);
   await page.evaluate(() => { location.hash = '#/me'; });
   await wait(() => window.NourOS?.getStatus().route === '/me');
   await visible(page.locator('[data-me-brain]'));

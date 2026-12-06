@@ -12,8 +12,8 @@ export const PROJECTS = [
       "AI Automation",
       "Revenue Growth"
     ],
-    "cover": "assets/cards/acquisition.svg",
-    "coverAlt": "Illustration of a customer acquisition workflow from target signals to personalized demo and CRM follow-up.",
+    "cover": "assets/cards/crm2.webp",
+    "coverAlt": "Customer relationship management graphic on a laptop with floating sales, contact and analytics icons.",
     "overview": {
       "whatItIs": "An AI-assisted customer acquisition system that combines market research, prospect intelligence, personalized demonstrations, intelligent outreach and automated follow-ups to help businesses identify and engage potential customers more effectively.",
       "challenges": [
@@ -240,8 +240,8 @@ export const PROJECTS = [
       "Operations Automation",
       "Service Management"
     ],
-    "cover": "assets/cards/h2ops.svg",
-    "coverAlt": "Illustration of a dispatch workflow moving from service request to contractor offer and customer confirmation.",
+    "cover": "assets/cards/dispatch.jpeg",
+    "coverAlt": "Abstract Ottawa service coverage map connecting a central dispatch hub with local neighbourhoods.",
     "overview": {
       "whatItIs": [
         "A service operations platform designed for businesses that connect customers with independent service providers.",
@@ -520,8 +520,8 @@ export const PROJECTS = [
       "Customer Experience",
       "Communication Automation"
     ],
-    "cover": "assets/cards/communications.svg",
-    "coverAlt": "Illustration of separate inquiry handling and appointment communication lanes.",
+    "cover": "assets/cards/call.webp",
+    "coverAlt": "AI customer-call illustration with a humanoid robot interacting with digital screens.",
     "overview": {
       "whatItIs": [
         "An AI-powered customer communication system that combines intelligent inquiry management, conversational voice and SMS agents, appointment scheduling and customer reactivation.",
@@ -768,8 +768,8 @@ export const PROJECTS = [
       "Retrieval-Augmented Generation (RAG)",
       "Enterprise AI Adoption"
     ],
-    "cover": "assets/cards/knowledge.svg?v=3",
-    "coverAlt": "Illustration of an operating knowledge library paired with a retrieval assistant and source evidence.",
+    "cover": "assets/cards/connection.png",
+    "coverAlt": "Obsidian-style knowledge graph showing linked notes, tags and source topics on a dark canvas.",
     "overview": {
       "whatItIs": [
         "An AI-powered organizational knowledge system designed to help businesses centralize, organize and access internal knowledge.",

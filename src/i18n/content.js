@@ -1,4 +1,4 @@
-import { PROJECTS as EN_PROJECTS } from '../data/projects.js';
+import { PROJECTS as EN_PROJECTS } from '../data/projects.js?v=6';
 import { PROFESSIONAL_CHAPTERS as EN_CHAPTERS, PROFESSIONAL_INTRO as EN_JOURNEY_INTRO, PROFESSIONAL_TAGLINE as EN_JOURNEY_TAGLINE } from '../data/journey.js';
 
 const PROJECTS_FR = {

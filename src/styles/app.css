@@ -32,7 +32,6 @@
   .card-foot{font-size:9px;letter-spacing:.1em;margin-top:10px;padding-top:8px}
   .card-caption b{font-size:19px}
   .card-caption span{font-size:8.8px}
-  .swipe-hint{font-size:7.8px}
 
   .panel-kicker{font-size:9.6px}
   .panel-sub{font-size:15.2px;line-height:1.62}
@@ -84,30 +83,6 @@
   .pw-bar-right{gap:7px}
 
   /* ============================================================
-     CONTROLS — one compact expandable utility dock
-     ============================================================ */
-  .utility-dock{position:fixed;right:22px;bottom:22px;z-index:155;width:334px;height:54px;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .5s ease,visibility .5s}
-  body.ready .utility-dock{opacity:1;visibility:visible}
-  .utility-toggle{
-    position:absolute;right:0;bottom:0;z-index:2;display:flex;align-items:center;gap:9px;width:100%;height:54px;padding:7px 11px;
-    border:1px solid rgba(255,255,255,.4);border-radius:19px;color:#fff;text-align:left;cursor:pointer;pointer-events:auto;
-    background:linear-gradient(155deg,rgba(255,255,255,.24),rgba(255,255,255,.055)),rgba(18,26,33,.42);
-    -webkit-backdrop-filter:blur(28px) saturate(1.45);backdrop-filter:blur(28px) saturate(1.45);
-    box-shadow:0 18px 44px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.5);
-    font:inherit;transition:background .2s,border-color .2s,width .25s
-  }
-  .utility-toggle:hover{background:linear-gradient(155deg,rgba(255,255,255,.33),rgba(255,255,255,.09)),rgba(18,26,33,.34);border-color:rgba(255,255,255,.62)}
-  .utility-dock.open .utility-toggle{background:linear-gradient(155deg,rgba(255,255,255,.3),rgba(255,255,255,.08)),rgba(18,26,33,.38)}
-  @keyframes utilityWave{0%,100%{height:5px;opacity:.55}50%{height:16px;opacity:1}}
-  .utility-toggle-copy{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
-  .utility-toggle-copy b{font-size:9.2px;font-weight:650;letter-spacing:.15em;text-transform:uppercase;color:rgba(255,255,255,.55);line-height:1.15}
-  .utility-toggle-copy span{display:block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.8px;font-weight:600;letter-spacing:-.01em;line-height:1.25;color:#fff}
-
-  /* control center remains usable above overlays */
-  body.project-open .utility-dock{z-index:170}
-  body.minimal .utility-dock{z-index:80}
-
-  /* ============================================================
      RESPONSIVE
      ============================================================ */
   @media(max-width:1100px){
@@ -148,10 +123,6 @@
     .card-foot{font-size:8.4px}
     .card-caption b{font-size:18px}
     .card-caption span{font-size:8px}
-    .utility-dock{left:12px;right:12px;bottom:12px;width:auto;height:50px}
-    .utility-toggle{height:50px;border-radius:16px;padding:6px 10px;gap:8px}
-    .utility-toggle-copy b{font-size:8.6px}
-    .utility-toggle-copy span{font-size:11px;max-width:150px}
 
     .pw-bar{position:sticky;top:0;z-index:35;gap:7px;padding:7px 0;background:linear-gradient(180deg,rgba(4,9,13,.78),rgba(4,9,13,.32) 70%,transparent)}
     .pw-back{width:32px;height:32px;padding:0;justify-content:center;border-radius:50%}
@@ -170,14 +141,11 @@
   @media(max-width:410px){
     .tb-now span{max-width:62px}
     .tb-brand b{display:none}
-    .utility-toggle-copy span{max-width:190px}
     .pw-global-nav{gap:0}
     .pw-step-count{min-width:32px}
   }
 
   @media(prefers-reduced-motion:reduce){
-    .utility-toggle,
-
     .tb-nav-btn,
 
     .pw-global-btn,
@@ -219,28 +187,9 @@
     opacity:.42
   }
 
-  /* In project view the music panel is closed; only a compact control orb remains. */
-  body.project-open .utility-dock{
-    width:54px;
-    height:54px;
-    right:22px;
-    bottom:22px
-  }
-  body.project-open .utility-toggle{
-    width:54px;
-    height:54px;
-    padding:0;
-    border-radius:50%;
-    justify-content:center;
-    gap:0
-  }
-  body.project-open .utility-toggle-copy{display:none}
-
   @media(max-width:760px){
     .pw-overlay{background:radial-gradient(ellipse at 50% 38%,rgba(3,8,11,0) 0%,rgba(3,8,11,.12) 48%,rgba(3,8,11,.5) 100%)}
     .pw-stage{top:0}
-    body.project-open .utility-dock{left:auto;right:12px;bottom:12px;width:52px;height:52px}
-    body.project-open .utility-toggle{width:52px;height:52px}
   }
 
 
@@ -263,7 +212,6 @@
     pointer-events:none!important
   }
   .pw-overlay.closing .pw-left-slot{pointer-events:none}
-  .pw-overlay.closing .utility-dock{pointer-events:none}
 
   /* desktop project stage must fit without scrolling */
   @media(min-width:1021px){
@@ -309,8 +257,6 @@
   .os-card{transition:transform .42s cubic-bezier(.32,.72,.25,1),opacity .22s ease,translate .22s ease,border-color .16s,box-shadow .2s}
 
   .contact-panel{transition:opacity .18s ease,transform .2s cubic-bezier(.2,.9,.25,1),visibility .18s}
-  .utility-dock{transition:opacity .14s ease,visibility .14s}
-  .utility-toggle{transition:background .14s,border-color .14s,width .14s}
 
   .pw-overlay{transition:none}
   .pw-overlay.open .pw-left,.pw-overlay.open .pw-middle,.pw-overlay.open .pw-right{animation:none!important}
@@ -427,16 +373,6 @@
   .contact-legal a:hover{color:rgba(255,255,255,.9);border-color:rgba(255,255,255,.5)}
   .contact-note{color:rgba(255,255,255,.5)}
 
-  .utility-toggle{
-    background:linear-gradient(155deg,rgba(255,255,255,.14),rgba(255,255,255,.04)),rgba(27,34,39,.48);
-    border-color:rgba(255,255,255,.3);
-    -webkit-backdrop-filter:blur(20px) saturate(.88);
-    backdrop-filter:blur(20px) saturate(.88);
-    box-shadow:0 16px 40px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.4)
-  }
-  .utility-toggle:hover{background:linear-gradient(155deg,rgba(255,255,255,.2),rgba(255,255,255,.06)),rgba(27,34,39,.42);border-color:rgba(255,255,255,.5)}
-  .utility-dock.open .utility-toggle{background:linear-gradient(155deg,rgba(255,255,255,.18),rgba(255,255,255,.05)),rgba(27,34,39,.46)}
-  #utilityTemp{color:rgba(255,255,255,.78)}
   .scene-dot[aria-current="true"],.card-dot[aria-current="true"]{background:rgba(255,255,255,.86);box-shadow:none}
 
   .pw-window{
@@ -453,6 +389,11 @@
   .card-art .art-wash{opacity:.22}
   .art-tint{background:linear-gradient(180deg,rgba(8,12,14,.1) 0%,rgba(8,12,14,.02) 36%,rgba(8,12,14,.46) 78%,rgba(8,12,14,.72) 100%)}
   .os-card:not(.pos-0) .art-tint{background:linear-gradient(180deg,rgba(8,12,14,.12) 0%,rgba(8,12,14,.3) 46%,rgba(8,12,14,.66) 100%)}
+  .art-project--product-image .art-wash,.art-project--product-image .art-grid{display:none}
+  .os-card .art-project--product-image .art-tint{background:linear-gradient(180deg,rgba(8,12,14,.02) 0%,rgba(8,12,14,.02) 50%,rgba(8,12,14,.34) 82%,rgba(8,12,14,.68) 100%)}
+  .art-project--brain img{object-position:center}
+  .art-project--crm img{object-position:54% center}
+  .art-project--dispatch img,.art-project--aicc img{object-position:center}
   .card-body{
     background:linear-gradient(180deg,rgba(17,23,27,0) 0%,rgba(17,23,27,.42) 20%,rgba(17,23,27,.64) 56%,rgba(17,23,27,.8) 100%);
     -webkit-backdrop-filter:blur(10px) saturate(.84);
@@ -485,7 +426,6 @@
   }
 
   /* no music orb in project view */
-  body.project-open .utility-dock{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 
   .card-body p,
 
@@ -520,9 +460,6 @@
   .contact-note,
 
 
-  .utility-toggle,
-
-
   .tb-now,
 
 
@@ -551,13 +488,6 @@
   .os-card[data-type="project"] .card-cta span{font-size:9px}
   .os-card[data-type="project"] .card-foot{font-size:5px;margin-top:5px;padding-top:4px}
 
-  /* environment-only control center */
-  .utility-env-thumb{
-    display:grid;place-items:center;width:26px;height:26px;flex:none;border-radius:50%;overflow:hidden;
-    border:1px solid rgba(255,255,255,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.4)
-  }
-  .utility-env-thumb img{display:block;width:100%;height:100%;object-fit:cover}
-  .utility-toggle-copy b{color:rgba(255,255,255,.56)}
   .pw-winbar{justify-content:flex-start}
   .pw-winlabel{font-size:10px;letter-spacing:.14em}
   .pw-winmeta{display:none}
@@ -597,24 +527,6 @@
     backdrop-filter:blur(12px) saturate(.88);
     box-shadow:0 22px 52px rgba(0,0,0,.24),0 5px 14px rgba(0,0,0,.1),inset 0 1px 0 rgba(255,255,255,.4)
   }
-
-  /* Deck visibility control */
-  .utility-dock{left:auto;right:22px;bottom:22px;width:36px;height:36px}
-  .utility-quick{
-    display:flex;align-items:center;justify-content:center;height:100%;pointer-events:auto
-  }
-  .utility-quick-btn{
-    display:grid;place-items:center;width:36px;height:36px;padding:0;flex:none;
-    border:1px solid rgba(255,255,255,.26);border-radius:50%;background:rgba(18,26,33,.5);
-    backdrop-filter:blur(12px);
-    color:rgba(255,255,255,.88);font-size:14px;line-height:1;cursor:pointer;
-    transition:background .16s,border-color .16s,color .16s
-  }
-  .utility-quick-btn:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.5);color:#fff}
-  .utility-quick-btn svg{width:13px;height:13px}
-  .utility-quick .quick-icon-show{display:none}
-  body.minimal .utility-quick .quick-icon-hide{display:none}
-  body.minimal .utility-quick .quick-icon-show{display:block}
 
   /* ============================================================
      ABOUT — spatial intro and detail workspace
@@ -715,8 +627,7 @@
   body.about-open .carousel-panel,
   body.about-open .deck-arrow,
   body.about-open #sceneSwitcher,
-  body.about-open .now-widget,
-  body.about-open .utility-dock{
+  body.about-open .now-widget{
     opacity:0!important;visibility:hidden!important;pointer-events:none!important
   }
   body.about-open .screen-dim{opacity:0!important}
@@ -873,8 +784,7 @@
   body.journey-open .carousel-panel,
   body.journey-open .deck-arrow,
   body.journey-open #sceneSwitcher,
-  body.journey-open .now-widget,
-  body.journey-open .utility-dock{
+  body.journey-open .now-widget{
     opacity:0!important;visibility:hidden!important;pointer-events:none!important
   }
   body.journey-open .screen-dim{opacity:0!important}
@@ -928,8 +838,6 @@
     .tb-language-toggle{width:30px;height:30px}
     .tb-language-toggle svg{width:13px;height:13px}
   }
-
-  .utility-toggle{padding-right:94px}
 
   @media(max-width:900px){
   }
@@ -1827,14 +1735,9 @@
   .pw-flow-viewport{display:flex;align-items:flex-start}
   .pw-flow-canvas{flex:none;margin-block:auto}
 
-  /* identity card shows description and capabilities without an extra action */
-  #project.project-has-overview .pw-project-frame .os-card .card-body{display:block}
-  #project.project-has-overview .pw-project-frame .os-card .card-actions{display:none!important}
-  #project.project-has-overview .pw-project-frame .os-card .card-body .card-desc{
-    display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;
-    overflow:hidden!important;height:auto!important
-  }
-  #project.project-has-overview .pw-project-frame .os-card .card-tags{flex:1}
+  /* The opened project hero keeps the compact title/category card identity. */
+  #project .pw-project-frame .project-identity-card .card-body{display:none!important}
+  #project .pw-project-frame .project-identity-card .card-caption{display:flex!important}
 
   @media(max-width:700px){
     #project.project-has-overview .pw-project-frame .os-card[data-type="project"] .card-body{max-height:48%}
@@ -1848,6 +1751,10 @@
   }
   @media(max-width:700px){
     #project.project-has-overview .pw-project-frame .card-art img{object-position:center top}
+    #project .pw-project-frame .art-project--brain img{object-position:center}
+    #project .pw-project-frame .art-project--crm img{object-position:54% center}
+    #project .pw-project-frame .art-project--dispatch img,
+    #project .pw-project-frame .art-project--aicc img{object-position:center}
   }
 
   /* ============================================================
@@ -2407,7 +2314,6 @@
   .card-foot{font-size:9.4px;color:rgba(255,255,255,.66)}
   .card-caption b{font-size:19px}
   .card-caption span{font-size:9.4px;color:rgba(255,255,255,.8)}
-  .swipe-hint{font-size:8.6px;color:rgba(255,255,255,.48)}
   .os-card[data-deck="main"] .card-actions .cta{
     height:36px;font-size:10.4px;padding:0 14px;
     border-color:rgba(255,255,255,.42);background:rgba(255,255,255,.14)
@@ -2593,12 +2499,10 @@
   #mainContent:focus{outline:none}
   body.intro-reveal .toolbar,
   body.intro-reveal .carousel-panel,
-  body.intro-reveal .utility-dock,
   body.intro-reveal .deck-arrow{
     transition-duration:.8s!important;
     transition-timing-function:cubic-bezier(.2,.8,.2,1)!important
   }
-  body.intro-reveal .utility-dock,
   body.intro-reveal .deck-arrow{visibility:visible!important}
   body.intro-reveal .carousel-panel{transition-duration:.85s!important}
   body.intro-reveal .scene-parallax{transition:filter .85s ease,transform .35s ease-out!important}

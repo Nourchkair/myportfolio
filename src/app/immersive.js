@@ -1,5 +1,5 @@
-import { localizedProjects, localizedJourney } from '../i18n/content.js';
-import { getSiteLocale, siteText as t } from '../i18n/site-locale.js';
+import { localizedProjects, localizedJourney } from '../i18n/content.js?v=7';
+import { getSiteLocale, siteText as t } from '../i18n/site-locale.js?v=2';
 import {
   PROFILE_POSITIONING, PROFILE_POSITIONING_FR,
   ABOUT_ME_INTRO, ABOUT_ME_INTRO_FR, ABOUT_ME_THINK, ABOUT_ME_THINK_FR,
@@ -308,9 +308,16 @@ function artHTML(item){
   }
   if(item.type==='projects') return collageHTML();
   const p=PROJECT_BY_ID[item.id];
-  return `<div class="card-art art-project"><img src="${p.cover}" alt="${escHTML(p.coverAlt||'')}" decoding="async"><div class="art-wash"></div><div class="art-grid"></div><div class="art-tint"></div></div>`;
+  const productImageClass=({
+    knowledge:'art-project--brain',
+    acquisition:'art-project--crm',
+    h2ops:'art-project--dispatch',
+    communications:'art-project--aicc'
+  })[p.id];
+  const productImage=productImageClass?` art-project--product-image ${productImageClass}`:'';
+  return `<div class="card-art art-project${productImage}"><img src="${p.cover}" alt="${escHTML(p.coverAlt||'')}" decoding="async"><div class="art-wash"></div><div class="art-grid"></div><div class="art-tint"></div></div>`;
 }
-function bodyHTML(item){
+function bodyHTML(item,{identityOnly=false}={}){
   if(item.type==='journey'){
     return `<div class="card-kicker">${t('card.professional',SITE_LOCALE)} / ${t('card.journey',SITE_LOCALE)}</div>
       <h2>${t('card.journey',SITE_LOCALE)}.</h2>
@@ -331,6 +338,7 @@ function bodyHTML(item){
       <div class="card-actions"><button class="cta" data-open-deck>${t('card.openProjectDeck',SITE_LOCALE)} <span aria-hidden="true">→</span></button></div>`;
   }
   const p=PROJECT_BY_ID[item.id];
+  if(identityOnly) return '';
   return `<h2>${escHTML(p.title)}</h2>
     ${p.subtitle?`<p class="card-subtitle">${escHTML(p.subtitle)}</p>`:''}
     <p class="card-desc">${escHTML(p.description)}</p>
@@ -338,11 +346,13 @@ function bodyHTML(item){
       <div class="card-actions"><button class="cta card-cta" data-open="${p.id}">${t('card.openProject',SITE_LOCALE)} <span aria-hidden="true">↗</span></button></div>
     </div>`;
 }
-function cardHTML(item,i,deckName){
-  return `<div class="os-card" data-type="${item.type}" data-deck="${deckName}" data-deck-index="${i}" data-card="${deckName}-${i}" tabindex="0">
+function cardHTML(item,i,deckName,{identityOnly=false}={}){
+  const identityClass=identityOnly?' project-identity-card':'';
+  const headingRole=identityOnly?' role="heading" aria-level="2"':'';
+  return `<div class="os-card${identityClass}" data-type="${item.type}" data-deck="${deckName}" data-deck-index="${i}" data-card="${deckName}-${i}" tabindex="0">
     ${artHTML(item)}
-    <div class="card-caption"><b>${cardLabel(item)}</b><span>${cardSub(item)}</span></div>
-    <div class="card-body">${bodyHTML(item)}</div>
+    <div class="card-caption"><b${headingRole}>${cardLabel(item)}</b><span>${cardSub(item)}</span></div>
+    <div class="card-body">${bodyHTML(item,{identityOnly})}</div>
   </div>`;
 }
 let cardEls=[];
@@ -548,14 +558,9 @@ function setActiveNav(name){
 function deckNavName(){
   return deck==='projects'?'projects':'home';
 }
-function syncUtilityToggleLabel(){}
 function resetToHomeChrome(){
   if($('aboutView').classList.contains('open')) closeAbout({restoreFocus:false,immediate:true,keepRoute:true});
   if($('project').classList.contains('open')) closeProject({restoreFocus:false,silent:true,immediate:true,keepRoute:true});
-  if(document.body.classList.contains('minimal')){
-    document.body.classList.remove('minimal');
-    updateMinimalToggle();
-  }
   if(mode!=='home'){ mode='home'; document.body.dataset.mode='home'; }
 }
 function goHome(){
@@ -1032,8 +1037,7 @@ function openAbout(sourceEl,opts={}){
   ov.classList.remove('closing');
   ov.setAttribute('aria-hidden','false');
   document.body.classList.add('about-open');
-  document.body.classList.remove('about-reveal','about-closing','minimal');
-  updateMinimalToggle();
+  document.body.classList.remove('about-reveal','about-closing');
   setActiveNav('me');
   const barLabel=$('aboutBarLabel');
   if(barLabel) barLabel.textContent=`Nour Chkair / ${pendingAboutSection?t('about.journey',SITE_LOCALE):t('nav.about',SITE_LOCALE)}`;
@@ -1324,47 +1328,20 @@ function openMainDeck(){
   announce(t('deck.mainPanels',SITE_LOCALE));
 }
 
-/* ---------- modes / minimal ---------- */
+/* ---------- modes ---------- */
 function setMode(next){
   if(next!=='home'&&next!=='contact') next='home';
-  document.body.classList.remove('minimal');
-  updateMinimalToggle();
   mode=next;
   document.body.dataset.mode=next;
   syncA11y();
   setActiveNav(next==='contact'?'contact':deckNavName());
 }
-function updateMinimalToggle(){
-  const minimal=document.body.classList.contains('minimal');
-  const label=minimal?t('utility.showDeck',SITE_LOCALE):t('utility.hideDeck',SITE_LOCALE);
-  ['quickMinimalToggle'].forEach(id=>{
-    const btn=$(id);
-    if(!btn) return;
-    btn.setAttribute('aria-label',label);
-    btn.title=label;
-  });
-}
-function enterMinimal(){
-  if($('project').classList.contains('open')) closeProject({restoreFocus:false,silent:true,immediate:true});
-  if(mode!=='home'){ mode='home'; document.body.dataset.mode='home'; }
-  document.body.classList.add('minimal');
-  updateMinimalToggle();
-  syncA11y();
-  announce(t('utility.minimalView',SITE_LOCALE));
-}
-function exitMinimal(){
-  document.body.classList.remove('minimal');
-  updateMinimalToggle();
-  syncA11y();
-  announce(t('utility.deckShown',SITE_LOCALE));
-}
 function syncA11y(){
   const online=document.body.classList.contains('ready');
-  const minimal=document.body.classList.contains('minimal');
   const m=document.body.dataset.mode;
   const projectOpen=$('project').classList.contains('open');
   const aboutOpen=$('aboutView').classList.contains('open');
-  const base=online&&!projectOpen&&!aboutOpen&&!minimal;
+  const base=online&&!projectOpen&&!aboutOpen;
   $('project').inert=!projectOpen;
   const aboutView=$('aboutView');
   aboutView.inert=!aboutOpen;
@@ -1372,7 +1349,6 @@ function syncA11y(){
   $('carouselPanel').inert=!base||m!=='home';
   $('contactPanel').inert=!base||m!=='contact';
   $('toolbar').inert=!base;
-  $('utilityDock').inert=!online||projectOpen||aboutOpen;
   $('deckPrev').inert=!base||m!=='home';
   $('deckNext').inert=!base||m!=='home';
   $('cardDots').querySelectorAll('button').forEach(b=>b.tabIndex=base&&m==='home'?0:-1);
@@ -1599,14 +1575,13 @@ function projectFlowHTML(p){
 }
 function projectHeroHTML(p,id){
   const idx=projectIndexFor(id);
-  let card=cardHTML({type:'project',id},idx,'projects');
+  let card=cardHTML({type:'project',id},idx,'projects',{identityOnly:true});
   card=card
-    .replace('class="os-card"','class="os-card pos-0 is-active"')
+    .replace('class="os-card project-identity-card"','class="os-card pos-0 is-active project-identity-card"')
     .replace(' data-deck="projects"','')
     .replace(/ data-deck-index="[^"]*"/,'')
     .replace(/ data-card="[^"]*"/,'')
     .replace('tabindex="0"','tabindex="-1"');
-  if(p.fullTitle) card=card.replace(`<h2>${escHTML(p.title)}</h2>`,`<h2>${escHTML(p.fullTitle)}</h2>`);
   card=card.replace('<button','<span').replace('</button>','</span>');
   return `<div class="pw-project-frame">${card}</div>`;
 }
@@ -2626,7 +2601,6 @@ function closeProject(opts={}){
     delete overlay.dataset.project;
     overlay.setAttribute('aria-hidden','true');
     document.body.classList.remove('project-open','project-reveal','project-closing');
-    syncUtilityToggleLabel();
     resetProjectStageScale();
     resetProjectFlow();
     prewarmedId=null;
@@ -2907,7 +2881,6 @@ renderDots();
 updateDeckChrome();
 initLocalConditions();
 updateCards();
-updateMinimalToggle();
 updateProjectNav();
 setActiveNav('home');
 applyTooltips(document);
@@ -2977,9 +2950,6 @@ $('aboutNavProjects').addEventListener('click',goProjects);
 $('aboutNavContact').addEventListener('click',goContact);
 $('deckPrev').addEventListener('click',()=>navCard(-1));
 $('deckNext').addEventListener('click',()=>navCard(1));
-$('quickMinimalToggle').addEventListener('click',()=>{
-  if(document.body.classList.contains('minimal')) exitMinimal(); else enterMinimal();
-});
 $('contactClose').addEventListener('click',closeContact);
 $('projectBack').addEventListener('click',closeProject);
 $('projectPrev').addEventListener('click',()=>navigateProject(-1));
@@ -2988,7 +2958,7 @@ $('projectNext').addEventListener('click',()=>navigateProject(1));
 
 // swipe / drag on the deck
 $('carousel').addEventListener('pointerdown',e=>{
-  if(mode!=='home'||document.body.classList.contains('minimal')||!document.body.classList.contains('ready')) return;
+  if(mode!=='home'||!document.body.classList.contains('ready')) return;
   if(usesMobileDeckCarousel()) return;
   if(e.target.closest('.card-body')||e.target.closest('button,a')) return;
   drag={x:e.clientX,y:e.clientY,moved:false};
@@ -3043,11 +3013,10 @@ document.addEventListener('keydown',e=>{
     return;
   }
   if(e.key==='Escape'){
-    if(document.body.classList.contains('minimal')) exitMinimal();
-    else if(document.body.dataset.mode==='contact') closeContact();
+    if(document.body.dataset.mode==='contact') closeContact();
     return;
   }
-  if(document.body.dataset.mode==='home'&&document.body.classList.contains('ready')&&!document.body.classList.contains('minimal')){
+  if(document.body.dataset.mode==='home'&&document.body.classList.contains('ready')){
     if(e.key==='ArrowLeft'){ e.preventDefault(); navCard(-1); }
     if(e.key==='ArrowRight'){ e.preventDefault(); navCard(1); }
   }

@@ -29,6 +29,10 @@ check('exactly five projects',PROJECTS.length===5,`found ${PROJECTS.length}`);
 check('project ids are unique',new Set(PROJECTS.map(p=>p.id)).size===PROJECTS.length);
 check('project numbers are 01–05',PROJECTS.map(p=>p.num).join(',')==='01,02,03,04,05');
 check('retired projects are not public',PROJECTS.every(p=>!retiredIds.includes(p.id)));
+const brainProject=PROJECT_BY_ID.knowledge;
+check('B.R.A.I.N. uses the supplied connection image as the card cover',brainProject?.cover==='assets/cards/connection.png'&&exists(brainProject.cover)&&/knowledge graph/i.test(brainProject.coverAlt));
+const providedProjectCovers={acquisition:'assets/cards/crm2.webp',h2ops:'assets/cards/dispatch.jpeg',communications:'assets/cards/call.webp'};
+check('customer acquisition, dispatch and communications use their supplied images',Object.entries(providedProjectCovers).every(([id,cover])=>PROJECT_BY_ID[id]?.cover===cover&&exists(cover)));
 for(const project of PROJECTS){
   for(const key of ['id','num','title','project','category','description','cover','coverAlt']){
     check(`${project.id} has ${key}`,typeof project[key]==='string'&&project[key].length>0);
@@ -115,6 +119,14 @@ check('index has no archive scripts',!/archive\/|three\.module|os-app2\.js/.test
 check('intro language pill removed',!indexHTML.includes('intro-language-toggle'));
 check('Read navigation removed',!indexHTML.includes('readViewBtn')&&!indexHTML.includes('data-nav="reading"')&&!indexHTML.includes('#/read'));
 check('language controls remain outside intro',indexHTML.includes('id="desktopLanguageToggle"')&&indexHTML.includes('mobile-navigation-language'));
+const siteLocaleSource=read('src/i18n/site-locale.js');
+const localeResolver=siteLocaleSource.match(/export function getSiteLocale\(\) \{([\s\S]*?)\n\}/)?.[1]||'';
+check('English is default unless this session explicitly selects a language',/sessionStorage\.getItem\(SESSION_LOCALE_KEY\)/.test(localeResolver)&&/return 'en';/.test(localeResolver)&&!/localStorage/.test(localeResolver)&&/sessionStorage\.setItem\(SESSION_LOCALE_KEY, selected\)/.test(siteLocaleSource));
+const immersiveSource=read('src/app/immersive.js');
+const layoutStyles=read('src/styles/base.css')+read('src/styles/app.css')+read('src/styles/mobile-foundation.css');
+check('card dots remain without the drag hint',indexHTML.includes('id="cardDots"')&&!indexHTML.includes('swipe-hint')&&!siteLocaleSource.includes("'nav.dragHint'"));
+check('hide-deck control and minimal mode are removed',!indexHTML.includes('quickMinimalToggle')&&!indexHTML.includes('utility-dock')&&!/quickMinimalToggle|utilityDock|enterMinimal|exitMinimal|updateMinimalToggle|minimal/.test(immersiveSource)&&!/body\.minimal|utility-dock|utility-quick/.test(layoutStyles));
+check('open Nupa panel and draft restore after a locale switch',siteLocaleSource.includes('ainour-resume-panel-after-locale-change')&&siteLocaleSource.includes('ainour-draft-after-locale-change')&&/if \(resumePanelAfterLocaleChange\) \{[\s\S]*?els\.input\.value = draftAfterLocaleChange;[\s\S]*?void openPanel\(\{ focus: false \}\);/.test(read('src/ai-nour/companion.js')));
 check('Read page source and output removed',!exists('read.html')&&!exists('src/reading/render.js')&&!exists('src/styles/reading.css')&&!exists('src/i18n/reading-boot.js'));
 check('spatial2 redirects with hash',redirectHTML.includes('location.hash')&&redirectHTML.includes('location.replace'));
 check('404 returns visitors to the portfolio',read('404.html').includes('href="index.html#/home"')&&!read('404.html').includes('read.html'));
@@ -131,6 +143,7 @@ for(const token of deadSelectors){
   check(`dead CSS removed: ${token}`,!appCSS.includes(token)&&!baseCSS.includes(token));
 }
 check('CSS below former size',appCSS.length<130000&&baseCSS.length<60000,`${appCSS.length}/${baseCSS.length} bytes`);
+check('opened project hero shows title and category without a description',/identityOnly:true/.test(immersiveSource)&&/role="heading" aria-level="2"/.test(immersiveSource)&&appCSS.includes('#project .pw-project-frame .project-identity-card .card-body{display:none!important}')&&appCSS.includes('#project .pw-project-frame .project-identity-card .card-caption{display:flex!important}'));
 
 /* ---------- archive separation ---------- */
 check('archive exists',exists('archive'));
@@ -144,7 +157,7 @@ const activeAssets=[];
     if(entry.isDirectory()) walk(rel); else activeAssets.push(rel);
   }
 })('assets');
-check('active asset set stays bounded with responsive image variants',activeAssets.length<=21,`${activeAssets.length} files`);
+check('active asset set stays bounded with responsive image variants',activeAssets.length<=28,`${activeAssets.length} files`);
 check('retired covers not active',activeAssets.every(file=>!/(waterair|afuntime|academia|chefskiss|trackit)\./.test(file)));
 
 /* ---------- dist allowlist ---------- */
@@ -233,7 +246,8 @@ check('context priority prefers latest selection and route',/Context priority is
 check('manual navigation invalidates presentation state',/presentationEnd/.test(read('src/ai-nour/companion.js'))&&/manual navigation/i.test(read('ai-nour/src/sessions/manager.js')));
 check('managed presentation applies workflow camera effects without repositioning panels',/applyOpeningVisual/.test(read('src/ai-nour/companion.js'))&&/traceConnection/.test(read('src/ai-nour/companion.js'))&&/zoomToElement/.test(read('src/ai-nour/companion.js'))&&!/ai-focus-panel/.test(read('src/ai-nour/companion.css'))&&!/applyFocusPanel/.test(read('src/app/presentation.js')));
 check('presentation emphasis avoids rectangular outlines',!/outline:\s*1\.5px solid rgba\(255, 210, 161/.test(read('src/ai-nour/companion.css'))&&/\.ai-text-highlight/.test(read('src/ai-nour/companion.css')));
-check('microphone disclosure is accessible and one activation reaches browser permission',/class="ainour-mic-disclosure" id="ainourMicCopy"/.test(companionSource)&&/aria-describedby="ainourMicCopy"/.test(companionSource)&&/if \(!state\.consent\) showConsent\('voice'\);\s*else void startVoice\(\{ openPanel: false \}\)/.test(micClickFlow)&&/navigator\.mediaDevices\.getUserMedia\(micConstraints\(\)\)/.test(companionSource)&&!/ainourMicStart|ainourMicCancel|ainourMicPrompt/.test(companionSource));
+check('dock hides the Nupa identity and keeps voice disclosure screen-reader accessible',!/class="ainour-dock-identity"/.test(companionSource)&&/id="ainourPillLabel" class="sr-only" role="status"/.test(companionSource)&&/class="ainour-mic-disclosure sr-only" id="ainourMicCopy"/.test(companionSource)&&/aria-describedby="ainourMicCopy"/.test(companionSource));
+check('one voice activation still reaches browser permission',/if \(!state\.consent\) showConsent\('voice'\);\s*else void startVoice\(\{ openPanel: false \}\)/.test(micClickFlow)&&/navigator\.mediaDevices\.getUserMedia\(micConstraints\(\)\)/.test(companionSource)&&!/ainourMicStart|ainourMicCancel|ainourMicPrompt/.test(companionSource));
 check('prepayment depletion is treated as non-retryable quota',/isQuotaCloseReason/.test(companionSource)&&/prepayment/.test(read('src/ai-nour/live-errors.js'))&&/prepayment credits are depleted/.test(companionSource));
 check('text provider failures use specific messages',/GEMINI_TEXT_HTTP_ERROR/.test(companionSource)&&/prepayment credits are depleted/.test(companionSource));
 check('API destination overrides are allowlisted',/resolveApiBase/.test(companionSource)&&/TRUSTED_API_ORIGINS/.test(read('src/ai-nour/api-destination.js'))&&/api\.nourchkair\.com/.test(read('src/ai-nour/api-destination.js')));

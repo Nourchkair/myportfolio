@@ -19,6 +19,7 @@ import { planPortfolioEvidence } from './visual-evidence.js?v=2';
 import { createReceptionistController } from './receptionist-ui.js?v=1';
 import { isReceptionistDismissal } from './receptionist-ux.js?v=1';
 import { createPortfolioPresentation, portfolioStepPrompt } from './portfolio-presentation.js?v=1';
+import { setSiteLocale } from '../i18n/site-locale.js?v=2';
 
 const params = new URLSearchParams(location.search);
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -34,6 +35,8 @@ const API_BASE = resolveApiBase({
 });
 const CHAPTER_BY_ID = Object.fromEntries(PROFESSIONAL_CHAPTERS.map((chapter) => [chapter.id, chapter]));
 const STORE = { key: 'ainour:key', owner: 'ainour:owner', session: 'ainour:session', locale: 'ainour:locale' };
+const LOCALE_RESUME_PANEL_STORE = 'ainour-resume-panel-after-locale-change';
+const LOCALE_RESUME_DRAFT_STORE = 'ainour-draft-after-locale-change';
 const CONSENT_VERSION = '2026-12-05-v1.8';
 const CONSENT_STORE = 'ainour:consent';
 const OWNER_SOURCE_STORE = 'ainour:owner-source';
@@ -65,7 +68,7 @@ const state = {
   owner: localStorage.getItem(STORE.owner) || '',
   ownerReady: localStorage.getItem(OWNER_SOURCE_STORE) === 'server' && Boolean(localStorage.getItem(STORE.owner)),
   sessionId: localStorage.getItem(STORE.session) || null,
-  locale: localStorage.getItem('nour-os-locale') || localStorage.getItem(STORE.locale) || 'en',
+  locale: document.documentElement.dataset.siteLocale === 'fr' ? 'fr' : 'en',
   conversationLocale: null,
   messages: [],
   notice: null,
@@ -328,7 +331,7 @@ function mountCss() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=47', import.meta.url).href;
+  link.href = new URL('./companion.css?v=48', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
@@ -337,10 +340,7 @@ function dockMarkup() {
   return `
     <div class="ainour-dock-row">
       <div class="ainour-voice-controls" id="ainourVoiceControls">
-        <div class="ainour-dock-identity">
-          <span class="ainour-orb" aria-hidden="true"></span>
-          <div><b>Nupa</b><small id="ainourPillLabel" role="status" hidden></small></div>
-        </div>
+        <span id="ainourPillLabel" class="sr-only" role="status" hidden></span>
         <button class="ainour-pill-action" type="button" data-ainour="presentation-pause" aria-label="Pause presentation" title="Pause presentation" hidden>
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5.5 4v8M10.5 4v8"/></svg>
         </button>
@@ -367,7 +367,7 @@ function composerMarkup() {
     <form class="ainour-compose" id="ainourForm">
       <div class="ainour-compose-bar">
         <span class="ainour-status-icon" aria-hidden="true"></span>
-        <textarea id="ainourInput" rows="1" maxlength="2000" placeholder="Ask Nupa anything…" aria-label="Message Nupa"></textarea>
+        <textarea id="ainourInput" rows="1" maxlength="2000" placeholder="Ask anything…" aria-label="Message Nupa"></textarea>
         <button class="ainour-compose-btn ainour-pill-mic" type="button" data-ainour="mode-voice" aria-label="Start voice with Nupa" aria-describedby="ainourMicCopy" title="Voice">
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7.1" y="3.1" width="5.8" height="9.2" rx="2.9"/><path d="M4.8 9.6a5.2 5.2 0 0 0 10.4 0M10 15v2.2M7.8 17.2h4.4"/><path class="ainour-mic-slash" d="M3 3l14 14"/></svg>
         </button>
@@ -375,7 +375,7 @@ function composerMarkup() {
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16.5v-13M4.5 9 10 3.5 15.5 9"/><rect x="5" y="5" width="10" height="10" rx="1" hidden/></svg>
         </button>
       </div>
-      <p class="ainour-mic-disclosure" id="ainourMicCopy">Voice audio is processed by Google Gemini in real time.</p>
+      <p class="ainour-mic-disclosure sr-only" id="ainourMicCopy">Voice audio is processed by Google Gemini in real time.</p>
     </form>`;
 }
 
@@ -594,9 +594,8 @@ function mount() {
     if (!event.target.closest('[data-site-language-toggle]')) return;
     event.preventDefault();
     event.stopPropagation();
-    state.locale = state.locale === 'fr' ? 'en' : 'fr';
+    state.locale = setSiteLocale(state.locale === 'fr' ? 'en' : 'fr');
     try {
-      localStorage.setItem('nour-os-locale', state.locale);
       localStorage.setItem(STORE.locale, state.locale);
     } catch {}
     document.documentElement.lang = state.locale;
@@ -694,6 +693,23 @@ function mount() {
   if (!PUBLIC_ACCESS) {
     if (state.key) init();
     else showGate();
+  }
+
+  let resumePanelAfterLocaleChange = false;
+  let draftAfterLocaleChange = '';
+  try {
+    resumePanelAfterLocaleChange = sessionStorage.getItem(LOCALE_RESUME_PANEL_STORE) === 'true';
+    draftAfterLocaleChange = sessionStorage.getItem(LOCALE_RESUME_DRAFT_STORE) || '';
+    sessionStorage.removeItem(LOCALE_RESUME_PANEL_STORE);
+    sessionStorage.removeItem(LOCALE_RESUME_DRAFT_STORE);
+  } catch {}
+  if (resumePanelAfterLocaleChange) {
+    if (draftAfterLocaleChange && els.input) {
+      els.input.value = draftAfterLocaleChange;
+      resizeComposer();
+      updatePill();
+    }
+    void openPanel({ focus: false });
   }
 
   if (DEV) {
@@ -2905,7 +2921,7 @@ function applyLocale() {
   const fr = state.locale === 'fr';
   updateLegalCopy();
   updateStaticCopy();
-  if (els.input) els.input.placeholder = fr ? 'Posez une question à Nupa…' : 'Ask Nupa anything…';
+  if (els.input) els.input.placeholder = fr ? 'Posez une question…' : 'Ask anything…';
   document.documentElement.dataset.ainourLocale = state.locale;
   updateAvailability();
   updateVoiceAllowance();

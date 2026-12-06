@@ -167,7 +167,7 @@ async function main() {
     await page.locator('#ainourPanel [data-ainour="minimize"]').waitFor({ state: 'visible' });
     await activate(page, page.locator('#ainourPanel [data-ainour="minimize"]'), profile.mobile);
     await assertNoContextPrompt(page, profile.name);
-    assert.equal(await page.locator('#ainourInput').getAttribute('placeholder'), 'Ask Nupa anything…');
+    assert.equal(await page.locator('#ainourInput').getAttribute('placeholder'), 'Ask anything…');
 
     await page.evaluate((path) => { location.hash = path; }, '/projects/safiy/flow');
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/projects/safiy/flow');

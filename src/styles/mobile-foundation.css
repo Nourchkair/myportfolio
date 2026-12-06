@@ -11,14 +11,9 @@
 
 @media (pointer:coarse), (max-width:760px), (max-width:1000px) and (max-height:500px){
   html,body{max-width:100%;overflow-x:clip}
-  .utility-dock{display:none}
   .toolbar{
     top:max(8px,env(safe-area-inset-top));
     max-width:calc(100vw - max(24px,env(safe-area-inset-left) + env(safe-area-inset-right) + 16px))
-  }
-  .utility-dock{
-    right:max(12px,env(safe-area-inset-right));
-    bottom:max(12px,env(safe-area-inset-bottom))
   }
   #contactPanel{
     width:min(600px,calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 24px));

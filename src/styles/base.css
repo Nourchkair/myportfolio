@@ -78,7 +78,7 @@
   body.ready .legal-foot{opacity:.62;visibility:visible}
   .legal-foot a{color:inherit;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.18);transition:color .18s,border-color .18s}
   .legal-foot a:hover,.legal-foot a:focus-visible{color:rgba(255,255,255,.9);border-color:rgba(255,255,255,.5)}
-  body.project-open .legal-foot,body.about-open .legal-foot,body[data-mode="contact"] .legal-foot,body.minimal .legal-foot{
+  body.project-open .legal-foot,body.about-open .legal-foot,body[data-mode="contact"] .legal-foot{
     opacity:0!important;visibility:hidden!important;pointer-events:none!important}
   @media(max-width:700px){.legal-foot{left:12px;bottom:11px;font-size:7.7px;gap:6px}}
 
@@ -154,7 +154,6 @@
   .card-dot{width:4px;height:4px;border:0;padding:0;border-radius:999px;background:rgba(255,255,255,.34);cursor:pointer;transition:width .3s,background .3s,opacity .3s}
   .card-dot:hover{background:rgba(255,255,255,.7)}
   .card-dot[aria-current="true"]{width:18px;background:var(--accent);box-shadow:0 0 10px var(--accent-soft)}
-  .swipe-hint{font-family:var(--mono);font-size:5.2px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.32);white-space:nowrap}
 
   /* ---------- bottom chrome ---------- */
   .dock{position:fixed;left:50%;bottom:18px;z-index:60;transform:translateX(-50%) translateY(14px);opacity:0;transition:opacity .8s ease .15s,transform .8s cubic-bezier(.2,.8,.2,1) .15s}
@@ -363,7 +362,6 @@
     :root{--card-w:clamp(310px,34vw,370px);--card-h:clamp(420px,58vh,520px);--side-1:clamp(215px,26vw,280px)}
   }
   @media(max-width:900px){
-    .swipe-hint{display:none}
     .toolbar{top:12px}
     .carousel-panel{padding:66px 0 82px}
     :root{--card-w:clamp(300px,46vw,360px);--card-h:clamp(420px,56vh,500px);--side-1:clamp(200px,32vw,250px)}
@@ -384,7 +382,6 @@
     .card-caption{left:15px;right:15px;bottom:14px}
     .card-caption b{font-size:16px}
     .carousel-foot{margin-top:10px;gap:8px}
-    .swipe-hint{display:none}
     .dock{bottom:calc(10px + env(safe-area-inset-bottom))}
     .panel{width:calc(100% - 22px);max-height:86vh;padding:22px 16px 18px;border-radius:26px}
     .panel h1{font-size:38px}
@@ -453,16 +450,6 @@
   .scene-dot[aria-current="true"]{background:var(--accent)}
   @keyframes floatAppBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 
-  body.minimal .toolbar,
-
-
-  body.minimal .carousel-panel{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
-  body.minimal .screen-dim{opacity:0!important;pointer-events:none!important}
-  body.minimal .now-widget{
-    display:flex!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;transform:none!important
-  }
-  body.minimal .now-widget{transform:none!important}
-
   /* light panels */
   .panel{
     background:linear-gradient(160deg,rgba(255,255,255,.25),rgba(255,255,255,.06)),rgba(20,27,34,.4);
@@ -488,18 +475,6 @@
   body[data-mode="index"] .screen-dim{background:rgba(2,6,9,.4)}
   body[data-mode="contact"] .screen-dim{background:rgba(2,6,9,.1)}
 
-  /* responsive adjustments for new chrome */
-  @media(max-width:1180px){
-    body.minimal .now-widget{display:flex!important;opacity:1!important;visibility:visible!important;transform:none!important}
-  }
-  @media(max-width:700px){
-    body.minimal .now-widget{top:12px;left:12px;height:40px;padding:0 10px;gap:8px;border-radius:13px}
-    body.minimal .now-time{font-size:15px}
-    body.minimal .now-scene b{font-size:7px}
-    body.minimal .now-scene span{font-size:4.6px;letter-spacing:.07em}
-    body.minimal .scene-dots{display:none}
-  }
-
 /* ===== os-refresh2 ===== */
 /* top pill: time + landscape | Nour OS | home + contact */
   .toolbar{gap:2px}
@@ -524,19 +499,12 @@
   .deck-arrow:hover{background:linear-gradient(155deg,rgba(255,255,255,.38),rgba(255,255,255,.12)),rgba(22,30,37,.16);border-color:rgba(255,255,255,.68);transform:translateY(-50%) scale(1.04)}
   .deck-prev{left:calc(50% - var(--card-w)/2 - 62px)}
   .deck-next{right:calc(50% - var(--card-w)/2 - 62px)}
-  body.ready[data-mode="home"]:not(.minimal) .deck-arrow{opacity:1;visibility:visible;pointer-events:auto}
-  body[data-mode="contact"] .deck-arrow,body.minimal .deck-arrow{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+  body.ready[data-mode="home"] .deck-arrow{opacity:1;visibility:visible;pointer-events:auto}
+  body[data-mode="contact"] .deck-arrow{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 
-  /* time/place only when the top pill is hidden */
+  /* The top toolbar owns the visible time/place readout. */
   .now-widget{display:none!important}
-  body.minimal .now-widget{display:flex!important;opacity:1!important;visibility:visible!important;transform:none!important;pointer-events:auto!important}
 
-  /* minimal: remove all deck + top chrome, keep environment + time/place */
-  body.minimal .toolbar,body.minimal .carousel-panel,body.minimal .deck-arrow{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
-  body.minimal .screen-dim{opacity:0!important}
-
-  @media(max-width:1180px){
-  }
   @media(max-width:700px){
     .tb-now{padding:0 5px 0 2px;gap:5px}
     .tb-now b{font-size:11px}
@@ -550,10 +518,6 @@
     .deck-next{right:8px}
     .deck-arrow svg{width:14px;height:14px}
     .scene-dots{display:none}
-    body.minimal .now-widget{top:12px;left:12px;height:40px;padding:0 10px;gap:8px;border-radius:13px}
-    body.minimal .now-time{font-size:15px}
-    body.minimal .now-scene b{font-size:7px}
-    body.minimal .now-scene span{font-size:4.6px;letter-spacing:.07em}
   }
 
 /* ===== os-refresh3 ===== */
@@ -588,7 +552,6 @@
   .os-card[data-type="win"] .card-body,
   .os-card[data-type="projects"] .card-body{max-height:72%}
 
-  .swipe-hint{font-size:7.2px}
   .card-dot{width:5px;height:5px}
   .card-dot[aria-current="true"]{width:24px}
   .scene-dot{width:4.5px;height:4.5px}
@@ -605,32 +568,6 @@
   .module{font-size:7.5px;padding:12px}
   .module b{font-size:13.5px}
   .stack span{font-size:7.5px;padding:6px 9px}
-
-  /* ============================================================
-     MINIMAL: BIG UNBOXED TIME + LANDSCAPE, CENTERED
-     ============================================================ */
-  body.minimal .now-widget{
-    display:flex!important;position:fixed!important;left:50%!important;top:18px!important;
-    transform:translateX(-50%)!important;flex-direction:column!important;align-items:center!important;
-    gap:10px!important;height:auto!important;width:auto!important;max-width:none!important;
-    padding:0!important;border:0!important;border-radius:0!important;background:none!important;
-    box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
-    pointer-events:none!important;z-index:45!important;text-align:center!important
-  }
-  body.minimal .now-time{
-    font-size:clamp(72px,8.6vw,118px)!important;line-height:.84!important;letter-spacing:-.065em!important;
-    font-weight:600!important;color:#fff!important;text-shadow:0 10px 55px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4)!important
-  }
-  body.minimal .now-scene{display:flex!important;flex-direction:column!important;align-items:center!important;gap:6px!important}
-  body.minimal .now-scene b{
-    font-size:clamp(20px,2.2vw,30px)!important;font-weight:600!important;letter-spacing:-.025em!important;
-    color:#fff!important;text-shadow:0 3px 24px rgba(0,0,0,.55)!important
-  }
-  body.minimal .now-scene span{
-    font-size:11px!important;letter-spacing:.14em!important;color:rgba(255,255,255,.78)!important;
-    text-shadow:0 2px 12px rgba(0,0,0,.6)!important
-  }
-  @keyframes musicEq{0%,100%{height:5px}50%{height:20px}}
 
   /* ============================================================
      RESPONSIVE TYPE / CHROME
@@ -665,10 +602,6 @@
     .carousel-foot{display:none}
     .scene-dots{display:none}
 
-    body.minimal .now-widget{top:14px!important;gap:6px!important}
-    body.minimal .now-time{font-size:clamp(56px,16vw,82px)!important}
-    body.minimal .now-scene b{font-size:18px!important}
-    body.minimal .now-scene span{font-size:9px!important;letter-spacing:.1em!important}
     .module{font-size:6.6px}
     .module b{font-size:12.5px}
     .stack span{font-size:6.6px}

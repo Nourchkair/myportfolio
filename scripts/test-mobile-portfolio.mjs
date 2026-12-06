@@ -30,7 +30,11 @@ async function main() {
       deviceScaleFactor: 1,
       reducedMotion: 'reduce'
     });
-    await context.addInitScript(() => localStorage.setItem('nour-os-scene', '3'));
+    await context.addInitScript(() => {
+      localStorage.setItem('nour-os-scene', '3');
+      localStorage.setItem('nour-os-locale', 'fr');
+      localStorage.setItem('ainour:locale', 'fr');
+    });
     await context.route('**/*', async (route) => {
       const request = route.request();
       const url = new URL(request.url());
@@ -65,6 +69,8 @@ async function main() {
     page.on('pageerror', (error) => report.pageErrors.push(error.message));
     const cdp = await context.newCDPSession(page);
     await page.goto(`${portfolio}/`);
+    assert.equal(await page.evaluate(() => document.documentElement.lang), 'en',
+      'Stale French local-storage values must not override the English default');
     assert.equal(await page.locator('.intro-language-toggle').count(), 0, 'The intro language pill should be removed');
     assert.equal(await page.locator('#readViewBtn, .mobile-navigation [data-nav="reading"]').count(), 0, 'Read controls should be removed');
     await page.locator('[data-explore="independent"]').click();
@@ -357,12 +363,16 @@ async function main() {
           const challengesPanel = document.querySelector('.pw-overview-challenges');
           const flowRect = flowCta?.getBoundingClientRect();
           const flowHit = flowRect && document.elementFromPoint(flowRect.left + flowRect.width / 2, flowRect.top + flowRect.height / 2);
+          const identityTitle = document.querySelector('#projectHero .project-identity-card .card-caption [role="heading"]');
+          const identitySubtitle = document.querySelector('#projectHero .project-identity-card .card-caption span');
           return {
             profile,
             id,
             route: window.NourOS?.getStatus().route,
-            title: text('#projectHero .card-body h2'),
+            title: identityTitle?.textContent.trim() || text('#projectHero .card-body h2'),
+            subtitle: identitySubtitle?.textContent.trim() || '',
             description: text('#projectHero .card-body .card-desc'),
+            overviewDescription: text('.pw-overview-what .pw-overview-lead'),
             floatingTitle: text('#projectOverviewTitle h1'),
             projectHeroDisplay: getComputedStyle(document.querySelector('#projectHeroSlot')).display,
             overviewCarousel: {
@@ -409,7 +419,8 @@ async function main() {
           };
         }, { profile: profile.name, id });
         if (profile.width <= 760 || profile.name === 'short-landscape-844x390') {
-          assert.equal(overview.floatingTitle, overview.title, `${profile.name}/${id}: floating project title is missing`);
+          assert.ok(overview.floatingTitle, `${profile.name}/${id}: floating project title is missing`);
+          assert.ok(overview.title, `${profile.name}/${id}: project identity title is missing`);
           assert.equal(overview.projectHeroDisplay, 'none', `${profile.name}/${id}: original project card was not replaced`);
           assert.equal(overview.overviewCarousel.panels.length, 3, `${profile.name}/${id}: expected three swipe panels`);
           assert.ok(overview.overviewCarousel.scrollWidth > overview.overviewCarousel.clientWidth,
@@ -897,6 +908,8 @@ async function main() {
     assert.equal(await page.evaluate(() => localStorage.getItem('nour-os-locale')), 'fr');
     assert.equal(await page.evaluate(() => localStorage.getItem('ainour:locale')), 'fr',
       'Nupa should follow the persisted site language');
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('nour-os-session-locale')), 'fr',
+      'An explicit French selection should survive the language-switch reload in this session');
     await routeTo('/projects/acquisition/flow');
     assert.equal(await page.locator('[data-flow-view-toggle="steps"]').innerText(), 'Étapes');
     assert.ok(await page.locator('#projectFlow').innerText().then(text => text.includes('Fonctionnement de l’acquisition')));
@@ -959,7 +972,7 @@ async function main() {
       return !dock || geometry.mobileNavigation.bottom < dock.y;
     }));
     assert.ok(report.pages.every((geometry) => geometry.viewport.documentWidth <= geometry.viewport.width));
-    assert.ok(report.projects.every((overview) => overview.flowCtaCount === 1 && overview.title && overview.description));
+    assert.ok(report.projects.every((overview) => overview.flowCtaCount === 1 && overview.title && overview.subtitle && !overview.description && overview.overviewDescription));
     assert.ok(report.projects.filter((overview) => overview.viewportWidth <= 1020).every((overview) => overview.flowFooterParent?.includes('pw-overview-cta-slot')));
     assert.ok(report.projects.filter((overview) => overview.viewportWidth <= 1020).every((overview) =>
       overview.flowCtaBeforeChallenges && overview.flowCta.bottom <= overview.dockTop && overview.flowCtaHit));

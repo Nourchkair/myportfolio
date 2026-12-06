@@ -34,11 +34,6 @@ body.ready .ainour-pill {
   visibility: visible;
   pointer-events: auto;
 }
-body.minimal .ainour-pill[data-conversation="minimized"]:not([data-live="true"]) {
-  opacity: 0 !important;
-  visibility: hidden !important;
-  pointer-events: none !important;
-}
 .ainour-pill[data-live="true"] {
   width: min(630px, calc(100vw - 24px));
   border-color: var(--ainour-glass-border);
