@@ -190,7 +190,7 @@ The script replaces only the legacy identity paragraph and related identity phra
 ## Known limitations
 
 - Visual approval and real-device microphone/Bluetooth/iOS testing remain pending.
-- OAuth production publishing/verification is pending; the current Testing-mode refresh token's validity is unknown. A protected production callback, PKCE/state checks, encrypted one-time local handoff, and CLI scripts are implemented in source but not deployed. The separate clients and Operations redirect are configured, but the newly created client secrets appeared in a tool transcript and are compromised; the owner chose to leave them unchanged, so do not use before rotation. See `docs/oauth-production-readiness.md`.
+- OAuth production publishing/verification is pending; the current Testing-mode refresh token's validity is unknown. A protected production callback, PKCE/state checks, encrypted one-time local handoff, and CLI scripts are implemented in source but not deployed. The separate clients and Operations redirect are configured. The owner reports both client secrets exposed in a tool transcript have been rotated; replacement credentials have not been installed. See `docs/oauth-production-readiness.md`.
 - Resend DNS/DKIM/DMARC and a real test send are not configured.
 - Google Workspace MCP migration is a post-1-February-2027 requirement if direct REST agent access is disallowed.
 - CRM Sheet sync is manual; scheduled per-event sync is not enabled.
