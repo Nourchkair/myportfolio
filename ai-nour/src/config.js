@@ -50,9 +50,7 @@ const GOOGLE_OAUTH_SCOPES = Object.freeze([
   'https://www.googleapis.com/auth/spreadsheets',
   'https://www.googleapis.com/auth/calendar.events',
   'https://www.googleapis.com/auth/calendar.events.freebusy',
-  'https://www.googleapis.com/auth/drive.file',
-  'https://www.googleapis.com/auth/documents.readonly',
-  'https://www.googleapis.com/auth/calendar.calendarlist.readonly'
+  'https://www.googleapis.com/auth/drive.file'
 ]);
 
 function number(env, key, fallback) {
@@ -139,6 +137,7 @@ export function loadConfig(env = {}) {
       oauthOperatorToken: env.GOOGLE_OAUTH_OPERATOR_TOKEN || '',
       spreadsheetId: env.GOOGLE_CRM_SPREADSHEET_ID || '',
       calendarId: env.GOOGLE_CALENDAR_ID || '',
+      calendarAvailabilityIds: [...new Set(String(env.GOOGLE_CALENDAR_AVAILABILITY_IDS || env.GOOGLE_CALENDAR_ID || '').split(',').map((id) => id.trim()).filter(Boolean))],
       calendarScopes: ['https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/calendar.events.freebusy'],
       knowledgeFolderId: env.GOOGLE_KNOWLEDGE_FOLDER_ID || '',
       backupFolderId: env.GOOGLE_BACKUP_FOLDER_ID || '',

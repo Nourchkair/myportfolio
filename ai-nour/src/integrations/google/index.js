@@ -20,7 +20,12 @@ export function createGoogleServices(config, fetchImpl = fetch) {
     fetchImpl
   });
   const sheets = config.google.spreadsheetId ? createSheetsAdapter({ auth, spreadsheetId: config.google.spreadsheetId }) : null;
-  const calendar = config.google.calendarId ? createCalendarAdapter({ auth, calendarId: config.google.calendarId, allowInvites: config.google.calendarInvitesEnabled }) : null;
+  const calendar = config.google.calendarId ? createCalendarAdapter({
+    auth,
+    calendarId: config.google.calendarId,
+    calendarAvailabilityIds: config.google.calendarAvailabilityIds,
+    allowInvites: config.google.calendarInvitesEnabled
+  }) : null;
   const drive = config.google.backupKey ? createDriveAdapter({
     auth,
     knowledgeFolderId: config.google.knowledgeFolderId,

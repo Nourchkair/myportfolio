@@ -177,7 +177,7 @@ Deliberately excluded: pipeline/opportunity tab, owner field, free-text notes, e
 
 Full details: `ai-nour/docs/oauth-production-readiness.md`.
 
-- Separate **Operations** client: retain the approved six-scope set (`spreadsheets`, `calendar.events`, `calendar.events.freebusy`, `drive.file`, `documents.readonly`, `calendar.calendarlist.readonly`); server-side refresh token.
+- Separate **Operations** client: source OAuth request now uses four scopes (`spreadsheets`, `calendar.events`, `calendar.events.freebusy`, `drive.file`); the unused Docs and CalendarList scopes were removed by owner direction. Google Cloud Data Access was updated and verified to match; server-side refresh token.
 - Separate **Admin** client: `openid`, `email`, `profile`; no operational scopes.
 - Protected operational callback implemented in source with PKCE, one-time state, encrypted D1 handoff and local CLI retrieval; not deployed. Exact redirect `https://api.nourchkair.com/oauth/google/callback` is registered on the separate Operations client.
 - Admin production redirect only if a private admin host is approved: `https://admin.nourchkair.com/auth/google/callback`.

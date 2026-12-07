@@ -111,6 +111,38 @@ test('Calendar adapter creates a no-attendee Meet event with no updates and canc
   assert.equal(await calendar.cancel('evt-1'), true);
 });
 
+test('Calendar FreeBusy checks every configured calendar and keeps the write target separate', async () => {
+  let request;
+  const calendar = createCalendarAdapter({
+    auth: { json: async (url, options) => {
+      request = { url, options };
+      return { calendars: {
+        'personal-calendar': { busy: [{ start: '2027-01-01T10:00:00Z', end: '2027-01-01T11:00:00Z' }] },
+        'work-calendar': { busy: [{ start: '2027-01-01T12:00:00Z', end: '2027-01-01T13:00:00Z', summary: 'private' }] }
+      } };
+    } },
+    calendarId: 'booking-calendar',
+    calendarAvailabilityIds: ['personal-calendar', 'work-calendar']
+  });
+  const blocks = await calendar.freeBusy('2027-01-01T00:00:00Z', '2027-01-02T00:00:00Z');
+  assert.equal(request.url, 'https://www.googleapis.com/calendar/v3/freeBusy');
+  assert.deepEqual(JSON.parse(request.options.body).items, [{ id: 'personal-calendar' }, { id: 'work-calendar' }]);
+  assert.deepEqual(blocks, [
+    { start: '2027-01-01T10:00:00Z', end: '2027-01-01T11:00:00Z' },
+    { start: '2027-01-01T12:00:00Z', end: '2027-01-01T13:00:00Z' }
+  ]);
+  assert.equal(JSON.stringify(blocks).includes('private'), false);
+});
+
+test('Calendar FreeBusy fails closed if any configured calendar is missing from the response', async () => {
+  const calendar = createCalendarAdapter({
+    auth: { json: async () => ({ calendars: { 'personal-calendar': { busy: [] } } }) },
+    calendarId: 'booking-calendar',
+    calendarAvailabilityIds: ['personal-calendar', 'work-calendar']
+  });
+  await assert.rejects(calendar.freeBusy('2027-01-01T00:00:00Z', '2027-01-02T00:00:00Z'), /incomplete/);
+});
+
 test('Calendar uses deterministic event/conference identifiers and projects no private event fields', async () => {
   const calls = [];
   const auth = { json: async (url, options = {}) => {

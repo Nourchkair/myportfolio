@@ -1,17 +1,24 @@
-export function createCalendarAdapter({ auth, calendarId, allowInvites = false }) {
+export function createCalendarAdapter({ auth, calendarId, calendarAvailabilityIds, allowInvites = false }) {
   if (!calendarId) throw new Error('Google Calendar adapter requires a calendar id');
   const base = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}`;
+  const availabilityIds = [...new Set((Array.isArray(calendarAvailabilityIds) ? calendarAvailabilityIds : [calendarId])
+    .filter((id) => typeof id === 'string').map((id) => id.trim()).filter(Boolean))];
+  if (!availabilityIds.length) throw new Error('Google Calendar adapter requires at least one availability calendar id');
 
   async function freeBusy(timeMin, timeMax) {
     const data = await auth.json('https://www.googleapis.com/calendar/v3/freeBusy', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ timeMin, timeMax, items: [{ id: calendarId }] })
+      body: JSON.stringify({ timeMin, timeMax, items: availabilityIds.map((id) => ({ id })) })
     });
-    const result = data.calendars?.[calendarId];
-    if (!Array.isArray(result?.busy) || (result.errors !== undefined && (!Array.isArray(result.errors) || result.errors.length))) throw new Error('Calendar availability is incomplete');
-    if (result.busy.some((slot) => !Number.isFinite(Date.parse(slot.start)) || !Number.isFinite(Date.parse(slot.end)) || Date.parse(slot.end) <= Date.parse(slot.start))) throw new Error('Calendar availability is invalid');
-    return result.busy;
+    const busy = [];
+    for (const id of availabilityIds) {
+      const result = data.calendars?.[id];
+      if (!Array.isArray(result?.busy) || (result.errors !== undefined && (!Array.isArray(result.errors) || result.errors.length))) throw new Error('Calendar availability is incomplete');
+      if (result.busy.some((slot) => !Number.isFinite(Date.parse(slot.start)) || !Number.isFinite(Date.parse(slot.end)) || Date.parse(slot.end) <= Date.parse(slot.start))) throw new Error('Calendar availability is invalid');
+      busy.push(...result.busy.map(({ start, end }) => ({ start, end })));
+    }
+    return busy.sort((left, right) => Date.parse(left.start) - Date.parse(right.start));
   }
 
   async function createEvent({ id, summary, description, start, end, timeZone = 'America/Toronto', withMeet = true, attendees = [] }) {

@@ -144,7 +144,7 @@ Local D1 is implemented; no live Google Sheet headers or records were written.
 
 Full instructions: `ai-nour/docs/oauth-production-readiness.md`.
 
-- **Operations client** `Nupa Operations (Production)`: the existing six-scope set is unchanged; see the Phase 4 OAuth readiness handoff for exact scopes and current callback status.
+- **Operations client** `Nupa Operations (Production)`: source OAuth request now omits the unused Docs and CalendarList scopes by owner direction; Google Cloud Data Access was updated and verified to match. See the Phase 4 OAuth readiness handoff for exact scopes and callback status.
 - **Admin client** `Nupa Admin (Production)`: identity-only; no redirect until a private Admin hostname is approved.
 - Production operational redirect: `https://api.nourchkair.com/oauth/google/callback` is registered but its protected callback is not deployed.
 - Production admin redirect: `https://admin.nourchkair.com/auth/google/callback` **only if** a private admin host is approved; otherwise keep local.

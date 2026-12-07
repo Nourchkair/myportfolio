@@ -51,10 +51,23 @@ test('Calendar attendee invitations default off and OAuth mode defaults to Exter
     'https://www.googleapis.com/auth/spreadsheets',
     'https://www.googleapis.com/auth/calendar.events',
     'https://www.googleapis.com/auth/calendar.events.freebusy',
-    'https://www.googleapis.com/auth/drive.file',
-    'https://www.googleapis.com/auth/documents.readonly',
-    'https://www.googleapis.com/auth/calendar.calendarlist.readonly'
+    'https://www.googleapis.com/auth/drive.file'
   ]);
+});
+
+test('Calendar availability IDs are a deduplicated comma-separated list independent of the write calendar', () => {
+  const config = loadConfig({
+    APP_ENV: 'test', PROTOTYPE_ACCESS_KEY: 'test-key', ADMIN_TOKEN: 'test-admin', GEMINI_API_KEY: 'test-gemini',
+    GOOGLE_CALENDAR_ID: 'booking-calendar',
+    GOOGLE_CALENDAR_AVAILABILITY_IDS: 'personal-calendar, work-calendar,personal-calendar'
+  });
+  assert.equal(config.google.calendarId, 'booking-calendar');
+  assert.deepEqual(config.google.calendarAvailabilityIds, ['personal-calendar', 'work-calendar']);
+  const fallback = loadConfig({
+    APP_ENV: 'test', PROTOTYPE_ACCESS_KEY: 'test-key', ADMIN_TOKEN: 'test-admin', GEMINI_API_KEY: 'test-gemini',
+    GOOGLE_CALENDAR_ID: 'booking-calendar'
+  });
+  assert.deepEqual(fallback.google.calendarAvailabilityIds, ['booking-calendar']);
 });
 
 test('transactional visitor email has no recipient allowlist and internal email uses the configured owner address', () => {
