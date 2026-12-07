@@ -177,13 +177,13 @@ Deliberately excluded: pipeline/opportunity tab, owner field, free-text notes, e
 
 Full details: `ai-nour/docs/oauth-production-readiness.md`.
 
-- Separate **Operations** client: Sheets, Calendar, Drive.file; server-side refresh token.
+- Separate **Operations** client: retain the approved six-scope set (`spreadsheets`, `calendar.events`, `calendar.events.freebusy`, `drive.file`, `documents.readonly`, `calendar.calendarlist.readonly`); server-side refresh token.
 - Separate **Admin** client: `openid`, `email`, `profile`; no operational scopes.
-- Proposed operational redirect: `https://api.nourchkair.com/oauth/google/callback`.
+- Protected operational callback implemented in source with PKCE, one-time state, encrypted D1 handoff and local CLI retrieval; not deployed. Exact redirect `https://api.nourchkair.com/oauth/google/callback` is registered on the separate Operations client.
 - Admin production redirect only if a private admin host is approved: `https://admin.nourchkair.com/auth/google/callback`.
 - Testing-mode External refresh tokens expire in 7 days; production publishing + verification resolves this.
 - Brand verification then sensitive-scope verification; allow about 10 days; no restricted-scope assessment if Gmail is excluded.
-- Gmail remains out of production; Resend handles transactional email. Gmail drafts remain an optional human-review fallback.
+- Gmail remains out of production; Resend is the sole transactional-email provider. No Gmail drafts or sending are used.
 - Google Workspace MCP: agents must use Google MCP for Workspace access from **1 February 2027**. Direct REST is acceptable for the private-beta window; a post-February-2027 launch needs migration or a documented exception.
 - Final bilingual policies (version 1.1, 18+ for AI Nour) are published at `https://nourchkair.com/privacy/` and `https://nourchkair.com/terms/`.
 

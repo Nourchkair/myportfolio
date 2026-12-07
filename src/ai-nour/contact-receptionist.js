@@ -1,0 +1,214 @@
+import { resolveApiBase } from './api-destination.js?v=1';
+import { createReceptionistController } from './receptionist-ui.js?v=2';
+import { getSiteLocale } from '../i18n/site-locale.js?v=2';
+
+const OWNER_KEY = 'ainour:contact-owner';
+const SESSION_KEY = 'ainour:contact-session';
+const TASK_KEY = 'ainour:contact-receptionist-task';
+
+const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+const deviceTest = new URLSearchParams(location.search).get('ainour-device-test') === '1';
+const API_BASE = resolveApiBase({
+  search: location.search,
+  local,
+  deviceTest,
+  currentOrigin: location.origin,
+  defaultBase: local ? 'http://127.0.0.1:8789' : 'https://api.nourchkair.com'
+});
+
+function mountStylesheet() {
+  if (document.querySelector('link[data-ainour-css]')) return;
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = new URL('./companion.css?v=48', import.meta.url).href;
+  link.dataset.ainourCss = '1';
+  document.head.appendChild(link);
+}
+
+function idFactory() {
+  return [...crypto.getRandomValues(new Uint8Array(16))]
+    .map((value) => value.toString(16).padStart(2, '0')).join('');
+}
+
+async function requestJson(path, { method = 'GET', body, ownerToken = '' } = {}) {
+  if (!API_BASE) throw Object.assign(new Error('API unavailable'), { code: 'UNAVAILABLE' });
+  let response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      method,
+      cache: 'no-store',
+      credentials: 'omit',
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      headers: {
+        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+        ...(ownerToken ? { 'x-owner-token': ownerToken } : {})
+      }
+    });
+  } catch (cause) {
+    throw Object.assign(new Error('Network error'), { code: 'NETWORK_ERROR', cause });
+  }
+  const text = await response.text();
+  let data = {};
+  try { data = text ? JSON.parse(text) : {}; } catch {}
+  if (!response.ok) {
+    const error = new Error(data?.error?.message || `HTTP ${response.status}`);
+    error.status = response.status;
+    error.code = data?.error?.code || null;
+    throw error;
+  }
+  return data;
+}
+
+export function mountContactReceptionist() {
+  const panel = document.getElementById('contactPanel');
+  const workflow = document.getElementById('contactWorkflow');
+  const workflowClose = document.getElementById('contactWorkflowClose');
+  const status = document.getElementById('contactWorkflowStatus');
+  const root = document.getElementById('contactReceptionist');
+  if (!panel || !workflow || !workflowClose || !status || !root) return null;
+  if (workflow.dataset.mounted === 'true') return null;
+  workflow.dataset.mounted = 'true';
+  mountStylesheet();
+
+  let ownerToken = '';
+  let sessionId = '';
+  let opening = false;
+  try {
+    ownerToken = sessionStorage.getItem(OWNER_KEY) || '';
+    sessionId = sessionStorage.getItem(SESSION_KEY) || '';
+  } catch {}
+  if (!ownerToken || !sessionId) {
+    ownerToken = '';
+    sessionId = '';
+  }
+
+  function say(english, french) {
+    return getSiteLocale() === 'fr' ? french : english;
+  }
+
+  function showStatus(message = '') {
+    status.textContent = message;
+    status.hidden = !message;
+  }
+
+  function messageFor(error) {
+    if (error?.code === 'NETWORK_ERROR') return say(
+      'I couldn’t connect to the contact service. Please try again, or use LinkedIn.',
+      'Je n’ai pas pu joindre le service de contact. Réessayez ou utilisez LinkedIn.'
+    );
+    return say(
+      'Direct booking and messages are temporarily unavailable. Please try again later, or use LinkedIn.',
+      'La réservation et les messages directs sont temporairement indisponibles. Réessayez plus tard ou utilisez LinkedIn.'
+    );
+  }
+
+  function setOpening(value) {
+    opening = value;
+    workflowClose.disabled = value;
+    panel.querySelectorAll('[data-contact-flow]').forEach((button) => { button.disabled = value; });
+  }
+
+  async function createSession() {
+    const result = await requestJson('/api/contact/session', {
+      method: 'POST',
+      body: { locale: getSiteLocale() }
+    });
+    if (typeof result.ownerToken !== 'string' || result.ownerToken.length < 16
+      || typeof result.session?.id !== 'string' || result.session.id.length < 8) {
+      throw Object.assign(new Error('Invalid contact session'), { code: 'INVALID_SESSION' });
+    }
+    ownerToken = result.ownerToken;
+    sessionId = result.session.id;
+    try {
+      sessionStorage.setItem(OWNER_KEY, ownerToken);
+      sessionStorage.setItem(SESSION_KEY, sessionId);
+    } catch {}
+  }
+
+  async function ensureSession() {
+    if (ownerToken && sessionId) return;
+    await createSession();
+  }
+
+  async function receptionistApi(path, options = {}) {
+    const isAppointmentList = path === '/api/crm/appointments';
+    const mappedPath = isAppointmentList
+      ? '/api/contact/appointments'
+      : path.replace(/^\/api\/crm\//, '/api/contact/');
+    const method = isAppointmentList ? 'POST' : (options.method || 'GET');
+    let body;
+    if (isAppointmentList) {
+      body = { sessionId };
+    } else if (options.body !== undefined) {
+      try { body = JSON.parse(options.body); } catch { body = {}; }
+      body.sessionId ||= sessionId;
+      if (mappedPath === '/api/contact/confirmations' && body.details
+        && ['inquiry', 'booking'].includes(body.action)) {
+        body.details.submissionAccepted = true;
+      }
+    }
+    return requestJson(mappedPath, { method, body, ownerToken });
+  }
+
+  const receptionist = createReceptionistController({
+    root,
+    api: receptionistApi,
+    getSessionId: () => sessionId,
+    getLocale: getSiteLocale,
+    getMessages: () => [],
+    idFactory,
+    storageKey: TASK_KEY,
+    idPrefix: 'contactReceptionist',
+    contactMode: true
+  });
+
+  async function begin(workflowName) {
+    if (!['booking', 'inquiry'].includes(workflowName) || opening || receptionist.isBusy()) return;
+    setOpening(true);
+    showStatus('');
+    try {
+      await ensureSession();
+      if (!receptionist.open(workflowName)) throw Object.assign(new Error('Workflow unavailable'), { code: 'UNAVAILABLE' });
+    } catch (error) {
+      showStatus(messageFor(error));
+    } finally {
+      setOpening(false);
+    }
+  }
+
+  panel.addEventListener('click', (event) => {
+    const trigger = event.target.closest('[data-contact-flow]');
+    if (!trigger || opening || receptionist.isBusy()) return;
+    const selectedWorkflow = trigger.dataset.contactFlow;
+    if (!['booking', 'inquiry'].includes(selectedWorkflow)) return;
+    workflow.hidden = false;
+    showStatus('');
+    void begin(selectedWorkflow);
+  });
+
+  function closeWorkflow() {
+    if (opening || receptionist.isBusy()) return;
+    receptionist.dismiss();
+    workflow.hidden = true;
+    showStatus('');
+  }
+
+  workflowClose.addEventListener('click', closeWorkflow);
+  document.addEventListener('site:locale-change', () => receptionist.refresh());
+
+  const rootObserver = new MutationObserver(() => {
+    if (!root.hidden || opening) return;
+    workflow.hidden = true;
+  });
+  rootObserver.observe(root, { attributes: true, attributeFilter: ['hidden'] });
+
+  if (sessionId && ownerToken) {
+    let storedTask = null;
+    try { storedTask = JSON.parse(sessionStorage.getItem(TASK_KEY) || 'null'); } catch {}
+    if (storedTask?.sessionId === sessionId && storedTask.submissionStarted === true) {
+      workflow.hidden = false;
+    }
+    receptionist.restore();
+  }
+  return receptionist;
+}

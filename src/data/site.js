@@ -5,5 +5,5 @@ export const SITE = {
   linkedin: 'https://ca.linkedin.com/in/nour-chkair',
   github: 'https://github.com/Nourchkair',
   contactIntro: "I'm open to career opportunities, consulting engagements and conversations across business, sales and technology. If you're working on a commercial problem that needs both strategic and technical judgment, I'd like to hear about it.",
-  contactNote: 'LinkedIn is the best channel for roles and consulting. Email and the full résumé are available on request there.'
+  contactNote: 'LinkedIn is the best channel for roles and consulting. The full résumé is available to download from the Contact page.'
 };

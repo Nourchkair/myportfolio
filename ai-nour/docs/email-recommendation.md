@@ -2,7 +2,9 @@
 
 > **Phase 2.9.6 update:** `phase-2.9.6-email-notifications.md` is the authoritative implementation and configuration handoff. This earlier proposal is retained as history; where details conflict, the newer handoff takes precedence.
 
-Status: **Resend Free approved as the preferred transactional provider, subject to account/domain setup and approval. No DNS records were changed and no real email was sent.**
+> **Decision update:** Resend is the sole transactional email provider. Gmail drafts and Gmail sending are out of scope. The earlier Gmail fallback proposal is superseded; the legacy adapter is disabled and no Gmail OAuth scope is requested.
+
+Status (original proposal, 26 November 2026): **Resend Free was approved as the preferred transactional provider, subject to account/domain setup and approval.** The later Resend setup and controlled-send report is in `phase-2.9.6-email-notifications.md`; this proposal's setup notes are historical.
 
 ## Verified Resend Free limits (26 November 2026)
 
@@ -22,8 +24,8 @@ Sources: Resend pricing and domain documentation, checked 26 November 2026.
 
 ## Recommended architecture
 
-- **Resend Free** for automated transactional email.
-- **Gmail drafts** remains a human-review fallback, not the production sender.
+- **Resend** is the only transactional email provider.
+- The non-production `mock` provider is for automated tests only; Gmail is not a provider option.
 - `EMAIL_SEND_ENABLED=false` until the domain is verified and the user approves a test send.
 - The Worker queues every email in D1 before attempting delivery, so a provider outage does not lose the notification.
 - Delivery is idempotent at two layers: a unique local `dedupe_key`, and Resend's `Idempotency-Key` header (24-hour provider window).
@@ -129,13 +131,12 @@ Visitor email requires active transactional-email consent and applicable record/
 - Rescheduling or cancelling an appointment cancels queued reminders for the old slot.
 - Admin can requeue only a known `failed` or `dead_letter` job; uncertain and accepted sends cannot be retried.
 
-## Gmail fallback
+## Gmail is out of scope
 
-- `EMAIL_PROVIDER=gmail-draft` creates drafts only; no send.
-- Gmail draft creation requires `gmail.compose`, a **restricted** scope, which triggers OAuth verification and a third-party security assessment.
-- Google’s Workspace AI Tools Addendum requires Google MCP for AI-agent access from **1 February 2027** and human confirmation for sensitive actions such as sending email. The Gmail MCP server creates drafts; it does not provide an autonomous send tool.
-- Gmail drafts should remain an internal human-review path and should not share the production operational OAuth client.
-- No Gmail scope is required for the Resend production path.
+- Nupa does not create Gmail drafts or send email through Gmail.
+- `EMAIL_PROVIDER=gmail-draft` is rejected by configuration; only Resend and a non-production test mock are supported.
+- The old adapter is a fail-closed stub and makes no Gmail API requests.
+- No Gmail OAuth scope is requested. The Gmail API remains enabled in Google Cloud but is not used by the application.
 
 ## Private-beta fallback
 

@@ -2,7 +2,6 @@ import { createGoogleAuth } from './auth.js';
 import { createSheetsAdapter } from './sheets.js';
 import { createCalendarAdapter } from './calendar.js';
 import { createDriveAdapter } from './drive.js';
-import { createGmailAdapter } from './gmail.js';
 import { IntegrationError } from '../errors.js';
 
 export function createGoogleServices(config, fetchImpl = fetch) {
@@ -29,8 +28,6 @@ export function createGoogleServices(config, fetchImpl = fetch) {
     backupKey: config.google.backupKey,
     fetchImpl
   }) : null;
-  const gmail = createGmailAdapter({ auth });
-
   let statusCache = null;
   let statusAt = 0;
 
@@ -55,8 +52,7 @@ export function createGoogleServices(config, fetchImpl = fetch) {
       sheets: section(sheetsResult),
       calendar: calendarResult.status === 'fulfilled' ? { ok: true, availabilityCheck: 'passed', eventDetailsExposed: false } : { ok: false, error: calendarResult.reason?.code || 'CALENDAR_ERROR' },
       calendarAuthorization: { ok: Boolean(calendar && token.status === 'fulfilled' && missingCalendarScopes.length === 0), requiredScopes: config.google.calendarScopes, missingScopes: missingCalendarScopes },
-      drive: section(driveResult),
-      gmail: { configured: false, reason: 'not used by the approved receptionist flow' }
+      drive: section(driveResult)
     };
     statusAt = Date.now();
     return statusCache;
@@ -95,11 +91,6 @@ export function createGoogleServices(config, fetchImpl = fetch) {
     } catch (error) {
       results.drive = { ok: false, error: error?.code || error?.message || 'DRIVE_TEST_FAILED' };
     }
-    try {
-      results.gmail = { ok: false, error: 'GMAIL_TEST_DISABLED' };
-    } catch (error) {
-      results.gmail = { ok: false, error: error?.code || error?.message || 'GMAIL_TEST_FAILED' };
-    }
     return results;
   }
 
@@ -108,5 +99,5 @@ export function createGoogleServices(config, fetchImpl = fetch) {
     return Boolean(calendar && config.google.calendarScopes.every((scope) => token.scopes.includes(scope)));
   }
 
-  return { configured: true, auth, sheets, calendar, drive, gmail, status, syntheticTest, calendarAuthorized };
+  return { configured: true, auth, sheets, calendar, drive, status, syntheticTest, calendarAuthorized };
 }

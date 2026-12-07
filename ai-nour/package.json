@@ -15,6 +15,8 @@
     "test:api": "node scripts/test-api.mjs",
     "admin": "node scripts/admin-server.mjs",
     "admin:production": "ADMIN_ENV_FILE=.dev.vars.production ADMIN_PORT=8791 node scripts/admin-server.mjs",
+    "google:oauth:start": "node scripts/google-oauth-start.mjs",
+    "google:oauth:handoff": "node scripts/google-oauth-handoff.mjs",
     "deploy:production": "node ../scripts/assert-main-deploy.mjs && wrangler deploy --config wrangler.production.toml",
     "retrieval": "node tests/retrieval-benchmark.mjs",
     "test:security": "node scripts/security-api.mjs",

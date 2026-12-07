@@ -144,13 +144,13 @@ Local D1 is implemented; no live Google Sheet headers or records were written.
 
 Full instructions: `ai-nour/docs/oauth-production-readiness.md`.
 
-- **Operational client** `AI Nour Operations`: `spreadsheets`, `calendar.events`, `calendar.readonly`, `drive.file`; refresh token server-side.
-- **Admin client** `AI Nour Admin`: `openid`, `email`, `profile`; no operational scopes.
-- Production operational redirect: `https://api.nourchkair.com/oauth/google/callback`.
+- **Operations client** `Nupa Operations (Production)`: the existing six-scope set is unchanged; see the Phase 4 OAuth readiness handoff for exact scopes and current callback status.
+- **Admin client** `Nupa Admin (Production)`: identity-only; no redirect until a private Admin hostname is approved.
+- Production operational redirect: `https://api.nourchkair.com/oauth/google/callback` is registered but its protected callback is not deployed.
 - Production admin redirect: `https://admin.nourchkair.com/auth/google/callback` **only if** a private admin host is approved; otherwise keep local.
 - Testing-mode External refresh tokens expire after 7 days. Resolution: publish and complete sensitive-scope verification, or accept weekly reauthorization (not recommended).
 - Sensitive scopes require brand verification + data-access review; allow about 10 days. No restricted-scope assessment if Gmail is excluded.
-- Gmail is excluded from production; Resend handles transactional email. Gmail drafts remain an optional human-review fallback with `gmail.compose` (restricted).
+- Gmail is excluded from production; Resend is the sole transactional email provider. Gmail drafts and sending are disabled and out of scope.
 - Privacy/terms review copies updated and linked only to proposed URLs.
 - **Google Workspace MCP policy:** agents must use Google MCP for Workspace access from **1 February 2027**; direct REST access is acceptable for the private-beta window but is a post-February-2027 launch blocker unless migrated or approved.
 

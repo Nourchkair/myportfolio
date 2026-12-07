@@ -1,7 +1,7 @@
 import { APPLYING_STALE_MS, receptionistDb } from '../db/receptionist.js';
 import { sha256Hex } from '../auth/secure.js';
 import { badRequest, conflict, forbidden, notFound, unavailable } from '../http/errors.js';
-import { CONSENT_VERSION, sessionHasCurrentConsent } from '../privacy/consent.js';
+import { CONSENT_VERSION, sessionHasCurrentConsent, sessionHasCurrentContactConsent } from '../privacy/consent.js';
 import { isContactErasureApproved, isContactErasureSuppressed } from '../privacy/erasure.js';
 import { productionCapabilityEnabled } from '../controls/receptionist-capabilities.js';
 import { readFlags } from '../controls/flags.js';
@@ -81,7 +81,9 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
       if (!recovery || current.state?.recovery !== true) throw forbidden('A valid appointment recovery capability is required');
       return;
     }
-    if (!sessionHasCurrentConsent(current)) throw forbidden('A current, owned session is required');
+    if (!sessionHasCurrentConsent(current) && !sessionHasCurrentContactConsent(current)) {
+      throw forbidden('A current, owned session is required');
+    }
   }
   function parse(body, executing) {
     const input = object(body, ['sessionId', 'action', 'requestKey', 'details', ...(executing ? ['confirmationToken'] : [])]);
@@ -321,7 +323,7 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
     const params = { inquiry: inquiryId, appointment: appointmentId, revision, maxAttempts: config.email.maxAttempts, now: clock() };
     const [controls, preferences] = await Promise.all([readFlags(db), readNotificationPreferences(db)]);
     const preference = { inquiry: 'inquiryImmediate', booking: 'bookingImmediate', reschedule: 'reschedulingImmediate', cancel: 'cancellationImmediate' }[action];
-    let eligible = Boolean(controls.receptionist_transactional_emails_enabled && preferences[preference] && visitorOptIn && contact?.email && config.email.approvedVisitors?.includes(contact.email));
+    let eligible = Boolean(controls.receptionist_transactional_emails_enabled && preferences[preference] && visitorOptIn && contact?.email);
     if (eligible && contact?.id && !consentGrantPending) eligible = Boolean(await db.raw.prepare("SELECT 1 FROM consent_current WHERE contact_id=? AND scope='transactional_email' AND status='granted' AND (expires_at IS NULL OR expires_at>?)").bind(contact.id, clock()).first());
     return [
       ...(controls.receptionist_owner_notifications_enabled && preferences[preference] && policy[INTERNAL[internalKind]] && config.email.internalTo ? [outbox(db.raw, { ...params, kind: internalKind, to: config.email.internalTo, key: `internal:${operation.id}` })] : []),

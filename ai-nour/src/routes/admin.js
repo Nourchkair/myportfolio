@@ -264,7 +264,7 @@ export function registerAdminRoutes(router, services) {
         backupFolder: Boolean(config.google.backupFolderId),
         allowSyntheticWrites: config.google.allowSyntheticWrites,
         oauthMode: config.google.oauthMode,
-        durability: 'Google integrations are optional. If authorization expires, CRM/Calendar/Drive/Gmail endpoints fail closed; Nupa chat, voice, portfolio, consent and spending controls do not depend on Google authorization.'
+        durability: 'Google integrations are optional. If authorization expires, CRM/Calendar/Drive endpoints fail closed; Gmail is not integrated. Nupa chat, voice, portfolio, consent and spending controls do not depend on Google authorization.'
       },
       security: {
         betaAccessRequired: config.betaAccessRequired,

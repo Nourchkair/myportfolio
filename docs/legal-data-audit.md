@@ -4,6 +4,8 @@
 **Scope:** `nourchkair.com`, Nupa production Worker (formerly AI Nour), D1, local admin, Google integrations, optional Resend
 **Purpose:** verify every material statement in the Privacy Policy and Terms of Use against actual code and configuration before publication.
 
+**Email/OAuth correction after this audit:** Resend is the sole transactional email provider. Gmail drafts and sending are out of scope; `gmail.send` and `gmail.compose` have since been removed from Google OAuth Data Access and verified absent after reload. The Gmail API remains enabled but is unused. Existing OAuth grants/tokens may retain previously granted scopes until they are replaced or revoked and verified.
+
 **Approval:** Nour approved the earlier release on 27 November 2026 under the former AI Nour name: eligibility is 18+, eligibility is combined with Terms/Privacy acceptance, Live sessions are 5 minutes, and voice errors distinguish budget, microphone, network, provider, session and disabled states. The portfolio remains available to everyone. The Nupa identity update preserved those provisions at version 1.2; the public-access update published them at version 1.3; the paid-tier and simplified-onboarding update publishes them at version 1.4.
 
 This is an engineering/privacy audit, not a legal opinion. Canadian counsel should review the final texts, and French counsel should review the French version, before public launch.
@@ -82,7 +84,7 @@ This is an engineering/privacy audit, not a legal opinion. Canadian counsel shou
 | --- | --- | --- |
 | Cloudflare Pages/Workers/D1 | Static assets, API requests, D1 records, technical/security logs | Active. D1 production is ENAM; global edge/network processing. |
 | Google Gemini API | Text prompts/replies, Live audio/transcripts, usage metadata | Active on paid Gemini API services under Google's Paid Services terms. The policy discloses limited abuse/legal logging and does not claim zero retention. |
-| Google Workspace APIs | CRM Sheet, Calendar events/free-busy, Drive files; Gmail drafts optional | Active operational credentials; Gmail send is not used. Limited Use statement included. |
+| Google Workspace APIs | CRM Sheet, Calendar events/free-busy, Drive files | Active operational credentials; Gmail is not integrated. Limited Use statement included. |
 | Resend | Transactional email recipient/body/metadata | **Disabled** (`EMAIL_SEND_ENABLED=false`); policy says currently disabled. |
 | LinkedIn / GitHub | Outbound links only | No data sent until click; third-party policies apply. |
 | Analytics/advertising | None | No analytics, ad, or cross-site tracking code found. |
@@ -107,7 +109,7 @@ Current implementation:
 - The Terms include the exact 18+ eligibility clause and combine eligibility with Terms/Privacy acceptance. No date of birth or identity document is collected; no separate age-verification pop-up is used.
 - The policy explains the current paid-service processing, says Google states it does not use paid prompts/responses to improve its products, discloses limited abuse/legal logging, and expressly avoids retroactive paid-tier claims for earlier unpaid conversations.
 - We do not sell data, use it for advertising, or train our own generalized models.
-- Gmail send is not in the production path; Gmail drafts are optional and not enabled.
+- Gmail drafts and Gmail sending are out of scope; Resend is the sole transactional email provider.
 
 **Billing status (operation reported 27 November 2026):** the production Gemini key is reported to belong to the funded **Portfolio Nour** project, now connected to **Paid Tier 1** under Nour's Projects billing account. Eligible Google Cloud credits were reported as **CA$14.05**, purchased prepaid credits as **CA$8.00**, and Google AI Pro developer credits as **$10 USD/month**; automatic reload is disabled. The Gemini API key does not expose project, tier, credit balance or invoice metadata, so these figures are user-provided. Operational verification: real production text and Live voice requests succeeded after the billing change; the previous HTTP 402 provider failure stopped. Internal ledger figures are token-based estimates, not confirmed Google invoices. No key rotation, extra credit purchase or automatic reload was performed.
 

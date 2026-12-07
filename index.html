@@ -110,12 +110,19 @@
       <div class="contact-copy">
         <h1><span data-site-copy="contact.headingLead">Let's talk about </span><em data-site-copy="contact.headingEm">what's next.</em></h1>
         <p class="panel-sub" data-site-copy="contact.intro">I'm open to career opportunities, consulting engagements and conversations across business, sales and technology. If you're working on a commercial problem that needs both strategic and technical judgment, I'd like to hear about it.</p>
-        <div class="contact-links">
-          <a class="cta accent" href="https://ca.linkedin.com/in/nour-chkair" target="_blank" rel="noopener"><span data-site-copy="contact.linkedin">Message on LinkedIn</span> <span aria-hidden="true">↗</span></a>
-          <a class="cta" href="https://github.com/Nourchkair" target="_blank" rel="noopener"><span data-site-copy="contact.github">GitHub</span> <span aria-hidden="true">↗</span></a>
-          <a class="cta contact-resume" href="https://ca.linkedin.com/in/nour-chkair" target="_blank" rel="noopener"><span data-site-copy="contact.resume">Request résumé</span> <span aria-hidden="true">↗</span></a>
+        <div class="contact-primary-actions">
+          <button class="contact-primary-action contact-primary-action--featured" type="button" data-contact-flow="booking">
+            <span data-site-copy="contact.book">Let’s Chat</span><span aria-hidden="true">↗</span>
+          </button>
+          <button class="contact-primary-action" type="button" data-contact-flow="inquiry">
+            <span data-site-copy="contact.message">Tell me what you’re working on</span><span aria-hidden="true">↗</span>
+          </button>
         </div>
-        <p class="contact-note" data-site-copy="contact.note">LinkedIn is the best channel for roles and consulting · GitHub for technical work</p>
+        <div class="contact-utility-links">
+          <a href="https://ca.linkedin.com/in/nour-chkair" target="_blank" rel="noopener"><span data-site-copy="contact.linkedin">Message on LinkedIn</span><span aria-hidden="true"> ↗</span></a>
+          <a href="https://github.com/Nourchkair" target="_blank" rel="noopener"><span data-site-copy="contact.github">GitHub</span><span aria-hidden="true"> ↗</span></a>
+          <a class="contact-resume" href="assets/Nour_Chkair-Resume.pdf" download="Nour_Chkair-Resume.pdf"><span data-site-copy="contact.resume">Download résumé</span><span aria-hidden="true"> ↓</span></a>
+        </div>
         <p class="contact-legal"><a href="/privacy/" data-site-copy="contact.privacy">Privacy Policy</a> · <a href="/terms/" data-site-copy="contact.terms">Terms of Use</a></p>
       </div>
       <figure class="contact-portrait">
@@ -124,6 +131,11 @@
           data-sizes="(max-width: 760px) 100vw, 235px"
           width="640" height="834" alt="Nour Chkair" loading="lazy" decoding="async">
       </figure>
+    </div>
+    <div class="contact-workflow" id="contactWorkflow" hidden>
+      <p class="contact-workflow-status" id="contactWorkflowStatus" role="status" aria-live="polite" hidden></p>
+      <div class="ainour-receptionist contact-receptionist" id="contactReceptionist" aria-live="polite" hidden></div>
+      <button class="contact-workflow-close" id="contactWorkflowClose" type="button" data-site-copy="contact.workflowClose">Close this form</button>
     </div>
   </section>
 
@@ -268,6 +280,6 @@
     <a href="/terms/" data-site-copy="nav.terms">Terms</a>
   </footer>
 
-  <script type="module" src="src/main.js?v=199"></script>
+  <script type="module" src="src/main.js?v=200"></script>
 </body>
 </html>

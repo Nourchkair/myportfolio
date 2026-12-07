@@ -8,7 +8,7 @@
 2. **Server-side authority** — the browser never holds the permanent Gemini key, Google refresh token, admin token, or Resend key.
 3. **Provider adapters** — text, Live, Google, and email are narrow interfaces.
 4. **Grounded, structured knowledge** — deterministic lexical/entity retrieval over the public portfolio corpus; no vector database.
-5. **Human confirmation for external writes** — Google writes are off by default; synthetic tests use a reserved `@example.invalid` attendee only when consent is granted; Gmail exposes drafts only.
+5. **Human confirmation for external writes** — Google writes are off by default; synthetic tests use a reserved `@example.invalid` attendee only when consent is granted; transactional email uses Resend only, with no Gmail integration.
 6. **Recoverable conversations** — D1 owns the conversation; Live session reuse is not the recovery mechanism.
 7. **Bounded spending** — atomic text/Live reservations, a global daily token cap, daily/UTC-calendar-month caps, active voice-session leases, and settlement of abandoned holds.
 
@@ -32,17 +32,17 @@ src/
   knowledge/grounding.js   shared verified text/Live foundation and project dossiers
   sessions/visitor.js      inferred visitor profile and prompt-safety filtering
   tools/registry.js        navigation, knowledge and presentation tools
-  integrations/email/      templates, queue, Resend/mock/Gmail-draft, webhooks
-  integrations/google/     auth, Sheets, Calendar, Drive, Gmail drafts
+  integrations/email/      templates, queue, Resend/test-mock, webhooks
+  integrations/google/     API auth, Sheets, Calendar, Drive, production OAuth handoff
   cost/service.js          text/Live cost, caps, expired-hold settlement
   controls/flags.js        feature flags, persona, shutdown
   admin/google-oauth.js    PKCE, session signing, cookie helpers
-  routes/                  health, session, CRM, email webhook, admin
+  routes/                  health, session, CRM, email webhook, admin, protected Google OAuth
 public/                    prototype UI
 admin/                     private admin UI
 scripts/                   builds, admin server, lifecycle/security/model tests, Nupa persona migration
 tests/                     unit and retrieval suites
-migrations/                0001–0006 D1 schema and data updates
+  migrations/                ordered D1 schema/data updates, including OAuth handoff
 ```
 
 ## Text flow
@@ -74,7 +74,7 @@ Production fails closed on `POST /api/live/token`. `VOICE_GATEWAY_ENABLED` is fa
 
 1. CRM actions enqueue `email_jobs` with a unique `dedupe_key`: inquiry acknowledgement, internal inquiry notice, confirmation, reschedule, cancellation, reminders.
 2. Visitor email requires an active `email` consent scope.
-3. `processQueued` claims due jobs, sends through Resend/mock/Gmail-draft, records attempts, and applies exponential backoff.
+3. `processQueued` claims due jobs, sends through Resend (or the non-production test mock), records attempts, and applies exponential backoff.
 4. Resend receives `Idempotency-Key` equal to the local dedupe key.
 5. Failed jobs retry up to `EMAIL_MAX_ATTEMPTS`, then become `dead_letter`; admin can requeue.
 6. `scheduled` queues 24-hour/1-hour reminders for confirmed bookings and processes due jobs.
@@ -123,6 +123,8 @@ Migrations: `0001_init.sql`, `0002_phase2.sql`, `0003_crm_idempotency.sql`, `000
 - Reauthentication uses `prompt=login`.
 - Cross-origin mutations rejected; CSP, frame denial, no-store, referrer policy.
 - Worker admin API requires the server-side bearer token; the proxy injects it.
+- Production operational reauthorization additionally requires a separate local-operator secret. The callback uses one-time state/PKCE and stores only an encrypted short-lived refresh-token handoff in D1; local CLI retrieval consumes it atomically. This source flow is not live until its migration and Worker secrets are installed through an approved release.
+- Production admin OAuth credentials use separate `ADMIN_GOOGLE_CLIENT_ID` / `ADMIN_GOOGLE_CLIENT_SECRET` settings; production admin mode does not fall back to the Operations client.
 
 ## Cost model
 

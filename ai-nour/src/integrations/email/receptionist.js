@@ -18,9 +18,9 @@ export function outbox(d1, { kind, to, key, inquiry = null, appointment = null, 
     VALUES(?,?,?,'',?,'queued','resend',?,?,?,?,?,?,?,?,1,?) ON CONFLICT DO NOTHING`).bind(crypto.randomUUID(), kind, to, aggregate, key, maxAttempts, now, inquiry, appointment, now, now, revision, recoveryChallengeId);
 }
 
-// Only fixed templates and configured recipients are eligible, even if legacy
-// queue data contains a subject/body. Visitor delivery requires an operator-
-// verified address until there is a first-party mailbox verification flow.
+// Only fixed templates and configured internal recipients are eligible, even
+// if legacy queue data contains a subject/body. Visitor messages are limited
+// to the contact's own address and rechecked for current transactional consent.
 export async function approvedMessage(db, config, job, now) {
   if (job.policy_version !== 1 || config.email.provider !== 'resend' || !job.dedupe_key || !isSingleAddress(job.to_email)) return null;
   const d1 = db.raw;
@@ -62,7 +62,7 @@ export async function approvedMessage(db, config, job, now) {
     const actionPreference = { inquiry_internal: 'inquiryImmediate', booking_internal: 'bookingImmediate', reschedule_internal: 'reschedulingImmediate', cancel_internal: 'cancellationImmediate' }[job.kind];
     if (!actionPreference || !preferences[actionPreference]) return null;
   } else {
-    if (!Object.hasOwn(VISITOR, job.kind) || !config.email.approvedVisitors?.includes(job.to_email)) return null;
+    if (!Object.hasOwn(VISITOR, job.kind)) return null;
     if (job.kind.startsWith('appointment_reminder_')) {
       if (!flags.receptionist_reminders_enabled || !productionCapabilityEnabled(config, 'reminders') || !preferences.remindersEnabled) return null;
       const lead = job.kind === 'appointment_reminder_24h' ? 24 : 1;

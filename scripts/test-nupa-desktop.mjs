@@ -180,7 +180,7 @@ try {
     const json = (body, status = 200) => route.fulfill({ status, headers, json: body });
     const body = request.postDataJSON();
     if (pathname === '/api/owner') return json({ ownerToken: 'mock-anonymous-owner' });
-    assert.equal(request.headers()['x-prototype-key'], '');
+    assert.equal(request.headers()['x-prototype-key'], 'mock-private-beta-key');
     assert.equal(request.headers()['x-owner-token'], 'mock-anonymous-owner');
     if (pathname === '/api/meta') return json({
       flags: { assistant_enabled: true, text_enabled: true, live_enabled: allowVoice },
@@ -189,7 +189,7 @@ try {
     if (pathname === '/api/session') {
       assert.deepEqual(
         [body.consent.age18, body.consent.termsVersion, body.consent.privacyVersion],
-        [true, '2026-12-05-v1.8', '2026-12-05-v1.8']
+        [true, '2026-12-06-v1.9', '2026-12-06-v1.9']
       );
       assert.equal(body.consent.termsAccepted, true);
       assert.equal(body.consent.privacyAccepted, true);
@@ -381,6 +381,12 @@ try {
   await input.press('Enter');
   const originalComposer = await input.elementHandle();
   await page.locator('#ainourConsentBtn').click();
+  const betaKey = page.locator('#ainourKey');
+  await visible(betaKey);
+  await betaKey.fill('mock-private-beta-key');
+  await betaKey.press('Enter');
+  await visible(page.locator('#ainourBody'));
+  await input.press('Enter');
   await visible(thread.locator('.ainour-thinking'));
   assert.equal(await originalComposer.evaluate((element) =>
     element === document.querySelector('#ainourInput') && element.closest('#ainourPill').contains(document.querySelector('#ainourPanel'))), true);
@@ -784,8 +790,6 @@ try {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
   await page.locator('[data-explore="independent"]').click();
-  await visible(mic);
-  await mic.click();
   await hidden(mic);
   assert.equal(await page.evaluate(() => window.testMicTracks.length), 0);
   await toggle.click();

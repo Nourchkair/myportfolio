@@ -30,7 +30,10 @@ export async function createSessionForOwner({ db, ownerHash, locale = 'auto', st
 }
 
 export function requireCurrentConsent(session, config) {
-  if ((config.betaAccessRequired || config.publicAccess) && !sessionHasCurrentConsent(session)) {
+  const consent = session?.state?.consent;
+  if (session?.state?.contactFlow === true || consent?.acceptedAction === 'contact'
+    || ((config.betaAccessRequired || config.publicAccess)
+      && (!sessionHasCurrentConsent(session) || consent?.acceptedAction !== 'lets_explore'))) {
     throw badRequest('Accept the current Terms of Use and Privacy Policy to continue', 'CONSENT_REQUIRED');
   }
 }

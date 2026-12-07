@@ -43,8 +43,10 @@ const COPY = {
     'contact.intro': "I'm open to career opportunities, consulting engagements and conversations across business, sales and technology. If you're working on a commercial problem that needs both strategic and technical judgment, I'd like to hear about it.",
     'contact.linkedin': 'Message on LinkedIn',
     'contact.github': 'GitHub',
-    'contact.resume': 'Request résumé',
-    'contact.note': 'LinkedIn is the best channel for roles and consulting · GitHub for technical work',
+    'contact.resume': 'Download résumé',
+    'contact.book': 'Let’s Chat',
+    'contact.message': 'Tell me what you’re working on',
+    'contact.workflowClose': 'Close this form',
     'contact.privacy': 'Privacy Policy',
     'contact.terms': 'Terms of Use',
     'page.title': 'Nour Chkair — Business Strategy, Sales & Applied AI',
@@ -169,8 +171,8 @@ const COPY = {
     'legal.language': target => `Switch language to ${target === 'fr' ? 'French' : 'English'}`,
     'legal.privacyTitle': 'Privacy Policy — Nour Chkair / Nupa',
     'legal.termsTitle': 'Terms of Use — Nour Chkair / Nupa',
-    'legal.termsMeta': 'Version 1.8 · Effective December 5, 2026',
-    'legal.privacyMeta': 'Version 1.8 · Effective December 5, 2026'
+    'legal.termsMeta': 'Version 1.9 · Effective upon publication',
+    'legal.privacyMeta': 'Version 1.9 · Effective upon publication'
   },
   fr: {
     'skip.content': 'Passer au contenu',
@@ -201,9 +203,11 @@ const COPY = {
     'contact.intro': 'Je suis ouvert aux possibilités de carrière, aux mandats-conseils et aux échanges sur les affaires, la vente et la technologie. Si vous travaillez sur un enjeu commercial qui demande à la fois un regard stratégique et technique, j’aimerais en discuter.',
     'contact.linkedin': 'M’écrire sur LinkedIn',
     'contact.github': 'GitHub',
-    'contact.resume': 'Demander mon CV',
-    'contact.note': 'LinkedIn est le meilleur moyen de me joindre pour un poste ou un mandat-conseil · GitHub pour les projets techniques',
-    'contact.privacy': 'Confidentialité',
+    'contact.resume': 'Télécharger mon CV',
+    'contact.book': 'On se parle',
+    'contact.message': 'Parlez-moi de ce que vous préparez',
+    'contact.workflowClose': 'Fermer ce formulaire',
+    'contact.privacy': 'Politique de confidentialité',
     'contact.terms': 'Conditions d’utilisation',
     'page.title': 'Nour Chkair — Stratégie d’affaires, vente et IA appliquée',
     'page.description': 'Nour Chkair travaille à la croisée de la stratégie d’affaires, de la vente et de l’IA appliquée. Découvrez son parcours, sa réflexion et ses projets.',
@@ -327,8 +331,8 @@ const COPY = {
     'legal.language': target => `Passer en ${target === 'fr' ? 'français' : 'anglais'}`,
     'legal.privacyTitle': 'Politique de confidentialité — Nour Chkair / Nupa',
     'legal.termsTitle': 'Conditions d’utilisation — Nour Chkair / Nupa',
-    'legal.termsMeta': 'Version 1.8 · Entrée en vigueur le 5 décembre 2026',
-    'legal.privacyMeta': 'Version 1.8 · Entrée en vigueur le 5 décembre 2026'
+    'legal.termsMeta': 'Version 1.9 · En vigueur à la publication',
+    'legal.privacyMeta': 'Version 1.9 · En vigueur à la publication'
   }
 };
 

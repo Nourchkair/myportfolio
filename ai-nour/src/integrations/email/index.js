@@ -45,7 +45,7 @@ function backoffMs(baseMs, attempt) {
   return Math.min(Math.max(baseMs, 1000) * 2 ** Math.max(0, attempt - 1), 6 * 3_600_000);
 }
 
-export function createEmailService({ config, gmail = null, fetchImpl = fetch, clock = Date.now }) {
+export function createEmailService({ config, fetchImpl = fetch, clock = Date.now }) {
   const provider = config.email.provider;
 
   async function deliver({ to, subject, text, html = null, attachments = null, dedupeKey = null }) {
@@ -85,11 +85,6 @@ export function createEmailService({ config, gmail = null, fetchImpl = fetch, cl
         });
       }
       return { status: 'accepted', provider, id: body.id || null };
-    }
-    if (provider === 'gmail-draft') {
-      if (!gmail) throw new IntegrationError('GMAIL_NOT_CONFIGURED', 'Gmail draft provider is not configured');
-      const draft = await gmail.createDraft({ to, subject, text, html });
-      return { status: 'drafted', provider, id: draft.id || null };
     }
     if (provider === 'mock') {
       if (String(to).includes('fail')) throw new IntegrationError('MOCK_EMAIL_FAILED', 'Synthetic email failure');
@@ -200,7 +195,6 @@ export function createEmailService({ config, gmail = null, fetchImpl = fetch, cl
       const rows = await db.listBookingsForReminder({ from: window.from, to: window.to, now });
       for (const row of rows) {
         if (await isContactErasureSuppressed(db.raw, row.contact_id)) continue;
-        if (!config.email.approvedVisitors?.includes(row.email)) continue;
         const result = await outbox(db.raw, {
           kind: `appointment_reminder_${window.leadHours}h`, to: row.email,
           key: `reminder:${window.leadHours}:${row.id}:${row.revision}`,

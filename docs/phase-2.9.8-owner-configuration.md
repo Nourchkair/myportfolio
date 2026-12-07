@@ -2,14 +2,16 @@
 
 **Status: prepared for owner/legal review; no choices below authorize account, DNS, credential, provider, production, migration, or deployment changes.** This guide consolidates the outstanding decisions for the accepted local candidate. The test values and previews are synthetic.
 
+**Decision update:** The production Google project is `ai-nour` (do not create/switch to `ai-nour-prod`), and Resend is the sole transactional email provider. Google Data Access no longer lists `gmail.send` or `gmail.compose`; the Gmail API remains enabled but unused. A controlled direct Resend email was delivered and its sent/delivered webhooks were acknowledged, but this does not validate the Worker queue path or enable production sending. See the OAuth and Phase 2.9.6 handoffs for current status.
+
 ## Decision summary
 
 | Item | Previously recorded state | Recommended next decision | Approval/status |
 | --- | --- | --- | --- |
 | Nupa eligibility/consent | 18+; portfolio remains open to everyone; v1.5 candidate uses separate affirmative age and Terms/Privacy choices with consent `2026-12-04-v1.5`. | Complete Canadian legal and French-language review before publication. | Candidate source only; not published or deployed. |
-| Google | A read-only Console audit on 27 Nov 2026 recorded development project `ai-nour`, External/Testing, one test user, and local-only redirects. Current Console/token state is unverified. | Keep development and production projects/clients separate; approve the exact minimum scopes and target calendar before reauthorization. | No new OAuth project, scope, publish, redirect, or token action authorized. |
+| Google | Project `ai-nour` is selected; app remains External/Testing. Gmail scopes were removed. | Keep the existing six scopes exactly (including Sheet mirror and Drive); separate Operations/Admin clients and Nupa branding are now set up. | Scope choice settled. Callback implemented/tested and Operations redirect registered, but callback is not deployed. No verification, publish, secret installation or reauthorization. New client secrets appeared in a tool transcript; owner chose to leave them unchanged, so treat them as compromised and do not use before rotation. |
 | Calendar | Code requires `calendar.events` and `calendar.events.freebusy`; attendee invitations default off and provider updates use `sendUpdates=none`. | Select a dedicated owner-controlled calendar; retain attendee-free events and `sendUpdates=none`. | Calendar ID and operating policy require owner confirmation. |
-| Email | Resend is the selected/preferred transactional integration; `EMAIL_SEND_ENABLED=false`; no account, domain, DNS, key, webhook, or message was set up here. | Resend Free, sender `Nupa <appointments@mail.nourchkair.com>`, one approved administrator recipient, and one controlled test send. | Provider preference is recorded; account/domain/send details remain approval gates. |
+| Email | Resend is the sole transactional provider. The owner reports account/domain/credentials/webhook setup and one controlled direct send with successful sent/delivered webhooks. Application delivery remains disabled and its queued path is not independently verified. | Keep visitor notices on Resend; test the Worker queue separately under an approved controlled window. | Resend-only decision confirmed; `EMAIL_SEND_ENABLED=false` and production activation remain gated. |
 | CRM retention | No automated age-based CRM schedule is active; the four periods are source defaults and no managed D1 value is written by this candidate. | Use the approved target schedule below for future policy configuration; implement age-based deletion only after separate authorization and tested design. | Targets approved for the candidate; not applied to managed D1 and not enforced. |
 | Privacy wording | English/French v1.5 candidate includes a publication-date placeholder and renewed consent. | Complete Canadian legal and French-language review; separately approve publication and effective date. | Not published; actual publication date remains unset. |
 | Real-provider acceptance | No provider/device acceptance in this run; test-window authorization and current billing headroom are not available. | Proposed maximum incremental test budget: **US$2 total within one UTC day**, without changing existing controls. | Proposal only; not approved and not a provider-side hard cap. |
@@ -19,26 +21,25 @@
 
 ### Recommended configuration
 
-1. Keep local/development OAuth separate. For a future production launch, create a separate production Google Cloud project (suggested name `ai-nour-prod`, or an owner-approved equivalent) and separate **Operations** and **Admin** OAuth clients.
-2. Enable only the APIs required by the approved integrations: Sheets, Calendar, Drive, and OpenID Connect for administrator sign-in. Do not enable Gmail for the production send path.
-3. Operational scopes currently required by code are:
+1. Use the existing Google Cloud project `ai-nour` for production. Do not create/switch to `ai-nour-prod`. Keep development credentials separate and create distinct production **Operations** and **Admin** OAuth clients in `ai-nour`.
+2. Use only the APIs required by approved integrations: Sheets, Calendar, Drive, and OpenID Connect for administrator sign-in. Gmail API remains enabled but unused; do not request Gmail scopes or add Gmail API calls.
+3. Preserve the full existing Data Access set exactly:
    - `https://www.googleapis.com/auth/spreadsheets` — approved CRM Sheet.
    - `https://www.googleapis.com/auth/calendar.events` — deterministic event create/update/cancel and lookup.
-   - `https://www.googleapis.com/auth/calendar.events.freebusy` — availability.
-   - `https://www.googleapis.com/auth/drive.file` — app-created files/backups where that separate feature is approved.
-4. The Admin client should request only `openid`, `email`, and `profile`; it must not receive Sheets, Calendar, or Drive scopes. Gmail `compose`/`send` and broad/unused Calendar/Drive scopes are not required by the receptionist path. Remove an existing scope only after checking every separate integration that uses it.
-5. Before changing Calendar scopes, Nour should confirm that the target calendar is owned by the authorizing account. If it is, ask engineering/legal to assess whether `calendar.events.owned` can replace the broader events scope; this is not what current code requests and is not a drop-in Console-only change.
+    - `https://www.googleapis.com/auth/calendar.events.freebusy` — availability.
+    - `https://www.googleapis.com/auth/drive.file` — app-created files/backups where that separate feature is approved.
+    - `https://www.googleapis.com/auth/documents.readonly` — retained as present in the existing approved Data Access set.
+    - `https://www.googleapis.com/auth/calendar.calendarlist.readonly` — retained as present in the existing approved Data Access set.
+4. Nour has explicitly chosen not to remove or narrow the six scopes for this release, including the Docs and Calendar-list scopes that do not currently have identified runtime consumers. Do not change the Google Data Access list.
+5. The Admin client should request only `openid`, `email`, and `profile`; it must not receive Sheets, Calendar, or Drive scopes. Gmail scopes remain removed and must not be added.
 
 ### Console sequence (only after approval)
 
-1. Review the current project's OAuth **Data Access** and client list; the 27 Nov audit is historical, not a live audit. Confirm whether to retain the development project and decide whether to create the separate production project.
+1. Review the current project's OAuth **Data Access** and client list; the 27 Nov audit is historical, not a live audit. Keep project `ai-nour` and create the separate production Operations/Admin clients there.
 2. Set the approved brand, support/developer contact, homepage `https://nourchkair.com`, Privacy `https://nourchkair.com/privacy/`, Terms `https://nourchkair.com/terms/`, and authorized domain `nourchkair.com`. The Console was previously recorded under the name “AI Nour”; use “Nupa” only after the owner approves the branding and any required verification.
-3. Configure Operations and Admin clients separately. Add only the localhost redirects required by their implemented local callback routes:
-   - Operational helper: `http://localhost:8787/oauth/google/callback`.
-   - Local admin sign-in: `http://127.0.0.1:8791/auth/google/callback`.
-4. **Do not add** `https://api.nourchkair.com/oauth/google/callback` or a production admin redirect yet. The production operational OAuth callback route is not implemented; a redirect is valid only after the callback, state/CSRF validation, exact host, and rollout are implemented and reviewed.
-5. Complete brand and sensitive-scope verification, then publish out of Testing only when the owner approves the project, exact scope list, public-facing brand, and verification package. External Testing refresh tokens are short-lived (historically seven days); a durable production token requires the approved publishing/verification path and a fresh offline authorization.
-6. Install client secret/refresh token only as server-side Worker secrets. Never place OAuth credentials in a browser, Pages bundle, repository, CRM Sheet, or this document. Do not request Gmail scopes: Gmail Compose is restricted and would add verification/security-assessment work.
+3. Configure Operations and Admin clients separately. The Operations client has the exact redirect `https://api.nourchkair.com/oauth/google/callback`; its callback is implemented and reviewed in source but the code and migration are not deployed. The new Admin client has no redirect until a private Admin hostname and callback are approved; keep the existing development client unchanged for localhost.
+4. Update the OAuth brand to Nupa and verify the currently published bilingual policy links and contact details. Prepare the sensitive-scope evidence for the exact six approved scopes; do not submit verification or publish until all remaining release gates pass. External Testing refresh tokens are short-lived (historically seven days); a durable production token requires the approved publishing/verification path and a fresh offline authorization.
+5. The two newly created client secrets appeared in the Console tool transcript. The owner chose to leave them unchanged for now; do not use them, and rotate before any authorization or secret installation. Once release-approved, deploy the callback with migration `0017` and the necessary separate Worker secrets, then reauthorize the owner with exactly the approved scope set. Use the protected local one-time handoff; install replacement client credentials/refresh token only as Worker secrets. Never put OAuth credentials in a browser, Pages bundle, repository, CRM Sheet, or this document. Do not request Gmail scopes.
 
 ### Calendar ownership and working policy
 
@@ -68,7 +69,7 @@
 - Do not copy record values from an old document or construct them by hand. If authorized to create the Resend domain, copy every current record from **Resend → Domains → Records** and review it before any DNS edit. Provider may offer TXT/MX or CNAME records; the account's current view is authoritative.
 - Cloudflare records for mail authentication must be DNS-only where Resend requires it. Do not replace or duplicate the root SPF/DMARC record. Review existing DMARC before adding a policy at `_dmarc.mail`.
 - Create the webhook only after the endpoint is approved and reachable; store its Svix signing secret as a Worker secret. Do not put the webhook secret in source or in browser settings.
-- No account was created/changed, no DNS was changed, and no webhook/API key was installed in this acceptance.
+- At the time this guide was prepared, no account/DNS changes or webhook/API-key installation had been performed. The later owner-reported Resend setup and controlled-send result are recorded above and in the Phase 2.9.6 handoff; no production Worker mail activation is implied.
 
 ### Synthetic bilingual template previews
 

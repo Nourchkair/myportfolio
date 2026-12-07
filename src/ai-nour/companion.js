@@ -16,7 +16,7 @@ import { narrationSegment, navigationSegment, stepSelection } from './narration-
 import { ResponseFence } from './response-fence.js?v=1';
 import { readChatStream } from './chat-stream.js?v=1';
 import { planPortfolioEvidence } from './visual-evidence.js?v=2';
-import { createReceptionistController } from './receptionist-ui.js?v=1';
+import { createReceptionistController } from './receptionist-ui.js?v=2';
 import { isReceptionistDismissal } from './receptionist-ux.js?v=1';
 import { createPortfolioPresentation, portfolioStepPrompt } from './portfolio-presentation.js?v=1';
 import { setSiteLocale } from '../i18n/site-locale.js?v=2';
@@ -37,7 +37,7 @@ const CHAPTER_BY_ID = Object.fromEntries(PROFESSIONAL_CHAPTERS.map((chapter) => 
 const STORE = { key: 'ainour:key', owner: 'ainour:owner', session: 'ainour:session', locale: 'ainour:locale' };
 const LOCALE_RESUME_PANEL_STORE = 'ainour-resume-panel-after-locale-change';
 const LOCALE_RESUME_DRAFT_STORE = 'ainour-draft-after-locale-change';
-const CONSENT_VERSION = '2026-12-05-v1.8';
+const CONSENT_VERSION = '2026-12-06-v1.9';
 const CONSENT_STORE = 'ainour:consent';
 const OWNER_SOURCE_STORE = 'ainour:owner-source';
 const AUDIO_WORKLET_VERSION = '1';

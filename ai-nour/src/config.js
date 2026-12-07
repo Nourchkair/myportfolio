@@ -46,6 +46,15 @@ const DEFAULTS = {
   adminEnabled: true
 };
 
+const GOOGLE_OAUTH_SCOPES = Object.freeze([
+  'https://www.googleapis.com/auth/spreadsheets',
+  'https://www.googleapis.com/auth/calendar.events',
+  'https://www.googleapis.com/auth/calendar.events.freebusy',
+  'https://www.googleapis.com/auth/drive.file',
+  'https://www.googleapis.com/auth/documents.readonly',
+  'https://www.googleapis.com/auth/calendar.calendarlist.readonly'
+]);
+
 function number(env, key, fallback) {
   const value = Number(env[key]);
   return Number.isFinite(value) && value >= 0 ? value : fallback;
@@ -59,6 +68,13 @@ function bool(env, key, fallback) {
 
 export function loadConfig(env = {}) {
   const appEnv = env.APP_ENV || DEFAULTS.appEnv;
+  const emailProvider = String(env.EMAIL_PROVIDER || 'resend').trim().toLowerCase();
+  if (!['resend', 'mock'].includes(emailProvider)) {
+    throw new Error(`Unsupported EMAIL_PROVIDER "${emailProvider}". Use "resend" or "mock"; Gmail is not supported.`);
+  }
+  if (emailProvider === 'mock' && appEnv === 'production') {
+    throw new Error('EMAIL_PROVIDER=mock is not allowed in production.');
+  }
   const productionCapabilities = String(env.PRODUCTION_RECEPTIONIST_CAPABILITIES || '').split(',').map((value) => value.trim()).filter((value) => value && /^[a-z_]{2,40}$/.test(value));
   const productionActivation = {
     enabled: appEnv === 'production' && bool(env, 'PRODUCTION_RECEPTIONIST_ACTIVATION_ENABLED', false),
@@ -72,6 +88,7 @@ export function loadConfig(env = {}) {
     prototypeAccessKey: env.PROTOTYPE_ACCESS_KEY || '',
     betaAccessRequired: bool(env, 'BETA_ACCESS_REQUIRED', false),
     publicAccess: bool(env, 'PUBLIC_ACCESS', false),
+    publicContactEnabled: bool(env, 'PUBLIC_CONTACT_ENABLED', false),
     adminToken: env.ADMIN_TOKEN || '',
     adminEnabled: bool(env, 'ADMIN_ENABLED', DEFAULTS.adminEnabled),
     crmWritesEnabled: bool(env, 'ENABLE_CRM_WRITES', false),
@@ -99,14 +116,13 @@ export function loadConfig(env = {}) {
       baseUrl: env.GEMINI_API_BASE_URL || 'https://generativelanguage.googleapis.com'
     },
     email: {
-      provider: env.EMAIL_PROVIDER || 'resend',
+      provider: emailProvider,
       sendEnabled: bool(env, 'EMAIL_SEND_ENABLED', false)
         && (appEnv !== 'production' || (productionActivation.enabled && productionActivation.capabilities.includes('transactional_email'))),
       resendApiKey: env.RESEND_API_KEY || '',
       resendFrom: env.RESEND_FROM || '',
       internalTo: env.EMAIL_INTERNAL_TO || env.ADMIN_EMAIL || '',
       recoverySecret: env.APPOINTMENT_RECOVERY_SECRET || '',
-      approvedVisitors: String(env.RECEPTIONIST_APPROVED_VISITORS || '').split(',').map((email) => email.trim().toLowerCase()).filter(Boolean),
       webhookSecret: env.RESEND_WEBHOOK_SECRET || '',
       maxAttempts: number(env, 'EMAIL_MAX_ATTEMPTS', 5),
       retryBaseMs: number(env, 'EMAIL_RETRY_BASE_SECONDS', 60) * 1000
@@ -116,6 +132,11 @@ export function loadConfig(env = {}) {
       clientId: env.GOOGLE_CLIENT_ID || '',
       clientSecret: env.GOOGLE_CLIENT_SECRET || '',
       refreshToken: env.GOOGLE_REFRESH_TOKEN || '',
+      oauthRedirectUri: env.GOOGLE_OAUTH_REDIRECT_URI || '',
+      oauthScopes: GOOGLE_OAUTH_SCOPES,
+      oauthOwnerEmail: env.GOOGLE_OAUTH_OWNER_EMAIL || env.ADMIN_EMAIL || '',
+      oauthHandoffSecret: env.GOOGLE_OAUTH_HANDOFF_SECRET || '',
+      oauthOperatorToken: env.GOOGLE_OAUTH_OPERATOR_TOKEN || '',
       spreadsheetId: env.GOOGLE_CRM_SPREADSHEET_ID || '',
       calendarId: env.GOOGLE_CALENDAR_ID || '',
       calendarScopes: ['https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/calendar.events.freebusy'],

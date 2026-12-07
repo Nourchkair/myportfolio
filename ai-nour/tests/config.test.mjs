@@ -47,4 +47,45 @@ test('Calendar attendee invitations default off and OAuth mode defaults to Exter
     'https://www.googleapis.com/auth/calendar.events',
     'https://www.googleapis.com/auth/calendar.events.freebusy'
   ]);
+  assert.deepEqual(config.google.oauthScopes, [
+    'https://www.googleapis.com/auth/spreadsheets',
+    'https://www.googleapis.com/auth/calendar.events',
+    'https://www.googleapis.com/auth/calendar.events.freebusy',
+    'https://www.googleapis.com/auth/drive.file',
+    'https://www.googleapis.com/auth/documents.readonly',
+    'https://www.googleapis.com/auth/calendar.calendarlist.readonly'
+  ]);
+});
+
+test('transactional visitor email has no recipient allowlist and internal email uses the configured owner address', () => {
+  const config = loadConfig({
+    APP_ENV: 'test',
+    PROTOTYPE_ACCESS_KEY: 'test-key',
+    ADMIN_TOKEN: 'test-admin',
+    GEMINI_API_KEY: 'test-gemini',
+    EMAIL_INTERNAL_TO: 'nourchkair@gmail.com',
+    RECEPTIONIST_APPROVED_VISITORS: 'one@example.com'
+  });
+  assert.equal(config.email.internalTo, 'nourchkair@gmail.com');
+  assert.equal(Object.hasOwn(config.email, 'approvedVisitors'), false);
+});
+
+test('email provider is Resend by default; Gmail is rejected and mock is non-production only', () => {
+  const base = { PROTOTYPE_ACCESS_KEY: 'test-key', ADMIN_TOKEN: 'test-admin', GEMINI_API_KEY: 'test-gemini' };
+  assert.equal(loadConfig({ ...base, APP_ENV: 'test' }).email.provider, 'resend');
+  assert.equal(loadConfig({ ...base, APP_ENV: 'test', EMAIL_PROVIDER: 'mock' }).email.provider, 'mock');
+  assert.throws(
+    () => loadConfig({ ...base, APP_ENV: 'production', EMAIL_PROVIDER: 'gmail-draft' }),
+    /Gmail is not supported/
+  );
+  assert.throws(
+    () => loadConfig({ ...base, APP_ENV: 'production', EMAIL_PROVIDER: 'mock' }),
+    /not allowed in production/
+  );
+});
+
+test('standalone public Contact workflows are disabled unless explicitly enabled', () => {
+  const base = { APP_ENV: 'production', PROTOTYPE_ACCESS_KEY: 'test-key', ADMIN_TOKEN: 'test-admin', GEMINI_API_KEY: 'test-gemini' };
+  assert.equal(loadConfig(base).publicContactEnabled, false);
+  assert.equal(loadConfig({ ...base, PUBLIC_CONTACT_ENABLED: 'true' }).publicContactEnabled, true);
 });

@@ -1,26 +1,30 @@
 # Production OAuth — Phase 4 approval and configuration package
 
-Status: **Last recorded production deployment used the development OAuth credentials. The legal pages were recorded as published. Last recorded refresh-token check (27 November 2026) showed about 6.5 days remaining; current validity is unverified in this worktree. Publishing/verification and durable reauthorization remain manual actions.**
+Status (7 December 2026): **Use the existing Google Cloud project `ai-nour` for production. The protected Operations OAuth callback and local one-time handoff are implemented in source and covered by tests, but are not deployed; migration `0017` is not applied to production. The app remains External/Testing. Console branding is now Nupa, the exact Operations redirect is registered, and separate Operations/Admin clients were created; the six-scope Data Access set is unchanged. Gmail scopes remain removed; Gmail API is enabled but unused. Current refresh-token validity and granted scopes are unknown. No verification was submitted, the app was not published, and no Worker secret or refresh token was installed. The two newly created client secrets appeared in the Console tool transcript unexpectedly; the owner chose to leave them unchanged for now. Treat them as compromised and do not use them.**
 
 ## Production status
 
 - Production Worker: `https://api.nourchkair.com`
-- The last recorded production configuration used the existing client ID/secret and refresh token, installed as Workers Secrets; no current token check was possible in this worktree.
+- The last recorded production configuration used the existing client ID/secret and refresh token, installed as Workers Secrets; no current token check was possible in this worktree. Those credentials predate the planned separate production Operations/Admin clients.
 - Sheets and Calendar were validated in production with synthetic rows/events and cleaned up.
 - The last recorded refresh-token check (27 November 2026) showed `refresh_token_expires_in` of about **565,769 seconds (~6.55 days)** because the app was External/Testing. Current validity is unverified.
-- No production OAuth callback route is implemented. Reauthorization uses the local helper, then the new refresh token is installed as a Worker secret.
-- A production redirect URI such as `https://api.nourchkair.com/oauth/google/callback` is **not configured** because the Worker does not implement that callback. Do not add it until the route exists.
+- The source now includes a production-only callback at `/oauth/google/callback`, protected by hashed one-time state, PKCE, exact-host/redirect validation, exact granted-scope matching, encrypted D1 handoff, and atomic one-time retrieval through a local CLI. The callback page never displays a credential. The local scripts are `npm run google:oauth:start` and `npm run google:oauth:handoff`.
+- The exact callback URI `https://api.nourchkair.com/oauth/google/callback` is registered on the new Operations client and declared in `wrangler.production.toml`, but the code/migration are not deployed, so the callback is not live. The production-only route requires separate `GOOGLE_OAUTH_HANDOFF_SECRET` and `GOOGLE_OAUTH_OPERATOR_TOKEN` Worker secrets in addition to the Operations client credentials and `ADMIN_TOKEN`; none of the new secrets has been installed. In a future approved rollout, apply migration `0017` before enabling these two secrets or deploying callback-enabled code.
+- The Google Console now has `Nupa Operations (Production)` (Web application, exact Operations redirect, AI-agent checkbox enabled) and `Nupa Admin (Production)` (Web application, no redirects, AI-agent checkbox off). Branding is Nupa and user support email is `nourchkair@gmail.com`; homepage, policies, domain and developer contact were left unchanged. The development client was not changed.
+- **Credential incident:** the Console tool transcript unexpectedly included the two new client secret values. They were not copied/downloaded/installed, and the owner chose to leave them unchanged for now. Treat both as compromised and do not use them; rotate before any future OAuth exchange or secret installation. No values or client identifiers are recorded here.
 
-**Next manual action:** review the scope/client choices in `docs/phase-2.9.3-google-calendar-scheduling.md`. Only after approval, complete brand/scope verification and publish out of Testing, then reauthorize once for a durable refresh token. Do not add a production redirect until a protected production OAuth callback is implemented.
+**Next manual action:** complete the remaining legal/privacy, provider, and desktop/mobile release gates. Before any OAuth use, rotate both exposed client secrets. Then deploy migration `0017` and the reviewed callback through an approved release, smoke-test it, and only afterward complete verification/publishing and reauthorization. Do not use the currently exposed secrets.
 
 ## 1. Current state
 
-- Google Cloud project: `ai-nour` (development).
+- Google Cloud project: `ai-nour` (selected for production; the separate `ai-nour-prod` project was not available in the project picker).
 - OAuth app: External, **Testing**.
-- Prior runtime status listed Sheets, Calendar events plus broad Calendar read-only, Drive file, and optional Gmail compose. It is historical, not a fresh Console audit; current Calendar implementation additionally requires `calendar.events.freebusy` and fails closed until that scope is granted.
+- The last recorded Data Access set is `spreadsheets`, `calendar.events`, `calendar.events.freebusy`, `drive.file`, `documents.readonly`, and `calendar.calendarlist.readonly`. The owner has chosen to keep this set unchanged, including the Sheet mirror and Drive integration; do not narrow or remove scopes during this release. `documents.readonly` and `calendar.calendarlist.readonly` currently have no identified runtime consumer but remain intentionally in the approved set. The production token's actual granted scopes remain unverified.
+- Console categorizes `calendar.events`, `documents.readonly`, and `spreadsheets` as sensitive; `calendar.calendarlist.readonly`, `calendar.events.freebusy`, and `drive.file` as non-sensitive; no requested scope is listed as restricted. Google’s displayed description for `documents.readonly` grants read access across the account’s Docs, but the current Worker has no Docs API consumer, so a truthful launch justification/demo for that scope is not yet available. Preserve the owner-selected Data Access set for now, but treat any sensitive-scope submission as blocked until this discrepancy is resolved without inventing a use.
+- The latest Data Access update removed only `gmail.send` and `gmail.compose`, then confirmed their absence after reloading. Other scopes and API enablement were left unchanged; Gmail API remains enabled but unused. An existing refresh token or previously issued grant may still carry old Gmail authorization until the token is replaced or the grant is revoked.
 - Development redirects:
   - `http://127.0.0.1:8791/auth/google/callback` (admin login)
-  - `http://localhost:8787/oauth/google/callback` (local operational helper)
+  - `http://localhost:8787/oauth/google/callback` (legacy local operational helper; not used by the new production callback)
 - The prior local operational flow used a server-side `.dev.vars` file; no such credential file is present in this worktree, and credentials must never reach the browser.
 - Admin login uses a separate OAuth flow with basic `openid`, `email`, `profile` scopes and a signed HttpOnly session cookie.
 - Bilingual policies are published at `https://nourchkair.com/privacy/` and `https://nourchkair.com/terms/`. Version 1.4 (paid Gemini processing, public beta, simplified onboarding, effective 27 November 2026) is prepared for the next approved deployment; version 1.3 remains live until then. The portfolio and Nupa are both covered. Nupa eligibility is 18+.
@@ -29,59 +33,48 @@ Status: **Last recorded production deployment used the development OAuth credent
 
 | Authorization | Purpose | OAuth client | Scopes | Token storage | User consent |
 | --- | --- | --- | --- | --- | --- |
-| **Operational Google data** | Read/write the approved CRM Sheet, Calendar availability/events, app-created Drive files/backups | `AI Nour Operations` (production web client; internal OAuth client name retained) | `spreadsheets`, `calendar.events`, `calendar.events.freebusy`, `drive.file` | Refresh token in Worker secret store | Nour authorizes once; no visitor Google login |
-| **Administrator authentication** | Prove the administrator is Nour before opening the private dashboard | `AI Nour Admin` (production web client; internal OAuth client name retained) | `openid`, `email`, `profile` | Short-lived Google access token; signed admin session cookie | Nour signs in; email allowlist; 8-hour session |
+| **Operational Google data** | Read/write the approved CRM Sheet, Calendar availability/events, app-created Drive files/backups | `Nupa Operations (Production)` | `spreadsheets`, `calendar.events`, `calendar.events.freebusy`, `drive.file`, `documents.readonly`, `calendar.calendarlist.readonly` | Refresh token in Worker secret store; encrypted one-time D1 handoff before local retrieval | Nour authorizes once; no visitor Google login |
+| **Administrator authentication** | Prove the administrator is Nour before opening the private dashboard | `Nupa Admin (Production)` (no production admin callback until a private hostname is approved) | `openid`, `email`, `profile` | Short-lived Google access token; signed admin session cookie | Nour signs in; email allowlist; 8-hour session |
 
 Do not use the operational client for admin login, and do not give the admin client Sheets/Calendar/Drive scopes. Separate clients allow independent revocation and keep the public login surface minimal.
 
 ### Gmail
 
-Do **not** request Gmail scopes for the production path. Resend handles automated transactional email. Keep `gmail.compose` only as an optional development/human-review fallback:
-
-- `gmail.compose` is a **restricted** scope, triggering verification and a third-party security assessment.
-- Google’s Gmail MCP server creates drafts; it does not provide an autonomous send tool.
-- Google’s Workspace AI Tools Addendum requires Google MCP for AI-agent Workspace access from **1 February 2027** and human confirmation for sensitive actions such as sending email.
+Do **not** request Gmail scopes for any Nupa environment. Resend is the sole transactional email provider. The Gmail draft adapter is disabled, and the Worker has no Gmail draft or send integration. Do not add Gmail scopes or enable a Gmail email path as part of OAuth verification.
 
 ## 3. Production Google Cloud configuration
 
-Use a **separate production project** from the development project, consistent with Google’s OAuth policy.
+Use the existing project **`ai-nour`** for production, as selected. Do not create or switch to `ai-nour-prod` for this release. Keep operational Google authorization and private-admin authentication on separate OAuth clients within `ai-nour`.
 
 ### Project and APIs
 
-1. Create project `ai-nour-prod` (or an approved equivalent).
+1. Confirm the production configuration remains in project `ai-nour`; the current project choice is settled.
 2. Enable:
    - Google Sheets API
    - Google Calendar API
    - Google Drive API
    - Google Identity / OpenID Connect (for admin login)
-3. Do not enable Gmail API for the production path unless the fallback is separately approved.
-4. Configure the OAuth brand:
-   - App name: target `Nupa`; the current console still shows `AI Nour` until the OAuth brand is updated and re-verified. Do not rename the OAuth client IDs.
-   - User support email: Nour’s support address
+3. Gmail API is currently enabled but unused. Do not request Gmail scopes or add Gmail API calls; no API enablement changes are part of this scope cleanup.
+4. OAuth branding is now configured as `Nupa`, with user support email `nourchkair@gmail.com`. Keep the existing values:
    - Developer contact: Nour’s address
    - Homepage: `https://nourchkair.com`
    - Privacy policy: `https://nourchkair.com/privacy/`
    - Terms of service: `https://nourchkair.com/terms/`
    - Authorized domain: `nourchkair.com`
-   - Logo: approved portfolio mark, if required
-5. Add the production redirect URIs to the **Operations** client:
-   - `https://api.nourchkair.com/oauth/google/callback`
-6. Add the production redirect URI to the **Admin** client only if a production admin hostname is approved:
-   - `https://admin.nourchkair.com/auth/google/callback`
-   - If the admin remains local/private, keep only `http://127.0.0.1:8791/auth/google/callback` in the development client and do not create a production admin callback.
-7. Keep localhost redirects out of the production clients.
+    - Logo: none uploaded; no logo change was requested.
+5. The exact production redirect is registered on **Nupa Operations (Production)**:
+   - `https://api.nourchkair.com/oauth/google/callback` (implemented in source, not deployed yet)
+6. Do not add a redirect to **Nupa Admin (Production)** unless a private production Admin hostname and callback are approved. For local Admin sign-in, use only the existing development client redirect `http://127.0.0.1:8791/auth/google/callback`.
+7. Keep localhost redirects out of production clients.
 
 ### Publishing and verification
 
 1. Complete brand verification first. It is usually automated; compliant results are valid for 7 days.
 2. Publish the brand before requesting data-access verification.
-3. Submit sensitive-scope verification for:
-   - Sheets: approved CRM spreadsheet only.
-   - Calendar: free/busy, booking, reschedule, cancel, unique Meet.
-   - Drive: app-created knowledge files and encrypted backups only.
-4. Provide a short demo if requested. It should show the consent screen, the exact scopes, the CRM/calendar/Drive use, and the fact that no Gmail send is performed.
+3. If/when release gates allow submission, provide truthful sensitive-scope evidence for every sensitive permission, including the currently unused `documents.readonly`; do not imply that the Worker uses a Docs feature that is not implemented. Evidence must also accurately describe the single configured CRM Sheet, Calendar operations, and app-created Drive files/backups.
+4. Provide a short demo if requested. It should show the consent screen, exact requested scopes, implemented CRM/Calendar/Drive use, and that all transactional email uses Resend with no Gmail access. Do not claim use of Documents access.
 5. Sensitive-scope review can take up to about 10 days; allow more time for questions.
-6. No restricted-scope security assessment is required if Gmail remains out of scope.
+6. No Gmail restricted-scope security assessment is expected because Gmail is out of scope.
 7. Only after approval, publish the app out of Testing and reauthorize the operational account once with `access_type=offline` and `prompt=consent` to obtain a durable refresh token.
 8. Store the refresh token and client secret as Worker secrets. Never put them in the browser, repository, or CRM sheet.
 
@@ -101,12 +94,12 @@ Admin login uses only basic identity scopes and no refresh token, so its 7-day o
 
 | Purpose | Environment | URI | Status |
 | --- | --- | --- | --- |
-| Operational Google consent | Local | `http://localhost:8787/oauth/google/callback` | Existing helper; development only |
-| Operational Google consent | Production | `https://api.nourchkair.com/oauth/google/callback` | Proposed; requires Worker custom domain |
+| Operational Google consent | Local | `http://localhost:8787/oauth/google/callback` | Legacy helper; development only, not used by the new production flow |
+| Operational Google consent | Production | `https://api.nourchkair.com/oauth/google/callback` | Registered on Nupa Operations (Production); not live until approved deployment |
 | Admin login | Local | `http://127.0.0.1:8791/auth/google/callback` | Existing and verified |
 | Admin login | Production | `https://admin.nourchkair.com/auth/google/callback` | Conditional on approved private admin hostname |
 
-A static Cloudflare Pages site cannot receive an OAuth code or hold a client secret. The production operational callback must be served by the Worker or a dedicated serverless endpoint. The admin callback is served by the private admin server.
+A static Cloudflare Pages site cannot receive an OAuth code or hold a client secret. The production operational callback is served by Worker source but is not deployed. The admin callback is served by the private local admin server; a production Admin client must not reuse Operations credentials or scopes. The new production Admin client has no redirect URI until a private hostname and callback are explicitly approved.
 
 ## 5. Admin authentication and private hosting
 
@@ -116,11 +109,13 @@ Current private admin implementation:
 - Google OAuth with PKCE and state; email allowlist.
 - Signed HttpOnly, SameSite=Lax session cookie with an 8-hour lifetime.
 - Separate `ADMIN_TOKEN` bearer secret for Worker admin APIs; never sent to the browser.
+- Admin sign-in uses a distinct client configuration (`ADMIN_GOOGLE_CLIENT_ID` and `ADMIN_GOOGLE_CLIENT_SECRET`). Production admin mode does not fall back to the Operations OAuth client. Keep the existing development client explicitly configured for localhost sign-in unless/until a private production Admin hostname and callback are approved.
 - Logout revokes the session; “sign out all” rotates the in-memory session epoch.
 - Reauthentication starts a fresh Google login with `prompt=login`.
 - Cross-origin administrative mutations are rejected.
 - CSP, frame denial, no-store, and referrer restrictions are set.
 - Worker admin APIs require the bearer token server-side; missing authorization returns 401.
+- The OAuth operator CLI reads `ADMIN_TOKEN` and `GOOGLE_OAUTH_OPERATOR_TOKEN` only from `ai-nour/.dev.vars.production`, requires that file to be owner-only, and is pinned to `https://api.nourchkair.com`. The handoff command writes the consumed refresh token to the gitignored mode-0600 file `.google-oauth-handoff.json`; it does not print or install the token. Do not run it until the callback is deployed, the compromised client secret has been rotated, and reauthorization is approved.
 
 Production options, in order of preference:
 
@@ -166,37 +161,39 @@ Operational facts reflected in the policies:
 - The production Gemini project is reported on **Paid Tier 1** with prepaid/credit funding; real paid text and Live calls succeeded. Actual invoices and credit balances are not available through the API key. Do not submit personal, sensitive, confidential or third-party information.
 - External CRM/Calendar/email writes remain disabled except for separately approved synthetic tests.
 
-## 7b. Current Google Console state (verified read-only, 27 November 2026)
+## 7b. Current Google Console state (checked 7 December 2026)
 
 - Project: `ai-nour`.
-- App name: `AI Nour` in the current console; target visitor-facing brand is `Nupa`. The OAuth app name is an external Google configuration, not a code identifier; changing it requires a console edit and re-verification.
+- The selected production project is `ai-nour`; do not create or switch to `ai-nour-prod` for this release.
+- App name: `Nupa` (updated 7 December 2026).
+- User support email: `nourchkair@gmail.com`.
 - Homepage: `https://nourchkair.com`.
 - Authorized domain: `nourchkair.com`.
 - Privacy policy URL: `https://nourchkair.com/privacy/` — set 27 November 2026.
 - Terms of service URL: `https://nourchkair.com/terms/` — set 27 November 2026.
 - Publishing status: **Testing**; user type **External**; one test user (`nourchkair@gmail.com`), 100-user testing cap.
-- OAuth client: `AI Nour - Development`; authorized redirect URIs are local only:
+- Existing development client: `AI Nour - Development`; authorized redirect URIs remain local only:
   - `http://localhost:8787/oauth/google/callback`
   - `http://127.0.0.1:8791/auth/google/callback`
-- No production redirect URI is configured because the Worker has no OAuth callback route.
+- New Operations client: `Nupa Operations (Production)`; Web application, no JavaScript origins, exact production callback registered, AI-agent checkbox enabled.
+- New Admin client: `Nupa Admin (Production)`; Web application, no JavaScript origins or redirect URI, AI-agent checkbox off. It is not usable for Admin sign-in until an approved redirect is configured.
+- The exact Operations redirect is registered in Google Console, but the Worker callback is not deployed.
 
-The prior runtime status artifact and Console notes recorded scopes that should be reviewed against current Data Access; neither is a fresh Console audit:
+The latest Data Access update removed `gmail.send` and `gmail.compose` and verified both absent after reload. The Gmail API remains enabled but is unused; do not request either scope. The recorded Data Access set is `spreadsheets`, `calendar.events`, `calendar.events.freebusy`, `drive.file`, `documents.readonly`, and `calendar.calendarlist.readonly`. The owner chose to preserve all six; the last two are retained despite having no identified runtime consumer. No further scope removal is planned for this release.
 
-- Sensitive: `gmail.send`, `documents.readonly` (not used by the production path).
-- Restricted: `gmail.compose` (optional draft fallback only; not enabled; triggers a third-party security assessment).
-- Existing code requires: `spreadsheets`, `calendar.events`, `calendar.events.freebusy`, and `drive.file`. The prior runtime artifact showed `calendar.events` and broad `calendar.readonly`, but not `calendar.events.freebusy`.
-- A prior Console note mentioned `calendar.calendarlist.readonly`; verify its current presence and other integration consumers before removing it.
+The OAuth refresh token's current validity and granted scopes are unknown. Removing scopes from Data Access does not by itself prove an already-issued token/grant has lost them; replace or revoke the old grant after approval and verify the new token.
 
-**Current manual-action package:** review `docs/phase-2.9.3-google-calendar-scheduling.md` before changing Data Access. Confirm whether Calendar event access can be narrowed to `calendar.events.owned`, and check that removing `calendar.calendarlist.readonly` does not affect any separately approved integration. Do not publish or reauthorize until the remaining scopes and project/client choice are approved.
+**Current manual-action package:** the six-scope set is unchanged; keep `ai-nour`, retain the Sheet mirror/Drive access, and do not add Gmail scopes. Branding and separate clients are set up. No verification submission, publish, Worker-secret installation, or reauthorization has occurred. The new client secrets are compromised and must be rotated before use. The requested `documents.readonly` scope has no current runtime consumer, so the sensitive-scope review package remains incomplete.
 
 ## 8. Remaining Google Console actions requiring the user
 
-1. Confirm whether to keep the existing `ai-nour` OAuth project or create a separate production project/client.
-2. Implement and review the production OAuth callback and its state/CSRF protections; only then add the exact matching production redirect URI. The callback does not currently exist.
-3. Complete/publish brand verification.
-4. Submit sensitive-scope verification with the scope justifications and demo.
-5. Provide the production client ID/secret and operational refresh token through the secret store.
-6. Decide whether the admin remains local/private or gets an approved private hostname.
-7. Approve publishing the app out of Testing.
+1. Keep project `ai-nour`; separate Operations/Admin clients now exist. Do not reuse Operations credentials for Admin authentication.
+2. The Operations redirect is registered, but the callback implementation is not deployed. Deploy only after approval, with migration `0017` applied first and the required Worker secrets configured.
+3. Branding is Nupa with the specified support contact; policy URLs, developer contact, and authorized domain remain unchanged.
+4. Preserve the existing six Data Access scopes exactly for now. Resolve the unused `documents.readonly` verification justification before submitting sensitive-scope review; do not invent a use or change the current set without owner direction.
+5. The newly created client secrets appeared in the tool transcript and are compromised. The owner chose not to rotate them yet; do not use them. Rotate before any authorization or secret installation.
+6. After release approval, callback deployment and testing, and required verification/publishing, reauthorize the owner, verify exact scopes, securely install replacement Operations credentials/refresh token, then replace or revoke the old grant as approved. Never install the local handoff file directly as a Worker secret.
+7. Keep Admin local/private. The new Admin client has no redirect until a private hostname/callback is approved; keep its authorization identity-only and separate from Operations.
+8. Approve publishing the app out of Testing only after the remaining release checks pass.
 
-No publish, verification submission, redirect change, or reauthorization has been performed. See the Phase 2.9.3 report for the current scope cleanup and narrowing proposal. Save no Console changes until Nour approves the scope/project choices.
+No publish, verification submission, credential installation, or reauthorization has been performed. The Operations redirect and two clients were created, branding was updated, and Data Access scopes were not changed. The newly created client secret values were exposed in the Console tool transcript and are treated as compromised; they have not been rotated at the owner's direction and must not be used. Source-only callback implementation is covered by `ai-nour/tests/google-oauth-flow.test.mjs`; it does not activate the production endpoint.

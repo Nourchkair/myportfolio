@@ -106,6 +106,7 @@ async function main() {
         'access-control-allow-headers': 'content-type, x-owner-token, x-prototype-key'
       };
       if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+      assert.equal(request.headers()['x-prototype-key'], 'mock-private-beta-key');
       const json = (body, status = 200) => route.fulfill({ status, headers, json: body });
       const body = request.method() === 'POST' ? request.postDataJSON() : null;
       if (pathname === '/api/owner') return json({ ownerToken: `mock-context-owner-${profile.name}` });
@@ -163,6 +164,10 @@ async function main() {
     await activate(page, modeText, profile.mobile);
     await page.locator('#ainourConsentBtn').waitFor({ state: 'visible' });
     await activate(page, page.locator('#ainourConsentBtn'), profile.mobile);
+    const betaKey = page.locator('#ainourKey');
+    await betaKey.waitFor({ state: 'visible' });
+    await betaKey.fill('mock-private-beta-key');
+    await betaKey.press('Enter');
     await page.locator('#ainourBody').waitFor({ state: 'visible' });
     await page.locator('#ainourPanel [data-ainour="minimize"]').waitFor({ state: 'visible' });
     await activate(page, page.locator('#ainourPanel [data-ainour="minimize"]'), profile.mobile);

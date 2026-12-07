@@ -58,6 +58,10 @@ Installed in Cloudflare Workers Secrets:
 
 No Resend key is installed. No permanent Google, Gemini or admin credential is sent to the browser. The anonymous owner bearer token is server-issued and stored in browser `localStorage` by design; D1 stores only its hash.
 
+### OAuth callback work (source-only, not deployed)
+
+The Worker source now has a production-only Operations callback and local handoff CLI. `https://api.nourchkair.com/oauth/google/callback` is registered on the separate Operations client, but not deployed; migration `0017` and the additional secrets `GOOGLE_OAUTH_HANDOFF_SECRET` and `GOOGLE_OAUTH_OPERATOR_TOKEN` are not installed. The new production route must not be used until the release gates pass, the migration is applied, and the callback is smoke-tested. Admin authentication remains local/private and must use its separate Admin OAuth client settings, not the Operations client. The newly created Operations/Admin client secrets appeared in a Console tool transcript; the owner chose not to rotate them yet, so treat them as compromised and do not use before rotation.
+
 ## 3b. Conversational V2
 
 - Live voice: **Sadachbia** deployed and verified. `LIVE_VOICE` remains the single configuration switch; presentation architecture is unchanged.
@@ -119,6 +123,13 @@ Routine operations available without Cloudflare:
 - Resend remains disabled and is not required for beta.
 
 CRM inquiry/appointment creation currently returns **403** by design. Calendar/Meet and consent-gated invitations were validated with synthetic data while writes were temporarily enabled, then external writes were restored to off.
+
+### Standalone Contact entry points (source implemented; not deployed or activated)
+
+- Contact’s booking and message forms use the existing receptionist controller and CRM service. They do not create a second inquiry/appointment schema or require the Nupa chat panel.
+- The public, origin-checked `/api/contact/*` routes have their own `PUBLIC_CONTACT_ENABLED` gate, which defaults to `false` and is also `false` in `wrangler.production.toml`. Contact forms show a concise purpose-specific privacy notice beside submission; the submission action authorizes only handling that inquiry or booking. It does not ask Contact visitors to accept Nupa’s 18+ or AI-exploration consent, and it cannot authorize Nupa conversations.
+- Production use still requires a separately authorized Worker configuration change, CRM-write enablement, receptionist action flags, the production activation capabilities `inquiries,availability,booking,calendar_writes`, and verified Google Calendar permissions. Email remains optional and disabled unless separately approved.
+- No live Worker variables, production controls, or deployments were changed for this Contact work.
 
 ## 6. Monitoring
 
@@ -466,7 +477,7 @@ Production Nupa checks were run against `https://nourchkair.com/` and `https://a
 
 **Google OAuth durability.** The last recorded refresh-token check (27 November 2026) reported `refresh_token_expires_in` of about **565,769 seconds (~6.55 days)** because the OAuth app was External/Testing. Current refresh-token validity is unverified; publishing/verification requires separate approval and OAuth-console changes and is not part of this release.
 
-**Graceful degradation is in place:** Nupa text, Live voice, portfolio, consent, anonymous ownership, rate limits and spending controls do **not** use the Google OAuth token. If authorization expires, only CRM/Calendar/Drive/Gmail integration endpoints fail closed with an `IntegrationError`; external writes and Resend are already disabled. No AI request, portfolio route or spending control depends on Google authorization. The admin status reports the OAuth mode and this limitation. Reauthorize with the local helper when durability is addressed; no automatic retry queue or destructive fallback is used.
+**Graceful degradation is in place:** Nupa text, Live voice, portfolio, consent, anonymous ownership, rate limits and spending controls do **not** use the Google OAuth token. If authorization expires, only CRM/Calendar/Drive integration endpoints fail closed with an `IntegrationError`; Gmail is not integrated, and Resend is the sole transactional email provider. External writes and Resend remain gated off until separately approved. No AI request, portfolio route or spending control depends on Google authorization. The admin status reports the OAuth mode and this limitation. Reauthorize with the local helper when durability is addressed; no automatic retry queue or destructive fallback is used.
 
 The published legal URLs are set in the OAuth branding page: `https://nourchkair.com/privacy/` and `https://nourchkair.com/terms/`. Review `docs/oauth-production-readiness.md` and `docs/phase-2.9.3-google-calendar-scheduling.md` for the approved scope set before making any Data Access changes. The latest recorded runtime scope artifact lacks the Calendar FreeBusy scope now required by the application; do not enable Calendar scheduling until the token is reauthorized with approved scopes.
 

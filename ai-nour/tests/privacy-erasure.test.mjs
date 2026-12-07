@@ -42,7 +42,7 @@ function memoryDb(sqlite) {
   return { d1, db: createDb(d1) };
 }
 
-test('migrations 0015 and 0016 upgrade fresh, schema-0010, and latest receptionist databases in order', (t) => {
+test('migrations 0015 through 0017 upgrade fresh, schema-0010, and latest receptionist databases in order', (t) => {
   const versions = migrationNames.map((name) => name.match(/^(\d{4})_/ )?.[1]);
   assert.ok(versions.every(Boolean), 'every SQL migration has a four-digit sequence');
   assert.equal(new Set(versions).size, versions.length, 'migration sequence numbers are unique');
@@ -51,6 +51,7 @@ test('migrations 0015 and 0016 upgrade fresh, schema-0010, and latest receptioni
   t.after(() => fresh.close());
   apply(fresh);
   assert.equal(fresh.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='privacy_deletion_requests'").get()?.name, 'privacy_deletion_requests');
+  assert.equal(fresh.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='google_oauth_handoffs'").get()?.name, 'google_oauth_handoffs');
   assert.ok(fresh.prepare('PRAGMA table_info(crm_operations)').all().some((column) => column.name === 'booking_details'));
   assert.deepEqual(fresh.prepare('PRAGMA foreign_key_check').all(), []);
 
@@ -67,9 +68,11 @@ test('migrations 0015 and 0016 upgrade fresh, schema-0010, and latest receptioni
   assert.equal(latestReceptionist.prepare('PRAGMA table_info(crm_operations)').all().some((column) => column.name === 'booking_details'), false);
   latestReceptionist.exec(migration('0015_privacy_erasure_tasks.sql'));
   latestReceptionist.exec(migration('0016_booking_intent_details.sql'));
+  latestReceptionist.exec(migration('0017_google_oauth_handoff.sql'));
   assert.deepEqual(latestReceptionist.prepare('PRAGMA foreign_key_check').all(), []);
   assert.equal(latestReceptionist.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='privacy_deletion_tasks'").get()?.name, 'privacy_deletion_tasks');
   assert.ok(latestReceptionist.prepare('PRAGMA table_info(crm_operations)').all().some((column) => column.name === 'booking_details'));
+  assert.ok(latestReceptionist.prepare('PRAGMA table_info(google_oauth_handoffs)').all().some((column) => column.name === 'refresh_token_cipher'));
 });
 
 test('production receptionist and deletion capabilities are default-deny and independent of D1 flags', () => {

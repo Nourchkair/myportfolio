@@ -82,7 +82,7 @@ async function fixture(t) {
     reschedule: async (id, from, to) => { calls.push(['reschedule', id]); const event = events.get(id); event.start = { dateTime: from }; event.end = { dateTime: to }; return event; },
     cancel: async (id) => { calls.push(['cancel', id]); events.get(id).status = 'cancelled'; return true; }
   };
-  const config = { appEnv: 'development', crmWritesEnabled: true, publicAccess: true, adminEnabled: true, adminToken: 'local-test-admin-token', limits: { rateLimitWindowMs: 600_000 }, email: { provider: 'resend', maxAttempts: 3, sendEnabled: true, approvedVisitors: [address], internalTo: 'operator@example.invalid', resendApiKey: 'synthetic', resendFrom: 'no-reply@example.invalid' } };
+  const config = { appEnv: 'development', crmWritesEnabled: true, publicAccess: true, adminEnabled: true, adminToken: 'local-test-admin-token', limits: { rateLimitWindowMs: 600_000 }, email: { provider: 'resend', maxAttempts: 3, sendEnabled: true, internalTo: 'operator@example.invalid', resendApiKey: 'synthetic', resendFrom: 'no-reply@example.invalid' } };
   const google = { configured: true, calendar };
   const crm = createCrmService({ db, config, google, clock });
   for (const [id, ownerHash] of [['session-a', 'owner-a'], ['session-a2', 'owner-a'], ['session-b', 'owner-b']]) await db.createSession({ id, ownerHash, now, expiresAt: now + 100 * H, state: { consent: { age18: true, termsAccepted: true, privacyAccepted: true, acceptedAction: 'lets_explore', termsVersion: CONSENT_VERSION, privacyVersion: CONSENT_VERSION, acceptedAt: now } } });
@@ -356,7 +356,7 @@ test('ambiguous reschedule locks both times and blocks a conflicting cancellatio
   assert.deepEqual(f.calls.map(([name]) => name), ['create']);
 });
 
-test('withdrawal blocks queued and stale recipient delivery; approved internal messages contain no visitor data', async (t) => {
+test('visitor delivery needs current consent but no recipient allowlist; internal messages contain no visitor data', async (t) => {
   const f = await fixture(t);
   await f.book();
   const [row] = await f.crm.listInquiries('owner-a');
@@ -737,7 +737,7 @@ test('appointment recovery is generic, stored-email-only, one-use, expiring and 
 
 });
 
-test('confirmed, rescheduled and cancelled records produce one sequenced Resend calendar-invitation channel', async (t) => {
+test('any consenting visitor can receive the sequenced Resend calendar-invitation channel without an allowlist', async (t) => {
   const f = await fixture(t);
   const appointmentId = await f.book();
   const payloads = [];

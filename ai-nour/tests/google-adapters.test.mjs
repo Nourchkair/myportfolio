@@ -186,22 +186,12 @@ test('Calendar attendee invitations require explicit opt-in and request provider
   assert.equal(await invitedCalendar.cancel('evt-2', { sendUpdates: 'all' }), true);
 });
 
-test('Gmail adapter creates drafts and exposes no send method', async () => {
-  let captured;
-  const auth = {
-    json: async (url, options = {}) => {
-      captured = { url, body: JSON.parse(options.body) };
-      return { id: 'draft-1', message: { id: 'msg-1', threadId: 'thread-1' } };
-    },
-    request: async () => ({ status: 204 })
-  };
-  const gmail = createGmailAdapter({ auth });
-  const draft = await gmail.createDraft({ to: 'synthetic@example.invalid', subject: 'test', text: 'hello' });
-  assert.equal(draft.id, 'draft-1');
-  assert.match(captured.url, /\/drafts$/);
-  assert.ok(captured.body.message.raw);
-  assert.equal(typeof gmail.send, 'undefined');
-  assert.equal(await gmail.deleteDraft('draft-1'), true);
+test('Gmail adapter is disabled and makes no API requests', async () => {
+  let requests = 0;
+  const gmail = createGmailAdapter({ auth: { json: async () => { requests += 1; }, request: async () => { requests += 1; } } });
+  await assert.rejects(gmail.createDraft({ to: 'synthetic@example.invalid', subject: 'test', text: 'hello' }), (error) => error.code === 'GMAIL_DISABLED');
+  await assert.rejects(gmail.listDrafts(), (error) => error.code === 'GMAIL_DISABLED');
+  assert.equal(requests, 0);
 });
 
 test('Drive backup encryption round-trips without network access', async () => {
@@ -233,6 +223,7 @@ test('operational authorization verifies the minimal Calendar scopes and hides c
       if (url.includes('freeBusy')) return Response.json({ calendars: { 'synthetic-calendar': { busy: [] } } });
       throw new Error(`unexpected Google endpoint ${new URL(url).hostname}`);
     });
+    assert.equal(services.gmail, undefined);
     const status = await services.status({ force: true });
     assert.equal(status.calendarAuthorization.ok, scopes.length === required.length);
     assert.equal(status.calendar.ok, true);

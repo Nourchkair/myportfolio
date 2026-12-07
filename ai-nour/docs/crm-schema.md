@@ -99,8 +99,8 @@ Do not add: `owner`, `notes`, duplicate email/name, or a second Meet link histor
 | `appointment_id` | UUID string | No | Related appointment. |
 | `kind` | Enum | Yes | `inquiry_acknowledgement`, `inquiry_internal`, `appointment_confirmation`, `appointment_rescheduled`, `appointment_cancelled`, `appointment_reminder_24h`, `appointment_reminder_1h`, `appointment_internal`. |
 | `recipient_email` | Email string | Yes | Exact envelope recipient for delivery tracking. |
-| `status` | Enum | Yes | `queued`, `sending`, `sent`, `delivered`, `bounced`, `complained`, `failed`, `dead_letter`, `dry_run`, `drafted`, `cancelled`. |
-| `provider` | Enum `resend`, `gmail-draft`, `mock` | Yes | Delivery path used. |
+| `status` | Enum | Yes | `queued`, `sending`, `sent`, `delivered`, `bounced`, `complained`, `failed`, `dead_letter`, `dry_run`, `cancelled`. |
+| `provider` | Enum `resend`, `mock` (non-production tests only) | Yes | Delivery path used; Gmail is not supported. |
 | `provider_message_id` | String | No | Resend/SMTP message id used by delivery webhooks. |
 | `dedupe_key` | String, 256 | No | Internal duplicate-send guard; unique when present. |
 | `attempts` | Integer | Yes | Number of delivery attempts. |

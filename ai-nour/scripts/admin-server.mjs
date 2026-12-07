@@ -39,12 +39,16 @@ const sessionSecret = env.PHASE1_ADMIN_SESSION_SECRET || '';
 const redirectUri = env.ADMIN_GOOGLE_REDIRECT_URI || `http://127.0.0.1:${port}/auth/google/callback`;
 const sessionTtlMs = Math.max(1, Number(env.ADMIN_SESSION_HOURS || 8)) * 3_600_000;
 const secureCookies = String(env.ADMIN_COOKIE_SECURE || '').toLowerCase() === 'true';
+const productionAdminMode = String(env.APP_ENV || '').toLowerCase() === 'production'
+  || String(process.env.ADMIN_ENV_FILE || '').endsWith('.production');
+const adminGoogleClientId = env.ADMIN_GOOGLE_CLIENT_ID || (!productionAdminMode ? env.GOOGLE_CLIENT_ID : '');
+const adminGoogleClientSecret = env.ADMIN_GOOGLE_CLIENT_SECRET || (!productionAdminMode ? env.GOOGLE_CLIENT_SECRET : '');
 const pending = new Map();
 const revokedSessions = new Set();
 let sessionEpoch = Number(env.ADMIN_SESSION_EPOCH || 0) || 0;
 
-if (googleAuth && (!adminEmail || !sessionSecret || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET)) {
-  throw new Error('ADMIN_GOOGLE_AUTH requires ADMIN_EMAIL, PHASE1_ADMIN_SESSION_SECRET, GOOGLE_CLIENT_ID, and GOOGLE_CLIENT_SECRET');
+if (googleAuth && (!adminEmail || !sessionSecret || !adminGoogleClientId || !adminGoogleClientSecret)) {
+  throw new Error('ADMIN_GOOGLE_AUTH requires ADMIN_EMAIL, PHASE1_ADMIN_SESSION_SECRET, and an Admin Google OAuth client ID and secret');
 }
 
 function securityHeaders(extra = {}) {
@@ -135,7 +139,7 @@ const server = http.createServer(async (req, res) => {
     const state = cryptoRandom();
     pending.set(state, { verifier, expiresAt: Date.now() + 10 * 60_000 });
     const authUrl = buildAuthUrl({
-      clientId: env.GOOGLE_CLIENT_ID,
+      clientId: adminGoogleClientId,
       redirectUri,
       state,
       challenge,
@@ -154,8 +158,8 @@ const server = http.createServer(async (req, res) => {
     if (!item || item.expiresAt < Date.now() || !code) return send(res, 400, 'Invalid or expired OAuth state');
     try {
       const tokens = await exchangeCode({
-        clientId: env.GOOGLE_CLIENT_ID,
-        clientSecret: env.GOOGLE_CLIENT_SECRET,
+        clientId: adminGoogleClientId,
+        clientSecret: adminGoogleClientSecret,
         code,
         redirectUri,
         verifier: item.verifier

@@ -21,7 +21,7 @@ function hasExtractedInquiryDetails(value) {
   return Boolean(value && PREFILL_FIELDS.some((key) => typeof value[key] === 'string' && value[key].trim()));
 }
 
-export function createReceptionistController({ root, api, getSessionId, getLocale, getMessages, idFactory }) {
+export function createReceptionistController({ root, api, getSessionId, getLocale, getMessages, idFactory, storageKey = TASK_STORE, idPrefix = 'ainourReceptionist', contactMode = false }) {
   let task = null;
   let confirmation = null;
   let appointments = [];
@@ -35,6 +35,8 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
   const fr = () => locale() === 'fr';
   const say = (english, french) => fr() ? french : english;
   const rootElement = root;
+  const titleId = `${idPrefix}Title`;
+  const expiryId = `${idPrefix}Expiry`;
 
   function setStatus(message = '', kind = 'info') {
     if (!task) return;
@@ -49,11 +51,11 @@ function persistenceAllowed() {
 
   function saveTask() {
     if (!task || !persistenceAllowed()) {
-      try { sessionStorage.removeItem(TASK_STORE); } catch {}
+      try { sessionStorage.removeItem(storageKey); } catch {}
       return;
     }
     task.sessionId = getSessionId?.() || task.sessionId || '';
-    try { sessionStorage.setItem(TASK_STORE, JSON.stringify(tokenFreeReceptionistTask(task))); } catch {}
+    try { sessionStorage.setItem(storageKey, JSON.stringify(tokenFreeReceptionistTask(task))); } catch {}
   }
 
   function clearExpiry() {
@@ -84,7 +86,7 @@ function persistenceAllowed() {
       availability = null;
       completedAppointment = null;
       recovery = null;
-      try { sessionStorage.removeItem(TASK_STORE); } catch {}
+      try { sessionStorage.removeItem(storageKey); } catch {}
     } else {
       saveTask();
     }
@@ -132,7 +134,7 @@ function persistenceAllowed() {
     const copy = document.createElement('div');
     const h = document.createElement('h3');
     h.textContent = title;
-    h.id = 'ainourReceptionistTitle';
+    h.id = titleId;
     h.tabIndex = -1;
     const sub = document.createElement('p');
     sub.className = 'ainour-receptionist-description';
@@ -157,6 +159,19 @@ function persistenceAllowed() {
     disclosure.className = 'ainour-receptionist-disclosure';
     disclosure.textContent = text;
     section.appendChild(disclosure);
+  }
+
+  function addContactProcessingNotice(section, action) {
+    const notice = document.createElement('p');
+    notice.className = 'ainour-receptionist-disclosure ainour-receptionist-contact-notice';
+    notice.appendChild(document.createTextNode(action === 'booking'
+      ? say('By sending, you authorize me to use these details to arrange this meeting. No marketing.', 'En envoyant, vous m’autorisez à utiliser ces renseignements pour organiser ce rendez-vous. Aucun marketing.')
+      : say('By sending, you authorize me to use these details to handle this request. No marketing.', 'En envoyant, vous m’autorisez à utiliser ces renseignements pour traiter cette demande. Aucun marketing.')));
+    const link = document.createElement('a');
+    link.href = '/privacy/';
+    link.textContent = say('Privacy', 'Confidentialité');
+    notice.appendChild(link);
+    section.appendChild(notice);
   }
 
   function addDetail(list, labelText, value) {
@@ -242,7 +257,7 @@ function persistenceAllowed() {
     else renderProgress(section);
 
     rootElement.hidden = false;
-    if (preserveFocus) rootElement.querySelector('#ainourReceptionistTitle')?.focus({ preventScroll: true });
+    if (preserveFocus) rootElement.querySelector(`[id="${titleId}"]`)?.focus({ preventScroll: true });
     if (task.stage === 'review' && confirmation?.expiresAt) {
       expiryTimer = setTimeout(() => {
         if (!confirmation || Date.now() < confirmation.expiresAt) return;
@@ -310,11 +325,14 @@ function persistenceAllowed() {
     summaryLabel.append(summaryCaption, summary);
     form.appendChild(summaryLabel);
 
-    addDisclosure(form, say(
-      'Sending this inquiry lets Nour keep these details to respond and, if enabled, send related service email. It does not authorize marketing or unrelated follow-up.',
-      'L’envoi permet à Nour de conserver ces renseignements pour vous répondre et, si cette fonction est activée, de vous transmettre des courriels de service liés à votre demande. Il n’autorise ni marketing ni suivi sans lien.'
-    ));
-    addDisclosure(form, say('Your unfinished form is not saved.', 'Votre formulaire incomplet n’est pas enregistré.'));
+    if (contactMode) addContactProcessingNotice(form, 'inquiry');
+    else {
+      addDisclosure(form, say(
+        'Sending this inquiry lets Nour keep these details to respond and, if enabled, send related service email. It does not authorize marketing or unrelated follow-up.',
+        'L’envoi permet à Nour de conserver ces renseignements pour vous répondre et, si cette fonction est activée, de vous transmettre des courriels de service liés à votre demande. Il n’autorise ni marketing ni suivi sans lien.'
+      ));
+      addDisclosure(form, say('Your unfinished form is not saved.', 'Votre formulaire incomplet n’est pas enregistré.'));
+    }
     const actions = document.createElement('div');
     actions.className = 'ainour-receptionist-actions';
     const submit = document.createElement('button');
@@ -349,7 +367,8 @@ function persistenceAllowed() {
     form.appendChild(field(say('Full name', 'Nom complet'), 'fullName', values.fullName, { required: true, maxLength: 120, autocomplete: 'name' }));
     form.appendChild(field(say('Email address', 'Adresse courriel'), 'email', values.email, { type: 'email', required: true, maxLength: 254, autocomplete: 'email' }));
     form.appendChild(field(say('Company or organization (optional)', 'Entreprise ou organisme (facultatif)'), 'organization', values.organization, { maxLength: 160, autocomplete: 'organization' }));
-    addDisclosure(form, say(
+    if (contactMode) addContactProcessingNotice(form, 'booking');
+    else addDisclosure(form, say(
       'Confirming saves your details with this meeting so it can be arranged and managed. If enabled, you may receive email about this meeting only. No marketing or unrelated follow-up.',
       'La confirmation enregistre vos coordonnées avec ce rendez-vous afin de l’organiser et de le gérer. Si cette fonction est activée, vous pourriez recevoir des courriels concernant ce rendez-vous seulement. Aucun marketing ni suivi sans lien.'
     ));
@@ -576,7 +595,7 @@ function persistenceAllowed() {
     const remaining = current.expiresAt - Date.now();
     const expiry = document.createElement('p');
     expiry.className = 'ainour-receptionist-expiry';
-    expiry.id = 'ainourReceptionistExpiry';
+    expiry.id = expiryId;
     expiry.textContent = remaining > 0
       ? say('This confirmation is valid for five minutes.', 'Cette confirmation est valide pendant cinq minutes.')
       : say('This confirmation expired. Refresh it to continue.', 'Cette confirmation a expiré. Actualisez-la pour continuer.');
@@ -1214,7 +1233,7 @@ function persistenceAllowed() {
     };
     recovery = options.startRecovery ? { reference: '', email: '', challengeId: null, capability: null } : null;
     render();
-    rootElement.querySelector('#ainourReceptionistTitle')?.focus({ preventScroll: true });
+    rootElement.querySelector(`[id="${titleId}"]`)?.focus({ preventScroll: true });
     if (workflow === 'manage' && !options.startRecovery) void loadAppointments();
     else if (workflow === 'booking') void loadAvailability();
     return true;
@@ -1312,15 +1331,15 @@ function persistenceAllowed() {
 
   function restore() {
     let stored;
-    try { stored = JSON.parse(sessionStorage.getItem(TASK_STORE) || 'null'); } catch {}
+    try { stored = JSON.parse(sessionStorage.getItem(storageKey) || 'null'); } catch {}
     if (!stored || !VALID_WORKFLOWS.has(stored.workflow) || !VALID_STAGES.has(stored.stage)
       || stored.sessionId !== getSessionId?.()) {
-      try { sessionStorage.removeItem(TASK_STORE); } catch {}
+      try { sessionStorage.removeItem(storageKey); } catch {}
       return;
     }
     if (stored.workflow !== 'manage' && stored.submissionStarted !== true) {
       // Remove unsubmitted drafts saved by an older UI version.
-      try { sessionStorage.removeItem(TASK_STORE); } catch {}
+      try { sessionStorage.removeItem(storageKey); } catch {}
       return;
     }
     if (stored.action && !VALID_ACTIONS.has(stored.action)) return;

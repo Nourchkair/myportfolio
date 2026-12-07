@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-03T17:18:52.202Z",
+  "generatedAt": "2026-12-07T06:52:33.450Z",
   "source": "src/data/{projects,journey,profile,site}.js",
   "version": 1,
-  "contentHash": "eddbfb26e24f8bce",
+  "contentHash": "be94058c3f3fa1c0",
   "chunks": [
     {
       "id": "acquisition:identity",
@@ -2424,7 +2424,7 @@
       "id": "site:contact",
       "type": "contact",
       "title": "Contact",
-      "text": "I'm open to career opportunities, consulting engagements and conversations across business, sales and technology. If you're working on a commercial problem that needs both strategic and technical judgment, I'd like to hear about it. LinkedIn is the best channel for roles and consulting. Email and the full résumé are available on request there. https://ca.linkedin.com/in/nour-chkair https://github.com/Nourchkair",
+      "text": "I'm open to career opportunities, consulting engagements and conversations across business, sales and technology. If you're working on a commercial problem that needs both strategic and technical judgment, I'd like to hear about it. LinkedIn is the best channel for roles and consulting. The full résumé is available to download from the Contact page. https://ca.linkedin.com/in/nour-chkair https://github.com/Nourchkair",
       "route": "/contact",
       "tags": [
         "contact",

@@ -10,6 +10,7 @@ import { AppError } from './http/errors.js';
 import { ProviderError } from './providers/errors.js';
 import { IntegrationError } from './integrations/errors.js';
 import { createGoogleServices } from './integrations/google/index.js';
+import { createGoogleOAuthFlow } from './integrations/google/oauth-flow.js';
 import { createEmailService } from './integrations/email/index.js';
 import { createCrmService } from './services/crm.js';
 import { createAppointmentRecoveryService } from './services/appointment-recovery.js';
@@ -19,7 +20,9 @@ import { registerHealthRoutes } from './routes/health.js';
 import { registerSessionRoutes } from './routes/session.js';
 import { registerAdminRoutes } from './routes/admin.js';
 import { registerCrmRoutes } from './routes/crm.js';
+import { registerContactRoutes } from './routes/contact.js';
 import { registerEmailRoutes } from './routes/email.js';
+import { registerGoogleOAuthRoutes } from './routes/google-oauth.js';
 import { createGatewayLedger } from './live/gateway-ledger.js';
 
 function isAllowedOrigin(origin, config) {
@@ -58,7 +61,8 @@ export function createApp(env) {
   const config = loadConfig(env);
   const db = createDb(env.DB);
   const google = createGoogleServices(config);
-  const emailService = createEmailService({ config, gmail: google.gmail });
+  const googleOAuth = createGoogleOAuthFlow({ config, db });
+  const emailService = createEmailService({ config });
   const crmService = createCrmService({ db, config, google });
   const recoveryService = createAppointmentRecoveryService({ db, config, email: emailService, crm: crmService, clientKey });
   const crmSheets = createCrmSheetsService({ db, config, google });
@@ -71,6 +75,7 @@ export function createApp(env) {
     cost: createCostService({ db, config }),
     retrieval,
     google,
+    googleOAuth,
     email: emailService,
     crm: crmService,
     recovery: recoveryService,
@@ -83,12 +88,30 @@ export function createApp(env) {
   registerSessionRoutes(router, services, { isAllowedOrigin: (origin) => isAllowedOrigin(origin, config) });
   registerAdminRoutes(router, services);
   registerCrmRoutes(router, services);
+  registerContactRoutes(router, services, { isAllowedOrigin: (origin) => isAllowedOrigin(origin, config) });
   registerEmailRoutes(router, services);
+  registerGoogleOAuthRoutes(router, { config, flow: googleOAuth });
 
   async function fetch(request, ctx) {
     const requestId = makeRequestId();
     const url = new URL(request.url);
     const started = Date.now();
+
+    if (url.pathname === '/oauth/google/callback') {
+      const matched = router.match(request.method, url.pathname);
+      if (!matched) {
+        return withRequestId(new Response('Method not allowed', { status: 405, headers: { allow: 'GET', 'cache-control': 'no-store' } }), requestId);
+      }
+      try {
+        const response = await matched.handler({ request, url, params: matched.params, env, services, requestId, now: started, ctx });
+        return withRequestId(response, requestId);
+      } catch {
+        return withRequestId(new Response('Google authorization could not be completed. Return to the private local setup and start a new authorization attempt.', {
+          status: 503,
+          headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY' }
+        }), requestId);
+      }
+    }
 
     if (url.pathname.startsWith('/api/')) {
       const cors = corsHeaders(request, config);
@@ -180,6 +203,9 @@ export function createApp(env) {
     try {
       if (env.VOICE_GATEWAY) await createGatewayLedger(env.DB, config).cleanup(now);
       const result = await db.cleanup({ now, rateWindowMs: config.limits.rateLimitWindowMs });
+      const googleOAuthHandoffs = config.google.oauthHandoffSecret && config.google.oauthOperatorToken
+        ? await services.googleOAuth.cleanup(now)
+        : 0;
       const liveSettlement = await services.cost.settleExpiredLiveTokens({ now });
       const textSettlement = await services.cost.settleExpiredTextReservations({ now });
       let reminders = [], emails = [];
@@ -192,7 +218,7 @@ export function createApp(env) {
       await db.logEvent({
         level: 'info',
         event: 'scheduled.cleanup',
-        detail: { ...result, reminders: reminders.length, emails: emails.length, liveSettlement, textSettlement },
+        detail: { ...result, reminders: reminders.length, emails: emails.length, liveSettlement, textSettlement, googleOAuthHandoffs },
         now
       });
     } catch (error) {

@@ -2,29 +2,33 @@
 
 **Status (3 December 2026):** local implementation and synthetic validation; not activated. No Google settings were changed, no real Calendar events or emails were created/sent, no managed D1 credentials were used, and nothing was deployed. This is the review handoff before Phase 2.9.4.
 
+**OAuth follow-up:** In a later Google Console session, only `gmail.send` and `gmail.compose` were removed from Data Access and their absence was confirmed after reload. Gmail API enablement, all non-Gmail scopes, OAuth clients, redirects, publishing status, and credentials were left unchanged. The production project decision is `ai-nour`; do not create/switch to `ai-nour-prod`. Resend is the only transactional-email provider. The previously issued OAuth grant/token may still retain old Gmail scopes until replaced or revoked and rechecked.
+
+**Decision update (7 December 2026):** Nour chose to keep the existing six-scope set unchanged, including the CRM Sheet mirror and Drive integration: `spreadsheets`, `calendar.events`, `calendar.events.freebusy`, `drive.file`, `documents.readonly`, and `calendar.calendarlist.readonly`. Do not remove or narrow any of these scopes for this release. A production-only callback, PKCE/state validation, encrypted one-time handoff, local CLI scripts, and migration `0017` have now been implemented and locally tested, but are not deployed. The OAuth brand is now Nupa, separate Operations/Admin clients were created, and the exact Operations callback URI was registered; Data Access was not changed. No publishing, verification submission, secret installation, or reauthorization occurred. The new client secrets appeared in the Console tool transcript unexpectedly; the owner chose to leave them unchanged for now. Treat them as compromised and do not use them until rotated.
+
 ## OAuth audit and permissions
 
-The last successful read-only Google Cloud Console audit, recorded 27 November 2026, found the OAuth app **External / Testing** with one test user. The current development client has local-only redirect URIs; no production OAuth callback route or production redirect URI exists. No Console action was taken in this phase. The old audit's token check recorded a working refresh token with about 6.55 days remaining; local `.dev.vars` files and credentials are absent here, so its current validity/durability cannot be verified and it may have expired around 3 December.
+The last successful read-only Google Cloud Console audit, recorded 27 November 2026, found the OAuth app **External / Testing** with one test user. At that time, the development client had only local redirect URIs and no production callback existed. Since then, a protected callback has been implemented in source but remains undeployed; no production URI is registered in Console. No Console action was taken in this phase. The old audit's token check recorded a working refresh token with about 6.55 days remaining; local `.dev.vars` files and credentials are absent here, so its current validity/durability cannot be verified and it may have expired around 3 December.
 
-The repository's prior runtime status artifact (`ai-nour/results/google-status.json`) listed `calendar.events`, the broader `calendar.readonly`, `spreadsheets`, `drive.file`, and `gmail.compose`. It is historical evidence, not a fresh Console audit or proof of current token validity. In particular, it does not show the `calendar.events.freebusy` scope now required by this implementation. Calendar scheduling therefore fails closed until a deliberately reauthorized token grants both required Calendar scopes. The older OAuth notes also mention `calendar.calendarlist.readonly`; confirm the live Data Access list directly before removing it. Sheets and `drive.file` support separate existing integrations. Gmail and Docs permissions are not needed for receptionist scheduling. Calendar event listing and calendar-metadata reads were removed from the adapter surface; status now checks availability without returning event titles, attendees, descriptions, or calendar metadata.
+The repository's prior runtime status artifact (`ai-nour/results/google-status.json`) listed `calendar.events`, the broader `calendar.readonly`, `spreadsheets`, `drive.file`, and `gmail.compose`. It is historical evidence, not a fresh Console audit or proof of current token validity. In particular, it does not show the `calendar.events.freebusy` scope now required by this implementation. Calendar scheduling therefore fails closed until a deliberately reauthorized token grants both required Calendar scopes. Sheets and `drive.file` support separate existing integrations. Gmail permissions are not needed for receptionist scheduling. Calendar event listing and calendar-metadata reads were removed from the adapter surface; status now checks availability without returning event titles, attendees, descriptions, or calendar metadata. Although `documents.readonly` and `calendar.calendarlist.readonly` have no identified runtime consumer, the owner has since chosen to retain them in the existing six-scope set.
 
 The Worker now single-flights refresh requests, renews before expiry, retries one provider 401, rejects invalid refresh metadata, and reports stable fail-closed errors for revoked (`invalid_grant`), invalid-client, network, and rotated-refresh-token cases. The admin status view shows the configured OAuth mode, granted scope names, required Calendar scopes, and a privacy-minimized FreeBusy health result. The configured mode is a local setting, not proof of the Console's publishing state.
 
-The minimum scopes currently enforced by the application are:
+The scopes used by the runtime for Calendar are:
 
 - `https://www.googleapis.com/auth/calendar.events` for deterministic create/update/cancel and event lookup.
 - `https://www.googleapis.com/auth/calendar.events.freebusy` for availability.
 
-Before reauthorization, Nour should confirm the target calendar is owned by the authorizing account. If so, consider whether `calendar.events.owned` can replace the broader events scope without breaking the intended shared-calendar setup. Do not change Console scopes or reauthorize until that compatibility decision is made.
+The full approved OAuth scope list is preserved as recorded above. The owner has decided not to narrow Calendar access or remove the currently unused Docs/Calendar-list scopes during this release. No additional scopes should be requested.
 
 ### Google Console actions requiring Nour
 
-1. Confirm whether to retain the current development OAuth project/client or create a separate production project/client.
-2. In Data Access, remove unused `gmail.send`, `gmail.compose`, `documents.readonly`, and legacy broad Calendar read scopes such as `calendar.readonly` only after reviewing the impact on the separate integrations. Add `calendar.events.freebusy` if absent. Confirm all remaining Data Access scopes against the approved Sheets, Calendar, and Drive integrations before saving.
-3. Decide whether to reduce Calendar event access to `calendar.events.owned` after confirming calendar ownership.
-4. Complete Google brand/sensitive-scope verification, then publish out of Testing. Do not publish before reviewing the user-facing brand and verification package.
-5. Reauthorize once with the approved minimal scopes and install refreshed credentials only through the secret store. Do not paste credentials into this repository or browser.
-6. Add a production redirect URI only after an OAuth callback route and its CSRF/state protections exist. None exists now.
+1. Keep project `ai-nour`; create separate production Operations and Admin OAuth clients, distinct from the existing development client.
+2. Keep the six approved scopes unchanged. Gmail scopes remain removed; do not add Gmail permissions.
+3. The protected callback and state/PKCE safeguards are implemented and locally tested. Register the exact production Operations redirect only with the approved Operations client and as part of a release-approved deployment; the callback is not yet live.
+4. Complete the Nupa brand review and prepare the sensitive-scope evidence for the approved Sheets, Calendar, and Drive uses. Do not submit verification or publish until the remaining release gates pass.
+5. Reauthorize with exactly the approved scopes after verification/publishing and callback deployment. Keep credentials out of source, the browser, and this report; use the protected local handoff and install only through the approved secret store.
+6. Keep the Admin client identity-only and private. Do not add a production Admin redirect unless a private production hostname and callback are approved.
 
 ## Scheduling and lifecycle implementation
 

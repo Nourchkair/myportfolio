@@ -1,6 +1,6 @@
 # Phase 2.9.6 — Transactional email, notifications, and appointment recovery
 
-**Status: implemented and locally validated; not deployed or enabled for production.** This handoff covers the Phase 2.9.6 work only. It does not authorize account changes, DNS edits, managed migrations, real email, Calendar writes, purchases, or deployment.
+**Status: implemented and locally validated; not deployed or enabled for production.** The owner reports Resend domain, sending credentials, and webhook setup complete. A controlled real email reached the owner's Gmail inbox on 2026-12-07 UTC; Resend shows successful `email.sent` and `email.delivered` webhook deliveries, and the delivered event received HTTP 200 with `ok: true` and `applied: true`. This validates the tested Resend send and webhook path. The Worker-stored API-key value and the application's queued-notification path were not independently verified. Production sending remains disabled. This handoff does not authorize broad production email activation, Calendar writes, purchases, or deployment.
 
 ## Overview
 
@@ -15,7 +15,7 @@
 ### Email and invitations
 
 1. A confirmed operation can enqueue a deduplicated job only after Calendar verification and the existing consent, owner, and feature checks. Pending or uncertain Calendar operations do not get visitor confirmations.
-2. `approvedMessage()` rechecks the current record/revision, consent, preferences, recipient, and feature gates immediately before delivery. Inquiry messages do not copy submitted inquiry text into email.
+2. `approvedMessage()` rechecks the current record/revision, explicit transactional-email consent, preferences, the contact's own email address, and feature gates immediately before delivery. Visitor email has no recipient allowlist. Inquiry messages do not copy submitted inquiry text into email.
 3. Resend's idempotency key is the local dedupe key. Only known quota/rate-limit 429 responses retry; their attempt count and exponential backoff are bounded. An uncertain outcome is not blindly resent, even if that means the owner must reconcile it manually.
 4. Signed Svix webhooks are verified against the raw request body, timestamp window, and signature; duplicate event IDs are ignored. Webhook events refine provider status but do not turn provider acceptance into a delivery claim.
 5. Calendar attachments retain one UID per appointment and advance `SEQUENCE` with the booking revision. They use UTC start/end instants and include the appointment timezone label. Cancellation uses `METHOD:CANCEL` and `STATUS:CANCELLED` with the same UID and a higher sequence.
@@ -43,15 +43,14 @@ All production activation remains blocked. Current Wrangler configurations keep 
 | `EMAIL_SEND_ENABLED=false` | Must remain false until the owner approves verified-domain setup and a controlled test send. Production config also hard-disables sending. |
 | `RESEND_API_KEY` | Secret-store value. If approved, create a **sending-access-only**, domain-restricted key. Never commit it. |
 | `RESEND_FROM` | Sender at the verified sending domain, e.g. `Nupa <appointments@mail.nourchkair.com>`; owner approval required. |
-| `EMAIL_INTERNAL_TO` | The single configured administrator recipient; confirm the exact address. |
-| `RESEND_WEBHOOK_SECRET` | Secret-store Svix signing secret; only configure after the endpoint and subscription are explicitly approved. |
-| `RECEPTIONIST_APPROVED_VISITORS` | Operator allow-list for ordinary visitor notifications. Recovery is separately gated and uses the booking's stored address. |
+| `EMAIL_INTERNAL_TO` | `nourchkair@gmail.com`; fixed administrator recipient, never selected from visitor input. |
+| `RESEND_WEBHOOK_SECRET` | Secret-store Svix signing secret for the configured Resend webhook. Never commit it. |
 | `EMAIL_MAX_ATTEMPTS`, `EMAIL_RETRY_BASE_SECONDS` | Bounded attempts and retry base. 429 backoff is exponential and capped at six hours. |
 | `APPOINTMENT_RECOVERY_SECRET` | Secret-store key material of at least 32 characters (recommend a random 32-byte value); required to hash/encrypt codes. Never commit it. |
 | Admin flags | All default off. Recovery also requires transactional emails, appointment changes, and the existing self-service policy. |
 | `ENABLE_CRM_WRITES`, `CALENDAR_INVITES_ENABLED` | CRM writes and Google attendee invitations remain off. The latter must stay false to preserve the single Resend invitation channel. |
 
-Do not set up the Resend account, API key, webhook, or DNS as part of this handoff. DNS values must come from Resend's current domain Records view; the prior `email-recommendation.md` contains historical examples and is not authority for a DNS change.
+The owner reports that the Resend account/domain, sending API key, webhook secret, and six email-event subscriptions are set. The controlled test to `nourchkair@gmail.com` is complete: inbox delivery was confirmed, and both `email.sent` and `email.delivered` webhook events succeeded; the Worker acknowledged the delivered event with HTTP 200. This was sent directly through Resend, not through the application's queued-email pipeline. Do not expose either secret in chat, source control, shell history, or screenshots. DNS values must come from Resend's current domain Records view; the prior `email-recommendation.md` contains historical examples and is not authority for a DNS change.
 
 ## Resend reference and cost snapshot
 
@@ -89,11 +88,9 @@ Sources:
 
 ## Owner decisions before any activation
 
-1. Approve (or decline) Resend Free, the `mail.nourchkair.com` identity, and exact sender/reply-to behavior.
-2. Review and explicitly approve any DNS records shown by Resend. Do not infer them from historical examples.
-3. Approve one administrator email address and the fixed owner-notification policy.
-4. Approve the consent wording, recovery UX, and retention period for recovery attempt metadata.
-5. If later authorized, create a restricted Resend sending key, webhook secret, and recovery secret in the secret store; verify the domain and test only against a controlled recipient.
-6. Separately review the production safety model, operational monitoring/reconciliation, abuse limits, and email deliverability before considering any production flags. None of those switches should be enabled by this Phase 2.9.6 implementation.
+1. Before enabling automated Worker email, validate the deployed Worker sender/queue path with a separately controlled test; a direct Resend API send does not exercise it.
+2. Confirm the fixed internal recipient `nourchkair@gmail.com` and sender `Nupa <appointments@mail.nourchkair.com>` remain correct.
+3. Approve the consent wording, recovery UX, and retention period for recovery attempt metadata.
+4. Separately review the production safety model, operational monitoring/reconciliation, abuse limits, and email deliverability before considering any production flags. None of those switches should be enabled by this Phase 2.9.6 implementation.
 
 **Phase boundary:** this document completes Phase 2.9.6 only. Do not begin Phase 2.9.7 under this handoff.

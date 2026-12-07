@@ -8,8 +8,12 @@ const aiNourEnabled = !aiNourLocal
   || aiNourMode === '1'
   || (aiNourLocal && aiNourMode === 'dev');
 
+import('./ai-nour/contact-receptionist.js?v=1')
+  .then((module) => module.mountContactReceptionist())
+  .catch((error) => console.warn('Contact forms could not start', error));
+
 if (aiNourEnabled) {
-  import('./ai-nour/companion.js?v=152')
+  import('./ai-nour/companion.js?v=153')
     .then((module) => module.mountCompanion())
     .catch((error) => console.warn('Nupa companion could not start', error));
 }
