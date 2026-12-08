@@ -50,7 +50,7 @@
 
 ## Legal disclosure update — 8 December 2026 (v2.0)
 
-- The bilingual Privacy Policy and Terms were updated and published as **Version 2.0**, effective 8 December 2026. Pages deployment: [`92558926.nourchkair.pages.dev`](https://92558926.nourchkair.pages.dev); the custom-domain Privacy and Terms pages both return HTTP 200 and show v2.0.
+- The bilingual Privacy Policy and Terms were updated and published as **Version 2.0**, effective 8 December 2026. Latest Pages deployment: [`6c41915e.nourchkair.pages.dev`](https://6c41915e.nourchkair.pages.dev); the custom-domain Privacy and Terms pages both return HTTP 200 and show v2.0.
 - The update discloses the active daily 09:00 `America/Toronto` owner-only aggregate activity/AI-usage report and its non-identifying contents. It also describes conditional appointment emails, including 24-hour and 1-hour reminders, and states that visitor email and reminders are currently disabled.
 - Browser and Worker Nupa consent now use `2026-12-08-v2.0`. Worker `8c0e77cc-4e73-40a9-8ebf-41feffae7c30` is active at 100%; Nupa conversations require acceptance of the current Terms and Privacy. Contact continues to use its separate versioned Privacy authorization. No database migration or OAuth change was made.
 - Production admin checks confirm the activity-summary flag, capability, and daily preference are on; the reminder capability is absent and reminder/visitor-transactional-email flags remain false. Per-booking owner notifications and Calendar attendee invitations remain off. OAuth remains External/Testing.
