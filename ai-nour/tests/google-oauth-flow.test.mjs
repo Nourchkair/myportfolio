@@ -210,6 +210,7 @@ test('Worker dispatches the callback before static assets and never reflects OAu
     APP_ENV: 'production', PROTOTYPE_ACCESS_KEY: 'test-prototype-key', ADMIN_TOKEN: 'test-admin-bearer',
     GEMINI_API_KEY: 'test-gemini-key', GOOGLE_CLIENT_ID: 'operations-client.apps.googleusercontent.com',
     GOOGLE_CLIENT_SECRET: 'test-operations-client-secret', GOOGLE_OAUTH_REDIRECT_URI: EXPECTED_REDIRECT,
+    GOOGLE_OAUTH_HANDOFF_ENABLED: 'true',
     GOOGLE_OAUTH_HANDOFF_SECRET: 'handoff-encryption-secret-'.repeat(3),
     GOOGLE_OAUTH_OPERATOR_TOKEN: 'private-local-operator-token-'.repeat(2)
   };

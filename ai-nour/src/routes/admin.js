@@ -1,5 +1,5 @@
 import { json, readJson } from '../http/json.js';
-import { requireAdmin, sha256Hex } from '../auth/secure.js';
+import { requireAdmin, sha256Hex, timingSafeEqual } from '../auth/secure.js';
 import { BOOLEAN_FLAGS, readFlags, setBooleanFlag, setPersona } from '../controls/flags.js';
 import { getCorpusMeta, listChunks, search } from '../knowledge/retrieval.js';
 import { badRequest, forbidden } from '../http/errors.js';
@@ -69,6 +69,12 @@ export function receptionistIntegrationHealth({ config, flags, googleStatus, d1O
 
 export function registerAdminRoutes(router, services) {
   const { db, config, cost, google, email, crm, crmSheets, recovery, privacy } = services;
+  const requireEmailQueueTestToken = (request) => {
+    const expected = config.email.queueTestToken ? `Bearer ${config.email.queueTestToken}` : '';
+    if (!config.email.queueTestEnabled || !expected || !timingSafeEqual(request.headers.get('authorization') || '', expected)) {
+      throw forbidden('The controlled Worker queue test is unavailable');
+    }
+  };
   const reconciliationEnabled = async () => config.crmWritesEnabled && productionCapabilityEnabled(config, 'reconciliation')
     && productionCapabilityEnabled(config, 'calendar_writes') && (await readFlags(db)).google_writes_enabled;
 
@@ -577,6 +583,20 @@ export function registerAdminRoutes(router, services) {
       sendEnabled: config.email.sendEnabled,
       webhookConfigured: Boolean(config.email.webhookSecret)
     });
+  });
+
+  router.post('/api/admin/email/queue-test', async ({ request }) => {
+    requireEmailQueueTestToken(request);
+    const body = await readJson(request, 1024);
+    if (!body || Object.keys(body).length !== 1 || body.confirm !== 'send-one-test') throw badRequest('Explicit confirmation is required');
+    const result = await email.processQueueTest({ db, now: Date.now() });
+    await db.audit({ actor: 'email-queue-test-token', action: 'email.queue_test', detail: { id: result.id, status: result.status }, now: Date.now() });
+    return json({ test: result });
+  });
+
+  router.get('/api/admin/email/queue-test', async ({ request }) => {
+    requireEmailQueueTestToken(request);
+    return json({ test: await email.queueTestStatus({ db }) });
   });
 
   router.post('/api/admin/email/:id/retry', async ({ request, params }) => {

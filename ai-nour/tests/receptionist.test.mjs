@@ -835,6 +835,82 @@ test('uncertain or stale email sends are never automatically retried; 429 respon
   assert.deepEqual(await retryEmail.processQueued({ db: retry.db, now: retry.clock() }), []);
 });
 
+test('controlled Worker queue test is owner-only, one-job, idempotent and independent of scheduled sending', async (t) => {
+  const f = await fixture(t);
+  f.config.email.sendEnabled = false;
+  f.config.email.queueTestEnabled = true;
+  f.config.email.queueTestToken = 'synthetic-one-time-test-token';
+  const sent = [];
+  const email = createEmailService({
+    config: f.config,
+    clock: f.clock,
+    fetchImpl: async (_url, options) => {
+      sent.push({ payload: JSON.parse(options.body), idempotencyKey: options.headers['Idempotency-Key'] });
+      return Response.json({ id: 'worker-queue-test-provider-id' });
+    }
+  });
+  const router = createRouter();
+  registerAdminRoutes(router, { db: f.db, config: f.config, email });
+  const invoke = async (method, path, body, authorization = '') => {
+    const url = new URL(path, 'http://localhost');
+    const match = router.match(method, url.pathname);
+    return match.handler({
+      request: new Request(url, {
+        method,
+        headers: authorization ? { authorization, 'content-type': 'application/json' } : {},
+        body: body === undefined ? undefined : JSON.stringify(body)
+      }),
+      params: match.params,
+      url
+    });
+  };
+
+  await assert.rejects(invoke('POST', '/api/admin/email/queue-test', { confirm: 'send-one-test' }), { status: 403 });
+  await assert.rejects(invoke('POST', '/api/admin/email/queue-test', { confirm: 'send-one-test' }, 'Bearer wrong-token'), { status: 403 });
+  await assert.rejects(invoke('POST', '/api/admin/email/queue-test', { confirm: 'wrong' }, `Bearer ${f.config.email.queueTestToken}`), { status: 400 });
+  assert.equal(sent.length, 0);
+
+  const result = await (await invoke(
+    'POST',
+    '/api/admin/email/queue-test',
+    { confirm: 'send-one-test' },
+    `Bearer ${f.config.email.queueTestToken}`
+  )).json();
+  assert.equal(result.test.status, 'accepted');
+  assert.equal(sent.length, 1);
+  assert.deepEqual(sent[0].payload.to, [f.config.email.internalTo]);
+  assert.equal(sent[0].payload.subject, 'Nupa Worker queue delivery test');
+  assert.match(sent[0].payload.text, /one-time message verifies/i);
+  assert.equal(sent[0].idempotencyKey, 'owner-worker-queue-test-v1');
+
+  const repeated = await email.processQueueTest({ db: f.db, now: f.clock() });
+  assert.equal(repeated.status, 'accepted');
+  assert.equal(sent.length, 1);
+  const stored = f.sqlite.prepare("SELECT kind,to_email,subject,body,status,attempts,max_attempts FROM email_jobs WHERE kind='worker_queue_test'").get();
+  assert.equal(stored.kind, 'worker_queue_test');
+  assert.equal(stored.to_email, f.config.email.internalTo);
+  assert.equal(stored.subject, '');
+  assert.equal(stored.body, '');
+  assert.equal(stored.status, 'accepted');
+  assert.equal(stored.attempts, 1);
+  assert.equal(stored.max_attempts, 1);
+
+  await email.recordEvent({
+    db: f.db,
+    event: { type: 'email.delivered', data: { email_id: 'worker-queue-test-provider-id' } },
+    svixId: 'worker-queue-test-delivered',
+    now: f.clock()
+  });
+  const status = await (await invoke(
+    'GET',
+    '/api/admin/email/queue-test',
+    undefined,
+    `Bearer ${f.config.email.queueTestToken}`
+  )).json();
+  assert.deepEqual(status.test, { status: 'delivered', attempts: 1, accepted: true, delivered: true });
+  assert.ok((await f.db.listAudit(20)).some((item) => item.action === 'email.queue_test'));
+});
+
 test('admin receptionist APIs protect inquiry data and support filters, preferences, health and preview-only privacy', async (t) => {
   const f = await fixture(t);
   const appointmentId = await f.book();

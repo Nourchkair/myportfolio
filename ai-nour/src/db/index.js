@@ -581,6 +581,10 @@ export function createDb(d1) {
     return d1.prepare('SELECT * FROM email_jobs WHERE id=?').bind(id).first();
   }
 
+  async function getEmailJobByDedupeKey(dedupeKey) {
+    return d1.prepare('SELECT * FROM email_jobs WHERE dedupe_key=?').bind(dedupeKey).first();
+  }
+
   async function getEmailJobContactId(id) {
     const row = await d1.prepare(`SELECT COALESCE(i.contact_id,b.contact_id,bi.contact_id) AS contact_id FROM email_jobs j
       LEFT JOIN inquiries i ON i.id=j.inquiry_id
@@ -1059,6 +1063,7 @@ export function createDb(d1) {
     rescheduleBooking,
     addEmailJob,
     getEmailJob,
+    getEmailJobByDedupeKey,
     listEmailJobs,
     listAdminEmailJobs,
     listDueEmailJobs,

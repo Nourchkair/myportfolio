@@ -90,7 +90,7 @@ export function createApp(env) {
   registerCrmRoutes(router, services);
   registerContactRoutes(router, services, { isAllowedOrigin: (origin) => isAllowedOrigin(origin, config) });
   registerEmailRoutes(router, services);
-  registerGoogleOAuthRoutes(router, { config, flow: googleOAuth });
+  if (config.google.oauthHandoffEnabled) registerGoogleOAuthRoutes(router, { config, flow: googleOAuth });
 
   async function fetch(request, ctx) {
     const requestId = makeRequestId();
@@ -203,7 +203,7 @@ export function createApp(env) {
     try {
       if (env.VOICE_GATEWAY) await createGatewayLedger(env.DB, config).cleanup(now);
       const result = await db.cleanup({ now, rateWindowMs: config.limits.rateLimitWindowMs });
-      const googleOAuthHandoffs = config.google.oauthHandoffSecret && config.google.oauthOperatorToken
+      const googleOAuthHandoffs = config.google.oauthHandoffEnabled && config.google.oauthHandoffSecret && config.google.oauthOperatorToken
         ? await services.googleOAuth.cleanup(now)
         : 0;
       const liveSettlement = await services.cost.settleExpiredLiveTokens({ now });

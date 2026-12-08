@@ -117,6 +117,8 @@ export function loadConfig(env = {}) {
       provider: emailProvider,
       sendEnabled: bool(env, 'EMAIL_SEND_ENABLED', false)
         && (appEnv !== 'production' || (productionActivation.enabled && productionActivation.capabilities.includes('transactional_email'))),
+      queueTestEnabled: bool(env, 'EMAIL_QUEUE_TEST_ENABLED', false),
+      queueTestToken: env.EMAIL_QUEUE_TEST_TOKEN || '',
       resendApiKey: env.RESEND_API_KEY || '',
       resendFrom: env.RESEND_FROM || '',
       internalTo: env.EMAIL_INTERNAL_TO || env.ADMIN_EMAIL || '',
@@ -131,13 +133,17 @@ export function loadConfig(env = {}) {
       clientSecret: env.GOOGLE_CLIENT_SECRET || '',
       refreshToken: env.GOOGLE_REFRESH_TOKEN || '',
       oauthRedirectUri: env.GOOGLE_OAUTH_REDIRECT_URI || '',
+      oauthHandoffEnabled: bool(env, 'GOOGLE_OAUTH_HANDOFF_ENABLED', false),
       oauthScopes: GOOGLE_OAUTH_SCOPES,
       oauthOwnerEmail: env.GOOGLE_OAUTH_OWNER_EMAIL || env.ADMIN_EMAIL || '',
       oauthHandoffSecret: env.GOOGLE_OAUTH_HANDOFF_SECRET || '',
       oauthOperatorToken: env.GOOGLE_OAUTH_OPERATOR_TOKEN || '',
       spreadsheetId: env.GOOGLE_CRM_SPREADSHEET_ID || '',
       calendarId: env.GOOGLE_CALENDAR_ID || '',
-      calendarAvailabilityIds: [...new Set(String(env.GOOGLE_CALENDAR_AVAILABILITY_IDS || env.GOOGLE_CALENDAR_ID || '').split(',').map((id) => id.trim()).filter(Boolean))],
+      multiCalendarAvailabilityEnabled: bool(env, 'GOOGLE_MULTI_CALENDAR_AVAILABILITY_ENABLED', false),
+      calendarAvailabilityIds: bool(env, 'GOOGLE_MULTI_CALENDAR_AVAILABILITY_ENABLED', false)
+        ? [...new Set(String(env.GOOGLE_CALENDAR_AVAILABILITY_IDS || env.GOOGLE_CALENDAR_ID || '').split(',').map((id) => id.trim()).filter(Boolean))]
+        : [env.GOOGLE_CALENDAR_ID || ''].filter(Boolean),
       calendarScopes: ['https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/calendar.events.freebusy'],
       knowledgeFolderId: env.GOOGLE_KNOWLEDGE_FOLDER_ID || '',
       backupFolderId: env.GOOGLE_BACKUP_FOLDER_ID || '',

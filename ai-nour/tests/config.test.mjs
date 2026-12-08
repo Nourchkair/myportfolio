@@ -43,6 +43,7 @@ test('Calendar attendee invitations default off and OAuth mode defaults to Exter
   });
   assert.equal(config.google.calendarInvitesEnabled, false);
   assert.equal(config.google.oauthMode, 'external-testing');
+  assert.equal(config.google.multiCalendarAvailabilityEnabled, false);
   assert.deepEqual(config.google.calendarScopes, [
     'https://www.googleapis.com/auth/calendar.events',
     'https://www.googleapis.com/auth/calendar.events.freebusy'
@@ -59,10 +60,18 @@ test('Calendar availability IDs are a deduplicated comma-separated list independ
   const config = loadConfig({
     APP_ENV: 'test', PROTOTYPE_ACCESS_KEY: 'test-key', ADMIN_TOKEN: 'test-admin', GEMINI_API_KEY: 'test-gemini',
     GOOGLE_CALENDAR_ID: 'booking-calendar',
+    GOOGLE_MULTI_CALENDAR_AVAILABILITY_ENABLED: 'true',
     GOOGLE_CALENDAR_AVAILABILITY_IDS: 'personal-calendar, work-calendar,personal-calendar'
   });
   assert.equal(config.google.calendarId, 'booking-calendar');
+  assert.equal(config.google.multiCalendarAvailabilityEnabled, true);
   assert.deepEqual(config.google.calendarAvailabilityIds, ['personal-calendar', 'work-calendar']);
+  const singleCalendar = loadConfig({
+    APP_ENV: 'test', PROTOTYPE_ACCESS_KEY: 'test-key', ADMIN_TOKEN: 'test-admin', GEMINI_API_KEY: 'test-gemini',
+    GOOGLE_CALENDAR_ID: 'booking-calendar',
+    GOOGLE_CALENDAR_AVAILABILITY_IDS: 'personal-calendar,work-calendar'
+  });
+  assert.deepEqual(singleCalendar.google.calendarAvailabilityIds, ['booking-calendar']);
   const fallback = loadConfig({
     APP_ENV: 'test', PROTOTYPE_ACCESS_KEY: 'test-key', ADMIN_TOKEN: 'test-admin', GEMINI_API_KEY: 'test-gemini',
     GOOGLE_CALENDAR_ID: 'booking-calendar'
@@ -85,7 +94,11 @@ test('transactional visitor email has no recipient allowlist and internal email 
 
 test('email provider is Resend by default; Gmail is rejected and mock is non-production only', () => {
   const base = { PROTOTYPE_ACCESS_KEY: 'test-key', ADMIN_TOKEN: 'test-admin', GEMINI_API_KEY: 'test-gemini' };
-  assert.equal(loadConfig({ ...base, APP_ENV: 'test' }).email.provider, 'resend');
+  const defaults = loadConfig({ ...base, APP_ENV: 'test' });
+  assert.equal(defaults.email.provider, 'resend');
+  assert.equal(defaults.email.queueTestEnabled, false);
+  assert.equal(defaults.email.queueTestToken, '');
+  assert.equal(defaults.google.oauthHandoffEnabled, false);
   assert.equal(loadConfig({ ...base, APP_ENV: 'test', EMAIL_PROVIDER: 'mock' }).email.provider, 'mock');
   assert.throws(
     () => loadConfig({ ...base, APP_ENV: 'production', EMAIL_PROVIDER: 'gmail-draft' }),

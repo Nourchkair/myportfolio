@@ -4,7 +4,7 @@ import { readFlags } from '../../controls/flags.js';
 import { readNotificationPreferences } from '../../services/receptionist-policy.js';
 import { productionCapabilityEnabled } from '../../controls/receptionist-capabilities.js';
 import { isContactErasureSuppressed } from '../../privacy/erasure.js';
-import { approvedMessage, outbox, queueDaily } from './receptionist.js';
+import { approvedMessage, isSingleAddress, outbox, queueDaily } from './receptionist.js';
 import {
   appointmentCancelled,
   appointmentConfirmation,
@@ -17,6 +17,9 @@ import {
 } from './templates.js';
 
 const encoder = new TextEncoder();
+const QUEUE_TEST_DEDUPE_KEY = 'owner-worker-queue-test-v1';
+const QUEUE_TEST_SUBJECT = 'Nupa Worker queue delivery test';
+const QUEUE_TEST_TEXT = 'This one-time message verifies the protected production Worker queue and Resend delivery. No action is required.';
 
 function header(headers, name) {
   if (!headers) return '';
@@ -48,8 +51,8 @@ function backoffMs(baseMs, attempt) {
 export function createEmailService({ config, fetchImpl = fetch, clock = Date.now }) {
   const provider = config.email.provider;
 
-  async function deliver({ to, subject, text, html = null, attachments = null, dedupeKey = null }) {
-    if (!config.email.sendEnabled) return { status: 'dry_run', provider, id: null };
+  async function deliver({ to, subject, text, html = null, attachments = null, dedupeKey = null, allowQueueTest = false }) {
+    if (!config.email.sendEnabled && !(allowQueueTest && config.email.queueTestEnabled)) return { status: 'dry_run', provider, id: null };
     if (provider === 'resend') {
       if (!config.email.resendApiKey || !config.email.resendFrom) {
         throw new IntegrationError('RESEND_NOT_CONFIGURED', 'Resend is not configured');
@@ -183,6 +186,83 @@ export function createEmailService({ config, fetchImpl = fetch, clock = Date.now
     return results;
   }
 
+  async function processQueueTest({ db, now = clock() }) {
+    if (!config.email.queueTestEnabled || provider !== 'resend' || !config.email.resendApiKey
+      || !config.email.resendFrom || !isSingleAddress(config.email.internalTo)) {
+      throw new IntegrationError('EMAIL_QUEUE_TEST_UNAVAILABLE', 'The controlled Worker queue test is not configured', { status: 503 });
+    }
+
+    let job = await db.getEmailJobByDedupeKey(QUEUE_TEST_DEDUPE_KEY);
+    if (!job) {
+      await db.addEmailJob({
+        id: crypto.randomUUID(),
+        kind: 'worker_queue_test',
+        toEmail: config.email.internalTo,
+        subject: '',
+        body: '',
+        status: 'queued',
+        provider: 'resend',
+        dedupeKey: QUEUE_TEST_DEDUPE_KEY,
+        maxAttempts: 1,
+        nextAttemptAt: now,
+        now
+      });
+      job = await db.getEmailJobByDedupeKey(QUEUE_TEST_DEDUPE_KEY);
+    }
+    if (!job || job.kind !== 'worker_queue_test' || job.provider !== 'resend' || job.to_email !== config.email.internalTo) {
+      throw new IntegrationError('EMAIL_QUEUE_TEST_INVALID', 'The controlled Worker queue test job is invalid', { status: 409 });
+    }
+    if (job.status !== 'queued') return { id: job.id, status: job.status, attempts: Number(job.attempts || 0) };
+
+    const claimed = await db.claimEmailJob({ id: job.id, now });
+    if (!claimed) {
+      const current = await db.getEmailJob(job.id);
+      return { id: job.id, status: current?.status || 'unknown', attempts: Number(current?.attempts || 0) };
+    }
+
+    try {
+      const result = await deliver({
+        to: config.email.internalTo,
+        subject: QUEUE_TEST_SUBJECT,
+        text: QUEUE_TEST_TEXT,
+        dedupeKey: QUEUE_TEST_DEDUPE_KEY,
+        allowQueueTest: true
+      });
+      if (result.status === 'accepted') {
+        await db.markEmailJobAccepted({ id: job.id, providerMessageId: result.id || null, now });
+      } else {
+        await db.markEmailJobFailure({ id: job.id, status: 'failed', error: result.status.toUpperCase(), nextAttemptAt: null, now });
+      }
+      return { id: job.id, status: result.status, attempts: Number(job.attempts || 0) + 1 };
+    } catch (error) {
+      const uncertain = error?.details?.uncertain === true;
+      await db.markEmailJobFailure({
+        id: job.id,
+        status: uncertain ? 'uncertain' : 'failed',
+        error: uncertain ? 'SEND_OUTCOME_UNKNOWN' : error?.code || 'EMAIL_FAILED',
+        nextAttemptAt: null,
+        now
+      });
+      return {
+        id: job.id,
+        status: uncertain ? 'uncertain' : 'failed',
+        attempts: Number(job.attempts || 0) + 1,
+        error: uncertain ? 'SEND_OUTCOME_UNKNOWN' : error?.code || 'EMAIL_FAILED'
+      };
+    }
+  }
+
+  async function queueTestStatus({ db }) {
+    const job = await db.getEmailJobByDedupeKey(QUEUE_TEST_DEDUPE_KEY);
+    if (!job) return { status: 'not_created', attempts: 0, accepted: false, delivered: false };
+    return {
+      status: job.status,
+      attempts: Number(job.attempts || 0),
+      accepted: Boolean(job.accepted_at || job.provider_message_id),
+      delivered: Boolean(job.delivered_at)
+    };
+  }
+
   async function scheduleReminders({ db, now = Date.now() }) {
     const [flags, preferences] = await Promise.all([readFlags(db), readNotificationPreferences(db)]);
     if (!flags.receptionist_reminders_enabled || !productionCapabilityEnabled(config, 'reminders') || !preferences.remindersEnabled) return [];
@@ -247,6 +327,8 @@ export function createEmailService({ config, fetchImpl = fetch, clock = Date.now
     send,
     enqueue,
     processQueued,
+    processQueueTest,
+    queueTestStatus,
     scheduleReminders,
     queueDaily: ({ db, now }) => queueDaily(db, config, now),
     verifyWebhook,
