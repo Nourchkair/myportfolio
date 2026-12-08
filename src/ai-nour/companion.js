@@ -25,7 +25,7 @@ const params = new URLSearchParams(location.search);
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 const DEV = params.get('ainour') === 'dev' && LOCAL;
 const DEVICE_TEST = params.get('ainour-device-test') === '1';
-const PUBLIC_ACCESS = false;
+const PUBLIC_ACCESS = !LOCAL;
 const API_BASE = resolveApiBase({
   search: location.search,
   local: LOCAL,

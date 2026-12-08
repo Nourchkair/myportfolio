@@ -247,7 +247,7 @@ async function main() {
       'access-control-allow-headers': 'content-type, x-owner-token, x-prototype-key'
     };
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
-    assert.equal(request.headers()['x-prototype-key'], 'mock-private-beta-key');
+    assert.equal(request.headers()['x-prototype-key'] || '', '');
     const json = (body, status = 200) => route.fulfill({ status, headers, json: body });
     const body = request.postDataJSON();
     report.apiRequests.push(pathname);
@@ -306,10 +306,7 @@ async function main() {
   await toggle.tap();
   await visible(page, '#ainourConsentBtn');
   await page.locator('#ainourConsentBtn').tap();
-  const betaKey = page.locator('#ainourKey');
-  await visible(page, '#ainourKey');
-  await betaKey.fill('mock-private-beta-key');
-  await betaKey.press('Enter');
+  await hidden(page, '#ainourKey');
   await visible(page, '#ainourBody');
   assert.equal(await input.evaluate(element => document.activeElement === element), false,
     'Opening chat after consent should not focus the composer or summon the keyboard');

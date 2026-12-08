@@ -180,7 +180,7 @@ try {
     const json = (body, status = 200) => route.fulfill({ status, headers, json: body });
     const body = request.postDataJSON();
     if (pathname === '/api/owner') return json({ ownerToken: 'mock-anonymous-owner' });
-    assert.equal(request.headers()['x-prototype-key'], 'mock-private-beta-key');
+    assert.equal(request.headers()['x-prototype-key'] || '', '');
     assert.equal(request.headers()['x-owner-token'], 'mock-anonymous-owner');
     if (pathname === '/api/meta') return json({
       flags: { assistant_enabled: true, text_enabled: true, live_enabled: allowVoice },
@@ -382,10 +382,8 @@ try {
   const originalComposer = await input.elementHandle();
   await page.locator('#ainourConsentBtn').click();
   const betaKey = page.locator('#ainourKey');
-  await visible(betaKey);
-  await betaKey.fill('mock-private-beta-key');
-  await betaKey.press('Enter');
   await visible(page.locator('#ainourBody'));
+  await hidden(betaKey);
   await input.press('Enter');
   await visible(thread.locator('.ainour-thinking'));
   assert.equal(await originalComposer.evaluate((element) =>
