@@ -16,3 +16,18 @@ reproduced. Keep provider/device evidence separate from local tests.
   history; browser counters cover capture boundaries, suppressed output, tool
   handling, and playback drain. No transcript, PCM, selection text, credentials,
   or third-party records are added to operational events.
+
+## Voice turn reliability
+
+An additive `automaticEndpointing: 1` capability lets the browser report local
+speech-end evidence without closing and immediately reopening the PCM stream.
+The relay uses it to arm the bounded response watch; Gemini owns endpointing.
+Older clients and Workers can still use their original wire. Transcript/start
+without completion now has a separate unresolved-endpoint deadline. A timeout
+can restore listening once, but the unanswered input is not reissued where
+provider acceptance or tool execution is uncertain.
+
+Local SQLite/workerd and a mock Gemini socket passed the existing gateway suite
+(one run: 82 ms gateway setup and 42 ms resumed; not speech latency). New fault
+tests cover an unarmed endpoint and repeated local evidence. Gemini and physical
+device behavior remain release gates.

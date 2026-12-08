@@ -10,7 +10,7 @@ import { browserFrame, gatewaySetup, gatewayUsage, GATEWAY_PROTOCOL, GEMINI_LIVE
 import { consumeGatewayInputBudget, createGatewayInputBudget } from './gateway-input-limit.js';
 import { gatewayOwnerAllowed, gatewayUpgradeAllowed } from './gateway-access.js';
 import { isPrepaymentDepleted, isQuotaCloseReason } from '../../../src/ai-nour/live-errors.js';
-import { progressResponse, responseTimeout, startResponse } from './response-watch.js';
+import { observeResponseInput, progressResponse, responseTimeout, startResponse } from './response-watch.js';
 import { markVoiceStage } from './gateway-diagnostic.js';
 import { sha256Hex } from '../auth/secure.js';
 
@@ -119,7 +119,7 @@ export class VoiceGateway {
       };
       this.active = active;
       lease = null;
-      this.send(active, { gateway: { traceId: active.id, typedTurns: 1, playbackReceipts: 1 } });
+      this.send(active, { gateway: { traceId: active.id, typedTurns: 1, playbackReceipts: 1, automaticEndpointing: 1 } });
       const browserEnded = () => { void this.end(active, 'DISCONNECTED'); };
       relay.addEventListener('message', (event) => this.receiveBrowser(active, event.data));
       relay.addEventListener('close', browserEnded);
@@ -333,6 +333,18 @@ export class VoiceGateway {
     if (!active.coveredUntil || now >= active.coveredUntil) {
       return void this.end(active, now >= active.deadline ? active.deadlineCode : 'GATEWAY_TIMEOUT');
     }
+    if (frame.speechEnded) {
+      // Browser evidence arms a deadline, but Gemini still owns the endpoint.
+      if (!active.typedTurn && !active.turnRequested && !active.responseHasAudio) {
+        active.audioTurnPending = true;
+        active.turnSentAt ??= now;
+        startResponse(active, now);
+      } else if (active.outputInterrupted) {
+        active.interruptedSpeechEndedAt ??= now;
+      }
+      markVoiceStage(active, 'local_speech_end', now);
+      return;
+    }
     if (frame.clientContent || frame.toolResponse) {
       const textWindow = Math.floor(now / 60_000);
       if (active.textWindow !== textWindow) { active.textWindow = textWindow; active.textChars = 0; }
@@ -369,6 +381,7 @@ export class VoiceGateway {
       if (!replies.length) return;
       frame.toolResponse.functionResponses = replies;
       for (const { id } of replies) this.retireTool(active, id);
+      markVoiceStage(active, 'tool_reply_forwarded', now);
     }
     if (frame.clientContent?.turnComplete) active.turnRequested = true;
     if (frame.realtimeInput?.audioStreamEnd) active.audioTurnPending = true;
@@ -469,6 +482,7 @@ export class VoiceGateway {
       const activity = message.voiceActivity?.voiceActivityType || message.voiceActivityDetectionSignal?.vadSignalType;
       if (['ACTIVITY_START', 'START_OF_SPEECH', 'VAD_SIGNAL_TYPE_SOS'].includes(activity)) {
         active.audioTurnPending = true;
+        observeResponseInput(active, now);
         markVoiceStage(active, 'provider_speech_start', now);
       }
       if (['ACTIVITY_END', 'END_OF_SPEECH', 'VAD_SIGNAL_TYPE_EOS'].includes(activity)) {
@@ -490,9 +504,10 @@ export class VoiceGateway {
         active.watchdog = setInterval(() => {
           const time = Date.now();
           const timeout = responseTimeout(active, time);
-          if (time - active.lastTraffic >= HEARTBEAT_MS || time - active.lastActivity >= IDLE_MS) void this.end(active, 'DISCONNECTED');
+          if (time - active.lastTraffic >= HEARTBEAT_MS) void this.end(active, 'DISCONNECTED');
           else if (time >= active.coveredUntil) void this.end(active, time >= active.deadline ? active.deadlineCode : 'GATEWAY_TIMEOUT');
           else if (timeout) void this.end(active, 'VOICE_RESPONSE_TIMEOUT', { stage: timeout });
+          else if (time - active.lastActivity >= IDLE_MS) void this.end(active, 'DISCONNECTED');
         }, 1000);
       }
     }
@@ -519,6 +534,7 @@ export class VoiceGateway {
     delete message.sessionResumptionUpdate;
     const content = message.serverContent;
     if (content?.inputTranscription?.text) {
+      observeResponseInput(active, now);
       if (!active.user) markVoiceStage(active, 'input_transcript', now);
       mark(active, 'firstInputTranscriptMs', now);
       count(active, 'inputTranscriptFrames');
@@ -531,7 +547,10 @@ export class VoiceGateway {
     if (content?.inputTranscription?.text || content?.modelTurn || message.toolCall) active.pendingUsage = true;
     const hasAudio = content?.modelTurn?.parts?.some((part) => part.inlineData?.data && part.inlineData.mimeType?.startsWith('audio/'));
     if (hasAudio || content?.outputTranscription?.text || message.toolCall) progressResponse(active, now);
-    if (content?.turnComplete) active.responseWatch = null;
+    if (content?.turnComplete) {
+      active.responseWatch = null;
+      active.responseInputAt = null;
+    }
     if (hasAudio) {
       if (!active.responseHasAudio) markVoiceStage(active, 'provider_audio', now);
       active.responseHasAudio = true;
@@ -579,6 +598,11 @@ export class VoiceGateway {
       active.turnRequested = false;
       active.audioTurnPending = false;
       active.outputInterrupted = false;
+      if (active.interruptedSpeechEndedAt != null) {
+        startResponse(active, active.interruptedSpeechEndedAt);
+        active.interruptedSpeechEndedAt = null;
+        active.audioTurnPending = true;
+      }
     }
     if (cancelledTypedResponse && message.toolCall?.functionCalls?.length) {
       const functionResponses = message.toolCall.functionCalls
