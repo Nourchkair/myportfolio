@@ -7,12 +7,13 @@ test('production defaults use a ten-minute Live session and conservative reserva
     APP_ENV: 'test',
     PROTOTYPE_ACCESS_KEY: 'test-key',
     ADMIN_TOKEN: 'test-admin',
-    GEMINI_API_KEY: 'test-gemini',
-    LIVE_SESSION_SECONDS: '600',
-    MAX_LIVE_SESSION_SECONDS: '600',
-    LIVE_TOKEN_RESERVATION_PER_MINUTE_USD_MICROS: '30000',
-    LIVE_TOKEN_HOLD_SECONDS: '900'
+    GEMINI_API_KEY: 'test-gemini'
   });
+  assert.equal(config.textProvider, 'gemini');
+  assert.equal(config.liveProvider, 'gemini');
+  assert.equal(config.textModel, 'gemini-flash-lite-latest');
+  assert.equal(config.liveModel, 'gemini-3.8-live');
+  assert.equal(config.liveVoice, 'Sadachbia');
   assert.equal(config.limits.liveSessionSeconds, 600);
   assert.equal(config.limits.maxLiveSessionSeconds, 600);
   assert.equal(config.limits.liveTokenReservationPerMinuteUsdMicros, 30000);
