@@ -48,6 +48,15 @@
 - Daily aggregate activity summaries to the owner were enabled separately, using the existing 09:00 `America/Toronto` schedule; they contain counts/usage, not visitor details. Visitor transactional email, appointment reminders, recovery, owner event notifications, and Calendar attendee invitations remain off. The previous counsel approval was reported against the earlier disclosure/configuration state; review current visitor-email disclosures before enabling visitor messages or invitations. Privacy retention/deletion enforcement also remains unconfigured and must not be represented as automatic.
 - Tests passed 242/242; build and Wrangler dry-run passed. No real production chat/voice session or visitor booking was initiated as part of this release.
 
+## Legal disclosure update — 8 December 2026 (v2.0)
+
+- The bilingual Privacy Policy and Terms were updated and published as **Version 2.0**, effective 8 December 2026. Pages deployment: [`92558926.nourchkair.pages.dev`](https://92558926.nourchkair.pages.dev); the custom-domain Privacy and Terms pages both return HTTP 200 and show v2.0.
+- The update discloses the active daily 09:00 `America/Toronto` owner-only aggregate activity/AI-usage report and its non-identifying contents. It also describes conditional appointment emails, including 24-hour and 1-hour reminders, and states that visitor email and reminders are currently disabled.
+- Browser and Worker Nupa consent now use `2026-12-08-v2.0`. Worker `8c0e77cc-4e73-40a9-8ebf-41feffae7c30` is active at 100%; Nupa conversations require acceptance of the current Terms and Privacy. Contact continues to use its separate versioned Privacy authorization. No database migration or OAuth change was made.
+- Production admin checks confirm the activity-summary flag, capability, and daily preference are on; the reminder capability is absent and reminder/visitor-transactional-email flags remain false. Per-booking owner notifications and Calendar attendee invitations remain off. OAuth remains External/Testing.
+- The earlier counsel approval was owner-reported for v1.9 and the earlier configuration. It has not been extended to v2.0; counsel review of the current disclosures remains pending before enabling visitor-facing email, appointment reminders, or Calendar invitations. Privacy deletion/retention enforcement remains unconfigured.
+- Verification: 242 Worker tests, 310 site checks, and 72 legal checks passed. Public health, D1, and both published policy pages returned HTTP 200.
+
 The dated sections below preserve the 7 December checkpoint as a historical snapshot; they are superseded only where this update explicitly records a later verification.
 
 ## Legal and consent review

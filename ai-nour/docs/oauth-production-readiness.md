@@ -16,7 +16,7 @@ The factual counsel-review record is in [`../../docs/oauth-email-counsel-review.
 
 **Limited public chat/voice rollout (8 December 2026, later):** At the owner's direction, production Worker configuration now has `PUBLIC_ACCESS=true` and `BETA_ACCESS_REQUIRED=false`. Worker version `e311d802-6d18-40aa-9dac-ce04a0380905` is active at 100%. Read-only checks returned HTTP 200 for health and public metadata without an access key; an authenticated production status check confirmed the access settings. Contact, inquiry, availability, booking, appointment changes, visitor transactional email, CRM/Sheets writes, Calendar invitations, Google writes, multi-calendar availability, and OAuth handoff remain off. OAuth remains External/Testing; the existing Operations refresh token still requires owner reauthorization. This is a limited Nupa chat/voice release, not full booking/contact readiness. No real production chat or voice session was sent as a smoke test after rollout.
 
-**Public Contact and booking activation (8 December 2026, latest):** At the owner's direction, public Contact/inquiry intake, availability, booking and appointment changes, Google Calendar writes, Google writes, and Sheets sync were enabled. Worker version `fd236e0b-2c45-43e9-b577-81c2feb5262d` is active at 100%. The Operations OAuth grant passes a production refresh/scope check for the four approved scopes (`spreadsheets`, `calendar.events`, `calendar.events.freebusy`, `drive.file`), and multi-calendar FreeBusy passed for both configured calendars. A synthetic Sheet was created/read/cleaned up; a no-guest Calendar Meet event was created, verified, rescheduled, and cancelled. Temporary synthetic-write gates were closed and redeployed after the smoke test. A daily aggregate activity summary to the owner is enabled at 09:00 Toronto time; it contains counts/usage, not visitor details. OAuth remains External/Testing and the refresh token may expire after seven days; callback/handoff is disabled, and OAuth publishing/verification was not performed. Visitor transactional email, appointment reminders, recovery, owner event notifications, and attendee invitations remain off pending disclosure review. Privacy retention/deletion enforcement also remains off. See the latest release record in [`../../docs/phase-2.9-v1.9-release-readiness.md`](../../docs/phase-2.9-v1.9-release-readiness.md).
+**Public Contact, booking, and v2.0 disclosure update (8 December 2026, latest):** At the owner’s direction, public Contact/inquiry intake, availability, booking and appointment changes, Google Calendar writes, Google writes, and Sheets sync are enabled. Worker `8c0e77cc-4e73-40a9-8ebf-41feffae7c30` is active at 100% and enforces consent `2026-12-08-v2.0`; bilingual Terms and Privacy v2.0 are published. The Operations OAuth grant passes a production refresh/scope check for the four approved scopes (`spreadsheets`, `calendar.events`, `calendar.events.freebusy`, `drive.file`), and multi-calendar FreeBusy passed for both configured calendars. A synthetic Sheet was created/read/cleaned up; a no-guest Calendar Meet event was created, verified, rescheduled, and cancelled. Temporary synthetic-write gates were closed and redeployed after the smoke test. A daily aggregate activity summary to the owner is enabled at 09:00 Toronto time; it contains aggregate counts/usage, not visitor details. OAuth remains External/Testing and the refresh token may expire after seven days; callback/handoff is disabled, and OAuth publishing/verification was not performed. Visitor transactional email, 24-hour/1-hour reminders, recovery, owner event notifications, and attendee invitations remain off pending review of v2.0. The earlier owner-reported counsel approval was for v1.9 and the prior configuration; it does not establish approval of v2.0. Privacy retention/deletion enforcement also remains off. See the latest release record in [`../../docs/phase-2.9-v1.9-release-readiness.md`](../../docs/phase-2.9-v1.9-release-readiness.md).
 
 **Readiness record:** See [`../../docs/phase-2.9-v1.9-release-readiness.md`](../../docs/phase-2.9-v1.9-release-readiness.md) for the legal/provider review and the later 8 December production checkpoint. The owner confirms desktop/mobile acceptance, legal/French review, billing/headroom, and secure preparation of replacement credentials; these are owner-confirmed, not independently reverified here.
 
@@ -45,7 +45,7 @@ The factual counsel-review record is in [`../../docs/oauth-email-counsel-review.
   - `http://localhost:8787/oauth/google/callback` (legacy local operational helper; not used by the new production callback)
 - The prior local operational flow used a server-side `.dev.vars` file; no such credential file is present in this worktree, and credentials must never reach the browser.
 - Admin login uses a separate OAuth flow with basic `openid`, `email`, `profile` scopes and a signed HttpOnly session cookie.
-- Bilingual policies are published at `https://nourchkair.com/privacy/` and `https://nourchkair.com/terms/`; the published pages show v1.9. Production Worker `c560af7a-52fd-48d7-aab6-87c9e9f16804` is verified to enforce consent `2026-12-06-v1.9`. The portfolio and Nupa are both covered. Nupa eligibility is 18+.
+- Bilingual Terms and Privacy v2.0 are published at `https://nourchkair.com/privacy/` and `https://nourchkair.com/terms/`; the active Worker `8c0e77cc-4e73-40a9-8ebf-41feffae7c30` enforces consent `2026-12-08-v2.0`. Nupa users must accept the current version before conversation; Contact uses separate versioned Privacy authorization. Nupa eligibility is 18+.
 
 ## 2. Separate the two authorizations
 
@@ -163,20 +163,20 @@ Implication for Nupa:
 
 ## 7. Published privacy and terms
 
-Published policy pages (reviewed 7 December 2026):
+Published policy pages (updated 8 December 2026):
 
 - `https://nourchkair.com/privacy/`
 - `https://nourchkair.com/terms/`
 
-The English and French Privacy Policy and Terms pages show **version 1.9** with the owner-selected effective date **7 December 2026**. The owner confirms Canadian privacy counsel and qualified French-language review are complete and approved; this is owner-confirmed. Browser and Worker source use consent `2026-12-06-v1.9`. The active Worker `df16543c-695a-4fdd-8a98-2fbd5b7dea8a` was verified in the Cloudflare code view to enforce that consent version against both policy versions.
+The English and French Privacy Policy and Terms pages show **version 2.0**, effective **8 December 2026**. Browser and Worker source use consent `2026-12-08-v2.0`; Worker `8c0e77cc-4e73-40a9-8ebf-41feffae7c30` is active at 100%. The prior owner-reported Canadian counsel and qualified French review applied to v1.9 and the earlier configuration. Review of v2.0 is pending and is not inferred from that prior approval.
 
 Operational facts reflected in the policies:
 
-- Conversations: rolling 7 days; operational/error logs and non-queued email records 30 days; CRM until business need/deletion; cost/audit/idempotency records retained longer; no active automated backup schedule.
-- Resend is disabled.
+- The policy states that sessions are configured to expire after seven inactive days (cleanup may be delayed); CRM targets are 365 days for contacts, inquiries, and appointments and 730 days for consent evidence. These are not automatic deletion schedules. No automated backup schedule or deletion enforcement is active.
+- Resend delivery is configured. The daily aggregate owner summary is enabled at 09:00 Toronto time; visitor transactional email, appointment reminders, recovery, owner event notifications, and Calendar attendee invitations remain gated.
 - Google API Services User Data Policy / Limited Use statement included.
 - AI Studio showed **Pro / Tier 1 Prepay** under **Portfolio Nour**, while Google Cloud Billing previously listed project **AI Nour** as billing-disabled. The owner now confirms billing/headroom are good and directs marking them resolved; this is owner-attested and was not independently rechecked. Do not submit personal, sensitive, confidential or third-party information.
-- Visitor-facing CRM/Calendar/email writes remain disabled; one separately approved owner-only Resend queue test was sent and delivered.
+- Public Contact, booking, Calendar/Google writes, and Sheets sync are enabled. OAuth remains External/Testing. No automatic deletion is represented as active.
 
 ## 7b. Google Console state — 7 December 2026 snapshot
 
