@@ -177,7 +177,7 @@ The mock HTTPS harness remains the default (`NUPA_DEVICE_TEST_MODE=mock`). Optio
      --var LIVE_AUDIO_OUTPUT_USD_PER_MILLION:12.00 --var LIVE_TEXT_OUTPUT_USD_PER_MILLION:4.50 \
      --var ENABLE_CRM_WRITES:false --var CALENDAR_INVITES_ENABLED:false \
      --var CRM_SHEETS_SYNC_ENABLED:false --var EMAIL_SEND_ENABLED:false \
-     --var PRIVACY_DELETION_ENABLED:false --var PRIVACY_RETENTION_POLICY_APPROVED:false \
+      --var PRIVACY_DELETION_ENABLED:false \
      --var ALLOWED_ORIGINS:https://192.168.1.40:8792
    ```
 
@@ -211,7 +211,7 @@ The mock HTTPS harness remains the default (`NUPA_DEVICE_TEST_MODE=mock`). Optio
 
 ## 7. Production activation, migration, deployment, and rollback
 
-- Production receptionist behavior is a set of independent checks: `PRODUCTION_RECEPTIONIST_ACTIVATION_ENABLED`, explicit least-privilege `PRODUCTION_RECEPTIONIST_CAPABILITIES`, each D1 feature flag, and the relevant environment switch (`ENABLE_CRM_WRITES`, `EMAIL_SEND_ENABLED`, Calendar authorization, etc.). A D1 flag alone must not activate production behavior. Privacy deletion additionally requires `PRIVACY_DELETION_ENABLED`, `PRIVACY_RETENTION_POLICY_APPROVED`, the `privacy_deletion` capability, and an approved D1 schedule. Keep each capability default-off until separately authorized.
+- Production receptionist behavior is a set of independent checks: `PRODUCTION_RECEPTIONIST_ACTIVATION_ENABLED`, explicit least-privilege `PRODUCTION_RECEPTIONIST_CAPABILITIES`, each D1 feature flag, and the relevant environment switch (`ENABLE_CRM_WRITES`, `EMAIL_SEND_ENABLED`, Calendar authorization, etc.). A D1 flag alone must not activate production behavior. Privacy deletion additionally requires `PRIVACY_DELETION_ENABLED`, the `privacy_deletion` capability, and an approved D1 schedule. Keep each capability default-off until separately authorized.
 - The checked-in production config keeps CRM writes, Calendar attendee invitations, Sheet sync, and email sending off. The recorded public voice-gateway state predates this candidate and is not changed or re-authorized here; verify the live state read-only before any later operation. Do not infer it from this branch.
 - For any future migration, confirm the accepted base/target SHA and exact migration files, take/verify the existing database backup, apply only after separate authorization, and use the established managed-D1 procedure. `0015` is additive; do not create an ad-hoc reverse migration. If a code release is rolled back, leave compatible additive tables in place unless a separately reviewed data-preserving repair is authorized.
 - For a future deployment, record current Worker version and Pages deployment IDs immediately before release; use a clean, reviewed `main` SHA only after explicit authorization. Deploy a Worker compatible with the old client first, validate read-only behavior and gates, then Pages; monitor budget, leases, provider errors, uncertain operations, and external writes. Roll back to the recorded compatible Worker/Pages pair; do not erase usage, consent, or receptionist records to make rollback appear clean.

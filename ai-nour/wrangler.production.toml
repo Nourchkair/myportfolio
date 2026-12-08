@@ -60,7 +60,6 @@ ALLOW_SYNTHETIC_WRITES = "false"
 ALLOW_PRODUCTION_SYNTHETIC_WRITES = "false"
 PRODUCTION_RECEPTIONIST_ACTIVATION_ENABLED = "true"
 PRODUCTION_RECEPTIONIST_CAPABILITIES = "transactional_email,inquiries,availability,booking,changes,calendar_writes,sheets_sync,reconciliation,activity_summaries,privacy_deletion"
-PRIVACY_RETENTION_POLICY_APPROVED = "true"
 PRIVACY_DELETION_ENABLED = "true"
 EMAIL_QUEUE_TEST_ENABLED = "false"
 

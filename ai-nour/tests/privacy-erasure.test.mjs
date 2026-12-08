@@ -79,7 +79,7 @@ test('migrations 0015 through 0018 upgrade fresh, schema-0010, and latest recept
 
 test('production receptionist and deletion capabilities are default-deny and independent of D1 flags', () => {
   const base = { PROTOTYPE_ACCESS_KEY: 'test-key', ADMIN_TOKEN: 'test-admin', GEMINI_API_KEY: 'test-gemini' };
-  const disabled = loadConfig({ ...base, APP_ENV: 'production', ENABLE_CRM_WRITES: 'true', EMAIL_SEND_ENABLED: 'true', PRIVACY_DELETION_ENABLED: 'true', PRIVACY_RETENTION_POLICY_APPROVED: 'true' });
+  const disabled = loadConfig({ ...base, APP_ENV: 'production', ENABLE_CRM_WRITES: 'true', EMAIL_SEND_ENABLED: 'true', PRIVACY_DELETION_ENABLED: 'true' });
   assert.equal(disabled.productionActivation.enabled, false);
   assert.equal(disabled.email.sendEnabled, false);
   assert.equal(disabled.privacyDeletionEnabled, false);
@@ -88,7 +88,7 @@ test('production receptionist and deletion capabilities are default-deny and ind
   const allowlisted = loadConfig({ ...base, APP_ENV: 'production', ENABLE_CRM_WRITES: 'true', EMAIL_SEND_ENABLED: 'true',
     PRODUCTION_RECEPTIONIST_ACTIVATION_ENABLED: 'true',
     PRODUCTION_RECEPTIONIST_CAPABILITIES: 'inquiries,calendar_writes,transactional_email,privacy_deletion',
-    PRIVACY_DELETION_ENABLED: 'true', PRIVACY_RETENTION_POLICY_APPROVED: 'true' });
+    PRIVACY_DELETION_ENABLED: 'true' });
   assert.equal(productionCapabilityEnabled(allowlisted, 'inquiries'), true);
   assert.equal(productionCapabilityEnabled(allowlisted, 'booking'), false);
   assert.equal(allowlisted.email.sendEnabled, true);
