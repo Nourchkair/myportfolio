@@ -11,6 +11,7 @@ import { consumeGatewayInputBudget, createGatewayInputBudget } from './gateway-i
 import { gatewayOwnerAllowed, gatewayUpgradeAllowed } from './gateway-access.js';
 import { isPrepaymentDepleted, isQuotaCloseReason } from '../../../src/ai-nour/live-errors.js';
 import { progressResponse, responseTimeout, startResponse } from './response-watch.js';
+import { markVoiceStage } from './gateway-diagnostic.js';
 import { sha256Hex } from '../auth/secure.js';
 
 const SETUP_MS = 12_000;
@@ -391,6 +392,7 @@ export class VoiceGateway {
         count(active, 'forwardedPcmBytes', audioBytes);
       }
       if (frame.realtimeInput?.audioStreamEnd) {
+        markVoiceStage(active, 'stream_end_forwarded', now);
         mark(active, 'firstStreamEndForwardedMs', now);
         count(active, 'forwardedStreamEnds');
       }
@@ -465,8 +467,14 @@ export class VoiceGateway {
       mark(active, 'firstProviderVadMs', now);
       count(active, 'providerVadFrames');
       const activity = message.voiceActivity?.voiceActivityType || message.voiceActivityDetectionSignal?.vadSignalType;
-      if (['ACTIVITY_START', 'START_OF_SPEECH', 'VAD_SIGNAL_TYPE_SOS'].includes(activity)) active.audioTurnPending = true;
-      if (['ACTIVITY_END', 'END_OF_SPEECH', 'VAD_SIGNAL_TYPE_EOS'].includes(activity)) startResponse(active, now);
+      if (['ACTIVITY_START', 'START_OF_SPEECH', 'VAD_SIGNAL_TYPE_SOS'].includes(activity)) {
+        active.audioTurnPending = true;
+        markVoiceStage(active, 'provider_speech_start', now);
+      }
+      if (['ACTIVITY_END', 'END_OF_SPEECH', 'VAD_SIGNAL_TYPE_EOS'].includes(activity)) {
+        startResponse(active, now);
+        markVoiceStage(active, 'provider_speech_end', now);
+      }
     }
     if (message.setupComplete && !active.startedAt && !active.ended) {
       active.startedAt = now;
@@ -511,16 +519,22 @@ export class VoiceGateway {
     delete message.sessionResumptionUpdate;
     const content = message.serverContent;
     if (content?.inputTranscription?.text) {
+      if (!active.user) markVoiceStage(active, 'input_transcript', now);
       mark(active, 'firstInputTranscriptMs', now);
       count(active, 'inputTranscriptFrames');
     }
     if (content?.outputTranscription?.text) count(active, 'outputTranscriptFrames');
-    if (message.toolCall) count(active, 'providerToolFrames');
+    if (message.toolCall) {
+      markVoiceStage(active, 'tool_requested', now);
+      count(active, 'providerToolFrames');
+    }
     if (content?.inputTranscription?.text || content?.modelTurn || message.toolCall) active.pendingUsage = true;
     const hasAudio = content?.modelTurn?.parts?.some((part) => part.inlineData?.data && part.inlineData.mimeType?.startsWith('audio/'));
     if (hasAudio || content?.outputTranscription?.text || message.toolCall) progressResponse(active, now);
     if (content?.turnComplete) active.responseWatch = null;
     if (hasAudio) {
+      if (!active.responseHasAudio) markVoiceStage(active, 'provider_audio', now);
+      active.responseHasAudio = true;
       active.firstAudioAt ??= now;
       count(active, 'providerAudioFrames');
       if (active.turnSentAt) {
@@ -536,6 +550,9 @@ export class VoiceGateway {
       if (!active.outputInterrupted) active.assistant = (active.assistant + (content.outputTranscription?.text || '')).slice(0, 4000);
     }
     if (content?.turnComplete) {
+      markVoiceStage(active, 'provider_complete', now);
+      active.responseHasAudio = false;
+      active.turnSequence = (active.turnSequence || 0) + 1;
       count(active, 'providerTurnCompletes');
       for (const id of active.tools.keys()) this.retireTool(active, id);
       if (active.turnUsage) {

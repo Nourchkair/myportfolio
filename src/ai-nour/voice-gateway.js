@@ -47,6 +47,7 @@ export function openVoiceGateway(apiBase, ticket, callbacks) {
     notePlaybackScheduled: () => mark('audioScheduledMs'),
     notePlaybackRunning: () => mark('audioRunningMs'),
     notePlaybackError: () => count('audioFailures'),
+    noteStage: (stage) => count(stage),
     sendRealtimeInput: (realtimeInput) => send({ realtimeInput }),
     sendToolResponse: (toolResponse) => send({ toolResponse }),
     sendDelivery: (delivery) => send({ delivery }),

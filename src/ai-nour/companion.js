@@ -2018,6 +2018,7 @@ function sendLive(method, payload) {
     return true;
   } catch (error) {
     voice.socketOpen = false;
+    voice.session?.noteStage?.('failedSends');
     liveDiagnostic('socket_send_failed', {
       method,
       errorName: String(error?.name || '').slice(0, 64),
@@ -3197,6 +3198,7 @@ function playAudio(base64, mimeType) {
     if (generation !== voice.generation || responseEpoch !== voice.responseFence?.epoch) return;
     voice.sources = voice.sources.filter((item) => item !== entry);
     if (!voice.sources.length && !voice.playbackCancelled) {
+      voice.session?.noteStage?.('playbackDrains');
       liveDiagnostic('playback_completed', {
         durationMs: voice.playbackStartedAt ? Date.now() - voice.playbackStartedAt : null,
         chunks: voice.playbackChunks,
@@ -3717,6 +3719,8 @@ function confirmInterruption(source, decision = {}) {
   const presentationPaused = state.presentation.paused;
   voice.lastInterruptionAt = now;
   voice.interruptionSource = source;
+  voice.session?.noteStage?.('speechStarts');
+  if (duringPlayback || voice.responseInFlight) voice.session?.noteStage?.('interruptions');
   cancelVoiceOutput(source);
   voice.autonomousTurn = false;
   voice.tourVisitorSpoke = true;
@@ -3753,6 +3757,7 @@ function confirmInterruption(source, decision = {}) {
 
 function finishConfirmedSpeech(source, decision = {}) {
   voice.userSpeaking = false;
+  voice.session?.noteStage?.('speechEnds');
   const shouldSendEnd = source === 'local' && !voice.audioStreamEndSent;
   if (shouldSendEnd && sendLive('sendRealtimeInput', { audioStreamEnd: true })) {
     voice.audioStreamEndSent = true;
@@ -4241,6 +4246,7 @@ async function handleLiveToolNow(entries) {
   for (const entry of entries) {
     if (!pending(entry)) continue;
     const { call } = entry;
+    voice.session?.noteStage?.('toolStarts');
     const stale = () => entry.epoch !== voice.responseFence?.epoch || entry.viewEpoch !== aiActionEpoch || voice.responseFence?.blocked
       || (entry.navigationRevision !== undefined && entry.navigationRevision !== interfaceNavigationRevision);
     if (stale()) { responses.push({ id: call.id, name: call.name, response: { ok: false, error: 'TURN_CANCELLED' } }); continue; }
@@ -4363,7 +4369,7 @@ async function handleLiveToolNow(entries) {
   }
   const functionResponses = responses.filter(({ id }) =>
     entries.some((entry) => entry.call.id === id && pending(entry)));
-  if (functionResponses.length) sendLive('sendToolResponse', { functionResponses });
+  if (functionResponses.length && sendLive('sendToolResponse', { functionResponses })) voice.session?.noteStage?.('toolFinishes');
   for (const entry of entries) if (pending(entry)) voice.pendingTools.delete(entry.call.id);
 }
 
@@ -4531,7 +4537,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, 
       channelCount: micSettings.channelCount ?? null,
       worklet: Boolean(voice.micNode)
     });
-    const transport = await setup(() => gateway ? import('./voice-gateway.js?v=7') : import('./vendor/genai.js'));
+    const transport = await setup(() => gateway ? import('./voice-gateway.js?v=8') : import('./vendor/genai.js'));
     if (generation !== voice.generation) return false;
     voice.active = true;
     voice.startPhase = 'connect';
@@ -4554,6 +4560,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, 
           if (activity) handleProviderVoiceActivity(activity);
           if (message.serverContent?.interrupted) handleProviderInterrupted();
           const suppressed = voice.responseFence.blocked;
+          if (gateway && suppressed && message.serverContent?.modelTurn) voice.session?.noteStage?.('suppressedOutput');
           if (!suppressed && (message.serverContent?.modelTurn || message.serverContent?.outputTranscription || message.toolCall)) voice.responseInFlight = true;
           if (message.serverContent?.inputTranscription?.text) {
             if (!voice.userText) voice.evidenceRevision = interfaceNavigationRevision;
