@@ -1,7 +1,17 @@
 # Nupa v1.9 legal, provider, and release-readiness checkpoint
 
 **Recorded:** 7 December 2026
-**Status: NOT READY for rollout.** This is a readiness record, not legal advice or provider certification. The owner now confirms Canadian privacy-counsel and qualified French review are complete and approved, and confirms Gemini billing/headroom and Cloudflare tier are good. These are recorded as owner attestations, not independently verified in this update.
+**Status at the 7 December checkpoint: NOT READY for rollout.** The update below records the subsequent Worker release and limited email activation. This remains a readiness record, not legal advice or provider certification. The owner confirms Canadian privacy-counsel and qualified French review are complete and approved, and confirms Gemini billing/headroom and Cloudflare tier are good. These are owner attestations, not independently verified here.
+
+## Release update — 8 December 2026
+
+- Cloudflare dashboard code for the active `ai-nour-production` Worker shows `CONSENT_VERSION = "2026-12-06-v1.9"` and enforces it against both terms and privacy versions. Active version `df16543c-695a-4fdd-8a98-2fbd5b7dea8a` receives 100% of traffic; its deployed-source ETag is `d1c57d304af8ba9f66b322328cbcb883dbcb6875ba338be2334354c7f4ec1406`. The published English/French policy pages also show v1.9 with the owner-selected 7 December effective date.
+- Exactly one protected Worker-queue test job was sent through Resend to the configured owner inbox. It was provider-accepted, then marked **delivered** by the Resend webhook; the job has one attempt and `max_attempts=1`. The production queue contains only this delivered test record; no other queued jobs were present before activation.
+- Scheduled email processing is enabled with `EMAIL_SEND_ENABLED=true`, production activation enabled, and the sole approved capability `transactional_email`. Reminders, activity summaries, recovery, owner notifications, CRM writes, and other capabilities remain gated.
+- The temporary `EMAIL_QUEUE_TEST_TOKEN` secret was deleted, `EMAIL_QUEUE_TEST_ENABLED=false`, and the queue-test endpoint returns 403 without a token. Resend credentials remain stored as Worker secrets; values were not inspected.
+- OAuth handoff remains disabled, multi-calendar availability remains disabled, and migration `0017_google_oauth_handoff.sql` remains pending. No OAuth publishing, reauthorization, or migration was performed or authorized by this release.
+
+The dated sections below preserve the 7 December checkpoint as a historical snapshot; they are superseded only where this update explicitly records a later verification.
 
 ## Legal and consent review
 
