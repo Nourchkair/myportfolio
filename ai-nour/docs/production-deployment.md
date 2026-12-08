@@ -1,8 +1,8 @@
 # Nupa (formerly AI Nour) production deployment
 
-Status (7 December 2026): **Cloudflare identifies Worker version `4fd31f53` as active/latest, deployed 6 December at 19:15:28 UTC.** The dashboard currently shows `BETA_ACCESS_REQUIRED=true`, `PUBLIC_ACCESS=false`, `EMAIL_SEND_ENABLED=false`, and `VOICE_GATEWAY_ENABLED=true`. This conflicts with older notes below that say public access is on; those statements are historical until reconciled. The deployed consent constant is not visible in the dashboard code view and remains unverified. The owner confirms desktop/mobile acceptance, legal/French review approval, Gemini billing/headroom, Cloudflare tier, and secure preparation of replacement OAuth credentials; these are owner-confirmed, not independently verified here. See [`../../docs/phase-2.9-v1.9-release-readiness.md`](../../docs/phase-2.9-v1.9-release-readiness.md).
+Status (8 December 2026): **NOT READY for public Nupa/contact/booking release.** Worker `df16543c-695a-4fdd-8a98-2fbd5b7dea8a` is active at 100% traffic; health and the deployed v1.9 consent version are verified. Production remains private: `BETA_ACCESS_REQUIRED=true`, `PUBLIC_ACCESS=false`, `PUBLIC_CONTACT_ENABLED=false`, and `ENABLE_CRM_WRITES=false`. Voice is enabled behind that access gate. D1 migration `0017_google_oauth_handoff.sql` was applied after the owner authorized the rollout plan; OAuth handoff and multi-calendar availability remain disabled. Google remains External/Testing, replacement Operations credentials are not installed, and the actual refresh-token scopes/validity are unknown. Receptionist inquiry, availability, booking, change, Calendar-write, and transactional-email D1 flags remain off by default. The only production receptionist capability is `transactional_email`; the scheduled email path has passed one controlled queue delivery test, but normal visitor transactional email is still gated by its D1 flag. See [`../../docs/phase-2.9-v1.9-release-readiness.md`](../../docs/phase-2.9-v1.9-release-readiness.md) and [`oauth-production-readiness.md`](oauth-production-readiness.md).
 
-> Historical deployment snapshot: older deployment IDs, cap values and runtime statements below describe the versions recorded at those times. The latest production state is recorded in the 2026-12-01 activation entry; earlier “voice disabled” statements are superseded by it.
+> Historical deployment snapshots and test results below are preserved as dated evidence. For current access, integration and release status, use the 8 December 2026 status above.
 
 > **Release-readiness checkpoint — 2026-12-07:** Published Privacy/Terms pages show v1.9 and browser/Worker source use consent `2026-12-06-v1.9`. Cloudflare reports active Worker version `4fd31f53` (6 December 2026, 19:15:28 UTC), but its code view did not expose readable deployed source, so deployed consent enforcement remains unverified. The dashboard currently shows `BETA_ACCESS_REQUIRED=true`, `PUBLIC_ACCESS=false`, and `EMAIL_SEND_ENABLED=false`; these differ from older deployment notes below. The owner confirms desktop/mobile acceptance, Canadian privacy-counsel/French review approval, Gemini billing/headroom, Cloudflare tier, and secure OAuth credential preparation; these are owner-confirmed and not independently reverified in this record. Replacement OAuth credentials remain uninstalled. See [`../../docs/phase-2.9-v1.9-release-readiness.md`](../../docs/phase-2.9-v1.9-release-readiness.md).
 
@@ -16,7 +16,7 @@ Status (7 December 2026): **Cloudflare identifies Worker version `4fd31f53` as a
 >
 > **Acceptance limitation:** The inspected browser profile reports microphone permission `denied` and has no persisted Nupa consent state. No browser permission was requested or changed, and no consent or permission bypass was used. The microphone control’s rendered visibility, physical microphone capture, Sadachbia playback, voice restart and continuity remain unverified. Continue physical voice acceptance only after the owner restores microphone permission and completes the normal on-site consent flow.
 
-## 1. Live endpoints
+## 1. Current access state and live endpoints
 
 | Surface | URL |
 | --- | --- |
@@ -26,14 +26,15 @@ Status (7 December 2026): **Cloudflare identifies Worker version `4fd31f53` as a
 | Health | https://api.nourchkair.com/api/health |
 | Local admin | http://127.0.0.1:8791 |
 
-Nupa is enabled by default on the public portfolio. No beta key or account is required; the 18+ consent gate remains mandatory. Legacy `?ainour=beta` links continue to work.
+The portfolio is public, but the Nupa API is **not public**. Beta access is required, and the public Nupa, standalone Contact API, CRM writes, and booking actions are not open to visitors. Once access is deliberately opened, Nupa's 18+ Terms/Privacy consent remains mandatory; Contact uses its separate purpose-specific processing authorization.
 
-## 2. Public access
+## 2. Nupa access and safety controls
 
-- Nupa is publicly available in beta to visitors aged 18 and older.
-- No account or beta key is required.
-- The simplified “Meet Nupa.” consent records 18+, Terms and Privacy acceptance before processing. “Explore with Nupa” then shows a separate microphone-consent panel and starts a live spoken experience on the main portfolio view; the chat panel is not opened. Nupa introduces itself, asks one natural question, then dynamically chooses what to present. No navigation, project opening or presentation action is applied until the visitor has spoken. The top-nav About button now returns to the home section instead of opening the About/Me panel. “Use text chat instead” opens chat.
-- Legacy beta keys and tester records remain in D1 for historical/admin purposes only; they are no longer checked for access.
+- Current Worker gates: `PUBLIC_ACCESS=false`, `BETA_ACCESS_REQUIRED=true`, `PUBLIC_CONTACT_ENABLED=false`.
+- `VOICE_GATEWAY_ENABLED=true` and D1 `live_enabled=true`, but voice remains behind the private-beta access gate.
+- D1 `assistant_enabled=true`, `text_enabled=true`, and `prototype_enabled=true`; `google_writes_enabled=false`. Receptionist flags are absent and therefore default to false, including inquiries, availability, booking, changes, and transactional email.
+- Legacy beta keys and tester records remain in D1; beta access is still required in the current configuration.
+- When Nupa is opened, the current consent records age 18+, Terms and Privacy acceptance before processing. Voice separately requires microphone permission. Contact submission has its own purpose-specific authorization and does not rely on Nupa consent.
 - Anonymous owner credentials are server-issued; per-visitor and global API/chat/Live/tool limits, concurrent voice leases, spending caps, tool allowlists and the admin bearer-token boundary remain in force.
 - Cloudflare Free edge rate limiting is active: rule **Nupa API edge rate limit**, hostname `api.nourchkair.com`, path starts with `/api/`, excluding `/api/health`; **30 requests per 10 seconds per IP**, action **Block** for 10 seconds. Cloudflare Free provides one rate limiting rule; managed WAF rules are a paid-plan feature, so application validation and the free rule provide the edge layer.
 
@@ -42,7 +43,7 @@ Nupa is enabled by default on the public portfolio. No beta key or account is re
 | Resource | Value |
 | --- | --- |
 | Worker | `ai-nour-production` |
-| Worker version | `c3960ca4-4b33-4ddd-9b07-e3158adab882` (token optimization + all prior reliability/dynamic fixes, source `37445d2`) |
+| Worker version | `df16543c-695a-4fdd-8a98-2fbd5b7dea8a` (100% traffic, 8 December 2026) |
 | Custom domain | `api.nourchkair.com` |
 | D1 database | `ai-nour-production` |
 | D1 ID | `a1fa8975-2a79-4b56-b96e-ecf814eeaa02` |
@@ -54,17 +55,17 @@ Development and production are isolated: local D1, local Worker, and local admin
 
 ### Worker secrets
 
-Installed in Cloudflare Workers Secrets:
+Secret names currently installed in Cloudflare Workers (values are not read or reproduced here):
 
-`ADMIN_TOKEN`, `BACKUP_ENCRYPTION_KEY`, `GEMINI_API_KEY`, `GOOGLE_BACKUP_FOLDER_ID`, `GOOGLE_CALENDAR_ID`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CRM_SPREADSHEET_ID`, `GOOGLE_KNOWLEDGE_FOLDER_ID`, `GOOGLE_REFRESH_TOKEN`.
+`ADMIN_TOKEN`, `BACKUP_ENCRYPTION_KEY`, `GEMINI_API_KEY`, `GOOGLE_BACKUP_FOLDER_ID`, `GOOGLE_CALENDAR_ID`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CRM_SPREADSHEET_ID`, `GOOGLE_KNOWLEDGE_FOLDER_ID`, `GOOGLE_REFRESH_TOKEN`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`.
 
 For scheduling, `GOOGLE_CALENDAR_ID` remains the calendar where Nupa creates and manages appointments. The optional non-secret Worker variable `GOOGLE_CALENDAR_AVAILABILITY_IDS` is a comma-separated list of calendar IDs to check for conflicts; it defaults to `GOOGLE_CALENDAR_ID` when unset. It is now set to both owner-approved calendar IDs in `wrangler.production.toml`; this source configuration does not change the currently deployed Worker until an approved deployment. On 7 December 2026, the owner shared the Horizon2 Operations calendar with `nourchkair@gmail.com` using exactly **See only free/busy (hide details)** (`freeBusyReader`); the permission was confirmed in both accounts' Calendar settings. This verifies the calendar sharing permission, not the Worker's existing OAuth token scopes or live FreeBusy behavior. Ensure the OAuth token has the required FreeBusy scope; FreeBusy fails closed if any calendar cannot be checked.
 
-Cloudflare's runtime secret list includes `RESEND_API_KEY` and `RESEND_WEBHOOK_SECRET`; values were not inspected, so validity is unverified. Production `EMAIL_SEND_ENABLED` is false. The production activation variables `PRODUCTION_RECEPTIONIST_ACTIVATION_ENABLED` and `PRODUCTION_RECEPTIONIST_CAPABILITIES` were not listed. No permanent Google, Gemini or admin credential is sent to the browser. The anonymous owner bearer token is server-issued and stored in browser `localStorage` by design; D1 stores only its hash.
+Production uses `EMAIL_SEND_ENABLED=true`, with production activation limited to `transactional_email`. Visitor email still requires the off-by-default D1 receptionist email flag. The single protected queue test was marked delivered; it does not establish visitor email readiness. Resend secret values were not inspected. No permanent Google, Gemini or admin credential is sent to the browser. The anonymous owner bearer token is server-issued and stored in browser `localStorage` by design; D1 stores only its hash.
 
-### OAuth callback work (source-only, not deployed)
+### OAuth callback work (not enabled)
 
-The Worker source now has a production-only Operations callback and local handoff CLI. `https://api.nourchkair.com/oauth/google/callback` is registered on the separate Operations client, but not deployed; migration `0017` and the additional secrets `GOOGLE_OAUTH_HANDOFF_SECRET` and `GOOGLE_OAUTH_OPERATOR_TOKEN` are not installed. The new production route must not be used until the release gates pass, the migration is applied, and the callback is smoke-tested. Admin authentication remains local/private and must use its separate Admin OAuth client settings, not the Operations client. The newly created Operations/Admin client secrets appeared in a Console tool transcript; the owner reports both have been rotated. Replacement credentials have not been installed, and exposed values must not be used.
+The Worker source has a production-only Operations callback and local handoff CLI; the OAuth handoff and multi-calendar availability variables remain `false`. Migration `0017` is applied in production, but `GOOGLE_OAUTH_HANDOFF_SECRET` and `GOOGLE_OAUTH_OPERATOR_TOKEN` are not installed. The current Google Cloud console still shows External/Testing and the approved four Data Access scopes. The Operations callback URI is registered, but the replacement Operations client credentials have not been installed and the current Worker refresh token's validity/scopes remain unknown. Do not enable handoff, Google writes, or booking until the owner credentials are safely installed, owner reauthorization completes, exact granted scopes are verified, and Calendar smoke tests pass. Admin authentication remains local/private and uses its separate Admin OAuth client, not the Operations client.
 
 ## 3b. Conversational V2
 
@@ -80,11 +81,11 @@ The Worker source now has a production-only Operations callback and local handof
 
 ## 3c. Legal pages, consent and voice policy
 
-- Historical deployment note: production was previously recorded as serving bilingual legal version 1.4. Current Cloudflare dashboard settings show beta access required and public access false; the deployed consent version remains unverified.
+- The current published bilingual legal pages are version 1.9, effective 7 December 2026. Worker `df16543c-695a-4fdd-8a98-2fbd5b7dea8a` enforces consent `2026-12-06-v1.9` against both current policy versions.
 - Nupa requires one combined **18+ eligibility and Terms/Privacy acceptance** before processing. There is no separate age checkbox, date-of-birth collection, identity check or age pop-up. The portfolio remains available to everyone without accepting the AI terms.
 - Separate microphone consent is requested per tab. Contact and appointment workflows retain contextual consent checks.
-- Historical deployment note: sessions had to acknowledge `2026-11-27-v1.4`; current deployed consent enforcement is unverified.
-- Live sessions default to **600 seconds** (10 minutes), with a **$0.30** reservation and a 15-minute hold. The approved daily cap is **$5.00**; the cumulative cap is **$12.00**. Sadachbia is the deployed voice. Production limits are **20 daily token mints**, **8 Live attempts per client / 16 global per 10 minutes**, **2 concurrent usable tokens / 1 active session per owner**. The $5/$12 spending caps remain enforced. Explicit end retains the full reservation and the concurrency lease until the provider token expires; measured reconciliation applies only after provider expiry.
+- Historical deployments used consent `2026-11-27-v1.4`; this is superseded by the verified v1.9 Worker release.
+- Live sessions default to **600 seconds** (10 minutes), with a **$0.30** reservation and a 15-minute hold. Current production config caps are **$2.00 per day** and **$15.00 per UTC calendar month**. Sadachbia is the configured voice. Production limits are **20 daily token mints**, **8 Live attempts per client / 16 global per 10 minutes**, **2 concurrent usable tokens / 1 active session per owner**. Explicit end retains the full reservation and the concurrency lease until the provider token expires; measured reconciliation applies only after provider expiry.
 - Voice errors distinguish daily budget (local reset time), cumulative exhaustion, microphone permission, missing device, rate limit, disabled voice, provider failure, network failure and session expiry. No raw provider or financial details are shown.
 - Data/retention audit: `docs/legal-data-audit.md`.
 
@@ -122,18 +123,29 @@ Routine operations available without Cloudflare:
 
 - `google_writes_enabled=false`
 - `ENABLE_CRM_WRITES=false`
-- `EMAIL_SEND_ENABLED=false` (confirmed in Cloudflare runtime variables on 7 December 2026)
-- `CALENDAR_INVITES_ENABLED=true` (only takes effect if Google writes and CRM writes are enabled)
-- Resend remains disabled. Cloudflare lists `RESEND_API_KEY` and `RESEND_WEBHOOK_SECRET` as installed secret names, but their values/validity have not been checked. Production activation variables were not listed; source requires the production activation gate and `transactional_email` capability in addition to `EMAIL_SEND_ENABLED=true`.
+- `PUBLIC_CONTACT_ENABLED=false`; public inquiry and booking intake remain disabled.
+- `EMAIL_SEND_ENABLED=true`, but production capability is limited to `transactional_email` and the D1 `receptionist_transactional_emails_enabled` flag is absent/default false. One owner-only queue test was accepted and marked delivered; visitor transactional sends remain gated.
+- `CALENDAR_INVITES_ENABLED=false` and `CRM_SHEETS_SYNC_ENABLED=false`.
+- The Resend secret names are installed; their values were not inspected. Scheduled queue processing is enabled only for the approved transactional-email capability. Reminders, recovery, owner notifications, activity summaries and CRM writes remain disabled.
 
-CRM inquiry/appointment creation currently returns **403** by design. Calendar/Meet and consent-gated invitations were validated with synthetic data while writes were temporarily enabled, then external writes were restored to off.
+CRM inquiry/appointment creation is disabled by production gates. Google writes and Calendar booking have not been enabled for the public release. Source tests cover synthetic booking/change/cancel behavior, but production API-level FreeBusy and Calendar smoke tests have not been run with the replacement OAuth credentials.
 
-### Standalone Contact entry points (source implemented; not deployed or activated)
+### Standalone Contact entry points (deployed; not activated)
 
 - Contact’s booking and message forms use the existing receptionist controller and CRM service. They do not create a second inquiry/appointment schema or require the Nupa chat panel.
-- The public, origin-checked `/api/contact/*` routes have their own `PUBLIC_CONTACT_ENABLED` gate, which defaults to `false` and is also `false` in `wrangler.production.toml`. Contact forms show a concise purpose-specific privacy notice beside submission; the submission action authorizes only handling that inquiry or booking. It does not ask Contact visitors to accept Nupa’s 18+ or AI-exploration consent, and it cannot authorize Nupa conversations.
-- Production use still requires a separately authorized Worker configuration change, CRM-write enablement, receptionist action flags, the production activation capabilities `inquiries,availability,booking,calendar_writes`, and verified Google Calendar permissions. Email remains optional and disabled unless separately approved.
-- No live Worker variables, production controls, or deployments were changed for this Contact work.
+- The public, origin-checked `/api/contact/*` routes have their own `PUBLIC_CONTACT_ENABLED` gate, currently `false` in production. Contact forms show a concise purpose-specific privacy notice beside submission; the submission action authorizes only handling that inquiry or booking. It does not ask Contact visitors to accept Nupa’s 18+ or AI-exploration consent, and it cannot authorize Nupa conversations.
+- Production Contact and booking require public contact access, CRM writes, the D1 inquiry/availability/booking/change controls, production capabilities (`inquiries`, `availability`, `booking`, `calendar_writes`), and verified Google Calendar credentials and permissions. These remain off until OAuth and Calendar acceptance pass.
+- The production Worker is deployed with these routes, but no public Contact/CRM/Calendar gate has been enabled.
+
+## 5a. Public release blockers
+
+Do not open public access or Contact/booking until all of the following are complete:
+
+1. Securely install the rotated Nupa Operations client credentials and temporary OAuth operator/handoff secrets; complete owner reauthorization and verify the exact four scopes. The owner must make the Google consent decision. Disable handoff after the one-time transfer.
+2. Confirm the Worker can refresh the new token and run read-only FreeBusy against both configured calendars. Run synthetic create, reschedule, cancellation, and reconciliation checks on the approved booking calendar; verify no duplicate events or attendee invitations.
+3. In an isolated test environment, verify public voice, v1.9 consent, English/French inquiry capture, purpose-specific authorization, D1 writes, booking changes, and Resend confirmations. Use reserved synthetic identities and `example.invalid` email addresses; do not use real visitor data.
+4. Review rate limiting, spend caps, monitoring, incident and deletion workflow, backup/restore, and final rollback procedure. Current source has no automated backup schedule; do not promise one until a secure backup path and restore test are approved.
+5. Only after the preceding checks pass, activate the agreed capabilities/flags and then open `PUBLIC_ACCESS`, `BETA_ACCESS_REQUIRED`, `PUBLIC_CONTACT_ENABLED`, and `ENABLE_CRM_WRITES`. Keep Sheets sync and Calendar attendee invitations off unless explicitly added to launch scope.
 
 ## 6. Monitoring
 

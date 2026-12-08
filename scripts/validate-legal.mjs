@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { loadConfig } from '../ai-nour/src/config.js';
 
 const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
@@ -21,6 +22,19 @@ const privacyProcedure = read('docs/privacy-response-procedure-v1.5.md');
 const privacyReview = read('docs/phase-2.9-v1.5-privacy-review.md');
 const index = read('index.html');
 const notFound = read('404.html');
+const productionWrangler = read('ai-nour/wrangler.production.toml');
+const wranglerStringVar = (name) => productionWrangler.match(new RegExp(`^${name}\\s*=\\s*"([^"]*)"$`, 'm'))?.[1];
+const productionDefaults = loadConfig({
+  APP_ENV: 'production',
+  BETA_ACCESS_REQUIRED: 'true',
+  ADMIN_ENABLED: 'false',
+  TEXT_PROVIDER: 'mock',
+  LIVE_PROVIDER: 'mock',
+  ...(wranglerStringVar('TEXT_INPUT_USD_PER_MILLION') && { TEXT_INPUT_USD_PER_MILLION: wranglerStringVar('TEXT_INPUT_USD_PER_MILLION') }),
+  ...(wranglerStringVar('TEXT_OUTPUT_USD_PER_MILLION') && { TEXT_OUTPUT_USD_PER_MILLION: wranglerStringVar('TEXT_OUTPUT_USD_PER_MILLION') }),
+  ...(wranglerStringVar('LIVE_SESSION_SECONDS') && { LIVE_SESSION_SECONDS: wranglerStringVar('LIVE_SESSION_SECONDS') }),
+  ...(wranglerStringVar('MAX_LIVE_SESSION_SECONDS') && { MAX_LIVE_SESSION_SECONDS: wranglerStringVar('MAX_LIVE_SESSION_SECONDS') })
+});
 
 function sectionText(html, id) {
   const section = html.match(new RegExp(`<section id="${id}"[^>]*>([\\s\\S]*?)<\\/section>`, 'i'))?.[1] || '';
@@ -104,7 +118,7 @@ check('no web research surface', !/webResearch|WEB_RESEARCH_ENABLED|googleSearch
 check('production spend caps remain bounded', /DAILY_SPEND_CAP_USD_MICROS = "2000000"/.test(read('ai-nour/wrangler.production.toml')) && /MONTHLY_SPEND_CAP_USD_MICROS = "15000000"/.test(read('ai-nour/wrangler.production.toml')) && /textReservationUsdMicros/.test(read('ai-nour/src/config.js')));
 check('production voice gateway and direct-token fail-closed path', /VOICE_GATEWAY_ENABLED = "true"/.test(read('ai-nour/wrangler.production.toml')) && /liveEnabled = flags\.live_enabled && \(config\.appEnv !== 'production' \|\| voiceGateway\)/.test(read('ai-nour/src/routes/session.js')) && /config\.appEnv === 'production'[\s\S]*?Direct voice tokens are disabled/.test(read('ai-nour/src/routes/session.js')));
 check('voice concurrency leases and release endpoint', fs.existsSync(path.join(root, 'ai-nour/migrations/0008_live_session_leases.sql')) && read('ai-nour/src/routes/session.js').includes("'/api/live/end'") && read('ai-nour/src/services/conversation.js').includes('acquireLiveSessionLease'));
-check('conservative text rates and ten-minute voice default', /TEXT_INPUT_USD_PER_MILLION = "0.30"/.test(read('ai-nour/wrangler.production.toml')) && /TEXT_OUTPUT_USD_PER_MILLION = "2.50"/.test(read('ai-nour/wrangler.production.toml')) && /LIVE_SESSION_SECONDS = "600"/.test(read('ai-nour/wrangler.production.toml')) && /MAX_LIVE_SESSION_SECONDS = "600"/.test(read('ai-nour/wrangler.production.toml')));
+check('conservative text rates and ten-minute voice default', productionDefaults.rates.textInputPerMillion === 0.30 && productionDefaults.rates.textOutputPerMillion === 2.50 && productionDefaults.limits.liveSessionSeconds === 600 && productionDefaults.limits.maxLiveSessionSeconds === 600);
 
 for (const file of ['dist/privacy/index.html', 'dist/terms/index.html', 'dist/_redirects']) {
   check(`dist: ${file}`, fs.existsSync(path.join(root, file)));

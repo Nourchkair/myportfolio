@@ -3,13 +3,21 @@
 **Recorded:** 7 December 2026
 **Status at the 7 December checkpoint: NOT READY for rollout.** The update below records the subsequent Worker release and limited email activation. This remains a readiness record, not legal advice or provider certification. The owner confirms Canadian privacy-counsel and qualified French review are complete and approved, and confirms Gemini billing/headroom and Cloudflare tier are good. These are owner attestations, not independently verified here.
 
-## Release update — 8 December 2026
+## Release update — 8 December 2026 (earlier checkpoint)
 
 - Cloudflare dashboard code for the active `ai-nour-production` Worker shows `CONSENT_VERSION = "2026-12-06-v1.9"` and enforces it against both terms and privacy versions. Active version `df16543c-695a-4fdd-8a98-2fbd5b7dea8a` receives 100% of traffic; its deployed-source ETag is `d1c57d304af8ba9f66b322328cbcb883dbcb6875ba338be2334354c7f4ec1406`. The published English/French policy pages also show v1.9 with the owner-selected 7 December effective date.
 - Exactly one protected Worker-queue test job was sent through Resend to the configured owner inbox. It was provider-accepted, then marked **delivered** by the Resend webhook; the job has one attempt and `max_attempts=1`. The production queue contains only this delivered test record; no other queued jobs were present before activation.
 - Scheduled email processing is enabled with `EMAIL_SEND_ENABLED=true`, production activation enabled, and the sole approved capability `transactional_email`. Reminders, activity summaries, recovery, owner notifications, CRM writes, and other capabilities remain gated.
 - The temporary `EMAIL_QUEUE_TEST_TOKEN` secret was deleted, `EMAIL_QUEUE_TEST_ENABLED=false`, and the queue-test endpoint returns 403 without a token. Resend credentials remain stored as Worker secrets; values were not inspected.
 - OAuth handoff remains disabled, multi-calendar availability remains disabled, and migration `0017_google_oauth_handoff.sql` remains pending. No OAuth publishing, reauthorization, or migration was performed or authorized by this release.
+
+## Later release checkpoint — 8 December 2026
+
+- At the owner's direction, production D1 migration `0017_google_oauth_handoff.sql` was applied. Wrangler now reports no pending migrations, and the handoff table is present. No access, CRM, email, Google-write, or OAuth-handoff gates were changed by the migration.
+- Read-only verification confirms Worker `df16543c-695a-4fdd-8a98-2fbd5b7dea8a` remains active at 100% traffic and enforces consent `2026-12-06-v1.9` against the current Terms and Privacy versions. The callback dispatch is deployed but intentionally remains disabled; a no-parameter read-only request to `/oauth/google/callback` returns 405.
+- The current production gates remain `BETA_ACCESS_REQUIRED=true`, `PUBLIC_ACCESS=false`, `PUBLIC_CONTACT_ENABLED=false`, and `ENABLE_CRM_WRITES=false`. D1 `google_writes_enabled=false`; receptionist inquiry, availability, booking, change, and transactional-email controls are absent and therefore default off. Voice remains enabled behind the private access gate.
+- Read-only Google Cloud Console review reconfirmed External/Testing, the four approved Data Access scopes, and the exact Operations callback registration. Verification is not required while the app remains in Testing. The OAuth handoff and multi-calendar availability remain off; replacement Operations credentials are not installed, and the existing refresh token's validity/scopes are unknown.
+- No public-access, contact, CRM, Calendar-write, booking, OAuth publishing, verification, or reauthorization gate has been opened. Public release remains blocked on secure credential installation, owner reauthorization, exact-scope and Calendar tests, and the remaining launch acceptance checks.
 
 The dated sections below preserve the 7 December checkpoint as a historical snapshot; they are superseded only where this update explicitly records a later verification.
 

@@ -2,9 +2,11 @@
 
 Status (7 December 2026): **Use the existing Google Cloud project `ai-nour` for production. The protected Operations OAuth callback and local one-time handoff are implemented in source and covered by tests, but are not deployed; migration `0017` is not applied to production. The app remains External/Testing. Console branding is now Nupa, the exact Operations redirect is registered, and separate Operations/Admin clients were created. By owner direction, the source OAuth request omits `documents.readonly` and `calendar.calendarlist.readonly`; Google Cloud Data Access was updated and reloaded to verify that it matches the four source scopes. Gmail scopes remain removed; Gmail API is enabled but unused. Current refresh-token validity and granted scopes are unknown. No verification was submitted, the app was not published, and no Worker secret or refresh token was installed. The two newly created client secrets appeared in the Console tool transcript unexpectedly; the owner reports that both have been rotated. Replacement credentials have not been installed; exposed values must not be used.**
 
-**Release update (8 December 2026):** Worker `df16543c-695a-4fdd-8a98-2fbd5b7dea8a` is active with `GOOGLE_OAUTH_HANDOFF_ENABLED=false` and `GOOGLE_MULTI_CALENDAR_AVAILABILITY_ENABLED=false`. Migration `0017` remains pending; replacement OAuth credentials remain uninstalled. This email/consent release does not authorize OAuth verification, publishing, reauthorization, callback enablement, migration, or multi-calendar rollout.
+**Earlier 8 December checkpoint — superseded below:** Worker `df16543c-695a-4fdd-8a98-2fbd5b7dea8a` was active with OAuth handoff and multi-calendar availability disabled; migration `0017` was pending at that checkpoint.
 
-**Latest readiness checkpoint:** See [`../../docs/phase-2.9-v1.9-release-readiness.md`](../../docs/phase-2.9-v1.9-release-readiness.md) for the 7 December legal/provider review. The owner confirms desktop/mobile acceptance and secure preparation of replacement credentials; these are owner-confirmed, not independently reverified here. Replacement credentials remain uninstalled.
+**Release update (8 December 2026, later checkpoint):** At the owner's direction, D1 migration `0017_google_oauth_handoff.sql` was applied to `ai-nour-production`; Wrangler now reports no pending migrations and the handoff table exists. No OAuth variables, secrets, refresh tokens, access gates, CRM flags, or Google-write flags were changed. A read-only Google Cloud Console check reconfirmed External/Testing, showed verification is not required while Testing, and confirmed the four approved Data Access scopes (`spreadsheets`, `calendar.events`, `calendar.events.freebusy`, `drive.file`) and the exact Operations callback. The handoff remains disabled. Replacement Operations credentials are still not installed, and the existing refresh token's validity and granted scopes remain unknown. Public booking is still blocked pending secure credential installation, owner reauthorization, exact-scope validation, Calendar smoke tests, and a deliberate OAuth publishing/verification decision.
+
+**Readiness record:** See [`../../docs/phase-2.9-v1.9-release-readiness.md`](../../docs/phase-2.9-v1.9-release-readiness.md) for the legal/provider review and the later 8 December production checkpoint. The owner confirms desktop/mobile acceptance, legal/French review, billing/headroom, and secure preparation of replacement credentials; these are owner-confirmed, not independently reverified here. Replacement credentials remain uninstalled.
 
 ## Production status
 
@@ -13,11 +15,11 @@ Status (7 December 2026): **Use the existing Google Cloud project `ai-nour` for 
 - Sheets and Calendar were validated in production with synthetic rows/events and cleaned up.
 - The last recorded refresh-token check (27 November 2026) showed `refresh_token_expires_in` of about **565,769 seconds (~6.55 days)** because the app was External/Testing. Current validity is unverified.
 - The source now includes a production-only callback at `/oauth/google/callback`, protected by hashed one-time state, PKCE, exact-host/redirect validation, exact granted-scope matching, encrypted D1 handoff, and atomic one-time retrieval through a local CLI. The callback page never displays a credential. The local scripts are `npm run google:oauth:start` and `npm run google:oauth:handoff`.
-- The exact callback URI `https://api.nourchkair.com/oauth/google/callback` is registered on the new Operations client and declared in `wrangler.production.toml`, but the code/migration are not deployed, so the callback is not live. The production-only route requires separate `GOOGLE_OAUTH_HANDOFF_SECRET` and `GOOGLE_OAUTH_OPERATOR_TOKEN` Worker secrets in addition to the Operations client credentials and `ADMIN_TOKEN`; none of the new secrets has been installed. In a future approved rollout, apply migration `0017` before enabling these two secrets or deploying callback-enabled code.
+- The exact callback URI `https://api.nourchkair.com/oauth/google/callback` is registered on the new Operations client and declared in `wrangler.production.toml`. Migration `0017` is applied, and the active Worker includes the callback dispatch; it remains deliberately unregistered because `GOOGLE_OAUTH_HANDOFF_ENABLED=false` (a read-only request to the path returns 405). Enabling it requires separate `GOOGLE_OAUTH_HANDOFF_SECRET` and `GOOGLE_OAUTH_OPERATOR_TOKEN` Worker secrets in addition to valid Operations client credentials and `ADMIN_TOKEN`; the handoff secrets and replacement Operations credentials are not installed.
 - The Google Console now has `Nupa Operations (Production)` (Web application, exact Operations redirect, AI-agent checkbox enabled) and `Nupa Admin (Production)` (Web application, no redirects, AI-agent checkbox off). Branding is Nupa and user support email is `nourchkair@gmail.com`; homepage, policies, domain and developer contact were left unchanged. The development client was not changed.
 - **Credential incident:** the Console tool transcript unexpectedly included the two new client secret values. The owner reports that both have been rotated. Replacement credentials have not been installed; do not use the exposed values. No values or client identifiers are recorded here.
 
-**Next manual action:** resolve deployed-consent alignment. The owner-selected v1.9 effective date (7 December 2026) is published and verified in English and French on both policy pages (Pages deploy preview: `https://9f244ab7.nourchkair.pages.dev`). The owner confirms legal/French review approval and Gemini billing/headroom and Cloudflare tier as resolved; these are owner attestations. Cloudflare identifies active Worker `4fd31f53`, but its code view did not expose the consent constant. Desktop/mobile acceptance and secure credential preparation are also owner-confirmed complete, but none of these statements authorizes OAuth rollout. Only after all prerequisites and explicit approval, deploy migration `0017`, securely install replacement OAuth credentials and callback secrets, deploy and smoke-test the callback, and only then complete any separately approved verification/publishing and reauthorization. Do not use the exposed secret values.
+**Historical next-action note (7 December 2026; superseded by the later 8 December updates):** deployed-consent alignment was then unverified and migration `0017` was pending. Consent alignment is now verified and migration `0017` is applied. Remaining work is credential installation, owner reauthorization, Calendar testing, and the OAuth verification/publishing decision. Do not use the exposed secret values.
 
 ## 1. Current state
 
@@ -146,7 +148,7 @@ Implication for Nupa:
 - Resend avoids the Gmail send policy entirely. Do not add Gmail send to the autonomous path.
 - This is a **post-February 2027 requirement** for continued agent access.
 
-**Graceful degradation:** if the Testing-mode refresh token expires, Nupa chat, voice, portfolio, consent, ownership, rate limits and spending controls continue to work. Only Google Workspace integration endpoints fail closed; external writes and Resend are already disabled. The admin status exposes the OAuth mode and this limitation.
+**Graceful degradation:** if the Testing-mode refresh token expires, Nupa chat, voice, portfolio, consent, ownership, rate limits and spending controls continue to work. Google Workspace endpoints and visitor-facing CRM/Calendar/email actions remain gated; one protected owner-only Resend queue test has passed. The admin status exposes the OAuth mode and this limitation.
 
 ## 7. Published privacy and terms
 
@@ -155,7 +157,7 @@ Published policy pages (reviewed 7 December 2026):
 - `https://nourchkair.com/privacy/`
 - `https://nourchkair.com/terms/`
 
-The English and French Privacy Policy and Terms pages show **version 1.9** with the owner-selected effective date **7 December 2026**. The owner confirms Canadian privacy counsel and qualified French-language review are complete and approved; this is owner-confirmed. The repository validator passed 71/71, which is not legal approval. Browser and Worker source use consent `2026-12-06-v1.9`. Cloudflare identifies active Worker `4fd31f53` (6 December 2026, 19:15:28 UTC), but its deployed code view did not expose the consent constant. The exact deployed consent version remains unverified; do not assert alignment. See the readiness checkpoint for Pages deployment status.
+The English and French Privacy Policy and Terms pages show **version 1.9** with the owner-selected effective date **7 December 2026**. The owner confirms Canadian privacy counsel and qualified French-language review are complete and approved; this is owner-confirmed. Browser and Worker source use consent `2026-12-06-v1.9`. The active Worker `df16543c-695a-4fdd-8a98-2fbd5b7dea8a` was verified in the Cloudflare code view to enforce that consent version against both policy versions.
 
 Operational facts reflected in the policies:
 
@@ -163,9 +165,9 @@ Operational facts reflected in the policies:
 - Resend is disabled.
 - Google API Services User Data Policy / Limited Use statement included.
 - AI Studio showed **Pro / Tier 1 Prepay** under **Portfolio Nour**, while Google Cloud Billing previously listed project **AI Nour** as billing-disabled. The owner now confirms billing/headroom are good and directs marking them resolved; this is owner-attested and was not independently rechecked. Do not submit personal, sensitive, confidential or third-party information.
-- External CRM/Calendar/email writes remain disabled except for separately approved synthetic tests.
+- Visitor-facing CRM/Calendar/email writes remain disabled; one separately approved owner-only Resend queue test was sent and delivered.
 
-## 7b. Current Google Console state (checked 7 December 2026)
+## 7b. Google Console state — 7 December 2026 snapshot
 
 - Project: `ai-nour`.
 - The selected production project is `ai-nour`; do not create or switch to `ai-nour-prod` for this release.
@@ -187,17 +189,25 @@ The latest verified Data Access update removed `gmail.send` and `gmail.compose`;
 
 The OAuth refresh token's current validity and granted scopes are unknown. Changing the source request or Google Cloud Data Access does not by itself prove an already-issued token/grant has lost scopes; after approval, replace or revoke the old grant and verify the new token. The owner directed treating the pre-rollout FreeBusy check as done; this is an owner-directed checklist status only. No Nupa/API-level FreeBusy smoke test was run.
 
-**Current manual-action package:** the source requests four scopes, with the unused Docs and CalendarList scopes removed by owner direction; keep `ai-nour`, retain the Sheet mirror/Drive access, and do not add Gmail scopes. Google Cloud Data Access now matches the source and was verified after reload. The existing token grant remains unknown. Branding and separate clients are set up. The owner reports the exposed client secrets have been rotated; replacement credentials still need approved installation. No verification submission, publish, Worker-secret installation, or reauthorization has occurred.
+**7 December manual-action snapshot — superseded by the 8 December status below:** the source requests four scopes, and the owner reports the exposed client secrets have been rotated. The current refresh-token grant remained unknown; replacement credentials were not installed.
 
-## 8. Remaining Google Console actions requiring the user
+## 8. Remaining Google and release actions
 
-1. Keep project `ai-nour`; separate Operations/Admin clients now exist. Do not reuse Operations credentials for Admin authentication.
-2. The Operations redirect is registered, but the callback implementation is not deployed. Deploy only after approval, with migration `0017` applied first and the required Worker secrets configured.
-3. Branding is Nupa with the specified support contact; policy URLs, developer contact, and authorized domain remain unchanged.
-4. Google Cloud Data Access now matches and was verified against the four-scope source request, with both `documents.readonly` and `calendar.calendarlist.readonly` removed. Keep it aligned before future consent or verification; do not claim Docs or CalendarList use.
-5. The newly created client secrets appeared in the tool transcript. The owner reports both have been rotated. Do not use the exposed values; install replacement credentials only through the approved secret workflow before authorization.
-6. After release approval, callback deployment and testing, and required verification/publishing, reauthorize the owner, verify exact scopes, securely install replacement Operations credentials/refresh token, then replace or revoke the old grant as approved. Never install the local handoff file directly as a Worker secret.
-7. Keep Admin local/private. The new Admin client has no redirect until a private hostname/callback is approved; keep its authorization identity-only and separate from Operations.
-8. Approve publishing the app out of Testing only after the remaining release checks pass.
+### Current Google Console status (read-only check, 8 December 2026)
 
-No publish, verification submission, replacement credential installation, or reauthorization has been performed. The Operations redirect and two clients were created, branding was updated, and Google Cloud Data Access was updated/reloaded to verify it matches the four source scopes. The owner directed removal of both `documents.readonly` and `calendar.calendarlist.readonly` and now reports both exposed client secrets have been rotated. No secret values are recorded. Source-only callback implementation is covered by `ai-nour/tests/google-oauth-flow.test.mjs`; it does not activate the production endpoint.
+- Project remains `ai-nour`; OAuth user type is External and publishing status is Testing.
+- Verification Center says verification is not required while the app remains in Testing.
+- Data Access contains exactly `spreadsheets`, `calendar.events`, `calendar.events.freebusy`, and `drive.file`; Gmail, Docs, and CalendarList scopes are absent.
+- `Nupa Operations (Production)` exists and has exactly `https://api.nourchkair.com/oauth/google/callback` as its redirect URI. The route code is deployed but remains disabled; this confirms neither a working token nor operational Calendar access.
+- No Console settings were changed during this check.
+
+### Remaining sequence
+
+1. Keep Operations and Admin clients separate; keep Admin local/private and identity-only.
+2. Install the owner's rotated Operations client credentials through the secure secret workflow. Do not place them in chat, source control, logs, or an ordinary file.
+3. Decide whether to submit the sensitive-scope verification and publish the app. Publishing/verification must truthfully describe the implemented Sheets, Calendar and Drive use; do not claim Docs, CalendarList, or Gmail access.
+4. Once credentials are ready, the owner must complete the one-time Google consent. Enable the handoff only for that approved operation, verify exact granted scopes, retrieve/install the refresh token securely, and disable handoff immediately afterward.
+5. Test FreeBusy on the configured calendars and synthetic create/reschedule/cancel behavior, including fail-closed availability and idempotency. Only then activate Calendar writes and booking.
+6. Public access, contact capture, CRM writes, and booking remain gated until these checks and public acceptance tests pass. Migration `0017` is already applied; do not reapply it.
+
+As of the latest 8 December checkpoint, no publish, verification submission, replacement credential installation, or reauthorization has been performed. The Operations redirect and two clients were created, branding was updated, and Google Cloud Data Access was reloaded and verified to match the four source scopes. The owner directed removal of both `documents.readonly` and `calendar.calendarlist.readonly` and reports both exposed client secrets have been rotated. No secret values are recorded. Migration `0017` is applied; callback dispatch is deployed but remains feature-gated. Source OAuth coverage is in `ai-nour/tests/google-oauth-flow.test.mjs`.

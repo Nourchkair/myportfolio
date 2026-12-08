@@ -8,6 +8,7 @@ import { parseRoute, normalizePath, routeForSection } from '../src/app/routes.js
 import { localizedProjects, localizedJourney } from '../src/i18n/content.js';
 import { createStore, initialState } from '../src/app/store.js';
 import { createCommandApi, API_VERSION } from '../src/app/commands.js';
+import { loadConfig } from '../ai-nour/src/config.js';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const failures=[];
@@ -21,6 +22,18 @@ function check(name,condition,details=''){
 }
 function read(file){ return fs.readFileSync(path.join(root,file),'utf8'); }
 function exists(file){ return fs.existsSync(path.join(root,file)); }
+const productionWrangler = read('ai-nour/wrangler.production.toml');
+const wranglerStringVar = (name) => productionWrangler.match(new RegExp(`^${name}\\s*=\\s*"([^"]*)"$`, 'm'))?.[1];
+const productionRuntime = loadConfig({
+  APP_ENV: 'production',
+  BETA_ACCESS_REQUIRED: 'true',
+  ADMIN_ENABLED: 'false',
+  TEXT_PROVIDER: 'mock',
+  LIVE_PROVIDER: 'mock',
+  ...(wranglerStringVar('LIVE_VOICE') && { LIVE_VOICE: wranglerStringVar('LIVE_VOICE') }),
+  ...(wranglerStringVar('LIVE_SESSION_SECONDS') && { LIVE_SESSION_SECONDS: wranglerStringVar('LIVE_SESSION_SECONDS') }),
+  ...(wranglerStringVar('MAX_LIVE_SESSION_SECONDS') && { MAX_LIVE_SESSION_SECONDS: wranglerStringVar('MAX_LIVE_SESSION_SECONDS') })
+});
 
 /* ---------- data contracts ---------- */
 const retiredIds=['waterair','afuntime','academia','chefskiss','trackit'];
@@ -233,11 +246,11 @@ check('voice fallback has anti-alias filters',/createBiquadFilter/.test(companio
 check('voice playback respects provider mime rate',/parseAudioFormat/.test(companionSource)&&/part\.inlineData\.mimeType/.test(companionSource));
 check('voice interruptions use gain ramps',/linearRampToValueAtTime/.test(companionSource)&&/stopPlayback\(20(?:,\s*[^)]*)?\)/.test(companionSource));
 check('voice recovers audio contexts on visibility/device changes',/visibilitychange/.test(companionSource)&&/devicechange/.test(companionSource));
-check('configured live voice is Sadachbia',read('ai-nour/src/config.js').includes("liveVoice: 'Sadachbia'")&&read('ai-nour/wrangler.production.toml').includes('LIVE_VOICE = "Sadachbia"'));
+check('configured live voice is Sadachbia',productionRuntime.liveVoice==='Sadachbia');
 check('live prompt is structured',['CORE IDENTITY AND POLICIES','CONVERSATIONAL PERSONALITY','VOICE DELIVERY','PORTFOLIO KNOWLEDGE','PRESENTATION AND TOOL USE'].every((section)=>livePromptSource.includes(section)));
 check('live introduction is natural and short',/Start like a person, not a presenter/.test(companionSource)&&/ask one genuine question/.test(companionSource));
-check('live duration defaults to ten minutes',/LIVE_SESSION_SECONDS = "600"/.test(read('ai-nour/wrangler.production.toml'))&&/MAX_LIVE_SESSION_SECONDS = "600"/.test(read('ai-nour/wrangler.production.toml')));
-check('live reservation is conservative for ten minutes',/LIVE_TOKEN_RESERVATION_PER_MINUTE_USD_MICROS = "30000"/.test(read('ai-nour/wrangler.production.toml'))&&/LIVE_TOKEN_HOLD_SECONDS = "900"/.test(read('ai-nour/wrangler.production.toml')));
+check('live duration defaults to ten minutes',productionRuntime.limits.liveSessionSeconds===600&&productionRuntime.limits.maxLiveSessionSeconds===600);
+check('live reservation is conservative for ten minutes',productionRuntime.limits.liveTokenReservationPerMinuteUsdMicros===30000&&productionRuntime.limits.liveTokenHoldMs===900000);
 check('bottom presentation bar is removed',!/ai-pres-bar/.test(companionSource)&&!/ai-pres-bar/.test(read('src/app/presentation.js'))&&!/ai-pres-bar/.test(read('src/ai-nour/companion.css')));
 check('unified Nupa pill exposes voice and presentation controls',/presentation-pause/.test(companionSource)&&/presentation-resume/.test(companionSource)&&/end-live/.test(companionSource)&&/toggleMicMute/.test(companionSource));
 check('presentation supports phrase highlighting',/getTargetForElement/.test(read('src/app/presentation.js'))&&/findTextRange/.test(read('src/app/presentation.js'))&&/quote/.test(read('ai-nour/src/tools/registry.js')));
