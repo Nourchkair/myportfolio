@@ -57,6 +57,16 @@
 - The earlier counsel approval was owner-reported for v1.9 and the earlier configuration. It has not been extended to v2.0; counsel review of the current disclosures remains pending before enabling visitor-facing email, appointment reminders, or Calendar invitations. Privacy deletion/retention enforcement remains unconfigured.
 - Verification: 242 Worker tests, 310 site checks, and 72 legal checks passed. Public health, D1, and both published policy pages returned HTTP 200.
 
+## Staged D1 retention and disclosure update — 8 December 2026 (v2.1)
+
+- English/French Privacy and Terms source was updated to **v2.1**, effective 8 December 2026. The currently published pages remain v2.0 at `6c41915e.nourchkair.pages.dev`; v2.1 has not been published. The active Worker remains `8c0e77cc-4e73-40a9-8ebf-41feffae7c30` and enforces consent `2026-12-08-v2.0`.
+- Browser and Worker source now use `2026-12-08-v2.1`; Nupa requires acceptance of the current combined Terms/Privacy version. Contact continues to use its separate versioned Privacy authorization. These source changes are not live until release.
+- Migration `0018_privacy_retention_indexes.sql` adds age-query indexes only; it has not been applied to production. The selected schedule is 365 days for inquiries/contact details, 365 days after appointment end or cancellation, 730 days for consent evidence, and 30 days for local service-email records/delivery events. The schedule is not yet proposed or approved in production D1, so automatic age-based retention remains inactive.
+- The Worker source implements bounded batches on its existing 10-minute cron. Contact details and owner linkage are scrubbed after 365 days when linked records and active work permit; a minimal contact row may remain solely to preserve consent evidence until 730 days. Active operations/requests and queued/sending emails are protected. Automatic retention does not modify Google Calendar or Sheets.
+- Counsel review of v2.1 is not confirmed; the previous owner-reported counsel approval applied to v1.9. Keep visitor transactional email, 24-hour/1-hour reminders, recovery, owner event notifications, and Calendar attendee invitations off. OAuth remains External/Testing; the daily owner summary remains enabled at 09:00 Toronto time.
+- Read-only production preflight on 8 December 2026 found 0 contacts, inquiries, bookings, consents, or deletion requests; 2 email jobs, 6 email webhook events, 9 sessions, and 81 session messages. The production retention controls are unset, and migration `0018` is pending.
+- Verification: Worker tests **245/245**, site validation **310/310**, legal validation **72/72**, and Wrangler production dry-run passed. No v2.1 Pages deployment, migration, Worker deployment, or production retention approval has occurred.
+
 The dated sections below preserve the 7 December checkpoint as a historical snapshot; they are superseded only where this update explicitly records a later verification.
 
 ## Legal and consent review

@@ -134,7 +134,7 @@ async function visitor(requestIp = testIp) {
   assert.ok(owner, JSON.stringify(data));
   const { data: session } = await call('/api/session', owner, { locale: 'en', consent: {
     age18: true, termsAccepted: true, privacyAccepted: true, acceptedAction: 'lets_explore',
-    termsVersion: '2026-12-08-v2.0', privacyVersion: '2026-12-08-v2.0', acceptedAt: new Date().toISOString()
+    termsVersion: '2026-12-08-v2.1', privacyVersion: '2026-12-08-v2.1', acceptedAt: new Date().toISOString()
   } }, origin, requestIp);
   assert.ok(session.session?.id, JSON.stringify(session));
   return { owner, sessionId: session.session.id, requestIp };

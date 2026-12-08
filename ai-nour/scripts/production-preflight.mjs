@@ -44,7 +44,7 @@ check('public owner credential is server-issued', issuedOwner.status === 200 && 
 const session = await request('/api/session', {
   method: 'POST',
   headers: { 'x-owner-token': issuedOwner.body.ownerToken || owner },
-  body: { locale: 'en', consent: { age18: true, termsAccepted: true, privacyAccepted: true, acceptedAction: 'lets_explore', termsVersion: '2026-12-08-v2.0', privacyVersion: '2026-12-08-v2.0', acceptedAt: Date.now() } }
+  body: { locale: 'en', consent: { age18: true, termsAccepted: true, privacyAccepted: true, acceptedAction: 'lets_explore', termsVersion: '2026-12-08-v2.1', privacyVersion: '2026-12-08-v2.1', acceptedAt: Date.now() } }
 });
 check('public session is created without a key', session.status === 201 && Boolean(session.body.session?.id), { status: session.status });
 const sessionId = session.body.session?.id;

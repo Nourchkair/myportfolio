@@ -221,7 +221,7 @@ if (!paid) {
   assert.deepEqual([meta.models.live, meta.models.voice], ['gemini-3.8-live', 'Sadachbia']);
   const { session } = await call('/api/session', ownerToken, { locale: 'en', consent: {
     age18: true, termsAccepted: true, privacyAccepted: true, acceptedAction: 'lets_explore',
-    termsVersion: '2026-12-08-v2.0', privacyVersion: '2026-12-08-v2.0', acceptedAt: new Date().toISOString()
+    termsVersion: '2026-12-08-v2.1', privacyVersion: '2026-12-08-v2.1', acceptedAt: new Date().toISOString()
   } });
   const request = { sessionId: session.id, locale: 'en', portfolioContext: { section: 'home' } };
   const direct = await call('/api/live/pilot-comparison-token', ownerToken, request);

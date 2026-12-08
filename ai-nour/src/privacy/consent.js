@@ -1,4 +1,4 @@
-export const CONSENT_VERSION = '2026-12-08-v2.0';
+export const CONSENT_VERSION = '2026-12-08-v2.1';
 
 function timestamp(value, fallback) {
   const parsed = typeof value === 'string' ? Date.parse(value) : Number(value);

@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { createDb } from '../src/db/index.js';
 import { loadConfig } from '../src/config.js';
 import { productionCapabilityEnabled } from '../src/controls/receptionist-capabilities.js';
-import { createPrivacyErasureService } from '../src/privacy/erasure.js';
+import { createPrivacyErasureService, RETENTION_DEFAULTS } from '../src/privacy/erasure.js';
 import { createCrmSheetsService } from '../src/services/crm-sheets.js';
 import { CRM_TABS } from '../src/services/crm-sync.js';
 
@@ -42,7 +42,7 @@ function memoryDb(sqlite) {
   return { d1, db: createDb(d1) };
 }
 
-test('migrations 0015 through 0017 upgrade fresh, schema-0010, and latest receptionist databases in order', (t) => {
+test('migrations 0015 through 0018 upgrade fresh, schema-0010, and latest receptionist databases in order', (t) => {
   const versions = migrationNames.map((name) => name.match(/^(\d{4})_/ )?.[1]);
   assert.ok(versions.every(Boolean), 'every SQL migration has a four-digit sequence');
   assert.equal(new Set(versions).size, versions.length, 'migration sequence numbers are unique');
@@ -69,10 +69,12 @@ test('migrations 0015 through 0017 upgrade fresh, schema-0010, and latest recept
   latestReceptionist.exec(migration('0015_privacy_erasure_tasks.sql'));
   latestReceptionist.exec(migration('0016_booking_intent_details.sql'));
   latestReceptionist.exec(migration('0017_google_oauth_handoff.sql'));
+  latestReceptionist.exec(migration('0018_privacy_retention_indexes.sql'));
   assert.deepEqual(latestReceptionist.prepare('PRAGMA foreign_key_check').all(), []);
   assert.equal(latestReceptionist.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='privacy_deletion_tasks'").get()?.name, 'privacy_deletion_tasks');
   assert.ok(latestReceptionist.prepare('PRAGMA table_info(crm_operations)').all().some((column) => column.name === 'booking_details'));
   assert.ok(latestReceptionist.prepare('PRAGMA table_info(google_oauth_handoffs)').all().some((column) => column.name === 'refresh_token_cipher'));
+  assert.ok(latestReceptionist.prepare("SELECT name FROM sqlite_master WHERE type='index' AND name='contacts_retention_age'").get());
 });
 
 test('production receptionist and deletion capabilities are default-deny and independent of D1 flags', () => {
@@ -115,6 +117,208 @@ test('Google Sheets deletion removes matching first-column keys and verifies the
   assert.deepEqual(sheets.rows, [['record_id', 'name'], ['keep', 'K']]);
   const failing = createCrmSheetsService({ db: {}, config: {}, google: { sheets: makeSheets(true) } });
   await assert.rejects(failing.deleteRowsByFirstColumn('Contacts', ['delete-a']), /SHEETS_DELETE_UNVERIFIED/);
+});
+
+test('automatic retention is doubly gated, D1-only, bounded, and protects active work', async (t) => {
+  const sqlite = new DatabaseSync(':memory:');
+  t.after(() => sqlite.close());
+  apply(sqlite);
+  const { d1, db } = memoryDb(sqlite);
+  const now = Date.UTC(2026, 11, 8);
+  const DAY = 86_400_000;
+  const old = now - 800 * DAY;
+  const owner = 'c'.repeat(64);
+  const googleActions = [];
+  const sheetsActions = [];
+  const privacy = createPrivacyErasureService({
+    db,
+    config: { appEnv: 'test', privacyDeletionEnabled: true, productionActivation: { enabled: true, capabilities: ['privacy_deletion'] }, google: { spreadsheetId: 'synthetic' } },
+    google: { calendar: { async cancel(...args) { googleActions.push(args); } } },
+    crmSheets: { async deleteRowsByFirstColumn(...args) { sheetsActions.push(args); } },
+    clock: () => now
+  });
+  const schedule = { contactsAndInquiriesDays: 365, appointmentsAfterEndDays: 365, consentEvidenceDays: 730, emailMetadataDays: 30 };
+  const addContact = async (id, createdAt = old) => db.createContact({
+    id, ownerHash: owner, fullName: `Private ${id}`, email: `${id}@example.invalid`, phone: '555-0100',
+    organization: 'Private Org', role: 'Visitor', timezone: 'America/Toronto', now: createdAt
+  });
+  const addInquiry = async (id, contactId, createdAt = old) => db.createInquiry({
+    id, ownerHash: owner, contactId, summary: `Private inquiry ${id}`, now: createdAt
+  });
+  const addBooking = async (id, contactId, inquiryId, { endUtc = now - 400 * DAY, status = 'confirmed', updatedAt = old } = {}) => {
+    await db.createBooking({
+      id, ownerHash: owner, slotKey: `${id}-slot`, startUtc: endUtc - 60_000, endUtc,
+      contactId, inquiryId, now: old
+    });
+    await d1.prepare('UPDATE bookings SET status=?,updated_at=? WHERE id=?').bind(status, updatedAt, id).run();
+  };
+
+  await addContact('retained-consent');
+  await addInquiry('retained-consent-inquiry', 'retained-consent');
+  await db.createConsent({ id: 'retained-consent-evidence', contactId: 'retained-consent', scope: 'contact', capturedAt: now - 400 * DAY, evidence: '{"version":"v2.1"}' });
+
+  await addContact('fully-expired');
+  await addInquiry('fully-expired-inquiry', 'fully-expired');
+  await db.createConsent({ id: 'expired-consent-evidence', contactId: 'fully-expired', scope: 'store', capturedAt: old });
+
+  await addContact('ended-appointment');
+  await addInquiry('ended-appointment-inquiry', 'ended-appointment');
+  await addBooking('ended-appointment-booking', 'ended-appointment', 'ended-appointment-inquiry');
+  await d1.prepare("INSERT INTO appointment_recovery_challenges(id,appointment_id,code_hash,created_at,expires_at) VALUES('expired-recovery','ended-appointment-booking','hash',?,?)")
+    .bind(old, old + DAY).run();
+
+  await addContact('cancelled-appointment');
+  await addInquiry('cancelled-appointment-inquiry', 'cancelled-appointment');
+  await addBooking('cancelled-appointment-booking', 'cancelled-appointment', 'cancelled-appointment-inquiry', {
+    endUtc: now + 20 * DAY, status: 'cancelled', updatedAt: now - 400 * DAY
+  });
+
+  await addContact('future-appointment');
+  await addInquiry('future-appointment-inquiry', 'future-appointment');
+  await addBooking('future-appointment-booking', 'future-appointment', 'future-appointment-inquiry', {
+    endUtc: now + 20 * DAY, status: 'confirmed'
+  });
+
+  await addContact('queued-email');
+  await addInquiry('queued-email-inquiry', 'queued-email');
+  await db.addEmailJob({
+    id: 'queued-old-inquiry-email', kind: 'inquiry_acknowledgement', toEmail: 'queued@example.invalid',
+    subject: 'Synthetic', body: 'Synthetic', inquiryId: 'queued-email-inquiry', now
+  });
+
+  await addContact('uncertain-operation');
+  await addInquiry('uncertain-operation-inquiry', 'uncertain-operation');
+  await addBooking('uncertain-operation-booking', 'uncertain-operation', 'uncertain-operation-inquiry');
+  await db.createConsent({ id: 'uncertain-operation-consent', contactId: 'uncertain-operation', scope: 'contact', capturedAt: old });
+  await d1.prepare(`INSERT INTO crm_operations(id,owner_hash,request_key,action,details_hash,target_id,state,expires_at,created_at,
+    booking_id,inquiry_id,contact_id) VALUES('uncertain-operation-row',?,'retention-op','booking','details','uncertain-operation-booking',
+    'uncertain',?,?, 'uncertain-operation-booking','uncertain-operation-inquiry',NULL)`)
+    .bind(owner, now + DAY, old).run();
+
+  await addContact('open-deletion');
+  await addInquiry('open-deletion-inquiry', 'open-deletion');
+  await d1.prepare(`INSERT INTO privacy_deletion_requests(id,contact_id,subject_hash,owner_hash,request_key_hash,source,status,created_at,updated_at)
+    VALUES('open-retention-request','open-deletion','subject-hash',?,'request-hash','owner','requested',?,?)`)
+    .bind(owner, now, now).run();
+
+  await privacy.proposeRetention(schedule);
+  const unapproved = await privacy.runAutomaticRetention({ now });
+  assert.equal(unapproved.enabled, false);
+  assert.equal(unapproved.reason, 'retention_policy_not_approved');
+  assert.ok(await db.getContact('fully-expired'));
+
+  await privacy.approveRetention({ confirmation: 'APPROVE_RETENTION_POLICY' });
+  const result = await privacy.runAutomaticRetention({ now });
+  assert.equal(result.enabled, true);
+  assert.equal(result.scope, 'nupa_database_only');
+  assert.equal(result.deleted.consentEvidence, 1);
+  assert.equal(result.deleted.appointments, 2);
+  assert.ok(result.deleted.inquiries >= 3);
+  assert.equal(result.deleted.contactsAnonymized, 1);
+  assert.equal(result.deleted.contactsDeleted, 3);
+  assert.equal(result.deleted.operations, 0); // the related uncertain operation is protected.
+
+  const anonymized = await db.getContact('retained-consent');
+  assert.equal(anonymized.full_name, '');
+  assert.equal(anonymized.owner_hash, '');
+  assert.equal(anonymized.email, null);
+  assert.equal(anonymized.source, 'retention-consent-evidence');
+  assert.equal((await db.listConsents('retained-consent')).length, 1);
+  assert.equal(await db.getContact('fully-expired'), undefined);
+  assert.equal(await db.getInquiry('fully-expired-inquiry'), undefined);
+  assert.equal(d1.prepare("SELECT COUNT(*) AS total FROM bookings WHERE id='ended-appointment-booking'").first().total, 0);
+  assert.equal(d1.prepare("SELECT COUNT(*) AS total FROM bookings WHERE id='cancelled-appointment-booking'").first().total, 0);
+  assert.equal(d1.prepare("SELECT COUNT(*) AS total FROM appointment_recovery_challenges WHERE id='expired-recovery'").first().total, 0);
+  assert.ok(await db.getContact('future-appointment'));
+  assert.ok(await db.getContact('queued-email'));
+  assert.ok(await db.getContact('uncertain-operation'));
+  assert.ok(await db.getContact('open-deletion'));
+  assert.equal((await db.listConsents('uncertain-operation')).length, 1);
+  assert.equal(d1.prepare("SELECT COUNT(*) AS total FROM bookings WHERE id='future-appointment-booking'").first().total, 1);
+  assert.equal(d1.prepare("SELECT COUNT(*) AS total FROM inquiries WHERE id IN ('queued-email-inquiry','uncertain-operation-inquiry','open-deletion-inquiry')").first().total, 3);
+  assert.deepEqual(googleActions, []);
+  assert.deepEqual(sheetsActions, []);
+  assert.deepEqual(await privacy.retentionStatus(), {
+    runAt: now,
+    scope: 'nupa_database_only',
+    deleted: result.deleted
+  });
+  assert.deepEqual(sqlite.prepare('PRAGMA foreign_key_check').all(), []);
+
+  const disabled = createPrivacyErasureService({
+    db, config: { appEnv: 'production', privacyDeletionEnabled: false, productionActivation: { enabled: true, capabilities: ['privacy_deletion'] } },
+    google: null, crmSheets: null, clock: () => now
+  });
+  assert.equal((await disabled.runAutomaticRetention({ now })).enabled, false);
+  const notAllowlisted = createPrivacyErasureService({
+    db, config: { appEnv: 'production', privacyDeletionEnabled: true, productionActivation: { enabled: true, capabilities: [] } },
+    google: null, crmSheets: null, clock: () => now
+  });
+  assert.equal((await notAllowlisted.runAutomaticRetention({ now })).reason, 'environment_or_capability_disabled');
+});
+
+test('automatic retention processes no more than its per-table batch limit and is idempotent', async (t) => {
+  const sqlite = new DatabaseSync(':memory:');
+  t.after(() => sqlite.close());
+  apply(sqlite);
+  const { db } = memoryDb(sqlite);
+  const now = Date.UTC(2026, 11, 8);
+  const old = now - 500 * 86_400_000;
+  const owner = 'd'.repeat(64);
+  const privacy = createPrivacyErasureService({
+    db,
+    config: { appEnv: 'test', privacyDeletionEnabled: true, google: {} },
+    google: null,
+    crmSheets: null,
+    clock: () => now
+  });
+  await privacy.proposeRetention(RETENTION_DEFAULTS);
+  await privacy.approveRetention({ confirmation: 'APPROVE_RETENTION_POLICY' });
+  for (const suffix of ['a', 'b']) {
+    const contactId = `batch-contact-${suffix}`;
+    await db.createContact({ id: contactId, ownerHash: owner, fullName: `Batch ${suffix}`, now: old });
+    await db.createInquiry({ id: `batch-inquiry-${suffix}`, ownerHash: owner, contactId, summary: 'Synthetic', now: old });
+  }
+
+  const first = await privacy.runAutomaticRetention({ now, limit: 1 });
+  assert.equal(first.deleted.inquiries, 1);
+  assert.equal(first.deleted.contactsDeleted, 1);
+  for (const value of Object.values(first.deleted)) assert.ok(value <= 1);
+  const second = await privacy.runAutomaticRetention({ now, limit: 1 });
+  assert.equal(second.deleted.inquiries, 1);
+  assert.equal(second.deleted.contactsDeleted, 1);
+  for (const value of Object.values(second.deleted)) assert.ok(value <= 1);
+  const final = await privacy.runAutomaticRetention({ now, limit: 1 });
+  assert.ok(Object.values(final.deleted).every((value) => value === 0));
+  assert.equal((await db.receptionistPrivacyInventory()).contacts, 0);
+  assert.equal((await db.receptionistPrivacyInventory()).inquiries, 0);
+});
+
+test('approved email-metadata period is configurable while queued and sending jobs remain protected', async (t) => {
+  const sqlite = new DatabaseSync(':memory:');
+  t.after(() => sqlite.close());
+  apply(sqlite);
+  const { d1, db } = memoryDb(sqlite);
+  const now = Date.UTC(2026, 11, 8);
+  const createdAt = now - 40 * 86_400_000;
+  await db.addEmailJob({ id: 'retained-email-job', kind: 'inquiry_acknowledgement', toEmail: 'visitor@example.invalid',
+    subject: 'Synthetic', body: 'Synthetic', status: 'accepted', now: createdAt });
+  await db.addEmailJob({ id: 'queued-email-job', kind: 'inquiry_acknowledgement', toEmail: 'queued@example.invalid',
+    subject: 'Synthetic', body: 'Synthetic', status: 'queued', now: createdAt });
+  await db.addEmailJob({ id: 'sending-email-job', kind: 'inquiry_acknowledgement', toEmail: 'sending@example.invalid',
+    subject: 'Synthetic', body: 'Synthetic', status: 'sending', now: createdAt });
+  await d1.prepare("UPDATE email_jobs SET updated_at=? WHERE id='sending-email-job'").bind(now).run();
+  await d1.prepare("INSERT INTO email_webhook_events(id,event_type,email_id,created_at) VALUES('old-email-event','delivered','message-old',?)")
+    .bind(createdAt).run();
+
+  await db.cleanup({ now, rateWindowMs: 600_000, emailMetadataDays: 45 });
+  assert.ok(await db.getEmailJob('retained-email-job'));
+  assert.equal(d1.prepare("SELECT COUNT(*) AS total FROM email_webhook_events WHERE id='old-email-event'").first().total, 1);
+  await db.cleanup({ now, rateWindowMs: 600_000, emailMetadataDays: 30 });
+  assert.equal(await db.getEmailJob('retained-email-job'), undefined);
+  assert.equal((await db.getEmailJob('queued-email-job')).status, 'queued');
+  assert.equal((await db.getEmailJob('sending-email-job')).status, 'sending'); // live sends are excluded from age cleanup.
+  assert.equal(d1.prepare("SELECT COUNT(*) AS total FROM email_webhook_events WHERE id='old-email-event'").first().total, 0);
 });
 
 test('owner-scoped request, explicit approval, verified external tasks and contact/session-only D1 erasure', async (t) => {

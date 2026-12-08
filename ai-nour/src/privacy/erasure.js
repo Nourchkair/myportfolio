@@ -4,6 +4,9 @@ import { productionCapabilityEnabled } from '../controls/receptionist-capabiliti
 
 const REF = /^[a-z0-9_-]{8,80}$/i;
 const RETENTION_KEYS = ['contactsAndInquiriesDays', 'appointmentsAfterEndDays', 'consentEvidenceDays', 'emailMetadataDays'];
+const RETENTION_BATCH_SIZE = 100;
+const ACTIVE_CASE_SQL = "status IN ('requested','approved','processing','partial')";
+const ACTIVE_OPERATION_SQL = "(o.state IN ('applying','uncertain') OR (o.state='held' AND o.expires_at>?))";
 export const RETENTION_DEFAULTS = Object.freeze({
   contactsAndInquiriesDays: 365,
   appointmentsAfterEndDays: 365,
@@ -44,7 +47,7 @@ export async function isContactErasureApproved(d1, contactId) {
 export function createPrivacyErasureService({ db, config, google, crmSheets, clock = Date.now }) {
   const d1 = db.raw;
   const now = () => clock();
-  const activeCaseSql = `status IN ('requested','approved','processing','partial')`;
+  const activeCaseSql = ACTIVE_CASE_SQL;
 
   async function retentionPolicy() {
     const raw = await db.getControl('privacy_retention_schedule');
@@ -78,6 +81,204 @@ export function createPrivacyErasureService({ db, config, google, crmSheets, clo
     await db.setControl('privacy_retention_approval', JSON.stringify(approval), approvedAt);
     await db.audit({ actor: 'admin-token', action: 'privacy.retention.approve', detail: { schedule: current.schedule }, now: approvedAt });
     return retentionPolicy();
+  }
+
+  async function retentionStatus() {
+    const value = jsonObject(await db.getControl('privacy_retention_last_run'));
+    if (!Number.isSafeInteger(value.runAt)) return null;
+    return {
+      runAt: value.runAt,
+      scope: 'nupa_database_only',
+      deleted: Object.fromEntries(['consentEvidence', 'appointments', 'inquiries', 'contactsAnonymized', 'contactsDeleted', 'operations']
+        .map((key) => [key, Number.isSafeInteger(value.deleted?.[key]) ? value.deleted[key] : 0]))
+    };
+  }
+
+  async function runAutomaticRetention({ now: stamp = now(), limit = RETENTION_BATCH_SIZE } = {}) {
+    const batchSize = Math.min(RETENTION_BATCH_SIZE, Math.max(1, Number(limit) || RETENTION_BATCH_SIZE));
+    if (!config.privacyDeletionEnabled || !productionCapabilityEnabled(config, 'privacy_deletion')) {
+      return { enabled: false, reason: 'environment_or_capability_disabled', scope: 'nupa_database_only' };
+    }
+    const policy = await retentionPolicy();
+    if (!policy.approved) return { enabled: false, reason: 'retention_policy_not_approved', scope: 'nupa_database_only' };
+
+    const contactCutoff = stamp - policy.schedule.contactsAndInquiriesDays * 86_400_000;
+    const appointmentCutoff = stamp - policy.schedule.appointmentsAfterEndDays * 86_400_000;
+    const consentCutoff = stamp - policy.schedule.consentEvidenceDays * 86_400_000;
+    const activeOperation = ACTIVE_OPERATION_SQL;
+    const bookingEligible = `(
+      (b.status='confirmed' AND b.end_utc<=?) OR
+      (b.status='cancelled' AND b.updated_at<=?)
+    )`;
+    const statements = [
+      d1.prepare(`DELETE FROM consents WHERE id IN (
+        SELECT c.id FROM consents c
+        WHERE c.captured_at<?
+          AND NOT EXISTS (SELECT 1 FROM privacy_deletion_requests p WHERE p.contact_id=c.contact_id AND ${activeCaseSql})
+          AND NOT EXISTS (
+            SELECT 1 FROM crm_operations o
+            WHERE (
+              o.contact_id=c.contact_id
+              OR o.inquiry_id IN (SELECT i.id FROM inquiries i WHERE i.contact_id=c.contact_id)
+              OR o.booking_id IN (
+                SELECT b.id FROM bookings b
+                WHERE b.contact_id=c.contact_id OR b.inquiry_id IN (
+                  SELECT i.id FROM inquiries i WHERE i.contact_id=c.contact_id
+                )
+              )
+              OR o.target_id IN (
+                SELECT i.id FROM inquiries i WHERE i.contact_id=c.contact_id
+                UNION SELECT b.id FROM bookings b
+                  WHERE b.contact_id=c.contact_id OR b.inquiry_id IN (
+                    SELECT i.id FROM inquiries i WHERE i.contact_id=c.contact_id
+                  )
+              )
+            ) AND ${activeOperation}
+          )
+        ORDER BY c.captured_at,c.id
+        LIMIT ?
+      )`).bind(consentCutoff, stamp, batchSize),
+      d1.prepare(`DELETE FROM bookings WHERE id IN (
+        SELECT b.id FROM bookings b
+        WHERE ${bookingEligible}
+          AND NOT EXISTS (
+            SELECT 1 FROM crm_operations o
+            WHERE (o.booking_id=b.id OR o.target_id=b.id
+              OR (b.inquiry_id IS NOT NULL AND o.inquiry_id=b.inquiry_id)
+              OR (b.contact_id IS NOT NULL AND o.contact_id=b.contact_id))
+              AND ${activeOperation}
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM email_jobs e WHERE e.status IN ('queued','sending')
+              AND (e.appointment_id=b.id OR (b.inquiry_id IS NOT NULL AND e.inquiry_id=b.inquiry_id))
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM privacy_deletion_requests p
+            WHERE p.contact_id=COALESCE(b.contact_id,(SELECT i.contact_id FROM inquiries i WHERE i.id=b.inquiry_id))
+              AND ${activeCaseSql}
+          )
+        ORDER BY CASE WHEN b.status='cancelled' THEN b.updated_at ELSE b.end_utc END,b.id
+        LIMIT ?
+      )`).bind(appointmentCutoff, appointmentCutoff, stamp, batchSize),
+      d1.prepare(`DELETE FROM inquiries WHERE id IN (
+        SELECT i.id FROM inquiries i
+        WHERE i.created_at<=?
+          AND NOT EXISTS (
+            SELECT 1 FROM bookings b
+            WHERE b.inquiry_id=i.id OR (i.contact_id IS NOT NULL AND b.contact_id=i.contact_id)
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM crm_operations o
+            WHERE (o.inquiry_id=i.id OR o.target_id=i.id OR (i.contact_id IS NOT NULL AND o.contact_id=i.contact_id))
+              AND ${activeOperation}
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM email_jobs e
+            WHERE e.status IN ('queued','sending')
+              AND (e.inquiry_id=i.id OR e.appointment_id IN (
+                SELECT b.id FROM bookings b WHERE b.inquiry_id=i.id OR (i.contact_id IS NOT NULL AND b.contact_id=i.contact_id)
+              ))
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM privacy_deletion_requests p
+            WHERE p.contact_id=i.contact_id AND ${activeCaseSql}
+          )
+        ORDER BY i.created_at,i.id
+        LIMIT ?
+      )`).bind(contactCutoff, stamp, batchSize),
+      d1.prepare(`UPDATE contacts SET
+        owner_hash='',full_name='',email=NULL,phone=NULL,organization=NULL,role=NULL,locale='en',timezone=NULL,
+        source='retention-consent-evidence',consent_status='none',updated_at=?
+        WHERE id IN (
+          SELECT c.id FROM contacts c
+          WHERE c.created_at<=? AND c.source!='retention-consent-evidence'
+            AND EXISTS (SELECT 1 FROM consents s WHERE s.contact_id=c.id)
+            AND NOT EXISTS (SELECT 1 FROM inquiries i WHERE i.contact_id=c.id)
+            AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.contact_id=c.id)
+            AND NOT EXISTS (
+              SELECT 1 FROM crm_operations o
+              WHERE (
+                o.contact_id=c.id
+                OR o.inquiry_id IN (SELECT i.id FROM inquiries i WHERE i.contact_id=c.id)
+                OR o.booking_id IN (
+                  SELECT b.id FROM bookings b
+                  WHERE b.contact_id=c.id OR b.inquiry_id IN (
+                    SELECT i.id FROM inquiries i WHERE i.contact_id=c.id
+                  )
+                )
+                OR o.target_id IN (
+                  SELECT i.id FROM inquiries i WHERE i.contact_id=c.id
+                  UNION SELECT b.id FROM bookings b
+                    WHERE b.contact_id=c.id OR b.inquiry_id IN (
+                      SELECT i.id FROM inquiries i WHERE i.contact_id=c.id
+                    )
+                )
+              ) AND ${activeOperation}
+            )
+            AND NOT EXISTS (SELECT 1 FROM privacy_deletion_requests p WHERE p.contact_id=c.id AND ${activeCaseSql})
+          ORDER BY c.created_at,c.id
+          LIMIT ?
+        )`).bind(stamp, contactCutoff, stamp, batchSize),
+      d1.prepare(`DELETE FROM contacts WHERE id IN (
+        SELECT c.id FROM contacts c
+        WHERE c.created_at<=?
+          AND NOT EXISTS (SELECT 1 FROM inquiries i WHERE i.contact_id=c.id)
+          AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.contact_id=c.id)
+          AND NOT EXISTS (SELECT 1 FROM consents s WHERE s.contact_id=c.id)
+          AND NOT EXISTS (
+            SELECT 1 FROM crm_operations o
+            WHERE (
+              o.contact_id=c.id
+              OR o.inquiry_id IN (SELECT i.id FROM inquiries i WHERE i.contact_id=c.id)
+              OR o.booking_id IN (
+                SELECT b.id FROM bookings b
+                WHERE b.contact_id=c.id OR b.inquiry_id IN (
+                  SELECT i.id FROM inquiries i WHERE i.contact_id=c.id
+                )
+              )
+              OR o.target_id IN (
+                SELECT i.id FROM inquiries i WHERE i.contact_id=c.id
+                UNION SELECT b.id FROM bookings b
+                  WHERE b.contact_id=c.id OR b.inquiry_id IN (
+                    SELECT i.id FROM inquiries i WHERE i.contact_id=c.id
+                  )
+              )
+            ) AND ${activeOperation}
+          )
+          AND NOT EXISTS (SELECT 1 FROM privacy_deletion_requests p WHERE p.contact_id=c.id AND ${activeCaseSql})
+        ORDER BY c.created_at,c.id
+        LIMIT ?
+      )`).bind(contactCutoff, stamp, batchSize),
+      d1.prepare(`DELETE FROM crm_operations WHERE id IN (
+        SELECT o.id FROM crm_operations o
+        WHERE o.created_at<=?
+          AND NOT ${activeOperation}
+          AND (
+            (o.booking_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.id=o.booking_id))
+            OR (o.inquiry_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM inquiries i WHERE i.id=o.inquiry_id))
+            OR (o.action IN ('booking','reschedule','cancel') AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.id=o.target_id))
+            OR (o.action='inquiry' AND NOT EXISTS (SELECT 1 FROM inquiries i WHERE i.id=o.target_id))
+            OR (o.contact_id IS NOT NULL AND (
+              NOT EXISTS (SELECT 1 FROM contacts c WHERE c.id=o.contact_id)
+              OR EXISTS (SELECT 1 FROM contacts c WHERE c.id=o.contact_id AND c.source='retention-consent-evidence')
+            ))
+          )
+        ORDER BY o.created_at,o.id
+        LIMIT ?
+      )`).bind(contactCutoff, stamp, batchSize)
+    ];
+    const results = await d1.batch(statements);
+    const deleted = {
+      consentEvidence: Number(results[0]?.meta?.changes || 0),
+      appointments: Number(results[1]?.meta?.changes || 0),
+      inquiries: Number(results[2]?.meta?.changes || 0),
+      contactsAnonymized: Number(results[3]?.meta?.changes || 0),
+      contactsDeleted: Number(results[4]?.meta?.changes || 0),
+      operations: Number(results[5]?.meta?.changes || 0)
+    };
+    const report = { runAt: stamp, scope: 'nupa_database_only', schedule: policy.schedule, deleted };
+    await db.setControl('privacy_retention_last_run', JSON.stringify(report), stamp);
+    return { enabled: true, ...report };
   }
 
   async function isSuppressed(contactId) {
@@ -379,5 +580,5 @@ export function createPrivacyErasureService({ db, config, google, crmSheets, clo
     return getCase(caseId);
   }
 
-  return { retentionPolicy, proposeRetention, approveRetention, isSuppressed, requestDeletion, approveDeletion, rejectDeletion, getCase, listCases, processCase, recordManualOutcome };
+  return { retentionPolicy, retentionStatus, proposeRetention, approveRetention, runAutomaticRetention, isSuppressed, requestDeletion, approveDeletion, rejectDeletion, getCase, listCases, processCase, recordManualOutcome };
 }

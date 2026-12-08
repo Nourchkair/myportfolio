@@ -1,6 +1,6 @@
 # Nupa (formerly AI Nour) production deployment
 
-Status (8 December 2026): **Public Nupa contact and booking are enabled. Bilingual Terms and Privacy are v2.0; daily aggregate owner summaries are on, while visitor emails and Calendar attendee invitations remain gated.** Worker `ai-nour-production` version `8c0e77cc-4e73-40a9-8ebf-41feffae7c30` is active at 100% and enforces consent `2026-12-08-v2.0`. Latest Pages deployment: [`6c41915e.nourchkair.pages.dev`](https://6c41915e.nourchkair.pages.dev). Production inquiry, availability, booking, change, Google-write flags, Sheets sync, and multi-calendar FreeBusy are enabled. An admin-only production synthetic test created, verified, rescheduled, and cancelled a temporary Calendar Meet event without guests, and created/cleaned up a temporary Sheet. Both temporary synthetic-write gates are off. OAuth remains External/Testing; the authorized four-scope Operations token passed a live refresh/scope check, but Testing grants may expire after seven days. Visitor transactional email, 24-hour/1-hour reminders, recovery, owner event notifications, and Calendar attendee invitations remain off pending current disclosure review. The owner summary contains aggregate activity/usage information daily at 09:00 Toronto time, without visitor details. Privacy retention/deletion enforcement is not configured. See [`../../docs/phase-2.9-v1.9-release-readiness.md`](../../docs/phase-2.9-v1.9-release-readiness.md), [`oauth-production-readiness.md`](oauth-production-readiness.md), and [`../../docs/oauth-email-counsel-review.md`](../../docs/oauth-email-counsel-review.md).
+Status (8 December 2026): **Production remains on bilingual Terms and Privacy v2.0; owner-only daily aggregate summaries are enabled, while visitor emails and Calendar attendee invitations remain gated.** The active Worker is `8c0e77cc-4e73-40a9-8ebf-41feffae7c30` and enforces consent `2026-12-08-v2.0`; latest published Pages deployment is `6c41915e.nourchkair.pages.dev`. Public contact and booking, inquiry/availability/change workflows, Google writes, Sheets sync, and multi-calendar FreeBusy are enabled. Both temporary synthetic-write gates are off after testing. OAuth remains External/Testing; the authorized four-scope Operations token passed a live refresh/scope check, but Testing grants may expire after seven days. Visitor transactional email, 24-hour/1-hour reminders, recovery, owner event notifications, and Calendar attendee invitations remain off pending disclosure review. The owner summary contains aggregate activity/usage information daily at 09:00 Toronto time, without visitor details. The v2.1 policy, consent version, and bounded D1-retention Worker changes are staged in source only. Production D1 has no retention schedule proposal or approval, migration `0018` is unapplied, and no v2.1 Pages or Worker deployment has occurred. See [`../../docs/phase-2.9-v1.9-release-readiness.md`](../../docs/phase-2.9-v1.9-release-readiness.md), [`oauth-production-readiness.md`](oauth-production-readiness.md), and [`../../docs/oauth-email-counsel-review.md`](../../docs/oauth-email-counsel-review.md).
 
 > Historical deployment snapshots and test results below are preserved as dated evidence. For current access, integration and release status, use the latest 8 December 2026 checkpoint above and in the phase 2.9 readiness record.
 
@@ -44,13 +44,13 @@ The portfolio, Nupa API, and standalone Contact/booking workflows are public. Nu
 | Resource | Value |
 | --- | --- |
 | Worker | `ai-nour-production` |
-| Worker version | `fd236e0b-2c45-43e9-b577-81c2feb5262d` (100% traffic, 8 December 2026) |
+| Worker version | `8c0e77cc-4e73-40a9-8ebf-41feffae7c30` (100% traffic, 8 December 2026) |
 | Custom domain | `api.nourchkair.com` |
 | D1 database | `ai-nour-production` |
 | D1 ID | `a1fa8975-2a79-4b56-b96e-ecf814eeaa02` |
 | D1 region | ENAM |
 | Pages project | `nourchkair` |
-| Latest Pages deployment | `c65f2041-b1d8-4759-86dc-bc32247f1019` / `https://c65f2041.nourchkair.pages.dev` (source `37445d2`) |
+| Latest Pages deployment | `6c41915e.nourchkair.pages.dev` |
 
 Development and production are isolated: local D1, local Worker, and local admin remain separate from the production D1 and Worker.
 
@@ -82,10 +82,10 @@ The production callback dispatch is deployed but deliberately disabled by `GOOGL
 
 ## 3c. Legal pages, consent and voice policy
 
-- The current published bilingual Terms and Privacy are version 2.0, effective 8 December 2026. Worker `8c0e77cc-4e73-40a9-8ebf-41feffae7c30` enforces consent `2026-12-08-v2.0`.
+- The current published bilingual Terms and Privacy are version 2.0, effective 8 December 2026. The active Worker enforces consent `2026-12-08-v2.0`. Version 2.1 and automatic D1 retention are staged but not deployed; the production D1 schedule is unset/unapproved.
 - Nupa requires one combined **18+ eligibility and Terms/Privacy acceptance** before processing. There is no separate age checkbox, date-of-birth collection, identity check or age pop-up. The portfolio remains available to everyone without accepting the AI terms.
 - Separate microphone consent is requested per tab. Contact and appointment workflows retain contextual consent checks.
-- Historical deployments used consent `2026-11-27-v1.4` and `2026-12-06-v1.9`; both are superseded by the verified v2.0 Worker release.
+- Historical deployments used consent `2026-11-27-v1.4` and `2026-12-06-v1.9`; production currently uses `2026-12-08-v2.0`.
 - Live sessions default to **600 seconds** (10 minutes), with a **$0.30** reservation and a 15-minute hold. Current production config caps are **$2.00 per day** and **$15.00 per UTC calendar month**. Sadachbia is the configured voice. Production limits are **20 daily token mints**, **8 Live attempts per client / 16 global per 10 minutes**, **2 concurrent usable tokens / 1 active session per owner**. Explicit end retains the full reservation and the concurrency lease until the provider token expires; measured reconciliation applies only after provider expiry.
 - Voice errors distinguish daily budget (local reset time), cumulative exhaustion, microphone permission, missing device, rate limit, disabled voice, provider failure, network failure and session expiry. No raw provider or financial details are shown.
 - Data/retention audit: `docs/legal-data-audit.md`.
@@ -141,7 +141,7 @@ Routine operations available without Cloudflare:
 
 1. Keep visitor transactional email, reminders, recovery, owner event notifications, and Google Calendar attendee invitations off until the current English/French disclosure review explicitly covers their activation and the owner separately authorizes their flags.
 2. OAuth remains External/Testing. Its authorized refresh token may expire after seven days; monitor authorization health and repeat owner reauthorization if needed. Do not publish or submit OAuth verification as part of this release.
-3. Privacy retention/deletion enforcement remains off pending a separately approved retention policy and production capability. Do not imply automatic erasure or a scheduled backup.
+3. Privacy retention/deletion enforcement remains off until v2.1 is released, migration `0018` is applied, and the selected schedule is separately proposed and approved in production D1. Do not imply automatic erasure or a scheduled backup before those steps are verified.
 4. Continue monitoring public contact/booking writes, Calendar reconciliation, D1→Sheets sync, rate limits, and spend caps. Public availability and synthetic Calendar Meet creation were smoke-tested; no real visitor booking was created.
 
 ## 6. Monitoring

@@ -71,6 +71,10 @@ Use the private admin workflow and approved, owner-scoped references. Never use 
 - Existing scheduled cleanup separately expires conversation sessions after seven inactive days and removes eligible email/webhook/operational records after 30 days. Queued/sending email jobs are excluded. Cleanup can lag if the scheduled Worker does not execute.
 - This procedure does not activate feature flags, email, CRM writes, Calendar writes, deletion, managed D1 migrations, or provider accounts.
 
+## D. Staged operational update — 8 December 2026
+
+The owner selected the 365/365/730/30-day targets and authorized implementation for Nupa D1 only. Source now contains bounded automatic retention and the v2.1 bilingual disclosure, but neither has been deployed or published. Production D1 has no retention proposal or approval, migration `0018` is unapplied, and the live Worker remains on consent v2.0; therefore age-based CRM deletion is still inactive in production. Once released and separately approved in production, the schedule will cover inquiries/contact details after 365 days, appointments 365 days after end/cancellation, consent evidence after 730 days, and local service-email records/delivery events after 30 days. Contact details and owner linkage will be scrubbed when eligible; a minimal row may remain until associated consent evidence expires. Active requests/operations and queued/sending mail can defer cleanup. Google Calendar/Sheets, provider, delivered-email, and inbox copies remain outside the job. This engineering record is not counsel approval or a claim that external copies are deleted.
+
 ## Official guidance reviewed
 
 - OPC, [Responding to access to information requests under PIPEDA](https://www.priv.gc.ca/en/privacy-topics/accessing-personal-information/obligations-for-organizations/02_05_d_54_ati_02/).

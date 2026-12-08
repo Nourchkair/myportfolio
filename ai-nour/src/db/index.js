@@ -970,18 +970,19 @@ export function createDb(d1) {
     return Number(row?.total || 0);
   }
 
-  async function cleanup({ now, rateWindowMs }) {
+  async function cleanup({ now, rateWindowMs, emailMetadataDays = 30 }) {
     const expiredSessions = await deleteExpiredSessions(now);
     const staleRates = await d1.prepare('DELETE FROM rate_limits WHERE window_start < ?').bind(now - rateWindowMs).run();
     const staleLeases = await d1.prepare('DELETE FROM live_session_leases WHERE expires_at < ?').bind(now).run();
     const oldEvents = await d1.prepare('DELETE FROM ops_events WHERE created_at < ?').bind(now - 30 * 86_400_000).run();
     const staleEmailJobs = await resetStaleEmailJobs({ before: now - 10 * 60_000, now });
+    const emailRetentionMs = Math.max(30, Math.min(3650, Number(emailMetadataDays) || 30)) * 86_400_000;
     const oldEmailJobs = await d1.prepare(
       "DELETE FROM email_jobs WHERE created_at < ? AND status NOT IN ('queued','sending')"
-    ).bind(now - 30 * 86_400_000).run();
+    ).bind(now - emailRetentionMs).run();
     const oldEmailEvents = await d1.prepare(
       'DELETE FROM email_webhook_events WHERE created_at < ?'
-    ).bind(now - 30 * 86_400_000).run();
+    ).bind(now - emailRetentionMs).run();
     const expiredRecoveryCodes = await d1.prepare(
       'UPDATE appointment_recovery_challenges SET encrypted_code=NULL WHERE expires_at<=? AND encrypted_code IS NOT NULL'
     ).bind(now).run();

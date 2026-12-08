@@ -152,11 +152,23 @@ export function registerAdminRoutes(router, services) {
     requireAdmin(request, config);
     const policy = await readPolicy(db);
     const retentionPolicy = privacy ? await privacy.retentionPolicy() : null;
+    const retentionCleanup = privacy ? await privacy.retentionStatus() : null;
+    const automaticRetentionEnabled = Boolean(config.privacyDeletionEnabled && retentionPolicy?.approved);
     return json({
       inventory: await db.receptionistPrivacyInventory(),
       retention: { days: policy.retentionDays, state: policy.retentionDays === null ? 'unset' : 'proposed_not_enforced', enforced: false },
       retentionPolicy,
-      deletion: { available: Boolean(config.privacyDeletionEnabled && retentionPolicy?.approved), mode: config.privacyDeletionEnabled && retentionPolicy?.approved ? 'explicit_admin_task' : 'disabled', ownerApprovalRequired: true, environmentEnabled: Boolean(config.privacyDeletionEnabled) }
+      retentionCleanup,
+      deletion: {
+        available: automaticRetentionEnabled,
+        mode: automaticRetentionEnabled ? 'automatic_age_based_and_explicit_admin_task' : 'disabled',
+        scope: 'nupa_database_only',
+        automaticRetentionEnabled,
+        automaticDeleteRequiresPerRecordApproval: false,
+        ownerApprovalRequired: true,
+        ownerApprovalAppliesToExplicitRequests: true,
+        environmentEnabled: Boolean(config.privacyDeletionEnabled)
+      }
     });
   });
 

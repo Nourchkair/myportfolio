@@ -202,13 +202,23 @@ export function createApp(env) {
     const now = Date.now();
     try {
       if (env.VOICE_GATEWAY) await createGatewayLedger(env.DB, config).cleanup(now);
-      const result = await db.cleanup({ now, rateWindowMs: config.limits.rateLimitWindowMs });
+      const retentionPolicy = await services.privacy.retentionPolicy();
+      const emailMetadataDays = config.privacyDeletionEnabled && retentionPolicy.approved
+        ? retentionPolicy.schedule.emailMetadataDays
+        : 30;
+      const result = await db.cleanup({ now, rateWindowMs: config.limits.rateLimitWindowMs, emailMetadataDays });
       const googleOAuthHandoffs = config.google.oauthHandoffEnabled && config.google.oauthHandoffSecret && config.google.oauthOperatorToken
         ? await services.googleOAuth.cleanup(now)
         : 0;
       const liveSettlement = await services.cost.settleExpiredLiveTokens({ now });
       const textSettlement = await services.cost.settleExpiredTextReservations({ now });
       let reminders = [], emails = [];
+      let retention = { enabled: false, reason: 'not_configured', scope: 'nupa_database_only' };
+      try {
+        retention = await services.privacy.runAutomaticRetention({ now });
+      } catch (error) {
+        retention = { enabled: false, reason: 'cleanup_failed', error: String(error?.message || error).slice(0, 120), scope: 'nupa_database_only' };
+      }
       if (config.crmWritesEnabled) await services.crm.cleanup();
       if (config.email.sendEnabled) {
         await emailService.queueDaily({ db, now });
@@ -218,7 +228,7 @@ export function createApp(env) {
       await db.logEvent({
         level: 'info',
         event: 'scheduled.cleanup',
-        detail: { ...result, reminders: reminders.length, emails: emails.length, liveSettlement, textSettlement, googleOAuthHandoffs },
+        detail: { ...result, retention, reminders: reminders.length, emails: emails.length, liveSettlement, textSettlement, googleOAuthHandoffs },
         now
       });
     } catch (error) {

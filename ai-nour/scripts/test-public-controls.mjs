@@ -14,7 +14,7 @@ const env = Object.fromEntries(fs.readFileSync(path.join(root, '.dev.vars'), 'ut
 }));
 const results = [];
 const check = (name, pass, detail = {}) => results.push({ name, pass: Boolean(pass), detail });
-const consent = { age18: true, termsAccepted: true, privacyAccepted: true, acceptedAction: 'lets_explore', termsVersion: '2026-12-08-v2.0', privacyVersion: '2026-12-08-v2.0', acceptedAt: Date.now() };
+const consent = { age18: true, termsAccepted: true, privacyAccepted: true, acceptedAction: 'lets_explore', termsVersion: '2026-12-08-v2.1', privacyVersion: '2026-12-08-v2.1', acceptedAt: Date.now() };
 const oldConsent = { ...consent, termsVersion: '2026-11-27-v1.3', privacyVersion: '2026-11-27-v1.3' };
 
 async function call(pathname, { method = 'GET', owner = '', body, admin = false, ip = '203.0.113.10' } = {}) {

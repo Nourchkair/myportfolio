@@ -8,6 +8,8 @@
 
 **Approval:** Nour approved the earlier release on 27 November 2026 under the former AI Nour name: eligibility is 18+, eligibility is combined with Terms/Privacy acceptance, Live sessions are 5 minutes, and voice errors distinguish budget, microphone, network, provider, session and disabled states. The portfolio remains available to everyone. The Nupa identity update preserved those provisions at version 1.2; the public-access update published them at version 1.3; the paid-tier and simplified-onboarding update publishes them at version 1.4.
 
+**Staged retention update (8 December 2026):** Source now contains the bilingual Privacy Policy v2.1 and Worker implementation for D1-only retention at 365/365/730/30 days, with active-work protections and external Google/provider copies excluded. Neither is deployed: production remains on v2.0, migration `0018` is unapplied, and the D1 schedule is unset/unapproved. See [`phase-2.9-v1.9-release-readiness.md`](phase-2.9-v1.9-release-readiness.md) and [`privacy-response-procedure-v1.5.md`](privacy-response-procedure-v1.5.md) for the staged release record.
+
 This is an engineering/privacy audit, not a legal opinion. Canadian counsel should review the final texts, and French counsel should review the French version, before public launch.
 
 ## 1. Data inventory
