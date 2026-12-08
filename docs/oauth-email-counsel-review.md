@@ -1,17 +1,17 @@
 # Counsel review brief: Google OAuth and transactional email
 
 **Prepared:** 8 December 2026
-**Purpose:** Factual review aid for counsel after the public Contact/booking release, addressing staged v2.1 disclosures before enabling visitor-facing email or Calendar invitations. This is not legal advice or proposed policy language.
+**Purpose:** Factual review aid for counsel after the public Contact/booking and v2.1 disclosure release, before enabling visitor-facing email or Calendar invitations. This is not legal advice or proposed policy language.
 
 **Review status:** The owner reported that counsel approved v1.9 and the then-current configuration. That review predates public Contact/booking, Google-operation activation, and later disclosures. The owner has asked to confirm that visitor reminders are covered by the current disclosures. Counsel review of v2.1 is pending; no counsel correspondence was reviewed here. Keep visitor-facing email and Calendar invitations gated until review is confirmed.
 
-## Published v2.0 disclosure and staged v2.1 draft
+## Current published v2.1 disclosure
 
-- The English and French Privacy Policy and Terms currently published are version 2.0, effective 8 December 2026. Production Worker `8c0e77cc-4e73-40a9-8ebf-41feffae7c30` enforces consent `2026-12-08-v2.0`. Version 2.1 policy and browser/Worker consent changes are staged but not published/deployed.
+- The English and French Privacy Policy and Terms currently published are version 2.1, effective 8 December 2026. Production Worker `e87879d2-a84e-4933-ae6a-13cd231f261e` enforces consent `2026-12-08-v2.1`.
 - Privacy Policy §3 describes booking data and says that, if enabled, appointment email may include confirmations, changes, 24-hour and 1-hour reminders, or recovery codes sent to the booking email. It says reminders are currently disabled.
 - Privacy Policy §4 says Google Workspace (Calendar, Sheets, or Drive) may be used when enabled; Resend handles service email. It discloses the active daily 09:00 Toronto-time owner report, including aggregate activity counts and AI usage/cost estimates but no visitor names, contact details, messages, or appointment details. Visitor email remains disabled.
 - Terms §3 describes conditional 24-hour and 1-hour reminders and says they are currently off. Terms §5 points to the owner’s aggregate activity and AI-usage summary.
-- The proposed v2.1 English/French copy adds automatic D1-only age-based cleanup: 365/365/730/30-day periods, a minimal consent-evidence row, and the exclusion of Google/provider/inbox copies. The published v2.0 policy remains the live disclosure. Both source versions say no automated backup schedule is active and reminders are off.
+- The v2.1 English/French policy discloses automatic D1-only age-based cleanup: 365/365/730/30-day periods, a minimal consent-evidence row, and the exclusion of Google/provider/inbox copies. It also says no automated backup schedule is active and reminders are off.
 - Branding links point to the public homepage, Privacy Policy, and Terms on `nourchkair.com`. The owner reports Search Console domain ownership was verified by DNS TXT through Cloudflare; the TXT value is not recorded.
 
 ## Production facts at brief preparation (8 December 2026, before limited public rollout)
@@ -33,8 +33,8 @@
 - Public Contact/inquiries, availability, booking/changes, Google Calendar writes, Google writes, and Sheets sync are now enabled. The Operations OAuth grant passed a production refresh/scope check; OAuth remains External/Testing.
 - Public contact and read-only availability smoke tests passed. A production synthetic Sheet was cleaned up, and a no-guest Calendar Meet event was created, verified, rescheduled, and cancelled. Temporary synthetic-write gates are off again.
 - `EMAIL_SEND_ENABLED=true`. The activity-summary D1 flag, production capability, and preference are on; the owner receives a daily aggregate report at 09:00 Toronto time. Visitor transactional email and reminder flags are false, and production does not allow the `reminders` capability. Recovery, per-booking owner notifications, and Calendar attendee invitations remain gated.
-- The staged v2.1 English/French disclosures identify conditional 24-hour and 1-hour appointment reminders and the active owner summary. The earlier owner-reported v1.9 counsel approval does not itself confirm these revised disclosures or authorize opening visitor-email or attendee-invitation gates. Obtain explicit review before enabling them.
-- The selected D1 retention schedule is staged in source/configuration but not active in production. The 365/365/730/30-day schedule is not yet proposed or approved in production D1; migration `0018` and v2.1 Worker/Pages deployments remain pending. Google Calendar/Sheets, delivered messages, provider and inbox copies are excluded from the proposed job.
+- The published v2.1 English/French disclosures identify conditional 24-hour and 1-hour appointment reminders and the active owner summary. The earlier owner-reported v1.9 counsel approval does not itself confirm these revised disclosures or authorize opening visitor-email or attendee-invitation gates. Obtain explicit review before enabling them.
+- The selected D1 retention schedule is active in production. The 365/365/730/30-day schedule was explicitly approved in production D1 at 2026-12-08 14:54:54 UTC, after migration `0018` and v2.1 Worker/Pages deployment. Google Calendar/Sheets, delivered messages, provider and inbox copies are excluded from the job.
 - Visitor transactional-email and reminder flags remain false, the production `reminders` capability remains absent, and Calendar attendee invitations remain off. Retention does not enable visitor messaging.
 
 ## Google OAuth data and intended operational use
@@ -42,7 +42,7 @@
 - The Operations OAuth app remains External/Testing. Its Data Access configuration and source request contain four scopes: `spreadsheets`, `calendar.events`, `calendar.events.freebusy`, and `drive.file`. Gmail, Docs, and CalendarList scopes are absent.
 - The intended owner-authorized Operations use recorded in the release plan is: CRM data in the configured Google Sheet; availability checks and booking-event operations on configured Calendars; and app-created Drive files/backups. Visitors do not sign in to Google for these Operations features.
 - The authorized Operations grant passed production refresh/scope checks. Google writes, Sheets sync, multi-calendar FreeBusy, and public booking/contact are active; OAuth handoff remains off. Visitors do not sign in to Google.
-- Calendar attendee invitations remain off. The current Google Workspace use and visitor data placed in the owner’s Sheet or Calendar should be reviewed against the proposed v2.1 disclosure before publication.
+- Calendar attendee invitations remain off. The current Google Workspace use and visitor data placed in the owner’s Sheet or Calendar should be reviewed against the published v2.1 disclosure.
 
 ## Review topics
 
@@ -53,4 +53,4 @@
 
 ## Approval boundary
 
-The owner directed preparation of v2.1 and the staged source uses the new consent version, but v2.1 has not been published/deployed and counsel review is not confirmed. This record does not independently verify counsel’s advice and is not legal advice. It does not authorize OAuth verification submission, enabling visitor email workflows, or opening Calendar attendee-invitation gates.
+The owner directed publication of v2.1 and the production Worker enforces the new consent version, but counsel review is not confirmed. This record does not independently verify counsel’s advice and is not legal advice. It does not authorize OAuth verification submission, enabling visitor email workflows, or opening Calendar attendee-invitation gates.

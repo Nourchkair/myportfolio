@@ -64,16 +64,16 @@ Use the private admin workflow and approved, owner-scoped references. Never use 
 - Review whether access, consent, retention, vendor controls, or the public disclosure needs correction. Update individuals/regulators when legally required.
 - Close only after the risk and outstanding actions are reviewed. Preserve incident records for the required statutory period, then securely dispose of them under the applicable retention decision.
 
-## C. Current implementation boundaries
+## C. Implementation boundaries at original review (superseded by section D)
 
 - The application has a manual, owner-scoped privacy-request workflow with explicit administrator review and per-target outcomes. External Sheets, Calendar, Resend and administrator-inbox outcomes require separate verification.
-- The source target schedule is 365 days for contacts/inquiries, 365 days after appointment completion/cancellation, 730 days for consent evidence, and 30 days for email metadata. These are approved targets, not a currently running CRM age-deletion job. They have not been written to managed production D1 by this review.
+- At the time of that review, the source target schedule was 365 days for contacts/inquiries, 365 days after appointment completion/cancellation, 730 days for consent evidence, and 30 days for email metadata. They were not then active in managed production D1.
 - Existing scheduled cleanup separately expires conversation sessions after seven inactive days and removes eligible email/webhook/operational records after 30 days. Queued/sending email jobs are excluded. Cleanup can lag if the scheduled Worker does not execute.
 - This procedure does not activate feature flags, email, CRM writes, Calendar writes, deletion, managed D1 migrations, or provider accounts.
 
-## D. Staged operational update — 8 December 2026
+## D. Operational update — 8 December 2026
 
-The owner selected the 365/365/730/30-day targets and authorized implementation for Nupa D1 only. Source now contains bounded automatic retention and the v2.1 bilingual disclosure, but neither has been deployed or published. Production D1 has no retention proposal or approval, migration `0018` is unapplied, and the live Worker remains on consent v2.0; therefore age-based CRM deletion is still inactive in production. Once released and separately approved in production, the schedule will cover inquiries/contact details after 365 days, appointments 365 days after end/cancellation, consent evidence after 730 days, and local service-email records/delivery events after 30 days. Contact details and owner linkage will be scrubbed when eligible; a minimal row may remain until associated consent evidence expires. Active requests/operations and queued/sending mail can defer cleanup. Google Calendar/Sheets, provider, delivered-email, and inbox copies remain outside the job. This engineering record is not counsel approval or a claim that external copies are deleted.
+The owner selected and approved the 365/365/730/30-day schedule for Nupa D1 only. Bilingual policy/consent v2.1 is published and enforced by the production Worker; migration `0018` is applied. The retention schedule was proposed and explicitly approved through the production admin API at 2026-12-08 14:54:54 UTC. As of the 15:00 UTC admin check, status reported automatic retention enabled with scope `nupa_database_only`, with no cleanup run recorded. The schedule covers inquiries/contact details after 365 days, appointments 365 days after end/cancellation, consent evidence after 730 days, and local service-email records/delivery events after 30 days. Contact details and owner linkage are scrubbed when eligible; a minimal row may remain until associated consent evidence expires. Active requests/operations and queued/sending mail can defer cleanup. Google Calendar/Sheets, provider, delivered-email, and inbox copies remain outside the job. Visitor reminders remain off. This engineering record is not counsel approval or a claim that external copies are deleted.
 
 ## Official guidance reviewed
 

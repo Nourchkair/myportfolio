@@ -2,6 +2,8 @@
 
 **Status: prepared for owner/legal review; no choices below authorize account, DNS, credential, provider, production, migration, or deployment changes.** This guide consolidates the outstanding decisions for the accepted local candidate. The test values and previews are synthetic.
 
+> **Historical checkpoint:** This guide records the earlier Phase 2.9.8 preparation state and predates the 8 December 2026 v2.1 production release. Its old “retention unset/not enabled” statements and proposed decisions are superseded by [`phase-2.9-v1.9-release-readiness.md`](phase-2.9-v1.9-release-readiness.md) and [`privacy-response-procedure-v1.5.md`](privacy-response-procedure-v1.5.md). The current D1-only schedule is approved and enabled; visitor reminders remain off.
+
 **Decision update:** The production Google project is `ai-nour` (do not create/switch to `ai-nour-prod`), and Resend is the sole transactional email provider. Google Data Access no longer lists `gmail.send` or `gmail.compose`; the Gmail API remains enabled but unused. A controlled direct Resend email was delivered and its sent/delivered webhooks were acknowledged, but this does not validate the Worker queue path or enable production sending. See the OAuth and Phase 2.9.6 handoffs for current status.
 
 ## Decision summary

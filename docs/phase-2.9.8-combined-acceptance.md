@@ -2,6 +2,8 @@
 
 **Status: locally validated candidate; production and external acceptance remain blocked.** This report records synthetic/mock validation and owner gates. It is not authorization to enable production receptionist capabilities, execute real deletion, contact providers, apply managed migrations, merge, deploy, or begin Phase 3.
 
+> **Historical checkpoint:** This status and the open gates below describe the earlier Phase 2.9.8 preparation snapshot. They are superseded for the 8 December 2026 retention release by [`phase-2.9-v1.9-release-readiness.md`](phase-2.9-v1.9-release-readiness.md), which records v2.1 publication, migration `0018`, Worker deployment, and the approved D1-only retention schedule. Visitor reminders and email remain gated.
+
 ## Checkpoint and scope
 
 - Phase 2.9.7 remains accepted at its documented local-mock level; see [`phase-2.9.7-voice-receptionist.md`](phase-2.9.7-voice-receptionist.md). No real-provider or physical-device acceptance is inferred.
