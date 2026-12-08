@@ -59,7 +59,7 @@ GOOGLE_MULTI_CALENDAR_AVAILABILITY_ENABLED = "true"
 ALLOW_SYNTHETIC_WRITES = "false"
 ALLOW_PRODUCTION_SYNTHETIC_WRITES = "false"
 PRODUCTION_RECEPTIONIST_ACTIVATION_ENABLED = "true"
-PRODUCTION_RECEPTIONIST_CAPABILITIES = "transactional_email,inquiries,availability,booking,changes,calendar_writes,sheets_sync,reconciliation"
+PRODUCTION_RECEPTIONIST_CAPABILITIES = "transactional_email,inquiries,availability,booking,changes,calendar_writes,sheets_sync,reconciliation,activity_summaries"
 EMAIL_QUEUE_TEST_ENABLED = "false"
 
 [[d1_databases]]
