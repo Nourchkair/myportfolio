@@ -38,15 +38,15 @@ const legalReduction = 1 - legalWordTotal / 4413;
 
 for (const [name, html] of [['privacy', privacy], ['terms', terms]]) {
   check(`${name}: bilingual sections`, html.includes('id="english"') && html.includes('id="francais"'));
-  check(`${name}: one shared locale module`, (html.match(/<script\b[^>]*>/gi) || []).length === 1 && /<script type="module" src="\/src\/i18n\/site-locale\.js\?v=2"><\/script>/i.test(html));
-  check(`${name}: indexable with publication timing accurately stated`, /name="robots" content="index,follow"/i.test(html) && /Effective upon publication/.test(html));
-  check(`${name}: version 1.9 candidate`, /Version 1\.9 · Effective upon publication/.test(html));
+  check(`${name}: one shared locale module`, (html.match(/<script\b[^>]*>/gi) || []).length === 1 && /<script type="module" src="\/src\/i18n\/site-locale\.js\?v=3"><\/script>/i.test(html));
+  check(`${name}: indexable with specific effective date`, /name="robots" content="index,follow"/i.test(html) && /Effective December 7, 2026/.test(html));
+  check(`${name}: version 1.9 effective date`, /Version 1\.9 · Effective December 7, 2026/.test(html));
   const english = html.match(/<section id="english"[^>]*>([\s\S]*?)<\/section>/i)?.[1] || '';
   const french = html.match(/<section id="francais"[^>]*>([\s\S]*?)<\/section>/i)?.[1] || '';
   check(`${name}: eight concise sections in both languages`, (english.match(/<h2>/g) || []).length === 8 && (french.match(/<h2>/g) || []).length === 8);
 }
 const locale = read('src/i18n/site-locale.js');
-check('legal publication metadata is bilingual and publication-dated', /Version 1\.9 · Effective upon publication/.test(locale) && /Version 1\.9 · En vigueur à la publication/.test(locale));
+check('legal publication metadata is bilingual and date-specific', /Version 1\.9 · Effective December 7, 2026/.test(locale) && /Version 1\.9 · En vigueur le 7 décembre 2026/.test(locale));
 check('legal copy meets the 40% reduction target', legalWordTotal <= 4413 * 0.6);
 check('privacy: controller, contact, and independent assistant identity', /Nour Chkair/.test(privacy) && /Ottawa, Ontario, Canada/.test(privacy) && /nourchkair@gmail\.com/.test(privacy) && /independent Google Gemini assistant/i.test(privacy));
 check('privacy: AI context, inference, and screen limits', /relevant portfolio context/i.test(privacy) && /may infer interests to shape replies/i.test(privacy) && /not significant decisions about you/i.test(privacy) && /does not capture your screen or unrelated pages/i.test(privacy));

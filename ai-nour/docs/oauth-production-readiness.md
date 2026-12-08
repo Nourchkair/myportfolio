@@ -2,6 +2,8 @@
 
 Status (7 December 2026): **Use the existing Google Cloud project `ai-nour` for production. The protected Operations OAuth callback and local one-time handoff are implemented in source and covered by tests, but are not deployed; migration `0017` is not applied to production. The app remains External/Testing. Console branding is now Nupa, the exact Operations redirect is registered, and separate Operations/Admin clients were created. By owner direction, the source OAuth request omits `documents.readonly` and `calendar.calendarlist.readonly`; Google Cloud Data Access was updated and reloaded to verify that it matches the four source scopes. Gmail scopes remain removed; Gmail API is enabled but unused. Current refresh-token validity and granted scopes are unknown. No verification was submitted, the app was not published, and no Worker secret or refresh token was installed. The two newly created client secrets appeared in the Console tool transcript unexpectedly; the owner reports that both have been rotated. Replacement credentials have not been installed; exposed values must not be used.**
 
+**Latest readiness checkpoint:** See [`../../docs/phase-2.9-v1.9-release-readiness.md`](../../docs/phase-2.9-v1.9-release-readiness.md) for the 7 December legal/provider review. The owner confirms desktop/mobile acceptance and secure preparation of replacement credentials; these are owner-confirmed, not independently reverified here. Replacement credentials remain uninstalled.
+
 ## Production status
 
 - Production Worker: `https://api.nourchkair.com`
@@ -13,7 +15,7 @@ Status (7 December 2026): **Use the existing Google Cloud project `ai-nour` for 
 - The Google Console now has `Nupa Operations (Production)` (Web application, exact Operations redirect, AI-agent checkbox enabled) and `Nupa Admin (Production)` (Web application, no redirects, AI-agent checkbox off). Branding is Nupa and user support email is `nourchkair@gmail.com`; homepage, policies, domain and developer contact were left unchanged. The development client was not changed.
 - **Credential incident:** the Console tool transcript unexpectedly included the two new client secret values. The owner reports that both have been rotated. Replacement credentials have not been installed; do not use the exposed values. No values or client identifiers are recorded here.
 
-**Next manual action:** complete the remaining legal/privacy, provider, and desktop/mobile release gates. Then, through an approved release, deploy migration `0017`, install the replacement OAuth client credentials and required callback secrets, deploy and smoke-test the callback, and only afterward complete verification/publishing and reauthorization. Do not use the exposed secret values.
+**Next manual action:** publish the owner-selected v1.9 effective date (7 December 2026) and resolve deployed-consent alignment. The owner confirms legal/French review approval and Gemini billing/headroom and Cloudflare tier as resolved; these are owner attestations. Cloudflare identifies active Worker `4fd31f53`, but its code view did not expose the consent constant. Desktop/mobile acceptance and secure credential preparation are also owner-confirmed complete, but none of these statements authorizes OAuth rollout. Only after all prerequisites and explicit approval, deploy migration `0017`, securely install replacement OAuth credentials and callback secrets, deploy and smoke-test the callback, and only then complete any separately approved verification/publishing and reauthorization. Do not use the exposed secret values.
 
 ## 1. Current state
 
@@ -27,7 +29,7 @@ Status (7 December 2026): **Use the existing Google Cloud project `ai-nour` for 
   - `http://localhost:8787/oauth/google/callback` (legacy local operational helper; not used by the new production callback)
 - The prior local operational flow used a server-side `.dev.vars` file; no such credential file is present in this worktree, and credentials must never reach the browser.
 - Admin login uses a separate OAuth flow with basic `openid`, `email`, `profile` scopes and a signed HttpOnly session cookie.
-- Bilingual policies are published at `https://nourchkair.com/privacy/` and `https://nourchkair.com/terms/`. Version 1.4 (paid Gemini processing, public beta, simplified onboarding, effective 27 November 2026) is prepared for the next approved deployment; version 1.3 remains live until then. The portfolio and Nupa are both covered. Nupa eligibility is 18+.
+- Bilingual policies are published at `https://nourchkair.com/privacy/` and `https://nourchkair.com/terms/`; the published pages show v1.9. The last recorded production Worker deployment is v1.4, and its current consent-version enforcement was not verified in the latest review. Do not assume the published pages, browser source, and Worker runtime are aligned; see the dated readiness checkpoint. The portfolio and Nupa are both covered. Nupa eligibility is 18+.
 
 ## 2. Separate the two authorizations
 
@@ -146,19 +148,19 @@ Implication for Nupa:
 
 ## 7. Published privacy and terms
 
-Approved and published on 27 November 2026:
+Published policy pages (reviewed 7 December 2026):
 
 - `https://nourchkair.com/privacy/`
 - `https://nourchkair.com/terms/`
 
-Version 1.4 is prepared in English and French, effective 27 November 2026. It documents paid Gemini processing, public beta access, retention, eligibility and third-party processing without retroactively claiming paid-tier protections. The policies cover the portfolio and Nupa. Nupa is 18+; eligibility is combined with one Terms/Privacy acceptance. There is no separate age checkbox, date-of-birth collection, identity check or age pop-up. The portfolio remains available to everyone.
+The English and French Privacy Policy and Terms pages show **version 1.9** with the owner-selected effective date **7 December 2026**. The owner confirms Canadian privacy counsel and qualified French-language review are complete and approved; this is owner-confirmed. The repository validator passed 71/71, which is not legal approval. Browser and Worker source use consent `2026-12-06-v1.9`. Cloudflare identifies active Worker `4fd31f53` (6 December 2026, 19:15:28 UTC), but its deployed code view did not expose the consent constant. The exact deployed consent version remains unverified; do not assert alignment. See the readiness checkpoint for Pages deployment status.
 
 Operational facts reflected in the policies:
 
 - Conversations: rolling 7 days; operational/error logs and non-queued email records 30 days; CRM until business need/deletion; cost/audit/idempotency records retained longer; no active automated backup schedule.
 - Resend is disabled.
 - Google API Services User Data Policy / Limited Use statement included.
-- The production Gemini project is reported on **Paid Tier 1** with prepaid/credit funding; real paid text and Live calls succeeded. Actual invoices and credit balances are not available through the API key. Do not submit personal, sensitive, confidential or third-party information.
+- AI Studio showed **Pro / Tier 1 Prepay** under **Portfolio Nour**, while Google Cloud Billing previously listed project **AI Nour** as billing-disabled. The owner now confirms billing/headroom are good and directs marking them resolved; this is owner-attested and was not independently rechecked. Do not submit personal, sensitive, confidential or third-party information.
 - External CRM/Calendar/email writes remain disabled except for separately approved synthetic tests.
 
 ## 7b. Current Google Console state (checked 7 December 2026)
@@ -181,7 +183,7 @@ Operational facts reflected in the policies:
 
 The latest verified Data Access update removed `gmail.send` and `gmail.compose`; the Gmail API remains enabled but unused. The previous six-scope list included the unused Docs and CalendarList scopes. The owner removed both from source, and Google Cloud Data Access now matches the four-scope source list; the Console page was reloaded and verified. The existing token's granted scopes remain unknown. Nupa checks FreeBusy for `GOOGLE_CALENDAR_AVAILABILITY_IDS` (set to the two owner-approved IDs in `wrangler.production.toml`) and creates/manages appointments on `GOOGLE_CALENDAR_ID`; it does not list events or discover calendars dynamically. Explicitly configured calendar IDs do not require the CalendarList API. The configured variable takes effect only after an approved Worker deployment. On 7 December 2026, the owner shared the primary Horizon2 Operations calendar (`nourchkair@horizon2operations.com`) with `nourchkair@gmail.com` at exactly **See only free/busy (hide details)** (`freeBusyReader`). The permission is visible in the owner's sharing settings, and the calendar is listed in the personal account with the same permission shown in its Calendar settings. This verifies Google Calendar sharing, not the currently unknown scopes or validity of the Worker's existing OAuth token.
 
-The OAuth refresh token's current validity and granted scopes are unknown. Changing the source request or Google Cloud Data Access does not by itself prove an already-issued token/grant has lost scopes; after approval, replace or revoke the old grant and verify the new token.
+The OAuth refresh token's current validity and granted scopes are unknown. Changing the source request or Google Cloud Data Access does not by itself prove an already-issued token/grant has lost scopes; after approval, replace or revoke the old grant and verify the new token. The owner directed treating the pre-rollout FreeBusy check as done; this is an owner-directed checklist status only. No Nupa/API-level FreeBusy smoke test was run.
 
 **Current manual-action package:** the source requests four scopes, with the unused Docs and CalendarList scopes removed by owner direction; keep `ai-nour`, retain the Sheet mirror/Drive access, and do not add Gmail scopes. Google Cloud Data Access now matches the source and was verified after reload. The existing token grant remains unknown. Branding and separate clients are set up. The owner reports the exposed client secrets have been rotated; replacement credentials still need approved installation. No verification submission, publish, Worker-secret installation, or reauthorization has occurred.
 

@@ -1,0 +1,46 @@
+# Nupa v1.9 legal, provider, and release-readiness checkpoint
+
+**Recorded:** 7 December 2026
+**Status: NOT READY for rollout.** This is a readiness record, not legal advice or provider certification. The owner now confirms Canadian privacy-counsel and qualified French review are complete and approved, and confirms Gemini billing/headroom and Cloudflare tier are good. These are recorded as owner attestations, not independently verified in this update.
+
+## Legal and consent review
+
+- The published English/French Privacy Policy and Terms pages at [`/privacy/`](https://nourchkair.com/privacy/) and [`/terms/`](https://nourchkair.com/terms/) were reviewed and show **Version 1.9**.
+- The owner selected **December 7, 2026** as the v1.9 effective date. The English and French source labels now read **“Effective December 7, 2026”** / **“En vigueur le 7 décembre 2026”**. Pages deployment is recorded after it succeeds.
+- `npm run validate:legal` passed **71/71**. This verifies repository-level checks only; it is not legal review or evidence of compliance.
+- **Owner-confirmed:** Canadian privacy-counsel review and qualified French-language review are complete and approved, per the owner's latest instruction. No counsel correspondence or independent confirmation was reviewed here. The owner’s v1.9 audience assessment is recorded separately in [`phase-2.9-v1.9-owner-audience.md`](phase-2.9-v1.9-owner-audience.md); it is not a Google-policy certification.
+- Browser and Worker source both use consent version `2026-12-06-v1.9` (`src/ai-nour/companion.js`, `ai-nour/src/privacy/consent.js`). Cloudflare identifies Worker `4fd31f53` as active/latest, deployed 6 December at 19:15:28 UTC; its code view did not expose the deployed consent constant. Source, published page, and deployed-runtime alignment is **unverified and a release blocker**.
+
+## Owner-confirmed items
+
+- The owner confirms desktop/mobile acceptance is complete. This is recorded as owner-confirmed, not as independently rerun or verified in this review.
+- The owner reports the exposed OAuth client secrets were rotated and replacement credentials securely prepared. This is owner-reported; the replacement credentials are **not installed** in the Worker. No credential values or storage locations are recorded here.
+- The owner directed treating the pre-rollout FreeBusy check as done. Calendar sharing was verified at `freeBusyReader` (“See only free/busy (hide details)”), but **no Nupa/API-level FreeBusy smoke test was run**. This record does not claim one occurred.
+- The owner confirms Gemini billing/headroom and Cloudflare plan tier are good and directs marking those checks resolved. These are owner-attested resolutions; the prior dashboard review's billing-project discrepancy and the Cloudflare tier were not independently rechecked in this update.
+
+## Provider review
+
+| Area | Observed or reported status | Still unknown / not implied |
+| --- | --- | --- |
+| Google OAuth | Console review showed External/Testing with one test user. Data Access matched the four approved scopes: `spreadsheets`, `calendar.events`, `calendar.events.freebusy`, and `drive.file`; Gmail, Docs, and CalendarList scopes were absent. | Existing production grant validity and exact granted scopes; verification or publishing approval. Verification is not required while the app remains in Testing. |
+| Calendar | The Horizon2 calendar sharing permission was verified as free/busy-only. Both availability IDs are in source configuration; bookings remain targeted to `GOOGLE_CALENDAR_ID`. | The source configuration is not proof that the deployed Worker uses both IDs. No API-level FreeBusy call was made. |
+| Gemini / Google billing | AI Studio showed **Pro / Tier 1 Prepay** under **Portfolio Nour**; Cloud Billing previously listed project **AI Nour** as billing-disabled. The owner now confirms billing/headroom are good and asks that this be marked resolved. | Resolution is owner-attested; the billing-project relationship/headroom were not independently rechecked in this update. |
+| Cloudflare | The owner confirms the plan tier is good and asks that this be marked resolved. | Owner-attested; the plan tier was not independently rechecked in this update. |
+| Resend | Read-only dashboard review showed the sending domain verified and a webhook configured with six event types. A visible successful delivery response for the controlled direct send showed HTTP 200, `ok: true`, and `applied: true`. Cloudflare's secret list contains `RESEND_API_KEY` and `RESEND_WEBHOOK_SECRET` (values not inspected). | Production `EMAIL_SEND_ENABLED` is `false`. `PRODUCTION_RECEPTIONIST_ACTIVATION_ENABLED` and `PRODUCTION_RECEPTIONIST_CAPABILITIES` were not present in the runtime-variable list. The direct send does not verify the Worker's queued path. No new email was sent as part of this check. |
+
+## Deployed Worker check — 7 December 2026
+
+- Cloudflare identifies Worker version **`4fd31f53`** as the active/latest deployment, deployed **6 December 2026 at 19:15:28 UTC**. Its dashboard code view did not expose readable deployed source, so the deployed `CONSENT_VERSION` could not be confirmed.
+- Local browser and Worker source changed to consent `2026-12-06-v1.9` in commit `2417fb3`, timestamped 7 December 2026. The active deployment predates that commit; this makes a consent-version mismatch plausible, but is not proof of the exact deployed constant. Treat consent alignment as **unverified and unresolved**.
+- Cloudflare's current production runtime variables show `BETA_ACCESS_REQUIRED=true`, `PUBLIC_ACCESS=false`, and `EMAIL_SEND_ENABLED=false`. This conflicts with older deployment notes that describe public access as enabled; no configuration was changed.
+- The Cloudflare secret list contains `RESEND_API_KEY` and `RESEND_WEBHOOK_SECRET`, but their values and validity were not inspected. The production activation variables above were not listed, and source defaults leave the production capability gate off unless explicitly configured.
+
+## Remaining rollout gates
+
+1. Verify deployed Worker consent and resolve the observed `BETA_ACCESS_REQUIRED=true` / `PUBLIC_ACCESS=false` discrepancy before relying on the published experience.
+2. The owner has marked Gemini billing/headroom and Cloudflare tier resolved; record as owner-attested, not independently verified.
+3. Keep OAuth External/Testing. Do not verify, publish, or reauthorize until all prerequisites are complete and separately approved. Existing token validity/scopes remain unknown.
+4. Migration `0017` remains unapplied; replacement OAuth credentials and callback secrets remain uninstalled; the callback and two-calendar availability configuration are not deployed. These require a separately approved rollout sequence.
+5. Resend is not enabled: the live send variable is false and production activation variables were not listed. A controlled Worker-queue test and an explicit staged activation plan are needed before scheduled processing can send email; do not assume a direct Resend test validates that path.
+
+No OAuth reauthorization, app publishing, production variable change, migration, feature activation, provider-setting change, email send, or deployment occurred for this checkpoint.

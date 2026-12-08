@@ -171,8 +171,8 @@ const COPY = {
     'legal.language': target => `Switch language to ${target === 'fr' ? 'French' : 'English'}`,
     'legal.privacyTitle': 'Privacy Policy — Nour Chkair / Nupa',
     'legal.termsTitle': 'Terms of Use — Nour Chkair / Nupa',
-    'legal.termsMeta': 'Version 1.9 · Effective upon publication',
-    'legal.privacyMeta': 'Version 1.9 · Effective upon publication'
+    'legal.termsMeta': 'Version 1.9 · Effective December 7, 2026',
+    'legal.privacyMeta': 'Version 1.9 · Effective December 7, 2026'
   },
   fr: {
     'skip.content': 'Passer au contenu',
@@ -331,8 +331,8 @@ const COPY = {
     'legal.language': target => `Passer en ${target === 'fr' ? 'français' : 'anglais'}`,
     'legal.privacyTitle': 'Politique de confidentialité — Nour Chkair / Nupa',
     'legal.termsTitle': 'Conditions d’utilisation — Nour Chkair / Nupa',
-    'legal.termsMeta': 'Version 1.9 · En vigueur à la publication',
-    'legal.privacyMeta': 'Version 1.9 · En vigueur à la publication'
+    'legal.termsMeta': 'Version 1.9 · En vigueur le 7 décembre 2026',
+    'legal.privacyMeta': 'Version 1.9 · En vigueur le 7 décembre 2026'
   }
 };
 

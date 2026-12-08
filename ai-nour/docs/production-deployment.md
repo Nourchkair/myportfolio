@@ -1,8 +1,10 @@
 # Nupa (formerly AI Nour) production deployment
 
-Status: **Nupa v1.4 remains publicly deployed. The public voice gateway was enabled on 2026-12-01: Worker `348a5e0a-0bce-4ea7-97c2-daf892eb457a`, `VOICE_GATEWAY_ENABLED=true`, and D1 `live_enabled=true`.** Current controls remain `$2/day`, `$15/UTC-calendar-month`, 600 cumulative active voice seconds per anonymous owner per UTC day, and two global concurrent voice connections. Gemini 3.8 Live/Sadachbia is configured and legacy direct-token minting remains disabled. A fresh anonymous public text smoke returned `READY` (HTTP 200; `$0.002282`). Physical microphone/audio acceptance remains unverified because the inspected browser profile reports microphone permission `denied`; permission was not changed.
+Status (7 December 2026): **Cloudflare identifies Worker version `4fd31f53` as active/latest, deployed 6 December at 19:15:28 UTC.** The dashboard currently shows `BETA_ACCESS_REQUIRED=true`, `PUBLIC_ACCESS=false`, `EMAIL_SEND_ENABLED=false`, and `VOICE_GATEWAY_ENABLED=true`. This conflicts with older notes below that say public access is on; those statements are historical until reconciled. The deployed consent constant is not visible in the dashboard code view and remains unverified. The owner confirms desktop/mobile acceptance, legal/French review approval, Gemini billing/headroom, Cloudflare tier, and secure preparation of replacement OAuth credentials; these are owner-confirmed, not independently verified here. See [`../../docs/phase-2.9-v1.9-release-readiness.md`](../../docs/phase-2.9-v1.9-release-readiness.md).
 
 > Historical deployment snapshot: older deployment IDs, cap values and runtime statements below describe the versions recorded at those times. The latest production state is recorded in the 2026-12-01 activation entry; earlier “voice disabled” statements are superseded by it.
+
+> **Release-readiness checkpoint — 2026-12-07:** Published Privacy/Terms pages show v1.9 and browser/Worker source use consent `2026-12-06-v1.9`. Cloudflare reports active Worker version `4fd31f53` (6 December 2026, 19:15:28 UTC), but its code view did not expose readable deployed source, so deployed consent enforcement remains unverified. The dashboard currently shows `BETA_ACCESS_REQUIRED=true`, `PUBLIC_ACCESS=false`, and `EMAIL_SEND_ENABLED=false`; these differ from older deployment notes below. The owner confirms desktop/mobile acceptance, Canadian privacy-counsel/French review approval, Gemini billing/headroom, Cloudflare tier, and secure OAuth credential preparation; these are owner-confirmed and not independently reverified in this record. Replacement OAuth credentials remain uninstalled. See [`../../docs/phase-2.9-v1.9-release-readiness.md`](../../docs/phase-2.9-v1.9-release-readiness.md).
 
 > **Pre-activation deployment snapshot — 2026-11-30 22:04 UTC:** Worker `994d1d09-6f42-4933-881d-b2953aaa797a` was deployed from the approved source with `$2/day` and `$15/UTC-calendar-month` caps, `VOICE_GATEWAY_ENABLED=false`, and D1 `live_enabled=false`. Health and `/api/meta` passed; the gateway was unavailable; corpus hash was `991a8caa2c31c51e` (108 chunks). Wrangler reported all D1 migrations applied. At that snapshot the ledger had 388 cost rows, `$12.165315` lifetime/November and `$2.950552` for Nov 30; no active leases, activations, or held reservations. The daily cap was exceeded until the Dec 1 UTC reset.
 
@@ -58,7 +60,7 @@ Installed in Cloudflare Workers Secrets:
 
 For scheduling, `GOOGLE_CALENDAR_ID` remains the calendar where Nupa creates and manages appointments. The optional non-secret Worker variable `GOOGLE_CALENDAR_AVAILABILITY_IDS` is a comma-separated list of calendar IDs to check for conflicts; it defaults to `GOOGLE_CALENDAR_ID` when unset. It is now set to both owner-approved calendar IDs in `wrangler.production.toml`; this source configuration does not change the currently deployed Worker until an approved deployment. On 7 December 2026, the owner shared the Horizon2 Operations calendar with `nourchkair@gmail.com` using exactly **See only free/busy (hide details)** (`freeBusyReader`); the permission was confirmed in both accounts' Calendar settings. This verifies the calendar sharing permission, not the Worker's existing OAuth token scopes or live FreeBusy behavior. Ensure the OAuth token has the required FreeBusy scope; FreeBusy fails closed if any calendar cannot be checked.
 
-No Resend key is installed. No permanent Google, Gemini or admin credential is sent to the browser. The anonymous owner bearer token is server-issued and stored in browser `localStorage` by design; D1 stores only its hash.
+Cloudflare's runtime secret list includes `RESEND_API_KEY` and `RESEND_WEBHOOK_SECRET`; values were not inspected, so validity is unverified. Production `EMAIL_SEND_ENABLED` is false. The production activation variables `PRODUCTION_RECEPTIONIST_ACTIVATION_ENABLED` and `PRODUCTION_RECEPTIONIST_CAPABILITIES` were not listed. No permanent Google, Gemini or admin credential is sent to the browser. The anonymous owner bearer token is server-issued and stored in browser `localStorage` by design; D1 stores only its hash.
 
 ### OAuth callback work (source-only, not deployed)
 
@@ -78,10 +80,10 @@ The Worker source now has a production-only Operations callback and local handof
 
 ## 3c. Legal pages, consent and voice policy
 
-- Production serves bilingual legal version 1.4 with paid Gemini processing, public beta, no beta-key requirement, and no retroactive paid-tier claim for earlier conversations.
+- Historical deployment note: production was previously recorded as serving bilingual legal version 1.4. Current Cloudflare dashboard settings show beta access required and public access false; the deployed consent version remains unverified.
 - Nupa requires one combined **18+ eligibility and Terms/Privacy acceptance** before processing. There is no separate age checkbox, date-of-birth collection, identity check or age pop-up. The portfolio remains available to everyone without accepting the AI terms.
 - Separate microphone consent is requested per tab. Contact and appointment workflows retain contextual consent checks.
-- Existing sessions created under any prior consent version must acknowledge `2026-11-27-v1.4` before reading, chat, Live voice or tools. Enforcement applies in public mode, not only when a beta key is required.
+- Historical deployment note: sessions had to acknowledge `2026-11-27-v1.4`; current deployed consent enforcement is unverified.
 - Live sessions default to **600 seconds** (10 minutes), with a **$0.30** reservation and a 15-minute hold. The approved daily cap is **$5.00**; the cumulative cap is **$12.00**. Sadachbia is the deployed voice. Production limits are **20 daily token mints**, **8 Live attempts per client / 16 global per 10 minutes**, **2 concurrent usable tokens / 1 active session per owner**. The $5/$12 spending caps remain enforced. Explicit end retains the full reservation and the concurrency lease until the provider token expires; measured reconciliation applies only after provider expiry.
 - Voice errors distinguish daily budget (local reset time), cumulative exhaustion, microphone permission, missing device, rate limit, disabled voice, provider failure, network failure and session expiry. No raw provider or financial details are shown.
 - Data/retention audit: `docs/legal-data-audit.md`.
@@ -89,8 +91,8 @@ The Worker source now has a production-only Operations callback and local handof
 ## 3d. Nupa identity release (deployed)
 
 - Visitor-facing identity is **Nupa — Nour's Unique Portfolio Assistant**, an independent AI-powered portfolio guide operated by Nour Chkair. It is not Nour and never impersonates him.
-- Live production: legal version **1.4** and consent **`2026-11-27-v1.4`**; existing sessions must re-accept.
-- Public access is enabled: `BETA_ACCESS_REQUIRED=false`, `PUBLIC_ACCESS=true`; no beta key is requested.
+- Historical live deployment record: legal version **1.4** and consent **`2026-11-27-v1.4`**; the current active Worker `4fd31f53` has not been verified for its consent constant.
+- Historical access setting: public access was recorded as enabled. The current Cloudflare dashboard instead shows `BETA_ACCESS_REQUIRED=true`, `PUBLIC_ACCESS=false`; no change was made.
 - Worker `f5e81237-f8e1-41a1-9b7b-151225d05381` and Pages deployment `848ef7e8-13bf-4682-9c72-45abb73f2367` (source `b1de5b2`) are live.
 - The live daily spending cap is **$5.00**; the cumulative cap is **$12.00**.
 - D1 `0006_nupa_persona.sql` was applied; it was a no-op against the custom persona. The reviewed persona migration set the production instruction to 3,986 characters.
@@ -120,9 +122,9 @@ Routine operations available without Cloudflare:
 
 - `google_writes_enabled=false`
 - `ENABLE_CRM_WRITES=false`
-- `EMAIL_SEND_ENABLED=false`
+- `EMAIL_SEND_ENABLED=false` (confirmed in Cloudflare runtime variables on 7 December 2026)
 - `CALENDAR_INVITES_ENABLED=true` (only takes effect if Google writes and CRM writes are enabled)
-- Resend remains disabled and is not required for beta.
+- Resend remains disabled. Cloudflare lists `RESEND_API_KEY` and `RESEND_WEBHOOK_SECRET` as installed secret names, but their values/validity have not been checked. Production activation variables were not listed; source requires the production activation gate and `transactional_email` capability in addition to `EMAIL_SEND_ENABLED=true`.
 
 CRM inquiry/appointment creation currently returns **403** by design. Calendar/Meet and consent-gated invitations were validated with synthetic data while writes were temporarily enabled, then external writes were restored to off.
 
