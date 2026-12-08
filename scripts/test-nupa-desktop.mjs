@@ -189,7 +189,7 @@ try {
     if (pathname === '/api/session') {
       assert.deepEqual(
         [body.consent.age18, body.consent.termsVersion, body.consent.privacyVersion],
-        [true, '2026-12-06-v1.9', '2026-12-06-v1.9']
+        [true, '2026-12-08-v2.0', '2026-12-08-v2.0']
       );
       assert.equal(body.consent.termsAccepted, true);
       assert.equal(body.consent.privacyAccepted, true);

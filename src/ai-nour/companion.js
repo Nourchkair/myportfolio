@@ -37,7 +37,7 @@ const CHAPTER_BY_ID = Object.fromEntries(PROFESSIONAL_CHAPTERS.map((chapter) => 
 const STORE = { key: 'ainour:key', owner: 'ainour:owner', session: 'ainour:session', locale: 'ainour:locale' };
 const LOCALE_RESUME_PANEL_STORE = 'ainour-resume-panel-after-locale-change';
 const LOCALE_RESUME_DRAFT_STORE = 'ainour-draft-after-locale-change';
-const CONSENT_VERSION = '2026-12-06-v1.9';
+const CONSENT_VERSION = '2026-12-08-v2.0';
 const CONSENT_STORE = 'ainour:consent';
 const OWNER_SOURCE_STORE = 'ainour:owner-source';
 const AUDIO_WORKLET_VERSION = '1';

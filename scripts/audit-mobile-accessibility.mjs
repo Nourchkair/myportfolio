@@ -13,7 +13,7 @@ const portfolio = 'https://portfolio.test';
 const apiOrigin = 'https://api.nourchkair.com';
 const viewport = { width: 390, height: 844 };
 const consent = JSON.stringify({
-  version: '2026-12-06-v1.9',
+  version: '2026-12-08-v2.0',
   age18: true,
   terms: true,
   privacy: true,
