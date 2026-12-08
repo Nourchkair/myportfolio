@@ -1,6 +1,6 @@
 # Nupa (formerly AI Nour) production deployment
 
-Status (8 December 2026): **Public Nupa contact and booking are enabled; visitor email and Calendar attendee invitations remain gated.** Worker `ai-nour-production` version `c560af7a-52fd-48d7-aab6-87c9e9f16804` is active at 100%; public health, contact-session, and multi-calendar availability checks passed. Production has `BETA_ACCESS_REQUIRED=false`, `PUBLIC_ACCESS=true`, `PUBLIC_CONTACT_ENABLED=true`, and `ENABLE_CRM_WRITES=true`. Production inquiry, availability, booking, change, and Google-write flags are enabled; Sheets sync and multi-calendar FreeBusy are operational. An admin-only production synthetic test created, verified, rescheduled, and cancelled a temporary Calendar Meet event without guests, and created/cleaned up a temporary Sheet. Both temporary synthetic-write gates are off again. OAuth remains External/Testing; the authorized four-scope Operations token passed a live refresh/scope check, but Testing grants may expire after seven days. Visitor transactional email, reminders, recovery, owner notifications, activity summaries, and Calendar attendee invitations remain off pending disclosure review. Privacy retention/deletion enforcement is also not configured. See [`../../docs/phase-2.9-v1.9-release-readiness.md`](../../docs/phase-2.9-v1.9-release-readiness.md), [`oauth-production-readiness.md`](oauth-production-readiness.md), and [`../../docs/oauth-email-counsel-review.md`](../../docs/oauth-email-counsel-review.md).
+Status (8 December 2026): **Public Nupa contact and booking are enabled. Daily aggregate activity summaries to the owner are on; visitor emails and Calendar attendee invitations remain gated.** Worker `ai-nour-production` version `fd236e0b-2c45-43e9-b577-81c2feb5262d` is active at 100%. Production inquiry, availability, booking, change, and Google-write flags are enabled; Sheets sync and multi-calendar FreeBusy are operational. An admin-only production synthetic test created, verified, rescheduled, and cancelled a temporary Calendar Meet event without guests, and created/cleaned up a temporary Sheet. Both temporary synthetic-write gates are off. OAuth remains External/Testing; the authorized four-scope Operations token passed a live refresh/scope check, but Testing grants may expire after seven days. Visitor transactional email, appointment reminders, recovery, owner event notifications, and Calendar attendee invitations remain off pending disclosure review. The owner summary sends aggregate activity/usage information daily at 09:00 Toronto time, without visitor details. Privacy retention/deletion enforcement is not configured. See [`../../docs/phase-2.9-v1.9-release-readiness.md`](../../docs/phase-2.9-v1.9-release-readiness.md), [`oauth-production-readiness.md`](oauth-production-readiness.md), and [`../../docs/oauth-email-counsel-review.md`](../../docs/oauth-email-counsel-review.md).
 
 > Historical deployment snapshots and test results below are preserved as dated evidence. For current access, integration and release status, use the latest 8 December 2026 checkpoint above and in the phase 2.9 readiness record.
 
@@ -32,7 +32,7 @@ The portfolio, Nupa API, and standalone Contact/booking workflows are public. Nu
 
 - Current Worker gates: `PUBLIC_ACCESS=true`, `BETA_ACCESS_REQUIRED=false`, `PUBLIC_CONTACT_ENABLED=true`, `ENABLE_CRM_WRITES=true`.
 - `VOICE_GATEWAY_ENABLED=true`; public text/voice remain subject to current Nupa consent, rate limits, and spend controls.
-- D1 `google_writes_enabled`, `receptionist_inquiries_enabled`, `receptionist_availability_enabled`, `receptionist_booking_enabled`, and `receptionist_changes_enabled` are true. Visitor email/reminder/recovery/owner-notification/activity-summary flags are false.
+- D1 `google_writes_enabled`, `receptionist_inquiries_enabled`, `receptionist_availability_enabled`, `receptionist_booking_enabled`, `receptionist_changes_enabled`, and `receptionist_activity_summaries_enabled` are true. Visitor transactional email/reminder/recovery and owner event-notification flags are false.
 - `ALLOW_SYNTHETIC_WRITES=false` and `ALLOW_PRODUCTION_SYNTHETIC_WRITES=false`; the admin-only temporary write test is closed after production verification.
 - Legacy beta keys and tester records remain in D1 but are not required for public access.
 - Nupa consent records age 18+, Terms and Privacy acceptance before processing. Voice separately requires microphone permission. Contact submission has its own purpose-specific authorization and does not rely on Nupa consent.
@@ -44,7 +44,7 @@ The portfolio, Nupa API, and standalone Contact/booking workflows are public. Nu
 | Resource | Value |
 | --- | --- |
 | Worker | `ai-nour-production` |
-| Worker version | `c560af7a-52fd-48d7-aab6-87c9e9f16804` (100% traffic, 8 December 2026) |
+| Worker version | `fd236e0b-2c45-43e9-b577-81c2feb5262d` (100% traffic, 8 December 2026) |
 | Custom domain | `api.nourchkair.com` |
 | D1 database | `ai-nour-production` |
 | D1 ID | `a1fa8975-2a79-4b56-b96e-ecf814eeaa02` |
@@ -126,7 +126,8 @@ Routine operations available without Cloudflare:
 - D1 inquiry, availability, booking, and appointment-change flags are enabled. Public contact session creation returned HTTP 201; read-only availability returned HTTP 200 with verified slots.
 - `CRM_SHEETS_SYNC_ENABLED=true`. The idempotent production D1→Sheets sync returned success. A separate temporary Sheet smoke test was created, read back, and cleaned up.
 - The production synthetic Calendar Meet smoke test created and read the event, verified its Meet link, rescheduled it, and cancelled it with no attendees. Both synthetic-write config gates were then disabled and redeployed; the protected test route now returns 403.
-- `CALENDAR_INVITES_ENABLED=false`. `EMAIL_SEND_ENABLED=true`, but visitor transactional email, reminders, appointment recovery, owner notifications, and activity summaries remain disabled pending review of the current email disclosures. The controlled owner-only queue test is not visitor-email approval.
+- Daily aggregate activity summaries to the configured owner inbox are enabled for 09:00 `America/Toronto`; they contain aggregate counts and AI usage estimates, not visitor message/contact details. Owner event notifications remain off.
+- `CALENDAR_INVITES_ENABLED=false`. `EMAIL_SEND_ENABLED=true`, but visitor transactional email, appointment reminders, and recovery remain disabled pending review of the current email disclosures. The controlled owner-only queue test is not visitor-email approval.
 - Privacy retention/deletion enforcement is not configured; review the retention policy and deletion workflow before collecting ongoing visitor records. Resend secret values were not inspected.
 
 ### Standalone Contact entry points (deployed and activated)
@@ -138,7 +139,7 @@ Routine operations available without Cloudflare:
 
 ## 5a. Remaining gated features and operational follow-up
 
-1. Keep visitor transactional email, reminders, recovery, owner notifications, activity summaries, and Google Calendar attendee invitations off until the current English/French disclosure review explicitly covers their activation and the owner separately authorizes their flags.
+1. Keep visitor transactional email, reminders, recovery, owner event notifications, and Google Calendar attendee invitations off until the current English/French disclosure review explicitly covers their activation and the owner separately authorizes their flags.
 2. OAuth remains External/Testing. Its authorized refresh token may expire after seven days; monitor authorization health and repeat owner reauthorization if needed. Do not publish or submit OAuth verification as part of this release.
 3. Privacy retention/deletion enforcement remains off pending a separately approved retention policy and production capability. Do not imply automatic erasure or a scheduled backup.
 4. Continue monitoring public contact/booking writes, Calendar reconciliation, D1→Sheets sync, rate limits, and spend caps. Public availability and synthetic Calendar Meet creation were smoke-tested; no real visitor booking was created.

@@ -31,7 +31,7 @@
 
 - Public Contact/inquiries, availability, booking/changes, Google Calendar writes, Google writes, and Sheets sync are now enabled. The Operations OAuth grant passed a production refresh/scope check; OAuth remains External/Testing.
 - Public contact and read-only availability smoke tests passed. A production synthetic Sheet was cleaned up, and a no-guest Calendar Meet event was created, verified, rescheduled, and cancelled. Temporary synthetic-write gates are off again.
-- `EMAIL_SEND_ENABLED=true`, but visitor transactional email, reminders, recovery, owner notifications, activity summaries, and Calendar attendee invitations remain gated off. The earlier owner-reported counsel approval was against the prior configuration/disclosure facts and does not itself authorize these still-disabled features.
+- `EMAIL_SEND_ENABLED=true`. A daily aggregate activity summary to the configured owner inbox is enabled at 09:00 Toronto time; it contains activity/usage counts, not visitor details. Visitor transactional email, reminders, recovery, owner event notifications, and Calendar attendee invitations remain gated off. The earlier owner-reported counsel approval was against the prior configuration/disclosure facts and does not itself authorize these still-disabled visitor-facing features.
 - Before enabling visitor email or attendee invitations, counsel should confirm that the current English/French disclosures adequately cover the now-active contact/booking and Google Workspace use and the proposed email behavior. No legal wording or consent version was changed by this release.
 - Privacy retention/deletion enforcement remains disabled; the live admin privacy endpoint reports no configured deletion enforcement. No automatic deletion is represented as active.
 
