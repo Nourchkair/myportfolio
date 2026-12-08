@@ -32,6 +32,13 @@
 - OAuth branding/data-access verification and app publishing remain unsubmitted. The owner reports that counsel reviewed and approved the current English/French disclosures against production email flags and planned Google Workspace use, with no edits requested. This is owner-reported; no counsel correspondence was reviewed.
 - The factual counsel-review record, including configuration and reviewed questions, is in [`oauth-email-counsel-review.md`](oauth-email-counsel-review.md). No policy or production-setting changes were made as a result.
 
+## Limited public chat/voice rollout — 8 December 2026 (later)
+
+- At the owner's direction, production `PUBLIC_ACCESS` is now `true` and `BETA_ACCESS_REQUIRED` is `false`. Worker version `e311d802-6d18-40aa-9dac-ce04a0380905` is active at 100%.
+- Post-deploy read-only checks returned HTTP 200 for Worker health and public metadata without an access key. Authenticated production status confirmed the public/beta settings and showed all receptionist D1 flags remain false.
+- Public contact, inquiry, availability, booking, appointment changes, visitor transactional email, CRM/Sheets writes, Calendar invitations, Google writes, multi-calendar availability, and OAuth handoff remain off. Google OAuth remains External/Testing; the Operations refresh token still requires owner reauthorization.
+- This is a limited public Nupa chat/voice rollout, not full public booking/contact readiness. Worker unit tests passed 240/240, the build and Wrangler dry-run passed, but no real production chat or voice session was run as a post-deploy smoke test.
+
 The dated sections below preserve the 7 December checkpoint as a historical snapshot; they are superseded only where this update explicitly records a later verification.
 
 ## Legal and consent review

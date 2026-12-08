@@ -13,13 +13,19 @@
 - The French version contains corresponding statements. Both versions say no automated backup schedule is active.
 - Branding links point to the public homepage, Privacy Policy, and Terms on `nourchkair.com`. The owner reports Search Console domain ownership was verified by DNS TXT through Cloudflare; the TXT value is not recorded.
 
-## Production facts checked on 8 December 2026
+## Production facts at brief preparation (8 December 2026, before limited public rollout)
 
 - A read-only production admin check showed Resend delivery is enabled and the sender and internal recipient are configured.
 - Production D1 feature flags are all **false** for Google writes, inquiries, availability, booking, appointment changes, visitor transactional email, reminders, recovery, owner notifications, and activity summaries.
 - The production configuration also has public Nupa access and public contact disabled; CRM writes, Sheets sync, Calendar invitations, multi-calendar availability, OAuth handoff, and the OAuth queue-test endpoint are disabled. Nupa remains behind the beta-access gate.
 - The 8 December release record documents one controlled queued-email test to the owner inbox as delivered. The test token was removed and the test endpoint is disabled. No visitor booking or contact workflow is enabled by that test.
 - Therefore, distinguish the **enabled email delivery path** from **visitor-facing email features**, which remain gated. Counsel should assess whether “automated sending is currently disabled in production” is sufficiently precise for this state.
+
+## Later limited chat/voice rollout (8 December 2026)
+
+- After this brief was prepared, the owner authorized a limited Nupa chat/voice release: `PUBLIC_ACCESS=true`, `BETA_ACCESS_REQUIRED=false`; Worker `e311d802-6d18-40aa-9dac-ce04a0380905` is active at 100%.
+- The production admin check confirms inquiry, availability, booking, appointment changes, visitor transactional-email, CRM/Sheets, Calendar/Google-write, and OAuth-handoff gates remain off. The rollout did not enable contact capture, booking, visitor emails, or Google data operations.
+- Health and public metadata checks returned HTTP 200. Worker tests passed 240/240 and the build/dry-run passed; no real production chat or voice conversation was run as a post-deploy smoke test.
 
 ## Google OAuth data and intended operational use
 
