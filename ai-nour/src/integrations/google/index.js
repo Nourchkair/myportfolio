@@ -73,37 +73,60 @@ export function createGoogleServices(config, fetchImpl = fetch) {
     }
     try {
       if (!calendar) throw new IntegrationError('CALENDAR_NOT_CONFIGURED', 'Calendar is not configured');
-      const start = new Date(Date.now() + 30 * 86_400_000);
-      start.setUTCHours(15, 0, 0, 0);
-      const end = new Date(start.getTime() + 15 * 60_000);
+      let start = null;
+      let end = null;
+      for (let dayOffset = 30; dayOffset < 37; dayOffset += 1) {
+        const candidateStart = new Date(Date.now() + dayOffset * 86_400_000);
+        candidateStart.setUTCHours(15, 0, 0, 0);
+        const candidateEnd = new Date(candidateStart.getTime() + 15 * 60_000);
+        const paddedStart = new Date(candidateStart.getTime() - 15 * 60_000);
+        // Include both the original and rescheduled test event, plus their buffers.
+        const paddedEnd = new Date(candidateEnd.getTime() + 30 * 60_000);
+        const busy = await calendar.freeBusy(
+          paddedStart.toISOString(),
+          paddedEnd.toISOString()
+        );
+        if (!busy.some((item) => Date.parse(item.start) < paddedEnd.getTime()
+          && Date.parse(item.end) > paddedStart.getTime())) {
+          start = candidateStart;
+          end = candidateEnd;
+          break;
+        }
+      }
+      if (!start || !end) throw new IntegrationError('CALENDAR_SYNTHETIC_SLOT_BUSY', 'No clear synthetic Calendar test slot was found');
       let eventId = null;
       let cancelled = false;
       let rescheduled = false;
       try {
         const event = await calendar.createEvent({
           summary: 'Nupa synthetic integration smoke test',
-          description: 'Synthetic integration test. No attendees or conference link.',
+          description: 'Synthetic integration test. No attendees; Meet link is created for verification, then the event is cancelled.',
           start: start.toISOString(),
           end: end.toISOString(),
           timeZone: 'America/Toronto',
-          withMeet: false,
+          withMeet: true,
           attendees: []
         });
         eventId = event.id;
-        if (!eventId) throw new IntegrationError('CALENDAR_SYNTHETIC_CREATE_UNVERIFIED', 'Synthetic Calendar event creation was not confirmed');
+        if (!eventId || !event.meetLink || event.conferenceStatus === 'pending') {
+          throw new IntegrationError('CALENDAR_SYNTHETIC_CREATE_UNVERIFIED', 'Synthetic Calendar event or Meet creation was not confirmed');
+        }
         const created = await calendar.getEvent(eventId);
-        if (created.status !== 'confirmed') throw new IntegrationError('CALENDAR_SYNTHETIC_CREATE_UNVERIFIED', 'Synthetic Calendar event was not readable after creation');
+        if (created.status !== 'confirmed' || !created.meetLink || created.conferenceStatus === 'pending') {
+          throw new IntegrationError('CALENDAR_SYNTHETIC_CREATE_UNVERIFIED', 'Synthetic Calendar event or Meet was not readable after creation');
+        }
 
         const movedStart = new Date(start.getTime() + 15 * 60_000);
         const movedEnd = new Date(end.getTime() + 15 * 60_000);
         const moved = await calendar.reschedule(eventId, movedStart.toISOString(), movedEnd.toISOString(), 'America/Toronto');
         const verifiedMove = await calendar.getEvent(eventId);
         const observedStart = Date.parse(verifiedMove.start?.dateTime || verifiedMove.start || '');
-        rescheduled = Boolean(moved.id === eventId && verifiedMove.status === 'confirmed' && observedStart === movedStart.getTime());
-        if (!rescheduled) throw new IntegrationError('CALENDAR_SYNTHETIC_RESCHEDULE_UNVERIFIED', 'Synthetic Calendar event reschedule was not confirmed');
+        rescheduled = Boolean(moved.id === eventId && verifiedMove.status === 'confirmed'
+          && observedStart === movedStart.getTime() && verifiedMove.meetLink);
+        if (!rescheduled) throw new IntegrationError('CALENDAR_SYNTHETIC_RESCHEDULE_UNVERIFIED', 'Synthetic Calendar event or Meet reschedule was not confirmed');
 
         cancelled = await calendar.cancel(eventId, { strict: true });
-        results.calendar = { ok: Boolean(cancelled), created: true, rescheduled, cancelled, attendees: false, meetLinkCreated: false };
+        results.calendar = { ok: Boolean(cancelled), created: true, rescheduled, cancelled, attendees: false, meetLinkCreated: true };
       } catch (error) {
         if (eventId && !cancelled) {
           try { cancelled = await calendar.cancel(eventId); } catch {}

@@ -244,7 +244,7 @@ test('Google services report not configured cleanly', async () => {
   await assert.rejects(() => services.syntheticTest(), /not configured/);
 });
 
-test('synthetic production smoke test round-trips a temporary Sheet and Calendar event without guests or Meet', async () => {
+test('synthetic production smoke test round-trips a temporary Sheet and Calendar Meet event without guests', async () => {
   const scopes = [
     'https://www.googleapis.com/auth/spreadsheets',
     'https://www.googleapis.com/auth/calendar.events',
@@ -273,11 +273,21 @@ test('synthetic production smoke test round-trips a temporary Sheet and Calendar
         return Response.json({ updatedRows: 1 });
       }
     }
+    if (parsed.hostname === 'www.googleapis.com' && parsed.pathname.endsWith('/freeBusy')) {
+      return Response.json({ calendars: { 'synthetic-calendar': { busy: [] } } });
+    }
     if (parsed.hostname === 'www.googleapis.com' && parsed.pathname.endsWith('/events') && method === 'POST') {
       const body = JSON.parse(options.body);
       assert.equal(body.attendees, undefined);
-      assert.equal(body.conferenceData, undefined);
-      event = { id: 'synthetic-calendar-event', status: 'confirmed', start: body.start, end: body.end };
+      assert.equal(body.conferenceData.createRequest.conferenceSolutionKey.type, 'hangoutsMeet');
+      event = {
+        id: 'synthetic-calendar-event',
+        status: 'confirmed',
+        start: body.start,
+        end: body.end,
+        hangoutLink: 'https://meet.google.com/abc-defg-hij',
+        conferenceData: { createRequest: { status: { statusCode: 'success' } } }
+      };
       return Response.json(event);
     }
     if (parsed.hostname === 'www.googleapis.com' && parsed.pathname.endsWith('/events/synthetic-calendar-event')) {
@@ -317,7 +327,7 @@ test('synthetic production smoke test round-trips a temporary Sheet and Calendar
     rescheduled: true,
     cancelled: true,
     attendees: false,
-    meetLinkCreated: false
+    meetLinkCreated: true
   });
   assert.equal(event.status, 'cancelled');
   assert.equal(calls.some((call) => call.host === 'sheets.googleapis.com' && call.method === 'POST'), true);
