@@ -149,6 +149,7 @@ export function loadConfig(env = {}) {
       backupFolderId: env.GOOGLE_BACKUP_FOLDER_ID || '',
       backupKey: env.BACKUP_ENCRYPTION_KEY || '',
       allowSyntheticWrites: bool(env, 'ALLOW_SYNTHETIC_WRITES', false),
+      allowProductionSyntheticWrites: bool(env, 'ALLOW_PRODUCTION_SYNTHETIC_WRITES', false),
       calendarInvitesEnabled: bool(env, 'CALENDAR_INVITES_ENABLED', false),
       crmSheetsSyncEnabled: bool(env, 'CRM_SHEETS_SYNC_ENABLED', true)
     },

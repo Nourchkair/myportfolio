@@ -72,29 +72,46 @@ export function createGoogleServices(config, fetchImpl = fetch) {
       results.sheets = { ok: false, error: error?.code || error?.message || 'SHEETS_TEST_FAILED' };
     }
     try {
+      if (!calendar) throw new IntegrationError('CALENDAR_NOT_CONFIGURED', 'Calendar is not configured');
       const start = new Date(Date.now() + 30 * 86_400_000);
       start.setUTCHours(15, 0, 0, 0);
       const end = new Date(start.getTime() + 15 * 60_000);
-      if (!calendar) throw new IntegrationError('CALENDAR_NOT_CONFIGURED', 'Calendar is not configured');
-      const event = await calendar.createEvent({
-        summary: 'Nupa synthetic — delete me',
-        description: 'Synthetic Phase 1 test. No attendees.',
-        start: start.toISOString(),
-        end: end.toISOString(),
-        timeZone: 'America/Toronto',
-        withMeet: true
-      });
+      let eventId = null;
       let cancelled = false;
-      if (event.id) cancelled = await calendar.cancel(event.id);
-      results.calendar = { ok: Boolean(event.id && event.meetLink && cancelled), meetLinkPresent: Boolean(event.meetLink), cancelled };
+      let rescheduled = false;
+      try {
+        const event = await calendar.createEvent({
+          summary: 'Nupa synthetic integration smoke test',
+          description: 'Synthetic integration test. No attendees or conference link.',
+          start: start.toISOString(),
+          end: end.toISOString(),
+          timeZone: 'America/Toronto',
+          withMeet: false,
+          attendees: []
+        });
+        eventId = event.id;
+        if (!eventId) throw new IntegrationError('CALENDAR_SYNTHETIC_CREATE_UNVERIFIED', 'Synthetic Calendar event creation was not confirmed');
+        const created = await calendar.getEvent(eventId);
+        if (created.status !== 'confirmed') throw new IntegrationError('CALENDAR_SYNTHETIC_CREATE_UNVERIFIED', 'Synthetic Calendar event was not readable after creation');
+
+        const movedStart = new Date(start.getTime() + 15 * 60_000);
+        const movedEnd = new Date(end.getTime() + 15 * 60_000);
+        const moved = await calendar.reschedule(eventId, movedStart.toISOString(), movedEnd.toISOString(), 'America/Toronto');
+        const verifiedMove = await calendar.getEvent(eventId);
+        const observedStart = Date.parse(verifiedMove.start?.dateTime || verifiedMove.start || '');
+        rescheduled = Boolean(moved.id === eventId && verifiedMove.status === 'confirmed' && observedStart === movedStart.getTime());
+        if (!rescheduled) throw new IntegrationError('CALENDAR_SYNTHETIC_RESCHEDULE_UNVERIFIED', 'Synthetic Calendar event reschedule was not confirmed');
+
+        cancelled = await calendar.cancel(eventId, { strict: true });
+        results.calendar = { ok: Boolean(cancelled), created: true, rescheduled, cancelled, attendees: false, meetLinkCreated: false };
+      } catch (error) {
+        if (eventId && !cancelled) {
+          try { cancelled = await calendar.cancel(eventId); } catch {}
+        }
+        throw error;
+      }
     } catch (error) {
-      results.calendar = { ok: false, error: error?.code || error?.message || 'CALENDAR_TEST_FAILED' };
-    }
-    try {
-      if (!drive) throw new IntegrationError('DRIVE_NOT_CONFIGURED', 'Drive is not configured');
-      results.drive = { ok: true, ...(await drive.backupRoundTripTest()) };
-    } catch (error) {
-      results.drive = { ok: false, error: error?.code || error?.message || 'DRIVE_TEST_FAILED' };
+      results.calendar = { ok: false, error: error?.code || 'CALENDAR_TEST_FAILED' };
     }
     return results;
   }

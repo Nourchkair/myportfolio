@@ -244,6 +244,87 @@ test('Google services report not configured cleanly', async () => {
   await assert.rejects(() => services.syntheticTest(), /not configured/);
 });
 
+test('synthetic production smoke test round-trips a temporary Sheet and Calendar event without guests or Meet', async () => {
+  const scopes = [
+    'https://www.googleapis.com/auth/spreadsheets',
+    'https://www.googleapis.com/auth/calendar.events',
+    'https://www.googleapis.com/auth/calendar.events.freebusy',
+    'https://www.googleapis.com/auth/drive.file'
+  ];
+  const calls = [];
+  let event = null;
+  const fetchImpl = async (url, options = {}) => {
+    const parsed = new URL(url);
+    const method = options.method || 'GET';
+    calls.push({ host: parsed.hostname, path: parsed.pathname, method });
+    if (parsed.hostname === 'oauth2.googleapis.com') {
+      return Response.json({ access_token: 'synthetic-access', expires_in: 3600, scope: scopes.join(' ') });
+    }
+    if (parsed.hostname === 'sheets.googleapis.com') {
+      if (parsed.pathname.endsWith(':batchUpdate')) {
+        const requests = JSON.parse(options.body).requests;
+        const addSheet = requests.find((request) => request.addSheet);
+        return Response.json({ replies: addSheet ? [{ addSheet: { properties: { sheetId: 123 } } }] : [{}] });
+      }
+      if (parsed.pathname.includes('/values/')) {
+        if (method === 'GET') {
+          return Response.json({ values: [['record_id', 'status', 'summary'], ['P1-SYNTHETIC-1', 'New', 'Synthetic Phase 1 test']] });
+        }
+        return Response.json({ updatedRows: 1 });
+      }
+    }
+    if (parsed.hostname === 'www.googleapis.com' && parsed.pathname.endsWith('/events') && method === 'POST') {
+      const body = JSON.parse(options.body);
+      assert.equal(body.attendees, undefined);
+      assert.equal(body.conferenceData, undefined);
+      event = { id: 'synthetic-calendar-event', status: 'confirmed', start: body.start, end: body.end };
+      return Response.json(event);
+    }
+    if (parsed.hostname === 'www.googleapis.com' && parsed.pathname.endsWith('/events/synthetic-calendar-event')) {
+      if (method === 'GET') return Response.json(event);
+      if (method === 'PATCH') {
+        const body = JSON.parse(options.body);
+        event = { ...event, start: body.start, end: body.end };
+        return Response.json(event);
+      }
+      if (method === 'DELETE') {
+        event = { ...event, status: 'cancelled' };
+        return new Response(null, { status: 204 });
+      }
+    }
+    throw new Error(`Unexpected synthetic test request: ${method} ${parsed.hostname}${parsed.pathname}`);
+  };
+  const services = createGoogleServices({
+    google: {
+      configured: true,
+      clientId: 'synthetic-client',
+      clientSecret: 'synthetic-secret',
+      refreshToken: 'synthetic-refresh',
+      spreadsheetId: 'synthetic-spreadsheet',
+      calendarId: 'synthetic-calendar',
+      calendarAvailabilityIds: ['synthetic-calendar'],
+      calendarScopes: ['https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/calendar.events.freebusy']
+    }
+  }, fetchImpl);
+
+  const result = await services.syntheticTest();
+  assert.equal(result.sheets.ok, true);
+  assert.equal(result.sheets.recordPresent, true);
+  assert.equal(result.sheets.cleanedUp, true);
+  assert.deepEqual(result.calendar, {
+    ok: true,
+    created: true,
+    rescheduled: true,
+    cancelled: true,
+    attendees: false,
+    meetLinkCreated: false
+  });
+  assert.equal(event.status, 'cancelled');
+  assert.equal(calls.some((call) => call.host === 'sheets.googleapis.com' && call.method === 'POST'), true);
+  assert.equal(calls.some((call) => call.host === 'www.googleapis.com' && call.method === 'PATCH'), true);
+  assert.equal(calls.some((call) => call.host === 'www.googleapis.com' && call.method === 'DELETE'), true);
+});
+
 test('operational authorization verifies the minimal Calendar scopes and hides calendar event data', async () => {
   const required = ['https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/calendar.events.freebusy'];
   for (const scopes of [required, [required[0]]]) {

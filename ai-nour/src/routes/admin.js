@@ -5,6 +5,7 @@ import { getCorpusMeta, listChunks, search } from '../knowledge/retrieval.js';
 import { badRequest, forbidden } from '../http/errors.js';
 import { DAY, readNotificationPreferences, readPolicy, validateNotificationPreferences, validatePolicy } from '../services/receptionist-policy.js';
 import { productionCapabilityEnabled } from '../controls/receptionist-capabilities.js';
+import { googleSyntheticWritesAllowed } from '../controls/google-synthetic.js';
 
 const notificationTemplates = [
   { id: 'inquiry_acknowledgement', status: 'approved', audience: 'visitor', editable: false },
@@ -532,7 +533,7 @@ export function registerAdminRoutes(router, services) {
 
   router.post('/api/admin/integrations/synthetic', async ({ request }) => {
     requireAdmin(request, config);
-    if (config.appEnv === 'production' || !config.google.allowSyntheticWrites) throw forbidden('Synthetic Google writes are disabled');
+    if (!googleSyntheticWritesAllowed(config)) throw forbidden('Synthetic Google writes are disabled');
     const result = await google.syntheticTest();
     await db.audit({ actor: 'admin-token', action: 'google.synthetic_test', detail: result, now: Date.now() });
     return json({ ok: Object.values(result).every((item) => item.ok), result });

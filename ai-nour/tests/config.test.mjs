@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadConfig } from '../src/config.js';
+import { googleSyntheticWritesAllowed } from '../src/controls/google-synthetic.js';
 
 test('production defaults use a ten-minute Live session and conservative reservation', () => {
   const config = loadConfig({
@@ -55,6 +56,8 @@ test('Calendar attendee invitations default off and OAuth mode defaults to Exter
     'https://www.googleapis.com/auth/calendar.events.freebusy',
     'https://www.googleapis.com/auth/drive.file'
   ]);
+  assert.equal(config.google.allowSyntheticWrites, false);
+  assert.equal(config.google.allowProductionSyntheticWrites, false);
 });
 
 test('Calendar availability IDs are a deduplicated comma-separated list independent of the write calendar', () => {
@@ -115,4 +118,22 @@ test('standalone public Contact workflows are disabled unless explicitly enabled
   const base = { APP_ENV: 'production', PROTOTYPE_ACCESS_KEY: 'test-key', ADMIN_TOKEN: 'test-admin', GEMINI_API_KEY: 'test-gemini' };
   assert.equal(loadConfig(base).publicContactEnabled, false);
   assert.equal(loadConfig({ ...base, PUBLIC_CONTACT_ENABLED: 'true' }).publicContactEnabled, true);
+});
+
+test('production Google synthetic writes require both explicit, temporary gates', () => {
+  const base = { APP_ENV: 'production', PROTOTYPE_ACCESS_KEY: 'test-key', ADMIN_TOKEN: 'test-admin', GEMINI_API_KEY: 'test-gemini' };
+  const defaults = loadConfig(base);
+  assert.equal(googleSyntheticWritesAllowed(defaults), false);
+
+  const onlyGenericGate = loadConfig({ ...base, ALLOW_SYNTHETIC_WRITES: 'true' });
+  assert.equal(googleSyntheticWritesAllowed(onlyGenericGate), false);
+
+  const onlyProductionGate = loadConfig({ ...base, ALLOW_PRODUCTION_SYNTHETIC_WRITES: 'true' });
+  assert.equal(googleSyntheticWritesAllowed(onlyProductionGate), false);
+
+  const bothGates = loadConfig({ ...base, ALLOW_SYNTHETIC_WRITES: 'true', ALLOW_PRODUCTION_SYNTHETIC_WRITES: 'true' });
+  assert.equal(googleSyntheticWritesAllowed(bothGates), true);
+
+  const development = loadConfig({ ...base, APP_ENV: 'test', ALLOW_SYNTHETIC_WRITES: 'true' });
+  assert.equal(googleSyntheticWritesAllowed(development), true);
 });
