@@ -1,9 +1,9 @@
 # Counsel review brief: Google OAuth and transactional email
 
 **Prepared:** 8 December 2026
-**Purpose:** Factual review aid for counsel before Google OAuth verification and public release. This is not legal advice or proposed policy language. No visitor-facing policy, consent text, or production setting was changed.
+**Purpose:** Factual review aid for counsel before enabling visitor-facing email or Calendar invitations following the public Contact/booking release. This is not legal advice or proposed policy language.
 
-**Review status:** The owner reports that counsel reviewed and approved the current English/French disclosures against the production email flags and planned four-scope Google OAuth use, with no changes requested. This is owner-reported; no counsel correspondence was reviewed here. No policy text or production setting was changed.
+**Review status:** The owner reported that counsel reviewed and approved the then-current English/French disclosures against the production email flags and planned four-scope Google OAuth use, with no changes requested. That review predates public Contact/booking and Google-operation activation. It does not authorize visitor-facing email or Calendar invitations; counsel should confirm current disclosures before those gates are opened. This is owner-reported; no counsel correspondence was reviewed here.
 
 ## Current published disclosure
 
@@ -26,6 +26,14 @@
 - After this brief was prepared, the owner authorized a limited Nupa chat/voice release: `PUBLIC_ACCESS=true`, `BETA_ACCESS_REQUIRED=false`; Worker `e311d802-6d18-40aa-9dac-ce04a0380905` is active at 100%.
 - The production admin check confirms inquiry, availability, booking, appointment changes, visitor transactional-email, CRM/Sheets, Calendar/Google-write, and OAuth-handoff gates remain off. The rollout did not enable contact capture, booking, visitor emails, or Google data operations.
 - Health and public metadata checks returned HTTP 200. Worker tests passed 240/240 and the build/dry-run passed; no real production chat or voice conversation was run as a post-deploy smoke test.
+
+## Current production state after Contact/booking activation (8 December 2026)
+
+- Public Contact/inquiries, availability, booking/changes, Google Calendar writes, Google writes, and Sheets sync are now enabled. The Operations OAuth grant passed a production refresh/scope check; OAuth remains External/Testing.
+- Public contact and read-only availability smoke tests passed. A production synthetic Sheet was cleaned up, and a no-guest Calendar Meet event was created, verified, rescheduled, and cancelled. Temporary synthetic-write gates are off again.
+- `EMAIL_SEND_ENABLED=true`, but visitor transactional email, reminders, recovery, owner notifications, activity summaries, and Calendar attendee invitations remain gated off. The earlier owner-reported counsel approval was against the prior configuration/disclosure facts and does not itself authorize these still-disabled features.
+- Before enabling visitor email or attendee invitations, counsel should confirm that the current English/French disclosures adequately cover the now-active contact/booking and Google Workspace use and the proposed email behavior. No legal wording or consent version was changed by this release.
+- Privacy retention/deletion enforcement remains disabled; the live admin privacy endpoint reports no configured deletion enforcement. No automatic deletion is represented as active.
 
 ## Google OAuth data and intended operational use
 
