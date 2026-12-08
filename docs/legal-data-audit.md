@@ -10,6 +10,8 @@
 
 **Operational retention update (8 December 2026):** Bilingual Privacy Policy and Terms v2.1 are published and enforced by the production Worker. Migration `0018` is applied and the 365/365/730/30-day schedule is approved in production D1. Automatic cleanup is D1-only, with active-work protections; Google/provider/inbox copies are excluded. See [`phase-2.9-v1.9-release-readiness.md`](phase-2.9-v1.9-release-readiness.md) and [`privacy-response-procedure-v1.5.md`](privacy-response-procedure-v1.5.md) for the current release record.
 
+**Public Nupa UI update (8 December 2026):** Pages deployment `c038e122.nourchkair.pages.dev` aligns the public homepage client with the already-public Worker. Browser QA confirmed the private-beta key prompt is gone; current 18+ Terms/Privacy consent remains required. This detailed audit table is an original 27 November snapshot; consult the dated release record above for current controls.
+
 This is an engineering/privacy audit, not a legal opinion. Canadian counsel should review the final texts, and French counsel should review the French version, before public launch.
 
 ## 1. Data inventory
