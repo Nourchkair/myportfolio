@@ -19,6 +19,19 @@
 - Read-only Google Cloud Console review reconfirmed External/Testing, the four approved Data Access scopes, and the exact Operations callback registration. Verification is not required while the app remains in Testing. The OAuth handoff and multi-calendar availability remain off; replacement Operations credentials are not installed, and the existing refresh token's validity/scopes are unknown.
 - No public-access, contact, CRM, Calendar-write, booking, OAuth publishing, verification, or reauthorization gate has been opened. Public release remains blocked on secure credential installation, owner reauthorization, exact-scope and Calendar tests, and the remaining launch acceptance checks.
 
+## Credential setup checkpoint — 8 December 2026 (later)
+
+- The owner installed the rotated Operations client credentials in Worker Secrets. `ADMIN_TOKEN` was rotated and synchronized to the ignored local operator file with mode `0600`; the OAuth operator token and handoff encryption secret were also installed. No values were displayed or recorded.
+- Worker `8594dd86-842e-4f70-89fa-025359bec191` is active at 100%; health and a read-only admin-auth check passed. The local OAuth CLI loads its private operator credentials.
+- A read-only Google integration check returned `GOOGLE_AUTH_REQUIRED` with the newly installed Operations client credentials. Owner reauthorization is required. The OAuth handoff and multi-calendar availability remain disabled, and public access, contact, CRM writes, Calendar writes, and booking remain gated.
+- Google publishing/verification and reauthorization have not been performed. Exact-scope validation and Calendar API smoke tests remain outstanding.
+
+## Google domain ownership checkpoint — 8 December 2026 (later)
+
+- The owner completed Google Search Console Domain-property verification for `nourchkair.com` using a DNS TXT record through Cloudflare and reports that Google confirmed ownership. The verification value is not recorded.
+- OAuth branding/data-access verification and app publishing remain unsubmitted. The owner reports that counsel reviewed and approved the current English/French disclosures against production email flags and planned Google Workspace use, with no edits requested. This is owner-reported; no counsel correspondence was reviewed.
+- The factual counsel-review record, including configuration and reviewed questions, is in [`oauth-email-counsel-review.md`](oauth-email-counsel-review.md). No policy or production-setting changes were made as a result.
+
 The dated sections below preserve the 7 December checkpoint as a historical snapshot; they are superseded only where this update explicitly records a later verification.
 
 ## Legal and consent review
