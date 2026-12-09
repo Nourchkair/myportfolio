@@ -12,7 +12,7 @@
   body.ready[data-mode="home"][data-deck="main"] .carousel-foot{display:none!important}
   .mobile-navigation{
     position:fixed;top:max(6px,env(safe-area-inset-top,0px));left:50%;z-index:165;
-    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;
+    display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;
     width:min(440px,calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - 16px));
     min-height:56px;padding:4px;transform:translateX(-50%);
     border:1px solid rgba(255,255,255,.38);border-radius:21px;
@@ -42,6 +42,7 @@
     -webkit-tap-highlight-color:transparent;touch-action:manipulation
   }
   .mobile-navigation-link svg{width:15px;height:15px;flex:none;opacity:.9}
+  .mobile-navigation-link[data-nupa-presentation]{letter-spacing:-.035em;padding-inline:0}
   .mobile-navigation-link:hover,.mobile-navigation-link:focus-visible{
     border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.11);color:#fff
   }

@@ -767,7 +767,7 @@ export function validateToolCall(name, args = {}) {
     return visualAction(name, args);
   }
   if (name === 'openSection') {
-    if (!SECTION_ROUTES[args.section]) return { ok: false, code: 'UNKNOWN_SECTION', message: 'Unknown portfolio section' };
+    if (!Object.hasOwn(SECTION_ROUTES, args.section)) return { ok: false, code: 'UNKNOWN_SECTION', message: 'Unknown portfolio section' };
     return { ok: true, action: { type: 'navigate', section: args.section, route: SECTION_ROUTES[args.section], waitForTarget: `section:${args.section}` } };
   }
   if (name === 'openProject') {
@@ -1025,7 +1025,7 @@ export async function executeToolCall(name, args = {}, services = {}) {
     content = step ? `STEP ${step.index}/${step.total}: ${step.title}\n${step.explanation}\nPrevious: ${step.previous || 'none'}; Next: ${step.next || 'none'}.` : null;
   } else if (name === 'presentPortfolio') {
     const scope = validation.action?.scope || 'all';
-    content = `The interface has started a ${scope === 'all' ? 'portfolio-wide' : scope} guided presentation and prepared its first surface. Begin with a concise opening on that surface in the visitor’s language. Use verified portfolio context, keep it conversational, and do not call another navigation or presentation tool. The interface will advance one semantic segment after each completed audio turn.`;
+    content = `A ${scope === 'all' ? 'portfolio-wide' : scope} guided presentation was requested. The interface must prepare and verify the first surface before it can report a start. Introduce the subject naturally without claiming a page or effect is visible.`;
   }
   const visual = actions.some((item) => ['highlightElement', 'spotlightElement', 'hoverElement', 'expandElement', 'collapseElement', 'pointToElement', 'traceConnection', 'traceWorkflow', 'scrollToElement', 'zoomToElement', 'resetZoom', 'compareElements', 'clearVisualEffects'].includes(item.type));
   return {

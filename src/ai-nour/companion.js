@@ -12,14 +12,16 @@ import { resolveApiBase } from './api-destination.js?v=1';
 import { classifyTokenPressure, pruneUsageSamples, rollingInputTokens, tokenLimitsFromResponse } from './token-monitor.js?v=2';
 import { SpeechGate } from './speech-gate.js?v=1';
 import { boundedVoiceOperation, transientVoiceFailure, VOICE_TIMEOUTS } from './voice-lifecycle.js?v=1';
-import { narrationSegment, navigationSegment, stepSelection } from './narration-segments.js?v=2';
+import { narrationSegment, navigationSegment } from './narration-segments.js?v=2';
 import { ResponseFence } from './response-fence.js?v=1';
 import { readChatStream } from './chat-stream.js?v=1';
-import { planPortfolioEvidence } from './visual-evidence.js?v=2';
+import { planPortfolioEvidence } from './visual-evidence.js?v=3';
 import { createReceptionistController } from './receptionist-ui.js?v=2';
 import { isReceptionistDismissal } from './receptionist-ux.js?v=1';
-import { createPortfolioPresentation, portfolioStepPrompt } from './portfolio-presentation.js?v=1';
-import { setSiteLocale } from '../i18n/site-locale.js?v=2';
+import { createPortfolioPresentation, portfolioStepPrompt, presentationControlFor, prioritizePresentationSteps } from './portfolio-presentation.js?v=2';
+import { setSiteLocale } from '../i18n/site-locale.js?v=3';
+import { executePortfolioAction } from './portfolio-actions.js';
+import { SECTION_ROUTES } from '../app/routes.js';
 
 const params = new URLSearchParams(location.search);
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -211,14 +213,12 @@ const voice = {
 let els = {};
 let nour = null;
 let lastRoute = null;
-let aiNavUntil = 0;
+let lastNavigationSource = 'visitor';
 let mounted = false;
 let receptionistUi = null;
 let drag = null;
 let liveContextTimer = null;
 let lastLiveContext = '';
-let expectedAiRoutes = [];
-let expectedAiRoutesTimer = null;
 let aiActionEpoch = 0;
 
 function randomId(bytes = 24) {
@@ -331,7 +331,7 @@ function mountCss() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=48', import.meta.url).href;
+  link.href = new URL('./companion.css?v=49', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
@@ -391,6 +391,10 @@ function panelMarkup() {
         <button class="ainour-icon" type="button" data-ainour="minimize" aria-label="Collapse chat" title="Collapse chat">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M3 8h10"/></svg>
         </button>
+        <button class="ainour-icon" type="button" data-nupa-presentation aria-haspopup="dialog"
+            aria-label="Presentation" data-site-copy="nav.presentation" data-site-copy-attr="aria-label">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 4h14v10H3zM7 17h6m-5-10 4 2-4 2z"/></svg>
+        </button>
       </div>
     </header>
     <div class="ainour-gate" id="ainourGate">
@@ -403,6 +407,12 @@ function panelMarkup() {
     </div>
     <div class="ainour-body" id="ainourBody" hidden>
       <div class="ainour-thread" id="ainourThread" tabindex="0" aria-label="Conversation messages" aria-live="polite"></div>
+      <div id="ainourPresentationControls" class="ainour-presentation-controls" hidden>
+        <button type="button" data-presentation-control="previous">Previous</button>
+        <button type="button" data-presentation-control="next">Next / Skip</button>
+        <button type="button" data-presentation-control="pause">Pause</button>
+        <button type="button" data-presentation-control="end">Stop presentation</button>
+      </div>
       <div class="ainour-receptionist" id="ainourReceptionist" hidden></div>
       <p class="ainour-voice-error" id="ainourVoiceError" role="status" aria-live="polite" hidden></p>
     </div>
@@ -437,6 +447,15 @@ function tourMarkup() {
       </div>
       <h2 class="ainour-consent-welcome" id="ainourTourTitle">Explore with Nupa.</h2>
       <p class="ainour-consent-lede" id="ainourTourLede">Let Nupa guide you through my portfolio.</p>
+      <label id="ainourPresentationScopeLabel" for="ainourPresentationScope" hidden>
+        <span>Presentation topic</span>
+        <select id="ainourPresentationScope">
+          <option value="intro">Quick introduction</option>
+          <option value="career">About &amp; Journey</option>
+          <option value="current">This project</option>
+          <option value="all">Complete portfolio</option>
+        </select>
+      </label>
       <p class="ainour-consent-disclosure" id="ainourTourCopy">Your microphone audio is sent to Google Gemini for real-time processing. Your browser will ask for microphone permission. You can stop at any time.</p>
       <button id="ainourTourStart" type="button" aria-describedby="ainourTourCopy">Start voice tour</button>
       <button id="ainourTourText" class="ainour-consent-dismiss" type="button">Use text instead</button>
@@ -497,6 +516,7 @@ function mount() {
     statusIcon: pill.querySelector('.ainour-status-icon'),
     panel,
     contextLabel: panel.querySelector('#ainourContextLabel'),
+    presentationControls: panel.querySelector('#ainourPresentationControls'),
     reset: panel.querySelector('#ainourReset'),
     gate: panel.querySelector('#ainourGate'),
     gateCopy: panel.querySelector('#ainourGateCopy'),
@@ -522,6 +542,8 @@ function mount() {
     tourText: tour.querySelector('#ainourTourText'),
     tourDismiss: tour.querySelector('#ainourTourDismiss'),
     tourError: tour.querySelector('#ainourTourError'),
+    presentationScopeLabel: tour.querySelector('#ainourPresentationScopeLabel'),
+    presentationScope: tour.querySelector('#ainourPresentationScope'),
     micCopy: pill.querySelector('#ainourMicCopy'),
     voiceError: panel.querySelector('#ainourVoiceError'),
     availability: panel.querySelector('#ainourAvailability'),
@@ -589,6 +611,8 @@ function mount() {
     els.consent.hidden = true;
     els.consentError.textContent = '';
     updatePill();
+    state.presentationEntry?.focus();
+    state.presentationEntry = null;
   });
   const switchCompanionLocale = (event) => {
     if (!event.target.closest('[data-site-language-toggle]')) return;
@@ -623,13 +647,17 @@ function mount() {
         localStorage.removeItem(STORE.session);
       }
     }
-    if (intent === 'explore') await prepareExploreTour();
+    if (intent === 'presentation') await openPresentationChooser();
+    else if (intent === 'explore') await prepareExploreTour();
     else if (intent === 'voice') await prepareVoice();
     else if (intent === 'message') await submitDraft();
     else await openPanel();
   });
-  els.tourStart.addEventListener('click', () => { void startVoiceTour(); });
+  els.tourStart.addEventListener('click', () => {
+    void (state.presentationEntry ? startChosenPresentation('voice') : startVoiceTour());
+  });
   els.tourText.addEventListener('click', () => {
+    if (state.presentationEntry) { void startChosenPresentation('text'); return; }
     hideTourPanel();
     void openPanel();
   });
@@ -638,6 +666,24 @@ function mount() {
     state.exploreRequested = false;
     state.unread = true;
     updatePill();
+    state.presentationEntry?.focus();
+    state.presentationEntry = null;
+  });
+  els.tour.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') { event.preventDefault(); els.tourDismiss.click(); }
+    if (event.key !== 'Tab') return;
+    const options = [...els.tour.querySelectorAll('button, select')].filter((element) => element.getClientRects().length && !element.disabled);
+    const first = options[0], last = options.at(-1);
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+  });
+  document.addEventListener('click', (event) => {
+    const entry = event.target.closest?.('[data-nupa-presentation]');
+    if (entry) void openPresentationChooser(entry);
+  });
+  els.presentationControls.addEventListener('click', (event) => {
+    const action = event.target.closest('[data-presentation-control]')?.dataset.presentationControl;
+    if (action) void handlePresentationControl(action === 'pause' && state.presentation.paused ? 'resume' : action);
   });
   window.addEventListener('ainour:explore', openExplore);
   window.addEventListener('ainour:independent', () => {
@@ -690,7 +736,12 @@ function mount() {
   applyLocale();
   updateContext();
   updatePill();
-  if (!PUBLIC_ACCESS) {
+  if (PUBLIC_ACCESS && state.consent) {
+    void api('/api/meta').then((meta) => {
+      if (!state.meta) state.meta = meta;
+      updatePill();
+    }).catch(() => {});
+  } else if (!PUBLIC_ACCESS) {
     if (state.key) init();
     else showGate();
   }
@@ -953,7 +1004,15 @@ function updatePill() {
   els.send.title = sendLabel;
   els.send.disabled = !stoppable && (state.busy || state.submitting || state.resetting);
   els.reset.disabled = state.busy || state.submitting || state.resetting || voice.stopping;
-  const presentation = voice.active && !voice.stopping && state.voice !== 'connecting' && state.presentation.active;
+  const presentation = !voice.stopping && state.voice !== 'connecting' && state.presentation.active;
+  if (els.presentationControls) {
+    els.presentationControls.hidden = !presentation;
+    const pause = els.presentationControls.querySelector('[data-presentation-control="pause"]');
+    pause.textContent = state.presentation.paused ? (fr ? 'Reprendre' : 'Resume') : 'Pause';
+    els.presentationControls.querySelector('[data-presentation-control="previous"]').textContent = fr ? 'Précédent' : 'Previous';
+    els.presentationControls.querySelector('[data-presentation-control="next"]').textContent = fr ? 'Suivant / Passer' : 'Next / Skip';
+    els.presentationControls.querySelector('[data-presentation-control="end"]').textContent = fr ? 'Arrêter la présentation' : 'Stop presentation';
+  }
   if (els.pillPause) {
     els.pillPause.hidden = !presentation || state.presentation.paused;
     const text = fr ? 'Mettre la présentation en pause' : 'Pause presentation';
@@ -1017,8 +1076,16 @@ function updateLegalCopy() {
     els.consentBtn.textContent = fr ? 'Explorons' : "Let's explore";
     els.consentBtn.setAttribute('aria-label', els.consentBtn.textContent);
   }
-  if (els.tourKicker) els.tourKicker.textContent = fr ? 'Visite vocale' : 'Voice tour';
-  if (els.tourTitle) els.tourTitle.textContent = fr ? 'Explorez avec Nupa.' : 'Explore with Nupa.';
+  const presentationEntry = Boolean(state.presentationEntry);
+  if (els.tourKicker) els.tourKicker.textContent = presentationEntry ? 'Nupa' : fr ? 'Visite vocale' : 'Voice tour';
+  if (els.tourTitle) els.tourTitle.textContent = presentationEntry ? (fr ? 'Présentation' : 'Presentation') : fr ? 'Explorez avec Nupa.' : 'Explore with Nupa.';
+  if (els.presentationScopeLabel) {
+    els.presentationScopeLabel.hidden = !presentationEntry;
+    els.presentationScopeLabel.querySelector('span').textContent = fr ? 'Sujet de la présentation' : 'Presentation topic';
+    const choices = fr ? ['Introduction rapide', 'À propos et Parcours', 'Ce projet', 'Portfolio complet']
+      : ['Quick introduction', 'About & Journey', 'This project', 'Complete portfolio'];
+    [...els.presentationScope.options].forEach((option, index) => { option.textContent = choices[index]; });
+  }
   if (els.tourLede) {
     els.tourLede.textContent = fr
       ? 'Laissez Nupa vous guider à travers mon portfolio.'
@@ -1030,7 +1097,7 @@ function updateLegalCopy() {
       : 'Your microphone audio is sent to Google Gemini for real-time processing. Your browser will ask for microphone permission. You can stop at any time.';
   }
   if (els.tourStart) {
-    els.tourStart.textContent = fr ? 'Démarrer la visite vocale' : 'Start voice tour';
+    els.tourStart.textContent = presentationEntry ? (fr ? 'Présenter en voix' : 'Present with voice') : fr ? 'Démarrer la visite vocale' : 'Start voice tour';
     els.tourStart.setAttribute('aria-label', els.tourStart.textContent);
   }
   if (els.tourText) els.tourText.textContent = fr ? 'Utiliser le texte' : 'Use text instead';
@@ -1569,7 +1636,7 @@ function portfolioContext() {
     nodeId: project?.open ? project.nodeId : null,
     chapterId: about?.open ? about.chapterId : null,
     view: project?.open ? 'project' : about?.open ? 'about' : status.context?.contact?.open ? 'contact' : 'portfolio',
-    navigationSource: Date.now() <= aiNavUntil ? 'assistant' : 'visitor',
+    navigationSource: lastNavigationSource,
     presentation: {
       active: state.presentation.active,
       projectId: state.presentation.projectId,
@@ -1957,27 +2024,13 @@ function currentContextDescriptor() {
     chapter: chapter ? { id: chapter.id, title: chapter.title || chapter.label || chapter.id } : null,
     presentation: state.presentation,
     interaction: interfaceContext,
-    navigationSource: Date.now() <= aiNavUntil ? 'assistant' : 'visitor'
+    navigationSource: lastNavigationSource
   };
 }
 
 function latestInteractionKind() {
   const latest = interfaceContext.recent[0];
   return latest?.type || 'state';
-}
-
-function queueAiRoute(route) {
-  if (!route) return;
-  expectedAiRoutes.push(route);
-  if (expectedAiRoutesTimer) clearTimeout(expectedAiRoutesTimer);
-  expectedAiRoutesTimer = setTimeout(() => { expectedAiRoutes = []; }, 5000);
-}
-
-function consumeAiRoute(route) {
-  const index = expectedAiRoutes.indexOf(route);
-  if (index < 0) return false;
-  expectedAiRoutes.splice(0, index + 1);
-  return true;
 }
 
 function interactionCarriesToRoute(item, route) {
@@ -2116,6 +2169,11 @@ function installSocketDiagnostics() {
 function sendLiveContextUpdate(force = false, options = {}) {
   if (!canSendLive()) return;
   const kind = options.selection ? 'selection' : options.kind || latestInteractionKind();
+  if (voice.automaticEndpointing && kind !== 'initial' &&
+      (voice.userSpeaking || voice.awaitingReply || voice.responseInFlight || voice.sources.length)) {
+    voice.contextPending = true;
+    return;
+  }
   if (!force && (state.voice === 'speaking' || state.voice === 'processing' || state.voice === 'connecting')) {
     voice.contextPending = true;
     return;
@@ -2137,6 +2195,11 @@ function sendLiveContextUpdate(force = false, options = {}) {
   const send = () => {
     liveContextTimer = null;
     if (!canSendLive()) return;
+    if (voice.automaticEndpointing && kind !== 'initial' &&
+        (voice.userSpeaking || voice.awaitingReply || voice.responseInFlight || voice.sources.length)) {
+      voice.contextPending = true;
+      return;
+    }
     if (!force && (state.voice === 'speaking' || state.voice === 'processing' || state.voice === 'connecting')) {
       voice.contextPending = true;
       return;
@@ -2408,11 +2471,42 @@ function showTourPanel() {
   els.tour.hidden = false;
   els.tourError.textContent = '';
   updatePill();
-  setTimeout(() => els.tourStart?.focus({ preventScroll: true }), 40);
+  setTimeout(() => (state.presentationEntry ? els.presentationScope : els.tourStart)?.focus({ preventScroll: true }), 40);
 }
 
 function hideTourPanel() {
   if (els.tour) els.tour.hidden = true;
+}
+
+async function openPresentationChooser(entry = state.presentationEntry) {
+  state.presentationEntry = entry;
+  if (!state.consent) { showConsent('presentation'); return; }
+  const project = window.NourOS?.getStatus()?.context.project;
+  const current = els.presentationScope.querySelector('[value="current"]');
+  current.hidden = current.disabled = !project?.open;
+  els.presentationScope.value = project?.open ? 'current' : 'intro';
+  showTourPanel();
+}
+
+async function startChosenPresentation(delivery) {
+  const selected = els.presentationScope.value;
+  const project = window.NourOS?.getStatus()?.context.project;
+  const scope = selected === 'current' && project?.open ? `project:${project.id}` : selected;
+  const entry = state.presentationEntry;
+  state.presentationEntry = null;
+  hideTourPanel();
+  const started = delivery === 'voice'
+    ? await startVoice({ openPanel: false })
+    : await init({ silent: true, consentIntent: 'presentation' });
+  if (!started || !await startPortfolioPresentation(scope, { delivery, immediate: true })) {
+    state.presentationEntry = entry;
+    showTourPanel();
+    els.tourError.textContent = state.voiceError || (state.locale === 'fr'
+      ? 'La présentation n’a pas pu démarrer.' : 'The presentation could not start.');
+    return;
+  }
+  if (delivery === 'text') await openPanel({ focus: false });
+  else entry?.focus();
 }
 
 async function prepareExploreTour() {
@@ -2491,6 +2585,17 @@ async function sendMessage(event, options = {}) {
     return;
   }
   state.conversationLocale = locale;
+  if (showUser && state.presentation.active) {
+    const control = presentationControlFor(message);
+    if (control) {
+      await handlePresentationControl(control);
+      if (draft !== null && els.input.value === draft) els.input.value = '';
+      resizeComposer();
+      updatePill();
+      return;
+    }
+    adaptPresentation(message);
+  }
   if (Date.now() < state.aiPausedUntil) {
     updateAvailability();
     showChatNotice(friendlyAiMessage(state.aiPauseError));
@@ -2552,9 +2657,8 @@ async function sendMessage(event, options = {}) {
     state.sessionId = data.sessionId;
     localStorage.setItem(STORE.session, state.sessionId);
     if (data.locale === 'en' || data.locale === 'fr') state.conversationLocale = data.locale;
-    Object.assign(pendingReply, { pending: false, streaming: false, content: data.reply, actions: [] });
-    renderThread();
     const visual = attempt.navigationEpoch === interfaceNavigationRevision && !data.replayed && data.actions?.length ? await runActions(data.actions) : null;
+    Object.assign(pendingReply, { pending: false, streaming: false, content: data.reply, actions: [] });
     if (visual?.ok) pendingReply.actions = data.actions;
     clearChatStatus();
     if (visual && !visual.ok && !visual.cancelled) showChatNotice(locale === 'fr'
@@ -2651,19 +2755,21 @@ function combineAbortSignals(...signals) {
   } };
 }
 
-const VISUAL_ACTIONS = new Set([
-  'navigateToElement', 'highlightElement', 'spotlightElement', 'hoverElement',
-  'expandElement', 'collapseElement', 'pointToElement', 'traceConnection',
-  'traceWorkflow', 'scrollToElement', 'zoomToElement', 'resetZoom',
-  'compareElements', 'clearVisualEffects'
-]);
+function presentationActions(actions, toolInitiated = false) {
+  const start = actions.find((action) => action.type === 'presentationStart' && action.projectId);
+  return start ? [{ type: 'presentationTourStart', scope: `project:${start.projectId}`, startNodeId: start.startNodeId, toolInitiated }] : actions;
+}
 
 async function runActions(actions) {
-  const all = (actions || []).filter(Boolean);
+  const runEpoch = aiActionEpoch;
+  const current = () => runEpoch === aiActionEpoch;
+  const turnId = voice.pendingTyped?.id || voice.turnId || state.retryChat?.id || randomId(12);
+  const all = presentationActions((actions || []).filter(Boolean));
   const openedReceptionist = [];
   let receptionistFailed = false;
   const receptionistTypes = new Set(['receptionistFlow', 'receptionistAvailability', 'receptionistSlotSelection', 'receptionistDismiss']);
   for (const action of all.filter((item) => receptionistTypes.has(item.type))) {
+    if (!current()) return { ok: false, cancelled: true, applied: openedReceptionist };
     let applied = false;
     if (action.type === 'receptionistFlow' && ['inquiry', 'booking', 'manage'].includes(action.workflow)) {
       applied = action.startRecovery
@@ -2687,24 +2793,17 @@ async function runActions(actions) {
   const applied = [...openedReceptionist];
   let failed = receptionistFailed;
   let cancelled = false;
-  const runEpoch = aiActionEpoch;
+  const outcomes = [];
   const status = window.NourOS;
   if (!status) return { ok: false, applied: [], error: 'INTERFACE_UNAVAILABLE' };
-  const waitForTarget = async (targetId) => {
-    if (!targetId || typeof status.waitForPresentationTarget !== 'function') { await nextFrame(); return true; }
-    return status.waitForPresentationTarget(targetId);
-  };
   for (let index = 0; index < list.length; index++) {
-    if (runEpoch !== aiActionEpoch) { cancelled = true; break; }
+    if (!current()) { cancelled = true; break; }
     const action = list[index];
-    if (action.type === 'receptionistFlow') {
-      receptionistUi?.open(action.workflow);
-      applied.push(action);
-      continue;
-    }
     if (action.type === 'presentationTourStart') {
-      const started = await startPortfolioPresentation(action.scope || 'all', { toolInitiated: action.toolInitiated === true });
-      if (!started) failed = true;
+      const started = await startPortfolioPresentation(action.scope || 'all', {
+        toolInitiated: action.toolInitiated === true, startNodeId: action.startNodeId
+      });
+      if (!started || !current()) { failed = true; break; }
       else applied.push(action);
       continue;
     }
@@ -2718,6 +2817,8 @@ async function runActions(actions) {
         applied.push({ ...action, skipped: true, reason: 'stale_step' });
         continue;
       }
+      const result = await status.applyPresentationAction?.(action);
+      if (!result?.ok || !current()) { failed = true; break; }
       state.presentation = {
         active: true,
         projectId: action.projectId || state.presentation.projectId || null,
@@ -2727,15 +2828,19 @@ async function runActions(actions) {
         totalSteps: Number(action.totalSteps) || state.presentation.totalSteps || 0,
         label: action.label || state.presentation.label || ''
       };
-      await status.applyPresentationAction?.(action);
       if (action.type === 'presentationStart') beginNarrationCues(action.projectId || null, action.nodeId || action.startNodeId || null, 0);
       else beginNarrationCues(action.projectId || null, action.nodeId || null, Number(action.stepIndex) || 0);
       sendLiveContextUpdate(false, { kind: 'presentation' });
       applied.push(action);
       continue;
     }
-    if (action.type === 'presentationPause') { state.presentation = { ...state.presentation, paused: true }; liveDiagnostic('presentation_pause', { reason: 'presentation_tool', voiceState: state.voice }); await status.applyPresentationAction?.(action); applied.push(action); continue; }
-    if (action.type === 'presentationResume') { state.presentation = { ...state.presentation, paused: false }; liveDiagnostic('presentation_resume', { reason: 'presentation_tool', voiceState: state.voice }); await status.applyPresentationAction?.(action); applied.push(action); continue; }
+    if (action.type === 'presentationPause' || action.type === 'presentationResume') {
+      const result = await status.applyPresentationAction?.(action);
+      if (!result?.ok || !current()) { failed = true; break; }
+      state.presentation = { ...state.presentation, paused: action.type === 'presentationPause' };
+      applied.push(action);
+      continue;
+    }
     if (action.type === 'presentationEnd') {
       clearVisualTimers();
       voice.autoPresentation = false;
@@ -2744,65 +2849,45 @@ async function runActions(actions) {
       state.presentation = { active: false, projectId: null, nodeId: null, paused: false, stepIndex: 0, totalSteps: 0, label: '' };
       voice.narrationSegment = null;
       voice.portfolioTour = null;
-      await status.applyPresentationAction?.(action);
+      const result = await status.applyPresentationAction?.(action);
+      if (!result?.ok || !current()) { failed = true; break; }
       sendLiveContextUpdate(true, { kind: 'presentation' });
       applied.push(action);
       continue;
     }
-    if (VISUAL_ACTIONS.has(action.type)) {
-      if (action.navigationRoute) queueAiRoute(action.navigationRoute);
-      aiNavUntil = Date.now() + 5000;
-      const result = await status.applyPresentationAction?.(action);
-      if (result?.ok === false || result?.ok === undefined) failed = true;
-      applied.push({ ...action, result });
-      continue;
+    const outcome = await executePortfolioAction(status, action, { current, turnId, actionId: randomId(12) });
+    outcomes.push(outcome);
+    if (outcome.status !== 'verified') {
+      voice.session?.noteStage?.('failedActions');
+      cancelled = outcome.status === 'cancelled';
+      failed = !cancelled;
+      break;
     }
-    aiNavUntil = Date.now() + 4000;
-    if (action.route) queueAiRoute(action.route);
-    try {
-      if (action.type === 'navigate') { await status.navigateTo(action.section); applied.push(action); }
-      else if (action.type === 'showProjectCard') { await status.showProjectCard(action.projectId); applied.push(action); }
-      else if (action.type === 'openProject') { await status.openProject(action.projectId); applied.push(action); }
-      else if (action.type === 'openProjectFlow') {
-        await status.openProjectFlow(action.projectId, action.nodeId || null);
-        applied.push(action);
-        if (state.presentation.active) state.presentation.nodeId = action.nodeId || null;
-      } else if (action.type === 'openJourneyChapter') { await status.openJourneyChapter(action.chapterId); applied.push(action); }
-      else if (action.type === 'openContact') { await status.openContact(); applied.push(action); }
-      if (action.waitForTarget && !(await waitForTarget(action.waitForTarget))) failed = true;
-    } catch (error) {
-      failed = true;
-      if (String(error?.code || error?.message || '').includes('BUSY')) {
-        await nextFrame();
-        try {
-          if (action.type === 'openProject') { await status.openProject(action.projectId); applied.push(action); failed = false; }
-          if (action.type === 'openProjectFlow') { await status.openProjectFlow(action.projectId, action.nodeId || null); applied.push(action); failed = false; }
-          if (action.waitForTarget) await waitForTarget(action.waitForTarget);
-        } catch {}
-      }
-    }
+    voice.session?.noteStage?.('verifiedActions');
+    applied.push(action);
+    if (action.type === 'openProjectFlow' && state.presentation.active) state.presentation.nodeId = action.nodeId || null;
     if (index < list.length - 1) await nextFrame();
   }
-  aiNavUntil = Date.now() + 3000;
   updateContext();
   sendLiveContextUpdate(false, { kind: 'route' });
   if (!voiceIsActive() && !voice.stopping) setState('idle');
   updatePill();
-  return { ok: !failed && !cancelled, cancelled, applied, failed };
+  return { ok: !failed && !cancelled && current(), cancelled: cancelled || !current(), applied, failed, outcomes };
 }
 
 let interfaceNavigationRevision = 0;
+let lastInterfaceView = '';
 
 function onNourState(status) {
   const nextRoute = routePathFromStatus(status) || lastRoute;
   const routeChanged = Boolean(nextRoute && nextRoute !== lastRoute);
-  const recentVisitorNavigation = Boolean(routeChanged && interfaceContext.click &&
-    Date.now() - interfaceContext.click.at < 1400 && interfaceContext.click.route !== nextRoute);
-  const aiNavigation = routeChanged
-    ? (!recentVisitorNavigation && (consumeAiRoute(nextRoute) || Date.now() <= aiNavUntil))
-    : false;
+  const { home, project, about, navigationSource } = status.context || status;
+  const view = [nextRoute, home?.deck, home?.index, project?.view, project?.nodeId, project?.flowView, about?.view, about?.chapterId].join('|');
+  const viewChanged = Boolean(lastInterfaceView && lastInterfaceView !== view);
+  lastInterfaceView = view;
+  lastRoute = nextRoute;
+  if (routeChanged || viewChanged) lastNavigationSource = navigationSource === 'assistant' ? 'assistant' : 'visitor';
   if (routeChanged) {
-    interfaceNavigationRevision++;
     const carriedClick = interactionCarriesToRoute(interfaceContext.click, nextRoute)
       ? { ...interfaceContext.click, route: nextRoute }
       : null;
@@ -2815,8 +2900,11 @@ function onNourState(status) {
     }
     bumpInterfaceRevision();
   }
-  if (routeChanged && !aiNavigation) {
-    expectedAiRoutes = [];
+  if (viewChanged && lastNavigationSource === 'visitor') {
+    interfaceNavigationRevision++;
+    if (voice.active && (voice.autoPresentation || voice.modelVisual) && (voice.responseInFlight || voice.sources.length)) {
+      cancelVoiceOutput('visitor_navigation');
+    }
     aiActionEpoch += 1;
     cancelPresentationContinuation();
     voice.presentationActionPending = false;
@@ -2840,14 +2928,31 @@ function onNourState(status) {
   }
   updateContext();
   updatePill();
-  if (routeChanged) sendLiveContextUpdate(true, { kind: 'route' });
-  lastRoute = nextRoute;
+  if (routeChanged || viewChanged) sendLiveContextUpdate(true, { kind: 'route' });
 }
 
 async function handlePresentationControl(action) {
   if (!state.presentation.active && action !== 'end') return;
   const status = window.NourOS;
   if (!status) return;
+  const tour = voice.portfolioTour;
+  if (tour && ['previous', 'next'].includes(action)) {
+    const index = tour.index + (action === 'next' ? 1 : -1);
+    if (index < 0) return;
+    if (index >= tour.steps.length) return handlePresentationControl('end');
+    if (tour.delivery === 'voice' && (voice.responseInFlight || voice.awaitingReply || voice.sources.length)) {
+      await handlePresentationControl('pause');
+      await waitForPlaybackIdle(3000);
+      if (voice.responseFence?.blocked || tour !== voice.portfolioTour) return;
+    }
+    const prepared = await preparePortfolioSegment(tour, index, true);
+    if (prepared && tour.delivery === 'voice') {
+      voice.autoPresentation = true;
+      await status.applyPresentationAction?.({ type: 'presentationResume' });
+      deliverPortfolioSegment(tour);
+    }
+    return;
+  }
   if (action === 'pause') {
     clearVisualTimers();
     voice.autoPresentation = false;
@@ -2863,6 +2968,14 @@ async function handlePresentationControl(action) {
     return;
   }
   if (action === 'resume') {
+    if (tour?.delivery === 'text' || (tour && !voiceIsActive())) {
+      tour.delivery = 'text';
+      if (await preparePortfolioSegment(tour, tour.index, true, false)) {
+        await status.applyPresentationAction?.({ type: 'presentationResume' });
+      }
+      updatePill();
+      return;
+    }
     if (voice.portfolioTour) {
       const current = voice.portfolioTour.steps[voice.portfolioTour.index];
       const navigation = portfolioSurfaceNavigation(current);
@@ -2905,6 +3018,7 @@ async function handlePresentationControl(action) {
 
 function portfolioSurfaceNavigation(step) {
   if (!step) return null;
+  if (step.navigation) return step.navigation;
   if (step.projectId) return { type: 'openProject', projectId: step.projectId,
     route: `/projects/${step.projectId}`, waitForTarget: `project:${step.projectId}` };
   if (step.id.startsWith('journey:')) {
@@ -3042,6 +3156,8 @@ function parseAudioFormat(mimeType) {
 }
 
 function stopPlayback(fadeMs = 30, reason = 'unspecified') {
+  clearTimeout(voice.playbackRecoveryTimer);
+  voice.playbackRecoveryTimer = null;
   for (const timer of voice.deliveryTimers || []) clearTimeout(timer);
   voice.deliveryTimers?.clear();
   const context = voice.outputContext;
@@ -3126,6 +3242,21 @@ function playAudio(base64, mimeType) {
     context.resume().then(() => {
       if (context.state === 'running') gateway?.notePlaybackRunning();
     }).catch(() => gateway?.notePlaybackError());
+    if (!voice.playbackRecoveryTimer) {
+      voice.playbackRecoveryTimer = setTimeout(() => {
+        voice.playbackRecoveryTimer = null;
+        if (context !== voice.outputContext || generation !== voice.generation ||
+            responseEpoch !== voice.responseFence?.epoch || context.state === 'running') return;
+        gateway?.notePlaybackError();
+        voice.deliveryHadError = true;
+        stopPlayback(0, 'output_suspended');
+        if (state.presentation.active && !state.presentation.paused) void handlePresentationControl('pause');
+        showChatNotice(conversationLocale() === 'fr'
+          ? 'La réponse vocale n’a pas pu être lue. Vous pouvez continuer par écrit.'
+          : 'The voice reply could not play. You can continue in text.');
+        if (!voice.responseInFlight) setState('listening');
+      }, 2500);
+    }
   }
   const format = parseAudioFormat(mimeType);
   const pcm = base64ToInt16(base64);
@@ -3205,6 +3336,10 @@ function playAudio(base64, mimeType) {
         voiceState: state.voice
       });
       voice.playbackStartedAt = 0;
+      if (!voice.responseInFlight && !voice.awaitingReply && !voice.userSpeaking) {
+        setState('listening');
+        if (voice.contextPending) flushLiveContextIfDirty();
+      }
     }
     updatePill();
   };
@@ -3216,13 +3351,6 @@ function cancelPresentationContinuation() {
   clearTimeout(voice.presentationResume?.timer);
   clearTimeout(voice.presentationResume?.deadline);
   voice.presentationResume = null;
-}
-
-function looksLikeCheckpoint(text = '') {
-  const value = String(text).trim();
-  if (!value) return false;
-  if (/[?？]\s*$/.test(value)) return true;
-  return /(would you like|shall i|do you want|want me to|should i|souhaitez-vous|voulez-vous|puis-je|dois-je|aimeriez-vous)/i.test(value);
 }
 
 function waitForPlaybackIdle(maxMs = 120000) {
@@ -3252,39 +3380,6 @@ function scheduleVisual(fn, delay, standalone = false) {
   voice.visualTimers.push(timer);
 }
 
-function applyOpeningVisual(projectId) {
-  beginNarrationCues(projectId, null, 0, 'problem');
-}
-
-function applyContributionVisual(projectId) {
-  beginNarrationCues(projectId, null, 0, 'contribution');
-}
-
-function autoNode(projectId, stepIndex) {
-  const project = projectId ? PROJECT_BY_ID[projectId] : null;
-  const nodes = project?.flow?.nodes || [];
-  if (!nodes.length || stepIndex < 1 || stepIndex > nodes.length) return null;
-  return { nodes, node: nodes[stepIndex - 1], total: nodes.length };
-}
-
-function autoStepPrompt(projectId, stepIndex) {
-  const data = autoNode(projectId, stepIndex);
-  if (!data) return '';
-  const final = stepIndex >= data.total;
-  return `[Step ${stepIndex}/${data.total}: ${data.node.title}] ${data.node.explanation}
-Narrate in 2-3 sentences, connect to the previous point, then stop. The visual is selected; no tools.${final ? ' This is the final step: end with one short concluding sentence. Do not call endPresentation.' : ''}`;
-}
-
-function autoOpeningPrompt() {
-  return '[Presentation opening] In at most two sentences, explain only the business problem. No tools.';
-}
-
-function autoContributionPrompt(projectId) {
-  const project = projectId ? PROJECT_BY_ID[projectId] : null;
-  const contribution = String(project?.overview?.contribution?.lead || '').trim().slice(0, 420);
-  return `[Nour’s contribution] Explain it in 2 sentences.${contribution ? `\n${contribution}` : ''} Do not repeat the problem or solution; no tools.`;
-}
-
 function beginNarrationCues(projectId, nodeId = null, _stepIndex = 0, phase = '') {
   const project = PROJECT_BY_ID[projectId];
   const actions = narrationSegment(project, nodeId, phase);
@@ -3292,40 +3387,98 @@ function beginNarrationCues(projectId, nodeId = null, _stepIndex = 0, phase = ''
   voice.narrationSegment = actions.length ? { actions, epoch } : null;
 }
 
-async function startPortfolioPresentation(scope = 'all', { toolInitiated = false } = {}) {
+async function startPortfolioPresentation(scope = 'all', { toolInitiated = false, immediate = false, startNodeId,
+  delivery = voiceIsActive() ? 'voice' : 'text' } = {}) {
   const epoch = aiActionEpoch;
   const locale = resolveConversationLocale({ message: voice.userText || '', previous: state.conversationLocale, server: state.locale });
-  const steps = createPortfolioPresentation({ locale, scope });
+  const interest = voice.pendingTyped?.attempt.message || voice.userText ||
+    state.messages.filter(({ role }) => role === 'user').slice(-3).map(({ content }) => content).join(' ');
+  const steps = createPortfolioPresentation({ locale, scope, interest });
+  if (startNodeId && scope.startsWith('project:')) {
+    const first = steps.findIndex((step) => step.navigation?.nodeId === startNodeId);
+    if (first > 0) steps.splice(0, first);
+  }
   const status = window.NourOS;
   if (!steps.length || !status) return false;
-  if (!voiceIsActive()) return false;
+  if (delivery === 'voice' && !voiceIsActive()) return false;
   clearVisualTimers();
   cancelPresentationContinuation();
   let resolveReady;
-  const tour = { scope, locale, steps, index: 0, finishing: false, nudges: 0,
+  const tour = { scope, locale, steps, index: 0, finishing: false, nudges: 0, delivery,
     needsOpeningPrompt: !toolInitiated, ready: new Promise((resolve) => { resolveReady = resolve; }), readyState: false };
   voice.portfolioTour = tour;
-  voice.autoPresentation = true;
+  voice.autoPresentation = delivery === 'voice';
   voice.autoFinalPending = false;
   voice.autoStartedAt = Date.now();
   voice.continuationCount = 0;
   state.presentation = { active: true, projectId: null, nodeId: null, paused: false,
     stepIndex: 1, totalSteps: steps.length, label: locale === 'fr' ? 'Visite du portfolio' : 'Portfolio tour', kind: 'portfolio' };
   try {
-    await status.applyPresentationAction?.({ type: 'presentationStart', totalSteps: steps.length, label: state.presentation.label });
-    if (epoch !== aiActionEpoch || voice.responseFence?.blocked || !voiceIsActive() || voice.portfolioTour !== tour) return false;
-    const first = steps[0];
-    const navigated = first.navigation ? await runActions([first.navigation]) : { ok: true };
-    if (!navigated.ok || epoch !== aiActionEpoch || voice.responseFence?.blocked || voice.portfolioTour !== tour || !voiceIsActive()) return false;
-    await status.applyPresentationAction?.({ type: 'presentationStep', stepIndex: 1, totalSteps: steps.length, label: first.subject });
-    if (toolInitiated) voice.narrationSegment = { actions: [{ type: 'pointToElement', targetId: first.targetId }], standalone: true,
-      epoch: aiActionEpoch, revision: interfaceNavigationRevision };
+    const result = await status.applyPresentationAction?.({ type: 'presentationStart', totalSteps: steps.length, label: state.presentation.label });
+    if (!result?.ok || epoch !== aiActionEpoch || !await preparePortfolioSegment(tour, 0)) return false;
     tour.readyState = true;
+    if (immediate && delivery === 'voice') return deliverPortfolioSegment(tour, true);
     updatePill();
     return true;
   } finally {
     resolveReady(tour.readyState);
+    if (!tour.readyState && voice.portfolioTour === tour && epoch === aiActionEpoch) {
+      await handlePresentationControl('end');
+    }
   }
+}
+
+function adaptPresentation(message) {
+  const tour = voice.portfolioTour;
+  if (!tour) return;
+  const remaining = tour.steps.slice(tour.index + 1);
+  tour.steps.splice(tour.index + 1, remaining.length, ...prioritizePresentationSteps(remaining, message));
+}
+
+async function preparePortfolioSegment(tour, index, reposition = false, publishText = true) {
+  const step = tour.steps[index];
+  const epoch = aiActionEpoch;
+  const current = () => epoch === aiActionEpoch && voice.portfolioTour === tour &&
+    (tour.delivery === 'text' || voiceIsActive() && !voice.responseFence?.blocked);
+  if (!step || !current()) return false;
+  const navigation = reposition ? portfolioSurfaceNavigation(step) : step.navigation;
+  if (navigation && !(await runActions([navigation])).ok || !current()) return false;
+  const updated = await window.NourOS?.applyPresentationAction?.({ type: 'presentationStep',
+    projectId: step.projectId, nodeId: step.navigation?.nodeId, stepIndex: index + 1,
+    totalSteps: tour.steps.length, label: step.subject });
+  if (!updated?.ok || !current()) return false;
+  tour.index = index;
+  state.presentation = { ...state.presentation, stepIndex: index + 1, label: step.subject, paused: false,
+    projectId: step.projectId || null, nodeId: step.navigation?.nodeId || null };
+  const cue = { type: 'pointToElement', targetId: step.targetId, visibleOnly: true };
+  if (tour.delivery === 'text' && publishText) {
+    await runActions([cue]);
+    if (!current()) return false;
+    state.messages.push({ role: 'assistant', content: `${step.subject}\n\n${step.facts}` });
+    renderThread({ forceScroll: true });
+  } else if (tour.delivery === 'voice') {
+    const project = PROJECT_BY_ID[step.projectId];
+    const phase = step.id.endsWith(':challenges') ? 'problem' : step.id.split(':').at(-1);
+    const actions = project
+      ? narrationSegment(project, step.navigation?.nodeId, phase).map((effect) => ({ ...effect, visibleOnly: true }))
+      : [cue];
+    voice.narrationSegment = { actions, standalone: true, epoch, revision: interfaceNavigationRevision };
+  }
+  updatePill();
+  return true;
+}
+
+function deliverPortfolioSegment(tour, opening = false) {
+  if (voice.portfolioTour !== tour || !voiceIsActive() || voice.responseFence?.blocked) return false;
+  touchVoiceActivity();
+  const sent = sendLive('sendClientContent', { turns: portfolioStepPrompt(tour.steps[tour.index], {
+    locale: tour.locale, progress: tour.index + 1, total: tour.steps.length, opening
+  }), turnComplete: true });
+  if (sent) {
+    tour.needsOpeningPrompt = false;
+    voice.autonomousTurn = true;
+  }
+  return sent;
 }
 
 async function advancePortfolioPresentation() {
@@ -3353,28 +3506,7 @@ async function advancePortfolioPresentation() {
     voice.autonomousTurn = true;
     return sendLive('sendClientContent', { turns: conclusion, turnComplete: true });
   }
-  const step = tour.steps[nextIndex];
-  const epoch = aiActionEpoch;
-  if (step.navigation) {
-    const result = await runActions([step.navigation]);
-    if (!result.ok || epoch !== aiActionEpoch || voice.portfolioTour !== tour) return false;
-  }
-  if (epoch !== aiActionEpoch || voice.portfolioTour !== tour || !voiceIsActive()) return false;
-  tour.index = nextIndex;
-  state.presentation = { ...state.presentation, stepIndex: nextIndex + 1, label: step.subject };
-  await window.NourOS?.applyPresentationAction?.({ type: 'presentationStep', stepIndex: nextIndex + 1,
-    totalSteps: tour.steps.length, label: step.subject });
-  if (epoch !== aiActionEpoch || voice.portfolioTour !== tour) return false;
-  voice.narrationSegment = { actions: [{ type: 'pointToElement', targetId: step.targetId }], standalone: true,
-    epoch, revision: interfaceNavigationRevision };
-  voice.autonomousTurn = true;
-  touchVoiceActivity();
-  if (!sendLive('sendClientContent', { turns: portfolioStepPrompt(step, {
-    locale: tour.locale, progress: nextIndex + 1,
-    total: tour.steps.length
-  }), turnComplete: true })) return false;
-  updatePill();
-  return true;
+  return await preparePortfolioSegment(tour, nextIndex) && deliverPortfolioSegment(tour);
 }
 
 function scheduleNarrationSegment(context, scheduledAt) {
@@ -3394,170 +3526,68 @@ function scheduleNarrationSegment(context, scheduledAt) {
   scheduleVisual(tick, Math.max(0, (scheduledAt - context.currentTime) * 1000), segment.standalone);
 }
 
-function prepareVoiceEvidence() {
+async function prepareVoiceEvidence() {
   if (voice.evidenceHandled) return;
   voice.evidenceHandled = true;
-  if (voice.autoPresentation || voice.narrationSegment || voice.modelVisual || !voice.userText ||
-      voice.evidenceRevision !== interfaceNavigationRevision) return;
+  const message = voice.pendingTyped?.attempt.message || voice.userText;
+  const revision = voice.pendingTyped?.navigationRevision ?? voice.evidenceRevision;
+  if (voice.autoPresentation || voice.narrationSegment || voice.modelVisual || !message ||
+      revision !== interfaceNavigationRevision) return;
   const context = { ...(portfolioContext() || {}), live: true };
   const visible = (id) => context.targets?.some((target) => target.id === id && target.visible);
-  const guidance = planPortfolioEvidence(voice.userText, context, (name, args) => {
+  const guidance = planPortfolioEvidence(message, context, (name, args) => {
     const { targetId, targetIds, projectId, chapterId, section } = args;
     let action;
     if (['pointToElement', 'highlightElement'].includes(name) && visible(targetId)) action = { type: name, targetId };
     if (name === 'compareElements' && targetIds.every(visible)) action = { type: name, targetIds };
-    if (['openProject', 'presentProject'].includes(name) && Object.hasOwn(PROJECT_BY_ID, projectId)) action = { type: 'openProject', projectId, route: `/projects/${projectId}` };
+    if (name === 'openProject' && Object.hasOwn(PROJECT_BY_ID, projectId)) action = { type: 'openProject', projectId, route: `/projects/${projectId}` };
+    if (name === 'presentProject' && Object.hasOwn(PROJECT_BY_ID, projectId)) action = { type: 'presentationTourStart', scope: `project:${projectId}` };
+    if (name === 'openProjectFlow' && Object.hasOwn(PROJECT_BY_ID, projectId)) action = { type: 'openProjectFlow', projectId, route: `/projects/${projectId}/flow` };
     if (name === 'openJourneyChapter' && Object.hasOwn(CHAPTER_BY_ID, chapterId)) action = { type: name, chapterId, route: `/journey/${chapterId}` };
-    if (name === 'openSection' && section === 'me') action = { type: 'navigate', section, route: '/me' };
+    if (name === 'openSection' && Object.hasOwn(SECTION_ROUTES, section)) action = { type: 'navigate', section, route: SECTION_ROUTES[section] };
     if (name === 'presentPortfolio') action = { type: 'presentationTourStart', scope: args.scope || 'all' };
     return { ok: Boolean(action), action };
   });
-  if (guidance.actions?.length) voice.narrationSegment = { actions: guidance.actions, standalone: true,
-    epoch: aiActionEpoch, revision: interfaceNavigationRevision };
-}
-
-async function advanceAutoPresentation() {
-  if (voice.portfolioTour) return advancePortfolioPresentation();
-  if (!voiceIsActive() || !voice.autoPresentation || !state.presentation.active || state.presentation.paused) return false;
-  const projectId = state.presentation.projectId;
-  const current = Number(state.presentation.stepIndex) || 0;
-  const data = autoNode(projectId, current + 1);
-  if (!data) {
-    if (!voice.autoFinalPending) {
-      voice.autoFinalPending = true;
-      try {
-        sendLive('sendClientContent', { turns: '[Presentation conclusion — not a visitor message] Conclude the presentation naturally in one short sentence. Do not call presentation tools; the interface will end it.', turnComplete: true });
-      } catch {}
-    }
-    return true;
-  }
-  const next = current + 1;
+  if (!guidance.actions?.length) return;
   const epoch = aiActionEpoch;
-  const project = PROJECT_BY_ID[projectId];
-  if (!project) return false;
-  await runActions(stepSelection(project, data.node, next, data.total));
-  if (epoch !== aiActionEpoch || !voiceIsActive() || !voice.autoPresentation || !state.presentation.active || state.presentation.paused) return false;
-  if (next >= data.total) voice.autoFinalPending = true;
-  beginNarrationCues(projectId, data.node.id, next);
-  try {
-    sendLive('sendClientContent', { turns: autoStepPrompt(projectId, next), turnComplete: true });
-  } catch {}
-  return true;
+  let actions = guidance.actions;
+  if (guidance.mode === 'navigation') {
+    const result = await runActions(actions);
+    if (!result.ok || epoch !== aiActionEpoch) return;
+    actions = navigationSegment(actions, portfolioContext()?.targets || []);
+  }
+  if (actions.length) voice.narrationSegment = { actions, standalone: true,
+    epoch, revision: interfaceNavigationRevision };
 }
 
-function scheduleAutoPresentation(finalText = '') {
+function scheduleAutoPresentation(playedAudio) {
   if (!voiceIsActive() || !voice.autoPresentation || !state.presentation.active || state.presentation.paused) return;
   const epoch = aiActionEpoch;
+  const tour = voice.portfolioTour;
+  if (!tour) return;
+  const current = () => voice.portfolioTour === tour && voiceIsActive() && voice.autoPresentation &&
+    state.presentation.active && !state.presentation.paused && epoch === aiActionEpoch;
   cancelPresentationContinuation();
   voice.continuationTimer = setTimeout(async () => {
     voice.continuationTimer = null;
-    if (!voiceIsActive() || !voice.autoPresentation || !state.presentation.active || state.presentation.paused || epoch !== aiActionEpoch) return;
-    await waitForPlaybackIdle();
-    if (!voiceIsActive() || !voice.autoPresentation || !state.presentation.active || state.presentation.paused || epoch !== aiActionEpoch) return;
-    if (voice.portfolioTour) {
-      const tour = voice.portfolioTour;
-      if (tour.needsOpeningPrompt) {
-        if (!await tour.ready || voice.portfolioTour !== tour || !voiceIsActive()) return;
-        tour.needsOpeningPrompt = false;
+    if (!current()) return;
+    await waitForPlaybackIdle(5000);
+    if (!current()) return;
+    if (voice.sources.length || (!playedAudio && !tour.needsOpeningPrompt && !tour.finishing)) {
+      await handlePresentationControl('pause');
+      return;
+    }
+    if (tour.needsOpeningPrompt) {
+      if (await tour.ready && current()) {
         const step = tour.steps[tour.index];
-        voice.narrationSegment = { actions: [{ type: 'pointToElement', targetId: step.targetId }], standalone: true,
-          epoch: aiActionEpoch, revision: interfaceNavigationRevision };
-        voice.autonomousTurn = true;
-        sendLive('sendClientContent', { turns: portfolioStepPrompt(step, {
-          locale: tour.locale, progress: tour.index + 1, total: tour.steps.length, opening: true
-        }), turnComplete: true });
-        return;
+        voice.narrationSegment = { actions: [{ type: 'pointToElement', targetId: step.targetId, visibleOnly: true }],
+          standalone: true, epoch, revision: interfaceNavigationRevision };
+        if (!deliverPortfolioSegment(tour, true)) await handlePresentationControl('pause');
       }
-      if (String(finalText || '').trim().length <= 20 && tour.nudges < 1 && !tour.finishing) {
-        tour.nudges++;
-        const step = tour.steps[tour.index];
-        voice.autonomousTurn = true;
-        sendLive('sendClientContent', { turns: portfolioStepPrompt(step, {
-          locale: tour.locale, progress: tour.index + 1,
-          total: tour.steps.length
-        }), turnComplete: true });
-        return;
-      }
-      tour.nudges = 0;
-      await advancePortfolioPresentation();
-      return;
+    } else if (!await advancePortfolioPresentation() && current()) {
+      await handlePresentationControl('pause');
     }
-    const spoken = String(finalText || '').trim().length > 20;
-    if (!spoken && voice.narrationNudges < 2) {
-      voice.narrationNudges += 1;
-      const nudge = state.presentation.stepIndex > 0
-        ? `[Step ${state.presentation.stepIndex}/${state.presentation.totalSteps}] Continue narrating this step now. No tools.`
-        : autoOpeningPrompt();
-      sendLive('sendClientContent', { turns: nudge, turnComplete: true });
-      return;
-    }
-    if (state.presentation.stepIndex === 0 && voice.openingPhase === 0) {
-      voice.openingPhase = 1;
-      beginNarrationCues(state.presentation.projectId, null, 0, 'solution');
-      sendLive('sendClientContent', { turns: '[Presentation solution] Explain how the system addresses the problem and its business value in two sentences. No tools.', turnComplete: true });
-      return;
-    }
-    if (state.presentation.stepIndex === 0 && voice.openingPhase === 1) {
-      voice.openingPhase = 2;
-      await applyContributionVisual(state.presentation.projectId);
-      if (epoch !== aiActionEpoch) return;
-      try {
-        sendLive('sendClientContent', { turns: autoContributionPrompt(state.presentation.projectId), turnComplete: true });
-      } catch {}
-      return;
-    }
-    if (epoch !== aiActionEpoch) return;
-    if (voice.autoFinalPending) {
-      const projectId = state.presentation.projectId;
-      const finalEpoch = aiActionEpoch;
-      voice.autoPresentation = false;
-      voice.autoFinalPending = false;
-      voice.autoStartedAt = 0;
-      clearVisualTimers();
-      await runActions([
-        { type: 'resetZoom' },
-        { type: 'zoomToElement', targetId: `flow:${projectId}`, scale: 0.6 },
-        { type: 'traceWorkflow', projectId, mode: 'all', preserveViewport: true }
-      ]);
-      await new Promise((resolve) => setTimeout(resolve, 250));
-      if (finalEpoch === aiActionEpoch && !state.presentation.paused) {
-        await runActions([{ type: 'traceWorkflow', projectId, mode: 'all', preserveViewport: true }]);
-      }
-      await new Promise((resolve) => setTimeout(resolve, 1200));
-      if (finalEpoch !== aiActionEpoch || state.presentation.paused || !voice.active) return;
-      state.presentation = { active: false, projectId: null, nodeId: null, paused: false, stepIndex: 0, totalSteps: 0, label: '' };
-      await window.NourOS?.applyPresentationAction?.({ type: 'presentationEnd' });
-      window.NourOS?.cancelPresentationActions?.();
-      updatePill();
-      return;
-    }
-    await advanceAutoPresentation();
   }, voice.tokenPressure === 'hard' ? 2200 : voice.tokenPressure === 'soft' ? 1500 : 900);
-}
-
-function schedulePresentationContinuation(finalText = '') {
-  if (!voiceIsActive() || !state.presentation.active || state.presentation.paused || !voice.presentationActionPending) return;
-  if (looksLikeCheckpoint(finalText)) {
-    voice.presentationActionPending = false;
-    return;
-  }
-  cancelPresentationContinuation();
-  const epoch = aiActionEpoch;
-  voice.continuationTimer = setTimeout(async () => {
-    voice.continuationTimer = null;
-    if (!voiceIsActive() || !state.presentation.active || state.presentation.paused || epoch !== aiActionEpoch) return;
-    await waitForPlaybackIdle();
-    if (!voiceIsActive() || !state.presentation.active || state.presentation.paused || epoch !== aiActionEpoch) return;
-    voice.presentationActionPending = false;
-    voice.continuationCount += 1;
-    if (voice.continuationCount > 24) return;
-    touchVoiceActivity();
-    voice.autonomousTurn = true;
-    try {
-      const nudge = '[Presentation continuation] Continue the current step in 2-3 sentences, connect it to the previous point, then stop. Visuals are managed; no navigation tools. Conclude with endPresentation only if the subject is complete.';
-      sendLive('sendClientContent', { turns: nudge, turnComplete: true });
-    } catch {}
-  }, voice.tokenPressure === 'hard' ? 2200 : voice.tokenPressure === 'soft' ? 1500 : 650);
 }
 
 function requestPresentationResume() {
@@ -3578,14 +3608,10 @@ function requestPresentationResume() {
 function sendPresentationResume(resume) {
   if (voice.presentationResume !== resume || resume.epoch !== aiActionEpoch ||
       !state.presentation.active || state.presentation.paused) return;
-  const nudge = state.presentation.stepIndex > 0
-    ? voice.portfolioTour
-      ? portfolioStepPrompt(voice.portfolioTour.steps[voice.portfolioTour.index], {
-          locale: voice.portfolioTour.locale,
-          progress: voice.portfolioTour.index + 1, total: voice.portfolioTour.steps.length, resume: true
-        })
-      : autoStepPrompt(state.presentation.projectId, state.presentation.stepIndex).replace('Narrate in 2-3 sentences', 'Resume this step in 2-3 sentences')
-    : '[Presentation resume] Continue from the current context in one segment. Do not ask permission or repeat covered material.';
+  const tour = voice.portfolioTour;
+  const nudge = tour ? portfolioStepPrompt(tour.steps[tour.index], {
+    locale: tour.locale, progress: tour.index + 1, total: tour.steps.length, resume: true
+  }) : '[Presentation resume] Continue from the current context in one segment. Do not ask permission or repeat covered material.';
   if (voice.portfolioTour) {
     const step = voice.portfolioTour.steps[voice.portfolioTour.index];
     voice.narrationSegment = { actions: [{ type: 'pointToElement', targetId: step.targetId }], standalone: true,
@@ -3718,6 +3744,7 @@ function confirmInterruption(source, decision = {}) {
   const presentationActive = state.presentation.active;
   const presentationPaused = state.presentation.paused;
   voice.lastInterruptionAt = now;
+  voice.evidenceRevision = interfaceNavigationRevision;
   voice.interruptionSource = source;
   voice.session?.noteStage?.('speechStarts');
   if (duringPlayback || voice.responseInFlight) voice.session?.noteStage?.('interruptions');
@@ -3759,7 +3786,9 @@ function finishConfirmedSpeech(source, decision = {}) {
   voice.userSpeaking = false;
   voice.session?.noteStage?.('speechEnds');
   const shouldSendEnd = source === 'local' && !voice.audioStreamEndSent;
-  if (shouldSendEnd && sendLive('sendRealtimeInput', { audioStreamEnd: true })) {
+  if (shouldSendEnd && (voice.automaticEndpointing
+    ? sendLive('noteSpeechEnded', { speechEnded: true })
+    : sendLive('sendRealtimeInput', { audioStreamEnd: true }))) {
     voice.audioStreamEndSent = true;
   }
   if (voice.active && !voice.sources.length) {
@@ -4229,7 +4258,7 @@ function pausePresentationForVoiceEnd() {
 }
 
 function handleLiveTool(toolCall) {
-  const entries = (toolCall?.functionCalls || []).map((call) => {
+  const entries = (toolCall?.functionCalls || []).filter(({ id }) => !voice.cancelledTools?.has(id)).map((call) => {
     const entry = { call, epoch: voice.responseFence?.epoch, viewEpoch: aiActionEpoch,
       navigationRevision: voice.pendingTyped?.navigationRevision };
     voice.pendingTools.set(call.id, entry);
@@ -4287,16 +4316,17 @@ async function handleLiveToolNow(entries) {
       })).finally(() => toolAbort.abort());
       if (!pending(entry)) continue;
       if (stale()) { responses.push({ id: call.id, name: call.name, response: { ok: false, error: 'TURN_CANCELLED' } }); continue; }
-      let actions = result.ok ? result.actions || (result.action ? [result.action] : []) : [];
+      let actions = result.ok ? presentationActions(result.actions || (result.action ? [result.action] : []), true) : [];
       if (call.name === 'presentPortfolio') actions = actions.map((action) => action?.type === 'presentationTourStart'
         ? { ...action, toolInitiated: true } : action);
       const portfolioActions = actions.filter((action) => !RECEPTIONIST_ACTION_TYPES.has(action.type));
-      if (portfolioActions.length && voice.userText && (voice.evidenceRevision !== interfaceNavigationRevision ||
-          planPortfolioEvidence(voice.userText, {}, () => ({ ok: false })).noEffects)) {
+      const requestText = voice.pendingTyped?.attempt.message || voice.userText;
+      const requestRevision = voice.pendingTyped?.navigationRevision ?? voice.evidenceRevision;
+      if (portfolioActions.length && requestText && (requestRevision !== interfaceNavigationRevision ||
+          planPortfolioEvidence(requestText, {}, () => ({ ok: false })).noEffects)) {
         responses.push({ id: call.id, name: call.name, response: { ok: false, error: 'VISUAL_CANCELLED' } });
         continue;
       }
-      if (actions.length) voice.modelVisual = true;
       const prematureEnd = result.ok
         && call.name === 'endPresentation'
         && voice.autoPresentation
@@ -4309,6 +4339,7 @@ async function handleLiveToolNow(entries) {
       const defer = !voice.responseInFlightAudio && actions.length > 0 && actions.every((action) => timedTypes.has(action.type) &&
         (action.targetIds || [action.targetId]).every((id) => visible.has(id)));
       if (result.ok && !gated && defer && !voice.narrationSegment) {
+        voice.modelVisual = true;
         voice.narrationSegment = { actions, standalone: true, epoch: aiActionEpoch, revision: interfaceNavigationRevision };
         responses.push({ id: call.id, name: call.name, response: { ok: true, visualScheduled: true, visualApplied: false } });
         continue;
@@ -4318,29 +4349,19 @@ async function handleLiveToolNow(entries) {
       if (entry.epoch !== voice.responseFence?.epoch || entry.viewEpoch !== aiActionEpoch || voice.responseFence?.blocked) {
         responses.push({ id: call.id, name: call.name, response: { ok: false, error: 'TURN_CANCELLED' } }); continue;
       }
-      const presentationAction = actions.some((item) => item && ((String(item.type || '').startsWith('presentation') && item.type !== 'presentationTourStart') || VISUAL_ACTIONS.has(item.type)));
-      if ((applied && presentationAction) || prematureEnd) {
-        if (applied && actions.some((item) => item?.type === 'presentationStart')) {
-          voice.continuationCount = 0;
-          voice.autoPresentation = true;
-          voice.autoFinalPending = false;
-          voice.autoStartedAt = Date.now();
-          voice.openingPhase = state.presentation.stepIndex === 0 ? 0 : 2;
-          if (state.presentation.stepIndex === 0) await applyOpeningVisual(state.presentation.projectId);
-        }
-        voice.presentationActionPending = true;
-      }
+      if (applied?.ok && portfolioActions.length) voice.modelVisual = true;
       if (applied?.ok && !voice.narrationSegment && !voice.responseInFlightAudio &&
           actions.some((action) => ['navigate', 'openProject', 'openProjectFlow', 'openJourneyChapter', 'openContact'].includes(action.type))) {
         const segment = navigationSegment(actions, portfolioContext()?.targets || []);
         if (segment.length) voice.narrationSegment = { actions: segment, standalone: true,
           epoch: aiActionEpoch, revision: interfaceNavigationRevision };
       }
-      const routes = actions.filter(Boolean).map((item) => item.route).filter(Boolean);
+      const verified = applied?.outcomes?.filter((outcome) => outcome.status === 'verified') || [];
+      const routes = verified.filter((outcome) => outcome.expectedRoute).map((outcome) => outcome.actualRoute);
       const staleStep = applied?.applied?.find((item) => item?.reason === 'stale_step');
       const visualFailure = applied && applied.ok === false;
       const modelResponse = { ...(result.modelResponse || { ok: true }) };
-      if (call.name === 'presentPortfolio' && voice.portfolioTour) {
+      if (applied?.ok && actions.some((action) => action.type === 'presentationTourStart') && voice.portfolioTour) {
         modelResponse.content = portfolioStepPrompt(voice.portfolioTour.steps[voice.portfolioTour.index], {
           locale: voice.portfolioTour.locale, opening: true,
           progress: 1, total: voice.portfolioTour.steps.length
@@ -4357,11 +4378,12 @@ async function handleLiveToolNow(entries) {
             ? {
                 ...modelResponse,
                 ok: true,
-                ...(routes.length ? { confirmed: applied?.ok === true, routes } : {}),
+                ...(routes.length ? { confirmed: true, routes } : {}),
                 ...(applied?.applied?.length ? { visualApplied: true } : {}),
                 ...(staleStep ? { step: state.presentation.stepIndex, totalSteps: state.presentation.totalSteps, message: `Already at step ${state.presentation.stepIndex}/${state.presentation.totalSteps}. Do not repeat this step; narrate it or end the presentation.` } : {})
               }
-            : { ok: false, error: visualFailure ? 'VISUAL_ACTION_FAILED' : result.error?.code }
+            : { ok: false, error: visualFailure ? 'VISUAL_ACTION_FAILED' : result.error?.code,
+                ...(visualFailure ? { outcome: applied.outcomes?.at(-1)?.reason || 'UNVERIFIED' } : {}) }
       });
     } catch {
       responses.push({ id: call.id, name: call.name, response: { ok: false, error: 'TOOL_FAILED' } });
@@ -4434,6 +4456,9 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, 
   voice.deliveryTimers = new Set();
   voice.deliveryHadError = false;
   voice.playbackReceipts = false;
+  voice.automaticEndpointing = false;
+  voice.cancelledTools = new Set();
+  voice.evidenceRevision = null;
   voice.evidenceHandled = false;
   voice.modelVisual = false;
   const setup = (operation) => boundedVoiceOperation(lifecycle.signal, VOICE_TIMEOUTS.setup, 'SETUP_TIMEOUT', operation);
@@ -4537,7 +4562,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, 
       channelCount: micSettings.channelCount ?? null,
       worklet: Boolean(voice.micNode)
     });
-    const transport = await setup(() => gateway ? import('./voice-gateway.js?v=8') : import('./vendor/genai.js'));
+    const transport = await setup(() => gateway ? import('./voice-gateway.js?v=9') : import('./vendor/genai.js'));
     if (generation !== voice.generation) return false;
     voice.active = true;
     voice.startPhase = 'connect';
@@ -4551,19 +4576,28 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, 
           voice.startPhase = 'connected';
           if (voice.playbackReceipts) { try { voice.session.sendDelivery(true); } catch {} }
         },
+        onpriority: (message) => {
+          if (generation !== voice.generation || !voice.active) return;
+          for (const id of message.toolCallCancellation?.ids || []) {
+            voice.pendingTools.delete(id);
+            voice.cancelledTools.add(id);
+            if (voice.cancelledTools.size > 64) voice.cancelledTools.delete(voice.cancelledTools.values().next().value);
+          }
+          if (message.serverContent?.interrupted) handleProviderInterrupted();
+        },
         onmessage: async (message) => {
           if (generation !== voice.generation || !voice.active) return;
-          for (const id of message.toolCallCancellation?.ids || []) voice.pendingTools.delete(id);
+          if (!gateway) for (const id of message.toolCallCancellation?.ids || []) voice.pendingTools.delete(id);
           if (message.serverContent || message.toolCall || message.voiceActivity || message.voiceActivityDetectionSignal) touchVoiceActivity();
           if (message.setupComplete) { setState('listening'); lastLiveContext = ''; sendLiveContextUpdate(true, { kind: 'initial' }); void sendTourPromptIfNeeded(); }
           const activity = normalizeVoiceActivity(message);
           if (activity) handleProviderVoiceActivity(activity);
-          if (message.serverContent?.interrupted) handleProviderInterrupted();
+          if (!gateway && message.serverContent?.interrupted) handleProviderInterrupted();
           const suppressed = voice.responseFence.blocked;
           if (gateway && suppressed && message.serverContent?.modelTurn) voice.session?.noteStage?.('suppressedOutput');
           if (!suppressed && (message.serverContent?.modelTurn || message.serverContent?.outputTranscription || message.toolCall)) voice.responseInFlight = true;
           if (message.serverContent?.inputTranscription?.text) {
-            if (!voice.userText) voice.evidenceRevision = interfaceNavigationRevision;
+            voice.evidenceRevision ??= interfaceNavigationRevision;
             const now = Date.now();
             const confirmedSpeech = voice.userSpeaking
               || (voice.lastInterruptionAt && now - voice.lastInterruptionAt < 3000)
@@ -4583,14 +4617,17 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, 
               receptionistUi?.refresh();
             }
           }
-          if (!suppressed && message.serverContent?.outputTranscription?.text) {
+          const blockedOnTool = voice.pendingTools.size > 0 || Boolean(message.toolCall?.functionCalls?.length);
+          if (!suppressed && !blockedOnTool && message.serverContent?.outputTranscription?.text) {
             voice.narrationNudges = 0;
             voice.assistantText += message.serverContent.outputTranscription.text;
             if (!voice.pendingTyped?.accepted) appendVoiceTranscript('assistant', message.serverContent.outputTranscription.text);
           }
-          for (const part of suppressed ? [] : message.serverContent?.modelTurn?.parts || []) {
+          for (const part of suppressed || blockedOnTool ? [] : message.serverContent?.modelTurn?.parts || []) {
             if (part.inlineData?.data) {
-              prepareVoiceEvidence();
+              const responseEpoch = voice.responseFence.epoch;
+              if (!voice.evidenceHandled) await prepareVoiceEvidence();
+              if (generation !== voice.generation || responseEpoch !== voice.responseFence.epoch) break;
               voice.responseInFlightAudio = true;
               voice.awaitingReply = false;
               voice.outputObserved = true;
@@ -4605,28 +4642,34 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, 
           }
           if (message.usageMetadata) { voice.usage = message.usageMetadata; noteLiveUsage(message.usageMetadata); }
           if (message.serverContent?.turnComplete) {
+            const playedAudio = voice.responseInFlightAudio && !voice.deliveryHadError && !suppressed;
             if (!suppressed) acknowledgePlayedSegment(message.playbackReceipt);
             voice.deliveryHadError = false;
             if (voice.narrationSegment?.standalone) voice.narrationSegment = null;
             voice.evidenceHandled = false;
+            if (!voice.userSpeaking) voice.evidenceRevision = null;
             voice.modelVisual = false;
             voice.responseFence.complete();
             voice.responseInFlight = false;
             voice.responseInFlightAudio = false;
             voice.pendingTools.clear();
             voice.awaitingReply = false;
-            const finalText = voice.assistantText;
-            setState('listening');
+            const visitorText = voice.userText;
+            if (!voice.sources.length) setState('listening');
             const persisted = await persistVoiceTurn();
             if (generation !== voice.generation) return;
             if (persisted) voice.turnId = randomId(12);
             if (voice.contextPending) { voice.contextPending = false; sendLiveContextUpdate(true, { kind: 'state' }); }
             if (!suppressed && !voice.presentationResume) {
-              if (voice.autoPresentation) scheduleAutoPresentation(finalText);
-              else schedulePresentationContinuation(finalText);
+              if (voice.portfolioTour && state.presentation.paused && visitorText) {
+                const control = presentationControlFor(visitorText);
+                if (control) { void handlePresentationControl(control); return; }
+                adaptPresentation(visitorText);
+              }
+              if (voice.autoPresentation) scheduleAutoPresentation(playedAudio);
             }
           }
-          if (message.toolCall) await handleLiveTool(message.toolCall);
+          if (message.toolCall) void handleLiveTool(message.toolCall);
         },
         onerror: async (event) => {
           if (generation !== voice.generation) {
@@ -4664,11 +4707,15 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, 
           setState('error');
           const code = event.gateway?.code || (quotaClose ? 'PROVIDER_QUOTA'
             : [1006, 1011, 4000, 4001].includes(closeCode) ? 'TRANSPORT_ERROR' : 'DISCONNECTED');
-          if (!recovery && scheduleVoiceRecovery(code, voice.muted)) clearVoiceError();
+          if (!recovery && scheduleVoiceRecovery(code, voice.muted)) {
+            clearVoiceError();
+            if (code === 'VOICE_RESPONSE_TIMEOUT') showChatNotice(voiceErrorMessage({ code }));
+          }
           else showVoiceError(voiceErrorMessage({ code, details: event.gateway, message: closeReason }));
         },
         onstatus: (status) => {
           if (generation !== voice.generation) return;
+          if (status.automaticEndpointing === 1) voice.automaticEndpointing = true;
           if (status.typedTurns === 1) voice.typedTurns = true;
           if (status.playbackReceipts === 1) voice.playbackReceipts = true;
           if (status.typedId && status.typedId === voice.pendingTyped?.id) {
@@ -4984,7 +5031,7 @@ function waitForNour() {
     lastRoute = routePathFromStatus(nour.getStatus?.()) || null;
     interfaceContext.route = lastRoute || '';
     nour.subscribe?.(onNourState);
-    updateContext();
+    onNourState(nour.getStatus?.() || {});
     return;
   }
   setTimeout(waitForNour, 120);

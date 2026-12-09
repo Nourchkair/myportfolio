@@ -189,7 +189,7 @@ RECEPTIONIST BOUNDARY: Keep ordinary portfolio questions as ordinary conversatio
     response = await provider.generate({
       systemInstruction,
       contents,
-      tools: streamSafe ? [] : getToolDeclarations({ exclude: ['presentPortfolio'] }),
+      tools: streamSafe ? [] : getToolDeclarations(),
       signal,
       ...(streamSafe ? { onDelta } : {}),
       temperature: 0.7,

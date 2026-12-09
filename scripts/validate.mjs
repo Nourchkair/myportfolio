@@ -262,7 +262,11 @@ check('Live TPM budget is shared across concurrent leases',/concurrentTokenBudge
 check('explicit voice end retains the lease until token expiry',/Keep the active lease until the provider token expires/.test(read('ai-nour/src/routes/session.js')));
 check('context priority prefers latest selection and route',/Context priority is: explicit visitor instruction, then the latest text selection/.test(read('ai-nour/src/knowledge/context.js'))&&/do not continue the previous project/.test(read('ai-nour/src/knowledge/context.js')));
 check('manual navigation invalidates presentation state',/presentationEnd/.test(read('src/ai-nour/companion.js'))&&/manual navigation/i.test(read('ai-nour/src/sessions/manager.js')));
-check('managed presentation applies workflow camera effects without repositioning panels',/applyOpeningVisual/.test(read('src/ai-nour/companion.js'))&&/traceConnection/.test(read('src/ai-nour/companion.js'))&&/zoomToElement/.test(read('src/ai-nour/companion.js'))&&!/ai-focus-panel/.test(read('src/ai-nour/companion.css'))&&!/applyFocusPanel/.test(read('src/app/presentation.js')));
+check('managed presentation uses workflow cues without repositioning panels',
+  /preparePortfolioSegment/.test(companionSource) && /narrationSegment\(project, step/.test(companionSource) &&
+  /traceConnection/.test(read('src/ai-nour/narration-segments.js')) &&
+  /zoomToElement/.test(read('src/app/presentation.js')) &&
+  !/ai-focus-panel/.test(read('src/ai-nour/companion.css')) && !/applyFocusPanel/.test(read('src/app/presentation.js')));
 check('presentation emphasis avoids rectangular outlines',!/outline:\s*1\.5px solid rgba\(255, 210, 161/.test(read('src/ai-nour/companion.css'))&&/\.ai-text-highlight/.test(read('src/ai-nour/companion.css')));
 check('dock hides the Nupa identity and keeps voice disclosure screen-reader accessible',!/class="ainour-dock-identity"/.test(companionSource)&&/id="ainourPillLabel" class="sr-only" role="status"/.test(companionSource)&&/class="ainour-mic-disclosure sr-only" id="ainourMicCopy"/.test(companionSource)&&/aria-describedby="ainourMicCopy"/.test(companionSource));
 check('one voice activation still reaches browser permission',/if \(!state\.consent\) showConsent\('voice'\);\s*else void startVoice\(\{ openPanel: false \}\)/.test(micClickFlow)&&/navigator\.mediaDevices\.getUserMedia\(micConstraints\(\)\)/.test(companionSource)&&!/ainourMicStart|ainourMicCancel|ainourMicPrompt/.test(companionSource));

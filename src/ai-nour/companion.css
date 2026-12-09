@@ -1389,3 +1389,31 @@ body.ready .ainour-pill {
     margin-inline: auto !important;
   }
 }
+.ainour-presentation-controls:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 12px;
+}
+.ainour-presentation-controls button {
+  min-height: 38px;
+  padding: 4px 10px;
+  color: inherit;
+  background: rgba(255, 255, 255, .09);
+  border: 1px solid rgba(255, 255, 255, .28);
+  border-radius: 10px;
+}
+#ainourPresentationScopeLabel:not([hidden]) {
+  display: grid;
+  gap: 5px;
+  margin-block: 10px;
+}
+#ainourPresentationScope {
+  min-height: 42px;
+  color-scheme: dark;
+  background: #1e282f;
+  color: white;
+  border: 1px solid rgba(255, 255, 255, .35);
+  border-radius: 8px;
+  padding-inline: 10px;
+}

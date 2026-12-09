@@ -601,7 +601,13 @@ try {
   sendFrame({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: evidencePcm } }] } } });
   await wait(() => window.NourOS?.getStatus().route === '/me');
   sendFrame({ serverContent: { turnComplete: true } });
-  assert.match(await withTimeout(portfolioOpeningPrompt.promise, 'Autonomous tour did not request its opening narration'),
+  assert.match(await withTimeout(portfolioOpeningPrompt.promise, 'Autonomous tour did not request its opening narration').catch(async (error) => {
+    const status = await page.evaluate(() => ({
+      view: window.NourOS?.getStatus(), target: window.NourOS?.getPresentationTarget('section:me'),
+      presentation: window.NourOS?.getPresentationState(), dock: document.getElementById('ainourPill')?.dataset.presentation
+    }));
+    throw new Error(`${error.message}: ${JSON.stringify(status)}; ${errors.join(' | ')}`);
+  }),
     /^\[Portfolio presentation segment 1\/31: Me and my background\]/);
   const scheduledBeforeNarration = await page.evaluate(() => window.voiceAudioSchedule.length);
   sendFrame({ serverContent: {
@@ -811,6 +817,40 @@ try {
   await wait(() => window.NourOS?.getStatus().route === '/me');
   await visible(page.locator('[data-me-brain]'));
   assert.match(await page.locator('[data-me-brain]').innerText(), /^Ma réflexion/i);
+  await page.locator('#aboutView [data-nupa-presentation]').click();
+  const presentation = page.getByRole('dialog', { name: 'Présentation' });
+  await visible(presentation);
+  await presentation.getByLabel('Sujet de la présentation').selectOption('career');
+  await presentation.getByRole('button', { name: 'Utiliser le texte' }).click();
+  await hidden(presentation);
+  await visible(panel.locator('#ainourPresentationControls'));
+  await panel.getByRole('button', { name: 'Suivant / Passer' }).click();
+  await wait(() => window.NourOS?.getStatus().route.startsWith('/journey/'));
+  await panel.getByRole('button', { name: 'Arrêter la présentation' }).click();
+  await hidden(panel.locator('#ainourPresentationControls'));
+  await visible(panel);
+  assert.equal(await page.evaluate(() => window.testMicTracks.length), 0);
+  const verifiedDestinations = await page.evaluate(async () => {
+    const { executePortfolioAction } = await import('/src/ai-nour/portfolio-actions.js');
+    const { PROJECTS } = await import('/src/data/projects.js');
+    const { PROFESSIONAL_CHAPTERS } = await import('/src/data/journey.js');
+    const actions = [
+      ...['home', 'me', 'brain', 'journey', 'projects', 'contact'].map((section) => ({ type: 'navigate', section })),
+      ...PROFESSIONAL_CHAPTERS.map(({ id }) => ({ type: 'openJourneyChapter', chapterId: id })),
+      ...PROJECTS.flatMap(({ id, flow }) => [
+        { type: 'openProject', projectId: id },
+        { type: 'openProjectFlow', projectId: id },
+        ...flow.nodes.map(({ id: nodeId }) => ({ type: 'openProjectFlow', projectId: id, nodeId }))
+      ])
+    ];
+    for (let index = 0; index < actions.length; index++) {
+      const result = await executePortfolioAction(window.NourOS, actions[index],
+        { current: () => true, turnId: 'browser-suite', actionId: String(index) });
+      if (result.status !== 'verified') throw new Error(`Destination not verified: ${JSON.stringify(result)}`);
+    }
+    return actions.length;
+  });
+  assert.ok(verifiedDestinations >= 50);
   await page.goto(`${portfolio}/terms/index.html`);
   await wait(() => document.documentElement.lang === 'fr' && getComputedStyle(document.querySelector('#francais')).display !== 'none');
   assert.equal(await page.title(), 'Conditions d’utilisation — Nour Chkair / Nupa');
@@ -827,7 +867,7 @@ try {
   assert.equal(await page.title(), 'Politique de confidentialité — Nour Chkair / Nupa');
   assert.deepEqual(errors, []);
   assert.deepEqual(unexpectedRequests, []);
-  console.log('Desktop mock checks passed; screenshots:', output);
+  console.log(`Desktop mock checks passed; ${verifiedDestinations} verified destinations; screenshots:`, output);
 } finally {
   await browser?.close();
   await rm(fixtureDir, { recursive: true });

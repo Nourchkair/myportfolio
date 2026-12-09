@@ -24,10 +24,83 @@ speech-end evidence without closing and immediately reopening the PCM stream.
 The relay uses it to arm the bounded response watch; Gemini owns endpointing.
 Older clients and Workers can still use their original wire. Transcript/start
 without completion now has a separate unresolved-endpoint deadline. A timeout
-can restore listening once, but the unanswered input is not reissued where
-provider acceptance or tool execution is uncertain.
+can restore listening once. A separate recovery path can reissue a finalized
+question only after a Gemini `NEED_MORE_INPUT` terminal boundary with no output
+or tools, fresh endpoint evidence and reported usage. It is limited to one per
+activation and keeps the original transcript once. It does not replay after an
+ambiguous timeout or a disconnect. Without a qualifying provider signal, the
+visitor receives a failure notice and can continue in text.
 
 Local SQLite/workerd and a mock Gemini socket passed the existing gateway suite
 (one run: 82 ms gateway setup and 42 ms resumed; not speech latency). New fault
 tests cover an unarmed endpoint and repeated local evidence. Gemini and physical
 device behavior remain release gates.
+
+## Verified navigation and conversational visuals
+
+`src/ai-nour/portfolio-actions.js` checks resolved command results, then waits
+for the canonical route, logical deck/view/node and visible semantic target.
+It bounds waits and retries a `BUSY` result only after observed transition
+readiness. `src/app/immersive.js` publishes navigation origin from the operation
+that actually committed it. This includes deferred About/Journey rendering.
+Manual browsing, including same-route surface changes, invalidates the old
+execution epoch. Live replies receive verified results rather than requested
+routes. Chat keeps its narrative separate from browser-confirmed action labels.
+
+The shared evidence policy handles bilingual introductions, career, commercial
+experience, projects, workflows, contribution, Contact and no-move requests.
+Live model tools remain the flexible path. The fallback waits for verified
+navigation before scheduling its audio and does not make an extra provider call.
+Ordinary emphasis uses the existing audio-clock cues; physical timing and the
+rate of unsupported native speech claims still require real-provider testing.
+
+## Presentation
+
+Primary navigation on desktop and mobile opens one chooser with a concise
+default, About & Journey, the current project when applicable, and a complete
+tour. Text and Live use the same segment builder, renderer and cursor, including
+project workflows. The panel offers Previous, Next/Skip, Pause/Resume, and Stop.
+Voice can progress after a drained segment; manual navigation or an interruption
+pauses without returning the visitor to a previous page. Expressed interests
+can reorder the remaining steps without another classifier request. Static
+text segments use the localized portfolio content; follow-up questions retain
+the ordinary conversation path. No extra provider or increased cap is required.
+
+## Release controls
+
+- Keep Worker and Pages pinned to a tested pair. The old client ignores the
+  additive capability; the new client uses the old wire if it is not negotiated.
+  No migration, index, secret or external integration is added.
+- `VOICE_AUTOMATIC_ENDPOINTING` defaults on in development and off in
+  production. Enable it only for the approved provider comparison/rollout
+  configuration; turning it off restores the legacy browser wire on the next
+  connection. The bounded diagnostic and missing-endpoint watch remain.
+- Repeat the isolated workerd suite and browser matrix before preview. Use only
+  the existing consent, lease, reserve, owner, rate-limit and protected-action
+  boundaries. Use a scoped approved Gemini test environment and test the exact
+  preview on the supported physical browser/audio combinations.
+- Before promotion record prior deployment IDs and monitor timeout stage,
+  stale/failed effects, recovery, held/unknown usage and financial totals. Stop
+  on authorization or accounting drift. Keep the public website and Contact
+  available if AI must be disabled; roll back the compatible Worker/Pages pair
+  without restoring or deleting visitor, reservation or CRM records.
+
+## Acceptance evidence
+
+| Scope | Observed result |
+| --- | --- |
+| Portfolio build/validator and legal | 310 portfolio checks and 72 legal checks passed. Worker knowledge/UI build also passed; unchanged generated knowledge timestamps were excluded from the change. |
+| Desktop Chromium, isolated HTTP/WebSocket fixtures | Passed. Verified 67 destinations in the real renderer, including all six Journey chapters, five projects and workflows, and their individual nodes. The fixture exercises typed→voice continuity, interruption and cancelled output, an autonomous bilingual tour, and starting/stepping/stopping a French text presentation with voice disabled. |
+| Mobile Chromium fixtures | 12 responsive viewports, 30 project × layout cases in six profiles, and contextual follow-ups in four layouts passed. Device proxy rejected production fallback and protected endpoints. |
+| workerd / D1 / mock Gemini | Normal and rejected-handle fallback passed. The recovery scenario produced exactly one upstream resubmission after an explicit no-answer completion, with one stored visitor message. Two latest setup samples were 44 and 156 ms; resumption samples 65 and 62 ms. These are individual local socket/setup observations, not percentiles, provider latency, or time to audible speech. |
+| Intent/retrieval | 200 deterministic inputs from bilingual seed prompts and punctuation variants passed; this is regression evidence, not a held-out model evaluation. Retrieval benchmark: 55 queries, 83.64% top-1, 100% top-3. |
+| Aside | Local browser reached the new Presentation entry and displayed the ordinary consent dialog. It was not used to send provider audio. |
+
+No standalone non-production Gemini credential or candidate physical-device
+session was available for external acceptance. Neither real speech-end latency,
+acoustic interruption, long unscripted real conversations, nor reproduction of
+the original production voice failure is established by these results. Run the
+approved external matrix before enabling the new endpointing capability in
+production. Native generated audio is still not deterministically checked for
+every possible unsupported claim; the tool acknowledgments and UI labels use
+verified state. Production release remains blocked on the external gates.
