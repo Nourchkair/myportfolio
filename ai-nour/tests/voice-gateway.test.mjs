@@ -143,6 +143,19 @@ test('exactly 600 active seconds across 2+3+5 minutes and inactive gaps; a fresh
   assert.equal(voicePeriodEnd(Date.UTC(2026, 10, 30, 3), 180), Date.UTC(2026, 11, 1, 3));
 });
 
+test('private local testing can bypass the ten-minute allowance without enabling it in production', async (t) => {
+  const settings = {
+    PROTOTYPE_ACCESS_KEY: 'test-key', ADMIN_ENABLED: 'false', TEXT_PROVIDER: 'mock', LIVE_PROVIDER: 'mock',
+    VOICE_UNLIMITED_LOCAL_TESTING: 'true'
+  };
+  const { ledger, admit } = fixture(t, { ...settings, PUBLIC_ACCESS: 'false' });
+  const reset = voicePeriodEnd(epoch);
+  assert.equal(await ledger.remaining('local-tester', reset, epoch), reset - epoch);
+  assert.equal((await admit('local-tester')).remainingMs, reset - epoch);
+  assert.equal(loadConfig({ ...settings, APP_ENV: 'production' }).voiceGateway.unlimitedLocalTesting, false);
+  assert.equal(loadConfig({ ...settings, PUBLIC_ACCESS: 'true' }).voiceGateway.unlimitedLocalTesting, false);
+});
+
 test('D1 admission serializes tabs and visitors and honors retained direct-token leases', async (t) => {
   const { admit, ledger, sqlite } = fixture(t);
   sqlite.prepare('INSERT INTO live_session_leases VALUES(?,?,?,?,?)').run('legacy-session', 'legacy-owner', 'legacy-token', epoch, epoch + 5000);

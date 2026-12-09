@@ -12,14 +12,17 @@ import { resolveApiBase } from './api-destination.js?v=1';
 import { classifyTokenPressure, pruneUsageSamples, rollingInputTokens, tokenLimitsFromResponse } from './token-monitor.js?v=2';
 import { SpeechGate } from './speech-gate.js?v=1';
 import { boundedVoiceOperation, transientVoiceFailure, VOICE_TIMEOUTS } from './voice-lifecycle.js?v=1';
-import { narrationSegment, navigationSegment } from './narration-segments.js?v=2';
+import { narrationSegment, navigationSegment } from './narration-segments.js?v=3';
+import { matchNarration, narrationQuotes } from './narration-cues.js';
 import { ResponseFence } from './response-fence.js?v=1';
 import { readChatStream } from './chat-stream.js?v=1';
 import { planPortfolioEvidence } from './visual-evidence.js?v=3';
 import { createReceptionistController } from './receptionist-ui.js?v=2';
 import { classifyReceptionistIntent, isReceptionistDismissal } from './receptionist-ux.js?v=1';
-import { createPortfolioPresentation, portfolioStepPrompt, presentationControlFor, prioritizePresentationSteps } from './portfolio-presentation.js?v=3';
-import { presentationCheckIn, presentationContactChoice, presentationNextSteps, presentationOpening } from './presentation-copy.js';
+import { createPortfolioPresentation, portfolioStepPrompt, presentationControlFor, prioritizePresentationSteps,
+  personalizePresentation, portfolioRecap, projectConnection, shortPortfolioPresentation } from './portfolio-presentation.js?v=9';
+import { rankPresentationProjects } from './project-fit.js?v=2';
+import { presentationAudience, presentationCheckIn, presentationContactChoice, presentationNextSteps, presentationOpening } from './presentation-copy.js?v=3';
 import { setSiteLocale } from '../i18n/site-locale.js?v=3';
 import { executePortfolioAction } from './portfolio-actions.js';
 import { SECTION_ROUTES } from '../app/routes.js';
@@ -198,6 +201,8 @@ const voice = {
   toolQueue: Promise.resolve(),
   narrationNudges: 0,
   narrationSegment: null,
+  spokenCue: null,
+  effectsDeclined: false,
   portfolioTour: null,
   visualTimers: [],
   usage: null,
@@ -332,35 +337,25 @@ function mountCss() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=50', import.meta.url).href;
+  link.href = new URL('./companion.css?v=55', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
 
 function dockMarkup() {
   return `
-    <div id="ainourPresentationControls" class="ainour-presentation-controls" role="group" aria-label="Presentation controls" hidden>
-        <button class="ainour-pill-action" type="button" data-presentation-control="previous" aria-label="Previous section" title="Previous section">
-          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 4h1.5v8H3zm10 0v8L5.5 8z"/></svg>
+    <span id="ainourPillLabel" class="ainour-dock-status" role="status" hidden></span>
+    <div class="ainour-dock-row">
+      <div class="ainour-voice-controls" id="ainourVoiceControls">
+        <button class="ainour-pill-action" type="button" data-ainour="mode-text" aria-controls="ainourPanel" aria-expanded="false" aria-label="Open conversation" title="Open conversation">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.2h12v8.2H8.8L5.4 16v-2.6H4z"/><path d="M7 8h6M7 10.6h4"/></svg>
         </button>
         <button class="ainour-pill-action" type="button" data-ainour="presentation-pause" aria-label="Pause presentation" title="Pause presentation" hidden>
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5.5 4v8M10.5 4v8"/></svg>
         </button>
         <button class="ainour-pill-action" type="button" data-ainour="presentation-resume" aria-label="Resume presentation" title="Resume presentation" hidden>
           <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3.8v8.4L12 8z"/></svg>
-        </button>
-        <button class="ainour-pill-action" type="button" data-presentation-control="next" aria-label="Next section" title="Next section">
-          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 4v8l7.5-4zm8.5 0H13v8h-1.5z"/></svg>
-        </button>
-        <button class="ainour-pill-action ainour-presentation-stop" type="button" data-presentation-control="end" aria-label="Stop presentation" title="Stop presentation">
-          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1"/></svg>
-        </button>
-    </div>
-    <div class="ainour-dock-row">
-      <div class="ainour-voice-controls" id="ainourVoiceControls">
-        <span id="ainourPillLabel" class="sr-only" role="status" hidden></span>
-        <button class="ainour-pill-action" type="button" data-ainour="mode-text" aria-controls="ainourPanel" aria-expanded="false" aria-label="Open conversation" title="Open conversation">
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.2h12v8.2H8.8L5.4 16v-2.6H4z"/><path d="M7 8h6M7 10.6h4"/></svg>
+          <span class="ainour-continue-label" hidden></span>
         </button>
         <button class="ainour-pill-action ainour-pill-end" type="button" data-ainour="end-live" aria-label="End live session" title="End live session" hidden>
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>
@@ -521,7 +516,6 @@ function mount() {
     statusIcon: pill.querySelector('.ainour-status-icon'),
     panel,
     contextLabel: panel.querySelector('#ainourContextLabel'),
-    presentationControls: pill.querySelector('#ainourPresentationControls'),
     reset: panel.querySelector('#ainourReset'),
     gate: panel.querySelector('#ainourGate'),
     gateCopy: panel.querySelector('#ainourGateCopy'),
@@ -574,12 +568,11 @@ function mount() {
     if (action === 'mode-text') {
       if (els.panel.hidden) void openPanel({ focus: false });
       else closePanel();
-    } else if (action === 'presentation-pause') {
-      void handlePresentationControl('pause');
-    } else if (action === 'presentation-resume') {
-      void handlePresentationControl('resume');
+    } else if (action === 'presentation-pause' || action === 'presentation-resume') {
+      void handlePresentationControl(action === 'presentation-pause' ? 'pause' : 'resume');
     } else if (action === 'end-live') {
-      void endLiveSession();
+      if (voiceIsActive() || voice.recoveryTimer) void endLiveSession();
+      else void handlePresentationControl('end');
     }
   });
   els.pillVoice.addEventListener('click', () => {
@@ -686,10 +679,6 @@ function mount() {
     const entry = event.target.closest?.('[data-nupa-presentation]');
     if (entry) void openPresentationChooser(entry);
   });
-  els.presentationControls.addEventListener('click', (event) => {
-    const action = event.target.closest('[data-presentation-control]')?.dataset.presentationControl;
-    if (action) void handlePresentationControl(action);
-  });
   window.addEventListener('ainour:explore', openExplore);
   window.addEventListener('ainour:independent', () => {
     state.exploreRequested = false;
@@ -704,6 +693,7 @@ function mount() {
     }
   });
   els.input.addEventListener('input', () => {
+    if (els.input.value.trim()) holdPresentationCheckIn();
     resizeComposer();
     updatePill();
   });
@@ -830,6 +820,7 @@ function placePanel(left, top) {
   pill.dataset.positioned = 'true';
   pill.style.left = `${Math.max(12, Math.min(left, maxLeft))}px`;
   pill.style.top = `${Math.max(12, Math.min(top, maxTop))}px`;
+  updateDockReserve();
 }
 
 function initPanelGeometry() {
@@ -889,18 +880,27 @@ const DOCK_RESERVE_VIEWPORTS = '(pointer: coarse), (max-width: 760px), (max-widt
 function updateDockReserve() {
   if (!els?.pill) return;
   const root = document.documentElement;
-  const pill = els.pill;
-  const style = getComputedStyle(pill);
-  if (!matchMedia(DOCK_RESERVE_VIEWPORTS).matches || style.visibility !== 'visible' ||
-      !document.body.classList.contains('ready')) {
+  const { pill } = els;
+  const rect = pill.getBoundingClientRect();
+  const visible = getComputedStyle(pill).visibility === 'visible' && document.body.classList.contains('ready');
+  root.classList.toggle('has-ainour-dock', visible);
+  if (!visible) {
     root.style.removeProperty('--ainour-dock-reserve');
+    root.style.removeProperty('--ainour-content-reserve');
     return;
   }
-  const rect = pill.getBoundingClientRect();
-  const safeAreaAndOffset = Math.max(0, window.innerHeight - rect.bottom);
+  const top = rect.top;
   const breathingRoom = 16;
-  root.style.setProperty('--ainour-dock-reserve', `${Math.ceil(rect.height + safeAreaAndOffset + breathingRoom)}px`);
-  const geometry = [rect.left, rect.top, rect.width, rect.height].map((value) => Math.round(value)).join(':');
+  const reserve = Math.ceil(window.innerHeight - top + breathingRoom);
+  // The expanded conversation can float over the page without shrinking it
+  // to the size of the remaining strip. Keep the text bar's clearance.
+  if (els.panel.hidden) root.style.setProperty('--ainour-content-reserve', `${reserve}px`);
+  if (matchMedia(DOCK_RESERVE_VIEWPORTS).matches) {
+    root.style.setProperty('--ainour-dock-reserve', `${reserve}px`);
+  } else {
+    root.style.removeProperty('--ainour-dock-reserve');
+  }
+  const geometry = [rect.left, top, rect.width, rect.bottom].map((value) => Math.round(value)).join(':');
   if (geometry !== lastDockGeometry) {
     lastDockGeometry = geometry;
     window.dispatchEvent(new Event('ainour:dockgeometry'));
@@ -921,16 +921,25 @@ function updatePill() {
   const notice = !expanded && (state.notice?.message || (!exhausted && state.voiceError)) || '';
   const serviceAvailable=state.ready&&!chatAvailabilityError()&&state.meta?.flags?.assistant_enabled!==false;
   const liveDock = active || voice.stopping || Boolean(voice.recoveryTimer);
+  const pausedTour = state.presentation.active && state.presentation.paused;
+  const tour = voice.portfolioTour;
+  const heldCheckIn = state.presentation.active && tour?.delivery === 'voice' &&
+    tour.checkInReady && tour.waitingForCheckIn && tour.holdCheckIn;
+  const listening = muted ? (fr ? 'Micro coupé' : 'Mic muted')
+    : voice.userSpeaking ? (fr ? 'Vous parlez' : 'You’re speaking')
+    : voice.portfolioTour?.checkInReady && !pausedTour ? (fr ? 'À l’écoute de votre réponse' : 'Listening for your answer')
+    : (fr ? 'À l’écoute' : 'Listening');
   const label = !active && !voice.stopping && exhausted ? (fr ? 'Temps de voix écoulé' : 'Voice time used') :
     (voice.stopping ? (fr ? 'Fermeture…' : 'Ending…') :
       voice.presentationResume ? (fr ? 'Reprise en attente…' : 'Resume pending…') : {
     connecting: fr ? 'Connexion…' : 'Connecting…',
     reconnecting: fr ? 'Reconnexion…' : 'Reconnecting…',
-    listening: muted ? (fr ? 'Micro coupé' : 'Mic muted') : (fr ? 'À l’écoute' : 'Listening'),
-    processing: fr ? 'Réflexion…' : 'Thinking…',
-    speaking: fr ? 'Parle' : 'Speaking',
+    listening: pausedTour ? `${fr ? 'Visite en pause' : 'Tour paused'} · ${listening}` : listening,
+    processing: fr ? 'Préparation de la réponse…' : 'Preparing a reply…',
+    speaking: fr ? 'Nupa parle' : 'Nupa is speaking',
     error: fr ? 'Voix indisponible' : 'Voice unavailable'
-  }[phase]) || (state.busy && !expanded ? (fr ? 'Réponse…' : 'Replying…') : '');
+  }[phase]) || (state.busy ? (fr ? 'Préparation de la réponse…' : 'Preparing a reply…')
+    : pausedTour ? (fr ? 'Visite en pause' : 'Tour paused') : '');
   state.conversation = expanded ? 'expanded' : 'minimized';
   els.pill.dataset.state = phase;
   els.pill.dataset.compose = state.busy ? 'generating' : typing ? 'typing' : 'idle';
@@ -1010,33 +1019,29 @@ function updatePill() {
   els.send.disabled = !stoppable && (state.busy || state.submitting || state.resetting);
   els.reset.disabled = state.busy || state.submitting || state.resetting || voice.stopping;
   const presentation = !voice.stopping && state.voice !== 'connecting' && state.presentation.active;
-  if (els.presentationControls) {
-    els.presentationControls.hidden = !presentation;
-    els.presentationControls.setAttribute('aria-label', fr ? 'Commandes de présentation' : 'Presentation controls');
-    const labels = fr ? { previous: 'Section précédente', next: 'Section suivante', end: 'Arrêter la présentation' }
-      : { previous: 'Previous section', next: 'Next section', end: 'Stop presentation' };
-    for (const button of els.presentationControls.querySelectorAll('[data-presentation-control]')) {
-      button.title = labels[button.dataset.presentationControl];
-      button.setAttribute('aria-label', button.title);
-      button.disabled = button.dataset.presentationControl === 'previous' && state.presentation.stepIndex <= 1;
-    }
-  }
   if (els.pillPause) {
-    els.pillPause.hidden = !presentation || state.presentation.paused;
+    els.pillPause.hidden = !presentation || state.presentation.paused || heldCheckIn || tour?.delivery === 'text';
     const text = fr ? 'Mettre la présentation en pause' : 'Pause presentation';
     els.pillPause.setAttribute('aria-label', text);
     els.pillPause.title = text;
   }
   if (els.pillResume) {
-    els.pillResume.hidden = !presentation || !state.presentation.paused;
-    const text = fr ? 'Reprendre la présentation' : 'Resume presentation';
+    const nextTextSegment = tour?.delivery === 'text' && !state.presentation.paused;
+    els.pillResume.hidden = !presentation || (!state.presentation.paused && !nextTextSegment && !heldCheckIn);
+    const text = heldCheckIn ? (fr ? 'Poursuivre la visite' : 'Continue tour')
+      : nextTextSegment ? (fr ? 'Poursuivre la présentation' : 'Continue presentation')
+      : (fr ? 'Reprendre la présentation' : 'Resume presentation');
+    const label = els.pillResume.querySelector('.ainour-continue-label');
+    label.hidden = !heldCheckIn;
+    label.textContent = heldCheckIn ? text : '';
     els.pillResume.setAttribute('aria-label', text);
     els.pillResume.title = text;
   }
   if (els.pillEnd) {
-    els.pillEnd.hidden = !liveDock;
+    els.pillEnd.hidden = !liveDock && !presentation;
     els.pillEnd.disabled = voice.stopping;
-    const text = fr ? 'Terminer la session vocale' : 'End live session';
+    const text = liveDock ? (fr ? 'Terminer la session vocale' : 'End live session')
+      : (fr ? 'Terminer la présentation' : 'End presentation');
     els.pillEnd.setAttribute('aria-label', text);
     els.pillEnd.title = text;
   }
@@ -1757,6 +1762,7 @@ function captureSelection() {
   const previous = interfaceContext.selection;
   const now = Date.now();
   if (previous && previous.text === text && previous.targetId === (target?.id || null) && now - previous.at < 300) return;
+  holdPresentationCheckIn();
   interfaceContext.selection = {
     text,
     targetId: target?.id || null,
@@ -1770,7 +1776,6 @@ function captureSelection() {
   interfaceContext.recent = [{
     type: 'selection', targetId: target?.id || null, label: text.slice(0, 80), at: now, route: currentRoutePath()
   }, ...interfaceContext.recent].slice(0, 8);
-  letVisitorBrowse();
   bumpInterfaceRevision();
   liveDiagnostic('selection_captured', { targetId: target?.id || null, length: text.length });
   sendLiveContextUpdate(true, { selection: true });
@@ -1946,7 +1951,10 @@ function trackPointerMove(event) {
   gesture.x = event.clientX;
   gesture.y = event.clientY;
   const threshold = gesture.pointerType === 'touch' || gesture.pointerType === 'pen' ? 12 : 7;
-  if (Math.hypot(gesture.x - gesture.startX, gesture.y - gesture.startY) > threshold) gesture.moved = true;
+  if (!gesture.moved && Math.hypot(gesture.x - gesture.startX, gesture.y - gesture.startY) > threshold) {
+    gesture.moved = true;
+    if (gesture.pointerType !== 'mouse' || gesture.target.closest?.('[data-flow-surface="map"]')) holdPresentationCheckIn();
+  }
 }
 
 function finishPointerGesture(event) {
@@ -1981,6 +1989,7 @@ function captureIntentionalClick(event) {
     tap.route === currentRoutePath();
   if (!keyboardClick && !pointerClick) return;
   if (pointerClick) completedTap = null;
+  holdPresentationCheckIn();
   rememberInteraction('click', event.target, { input: keyboardClick ? 'keyboard' : (tap ? 'pointer' : 'unknown') });
 }
 
@@ -2001,6 +2010,16 @@ function captureIntentionalClick(event) {
   });
   document.addEventListener('scroll', scheduleScrollCapture, { capture: true, passive: true });
   addEventListener('scroll', scheduleScrollCapture, { passive: true });
+  document.addEventListener('wheel', (event) => {
+    if (!inNupaChrome(event.target)) holdPresentationCheckIn();
+  }, { passive: true });
+  document.addEventListener('keydown', (event) => {
+    if (inNupaChrome(event.target) || event.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) holdPresentationCheckIn();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) holdPresentationCheckIn();
+  });
 
 function currentContextDescriptor() {
   const status = window.NourOS?.getStatus?.();
@@ -2269,6 +2288,21 @@ function renderThread({ forceScroll = false } = {}) {
       text.className = 'ainour-msg-text';
       text.textContent = message.content || '…';
       item.append(text);
+      if (message.links?.length) {
+        const links = document.createElement('div');
+        links.className = 'ainour-actions';
+        for (const { label, route } of message.links) {
+          const link = document.createElement('a');
+          link.className = 'ainour-action-chip';
+          link.href = `#${route}`;
+          link.textContent = label;
+          link.addEventListener('click', (event) => {
+            if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) closePanel();
+          });
+          links.append(link);
+        }
+        item.append(links);
+      }
       if (message.actions?.length) {
         const actions = document.createElement('div');
         actions.className = 'ainour-actions';
@@ -2618,8 +2652,16 @@ async function sendMessage(event, options = {}) {
       updatePill();
       return;
     }
-    if (tour) tour.waitingForCheckIn = false;
-    adaptPresentation(message);
+    const matchedCase = adaptPresentation(message);
+    if (matchedCase && tour?.delivery === 'text' && tour.waitingForCheckIn && !tour.browsing &&
+        !isPresentationQuestion(message) && !classifyReceptionistIntent(message)) {
+      state.messages.push({ role: 'user', content: message });
+      if (draft !== null && els.input.value === draft) els.input.value = '';
+      await handlePresentationControl('next', { guideVisuals: false });
+      resizeComposer();
+      updatePill();
+      return;
+    }
   }
   if (Date.now() < state.aiPausedUntil) {
     updateAvailability();
@@ -2629,9 +2671,11 @@ async function sendMessage(event, options = {}) {
   clearChatNotice();
   if (options.pausePresentation !== false && state.presentation.active && !state.presentation.paused) {
     state.presentation = { ...state.presentation, paused: true };
+    voice.autoPresentation = false;
     cancelPresentationContinuation();
     liveDiagnostic('presentation_pause', { reason: 'text_message', voiceState: state.voice });
     if (voice.active && (voice.responseInFlight || voice.awaitingReply || voice.sources.length)) cancelVoiceOutput('presentation_text_question');
+    voice.autonomousTurn = false;
     window.NourOS?.applyPresentationAction?.({ type: 'presentationPause' });
   }
   state.busy = true;
@@ -2686,6 +2730,10 @@ async function sendMessage(event, options = {}) {
     if (data.locale === 'en' || data.locale === 'fr') state.conversationLocale = data.locale;
     const stillInView = attempt.navigationEpoch === interfaceNavigationRevision && attempt.requestedFromRoute === currentRoutePath();
     const visual = stillInView && !data.replayed && data.actions?.length ? await runActions(data.actions) : null;
+    const visualIds = visual?.applied?.flatMap((action) => action.targetIds || [action.targetId || action.waitForTarget]).filter(Boolean);
+    if (!liveTyped && visual?.ok && visualIds?.length) {
+      await window.NourOS?.applyPresentationAction?.({ type: 'followNarration', targetIds: visualIds, quotes: narrationQuotes(data.reply) });
+    }
     Object.assign(pendingReply, { pending: false, streaming: false, content: data.reply, actions: [] });
     if (visual?.ok) pendingReply.actions = data.actions;
     clearChatStatus();
@@ -2848,7 +2896,7 @@ async function runActions(actions) {
       continue;
     }
     if (action.type === 'presentationStart' || action.type === 'presentationStep') {
-      if (action.type === 'presentationStart') voice.portfolioTour = null;
+      if (action.type === 'presentationStart') discardPortfolioTour();
       if (action.type === 'presentationStep'
         && state.presentation.active
         && action.projectId === state.presentation.projectId
@@ -2888,7 +2936,7 @@ async function runActions(actions) {
       voice.autoStartedAt = 0;
       state.presentation = { active: false, projectId: null, nodeId: null, paused: false, stepIndex: 0, totalSteps: 0, label: '' };
       voice.narrationSegment = null;
-      voice.portfolioTour = null;
+      discardPortfolioTour();
       const result = await status.applyPresentationAction?.(action);
       if (!result?.ok || !current()) { failed = true; break; }
       sendLiveContextUpdate(true, { kind: 'presentation' });
@@ -2939,33 +2987,44 @@ function onNourState(status) {
       interfaceContext.recent = [carriedClick];
     }
     bumpInterfaceRevision();
+    if (lastNavigationSource === 'assistant') {
+      void window.NourOS?.applyPresentationAction?.({ type: 'clearVisualEffects' });
+    }
   }
   if (viewChanged && lastNavigationSource === 'visitor') {
     interfaceNavigationRevision++;
-    const browsingDuringTour = letVisitorBrowse();
-    if (!browsingDuringTour && voice.active && voice.modelVisual && (voice.responseInFlight || voice.sources.length)) {
-      cancelVoiceOutput('visitor_navigation');
-    }
-    if (!browsingDuringTour) {
-      aiActionEpoch += 1;
-      clearVisualTimers();
-      window.NourOS?.cancelPresentationActions?.();
-      cancelPresentationContinuation();
-      if (state.presentation.active) void handlePresentationControl('end');
-    }
+    if (voice.portfolioTour) voice.portfolioTour.browsing = true;
+    holdPresentationCheckIn();
+    aiActionEpoch++;
+    if (voice.presentationResume) voice.presentationResume.epoch = aiActionEpoch;
+    clearVisualTimers();
+    window.NourOS?.cancelPresentationActions?.();
+    void window.NourOS?.applyPresentationAction?.({ type: 'clearVisualEffects' });
+    if (voice.active || state.presentation.active) void anchorVisitorView(interfaceNavigationRevision);
   }
   updateContext();
   updatePill();
   if (routeChanged || viewChanged) sendLiveContextUpdate(true, { kind: 'route' });
 }
 
-function letVisitorBrowse() {
-  if (!voice.portfolioTour || !state.presentation.active) return false;
-  voice.portfolioTour.browsing = true;
-  aiActionEpoch += 1;
-  clearVisualTimers();
-  window.NourOS?.cancelPresentationActions?.();
-  return true;
+function viewCueTarget(context) {
+  if (!context) return null;
+  const { projectId, projectView, nodeId, chapterId, route, targets } = context;
+  if (projectView === 'flow') return nodeId ? `flow-node:${projectId}:${nodeId}` : `flow:${projectId}`;
+  if (projectId) return `project-overview:${projectId}:what`;
+  if (chapterId) return `journey-chapter:${chapterId}`;
+  if (route === '/me/brain') return targets.find(({ id }) => id.startsWith('brain-panel:'))?.id || 'section:brain';
+  return { '/me': 'section:me', '/projects': 'section:projects', '/contact': 'section:contact', '/home': 'section:home' }[route];
+}
+
+async function anchorVisitorView(revision) {
+  const api = window.NourOS;
+  const targetId = viewCueTarget(portfolioContext());
+  if (!targetId || !(await api?.waitForPresentationTarget?.(targetId)) || revision !== interfaceNavigationRevision ||
+      (!voice.active && !state.presentation.active)) return;
+  if (!api.getPresentationState?.()?.effects?.cursor) {
+    await api.applyPresentationAction?.({ type: 'pointToElement', targetId, visibleOnly: true });
+  }
 }
 
 async function handlePresentationControl(action, { guideVisuals = true } = {}) {
@@ -2978,6 +3037,7 @@ async function handlePresentationControl(action, { guideVisuals = true } = {}) {
     if (index < 0) return;
     if (index >= tour.steps.length) {
       if (tour.delivery === 'text') {
+        appendPortfolioRecap(tour);
         state.presentationContactOffered = tour.interested ? 'choices' : 'fit';
         state.messages.push({ role: 'assistant', content: presentationNextSteps(tour.locale, tour.interested) });
         renderThread({ forceScroll: true });
@@ -3013,6 +3073,15 @@ async function handlePresentationControl(action, { guideVisuals = true } = {}) {
     return;
   }
   if (action === 'resume') {
+    if (tour?.browsing && state.presentation.paused && tour.delivery === 'voice' && voiceIsActive()) {
+      return handlePresentationControl('next', { guideVisuals: true });
+    }
+    if (tour?.delivery === 'text' && !state.presentation.paused) {
+      return handlePresentationControl('next', { guideVisuals: false });
+    }
+    if (tour?.checkInReady && tour.waitingForCheckIn) {
+      return handlePresentationControl('next', { guideVisuals: tour.holdCheckIn && tour.browsing });
+    }
     if (tour?.delivery === 'text' || (tour && !voiceIsActive())) {
       tour.delivery = 'text';
       if (await preparePortfolioSegment(tour, tour.index, true, false)) {
@@ -3043,12 +3112,14 @@ async function handlePresentationControl(action, { guideVisuals = true } = {}) {
     return;
   }
   if (action === 'end') {
+    appendPortfolioRecap(tour);
     if (voice.active && (voice.autoPresentation || voice.autonomousTurn)) cancelVoiceOutput('presentation_end_user');
+    voice.autonomousTurn = false;
     clearVisualTimers();
     voice.resumeGraceUntil = 0;
     voice.autoPresentation = false;
     voice.autoFinalPending = false;
-    voice.portfolioTour = null;
+    discardPortfolioTour();
     voice.autoStartedAt = 0;
     state.presentation = { active: false, projectId: null, nodeId: null, paused: false, stepIndex: 0, totalSteps: 0, label: '' };
     aiActionEpoch += 1;
@@ -3133,6 +3204,7 @@ async function resetSession() {
   try {
     receptionistUi?.dismiss();
     if (voiceIsActive()) await endLiveSession();
+    else if (state.presentation.active) await handlePresentationControl('end');
     localStorage.removeItem(STORE.session);
     state.sessionId = null;
     state.presentationContactOffered = false;
@@ -3263,8 +3335,8 @@ function acknowledgePlayedSegment(id) {
   poll();
 }
 
-function cancelVoiceOutput(reason, providerBoundary = false) {
-  voice.responseFence?.cancel(providerBoundary || Boolean(voice.responseInFlight || voice.awaitingReply));
+function cancelVoiceOutput(reason, waitForBoundary = Boolean(voice.responseInFlight || voice.awaitingReply)) {
+  voice.responseFence?.cancel(waitForBoundary);
   voice.awaitingReply = false;
   aiActionEpoch++;
   clearVisualTimers();
@@ -3414,6 +3486,78 @@ function clearVisualTimers() {
   for (const timer of voice.visualTimers) clearTimeout(timer);
   voice.visualTimers = [];
   voice.narrationSegment = null;
+  voice.spokenCue = null;
+}
+
+function scheduleSpokenCue() {
+  if (voice.effectsDeclined) return;
+  const context = voice.outputContext;
+  const tour = voice.portfolioTour;
+  const guided = Boolean(tour && voice.autonomousTurn && !tour.finishing && !tour.browsing && !state.presentation.paused);
+  const relevant = voice.modelVisual || voice.evidenceRevision === interfaceNavigationRevision ||
+    voice.pendingTyped?.navigationRevision === interfaceNavigationRevision;
+  if (!context || !voice.sources.length || (!guided && !relevant) || (voice.autonomousTurn && !guided)) return;
+  const spoken = voice.assistantText;
+  if (!spoken) return;
+  const cue = voice.spokenCue ??= { seen: new Set(), length: 0, lastAt: -Infinity };
+  const { exact, related } = matchNarration(spoken, cue.seen);
+  const groups = exact.length ? exact.slice(0, 3).map((quote) => [quote])
+    : spoken.length >= cue.length + 22 && related.length ? [related] : [];
+  if (!groups.length) return;
+  const epoch = aiActionEpoch;
+  const revision = interfaceNavigationRevision;
+  const route = currentRoutePath();
+  const targetId = guided ? tour.steps[tour.index].targetId : null;
+  let audioAt = Math.max(context.currentTime, voice.nextPlayTime - .45 - (groups.length - 1) * .85);
+  for (const quotes of groups) {
+    audioAt = Math.max(audioAt, cue.lastAt + .85);
+    if (audioAt > voice.nextPlayTime + .12) break;
+    cue.lastAt = audioAt;
+    cue.length = spoken.length;
+    if (exact.length) cue.seen.add(quotes[0].toLowerCase());
+    const scheduledAt = audioAt;
+    const paint = async () => {
+      if (epoch !== aiActionEpoch || revision !== interfaceNavigationRevision || route !== currentRoutePath() ||
+          context.state !== 'running') return;
+      if (context.currentTime < scheduledAt) {
+        scheduleVisual(paint, Math.max(8, (scheduledAt - context.currentTime) * 1000), true);
+        return;
+      }
+      if (!voice.sources.length && context.currentTime > scheduledAt + .12) return;
+      const targetIds = targetId ? [targetId] : (portfolioContext()?.targets || []).slice(0, 30).map(({ id }) => id);
+      const result = await window.NourOS?.applyPresentationAction?.({ type: 'followNarration', targetIds, quotes,
+        reveal: targetId?.startsWith('journey-chapter:') && Date.now() - (interfaceContext.scroll?.at || 0) > 750 });
+      if (result?.result?.quote) cue.seen.add(result.result.quote.toLowerCase());
+    };
+    scheduleVisual(paint, Math.max(0, (audioAt - context.currentTime) * 1000), true);
+  }
+}
+
+function discardPortfolioTour() {
+  voice.portfolioTour = null;
+}
+
+function appendPortfolioRecap(tour) {
+  if (!tour || tour.recapAdded) return;
+  const recap = portfolioRecap(tour);
+  if (!recap) return;
+  tour.recapAdded = true;
+  state.messages.push({ role: 'assistant', ...recap });
+  if (els.panel.hidden) state.unread = true;
+  renderThread({ forceScroll: true });
+  updatePill();
+}
+
+function holdPresentationCheckIn() {
+  const tour = voice.portfolioTour;
+  if (tour?.delivery !== 'voice' || !tour.waitingForCheckIn || tour.holdCheckIn) return;
+  tour.holdCheckIn = true;
+  if (tour.checkInReady) updatePill();
+}
+
+function recapPriority(message) {
+  const text = message.replace(/\s+/g, ' ').trim();
+  return text.length <= 140 ? text : `${text.slice(0, 140).trimEnd()}…`;
 }
 
 function scheduleVisual(fn, delay, standalone = false) {
@@ -3437,20 +3581,25 @@ async function startPortfolioPresentation(scope = 'all', { toolInitiated = false
   state.presentationContactOffered = false;
   const epoch = aiActionEpoch;
   const locale = resolveConversationLocale({ message: voice.userText || '', previous: state.conversationLocale, server: state.locale });
-  const interest = voice.pendingTyped?.attempt.message || voice.userText ||
-    state.messages.filter(({ role }) => role === 'user').slice(-3).map(({ content }) => content).join(' ');
-  const steps = createPortfolioPresentation({ locale, scope, interest });
-  if (startNodeId && scope.startsWith('project:')) {
-    const first = steps.findIndex((step) => step.navigation?.nodeId === startNodeId);
-    if (first > 0) steps.splice(0, first);
-  }
+  const recent = state.messages.filter(({ role }) => role === 'user').slice(-3).reverse().map(({ content }) => content);
+  const currentMessage = voice.pendingTyped?.attempt.message || voice.userText;
+  const interest = currentMessage || [...recent].reverse().join(' ');
+  const walkthrough = /\b(step[- ]by[- ]step|node by node|étape par étape|nœud par nœud)\b/i.test(interest);
+  const sourceSteps = createPortfolioPresentation({ locale, scope, interest });
+  const priority = ['all', 'projects'].includes(scope) && [currentMessage, ...recent].find((message) =>
+    message && !classifyReceptionistIntent(message) && rankPresentationProjects(message).length);
+  const caseStudyIds = priority ? rankPresentationProjects(priority) : [];
+  const steps = shortPortfolioPresentation(sourceSteps, scope, { startNodeId, walkthrough, caseStudyIds });
   const status = window.NourOS;
   if (!steps.length || !status) return false;
   if (delivery === 'voice' && !voiceIsActive()) return false;
   clearVisualTimers();
   cancelPresentationContinuation();
+  discardPortfolioTour();
   let resolveReady;
-  const tour = { scope, locale, steps, index: 0, finishing: false, delivery, interested: hasPresentationInterest(interest),
+  const tour = { scope, locale, steps, sourceSteps, caseStudyIds, priority: priority ? recapPriority(priority) : '',
+    presented: new Set(), index: 0, finishing: false, delivery, interested: hasPresentationInterest(interest),
+    audience: presentationAudience(interest),
     needsOpeningPrompt: !toolInitiated, ready: new Promise((resolve) => { resolveReady = resolve; }), readyState: false };
   voice.portfolioTour = tour;
   voice.autoPresentation = delivery === 'voice';
@@ -3476,10 +3625,30 @@ async function startPortfolioPresentation(scope = 'all', { toolInitiated = false
 
 function adaptPresentation(message) {
   const tour = voice.portfolioTour;
-  if (!tour) return;
+  if (!tour) return false;
   tour.interested ||= hasPresentationInterest(message);
+  tour.audience = presentationAudience(message) || tour.audience;
+  const caseStudyIds = tour.scope === 'all' && !classifyReceptionistIntent(message) ? rankPresentationProjects(message) : [];
+  if (caseStudyIds.length) {
+    const steps = personalizePresentation(tour.steps, tour.sourceSteps, caseStudyIds, Math.max(2, tour.index + 1));
+    if (steps !== tour.steps) {
+      tour.steps = steps;
+      tour.caseStudyIds = caseStudyIds;
+      tour.priority = recapPriority(message);
+      return true;
+    }
+  }
+  // Keep each project's overview, contribution and workflow in order.
+  if (tour.steps.slice(tour.index + 1).some(({ projectId }) => projectId)) return false;
   const remaining = tour.steps.slice(tour.index + 1);
-  tour.steps.splice(tour.index + 1, remaining.length, ...prioritizePresentationSteps(remaining, message));
+  const theme = tour.audience === 'hiring' ? 'experience' : tour.audience === 'business' ? 'business workflow' : '';
+  tour.steps.splice(tour.index + 1, remaining.length, ...prioritizePresentationSteps(remaining, `${message} ${theme}`));
+  return false;
+}
+
+function isPresentationQuestion(message) {
+  return /\?/.test(message) ||
+    /^(?:what|how|why|where|when|who|can you|could you|comment|pourquoi|quel(?:le)?|pouvez-vous)\b/i.test(message.trim());
 }
 
 function hasPresentationInterest(message) {
@@ -3505,25 +3674,29 @@ async function preparePortfolioSegment(tour, index, reposition = false, publishT
   if (!current()) return false;
   const updated = await window.NourOS?.applyPresentationAction?.({ type: 'presentationStep',
     projectId: step.projectId, nodeId: step.navigation?.nodeId, stepIndex: index + 1,
-    totalSteps: tour.steps.length, label: step.subject });
+    totalSteps: tour.steps.length, label: step.subject, preserveVisuals: tour.browsing || !navigation });
   if (!updated?.ok || !current()) return false;
   tour.index = index;
   state.presentation = { ...state.presentation, stepIndex: index + 1, label: step.subject, paused: false,
     projectId: step.projectId || null, nodeId: step.navigation?.nodeId || null };
-  const cue = { type: 'pointToElement', targetId: step.targetId, visibleOnly: true };
+  const cue = segmentGuide(step);
   if (tour.delivery === 'text' && publishText) {
-    if (!tour.browsing) await runActions([cue]);
+    if (!tour.browsing) {
+      await window.NourOS?.applyPresentationAction?.(cue);
+    }
     if (!current()) return false;
-    const checkIn = presentationCheckIn(index, tour.steps.length, tour.locale);
+    const checkIn = presentationCheckIn(index, tour.steps.length, tour.locale, tour.audience);
     tour.waitingForCheckIn = Boolean(checkIn);
-    state.messages.push({ role: 'assistant', content: [index === 0 && presentationOpening(tour.locale), step.subject, step.facts,
+    tour.checkInReady = Boolean(checkIn);
+    const connection = projectConnection(tour, step);
+    tour.presented.add(step.id);
+    state.messages.push({ role: 'assistant', content: [index === 0 && presentationOpening(tour.locale), connection, step.subject, step.facts,
       checkIn].filter(Boolean).join('\n\n') });
     renderThread({ forceScroll: true });
   } else if (tour.delivery === 'voice' && !tour.browsing) {
     const project = PROJECT_BY_ID[step.projectId];
-    const phase = step.id.endsWith(':challenges') ? 'problem' : step.id.split(':').at(-1);
-    const actions = project
-      ? narrationSegment(project, step.navigation?.nodeId, phase).map((effect) => ({ ...effect, visibleOnly: true }))
+    const actions = step.navigation?.nodeId && project
+      ? narrationSegment(project, step.navigation.nodeId).map((effect) => ({ ...effect, visibleOnly: true, focus: false }))
       : [cue];
     voice.narrationSegment = { actions, standalone: true, epoch, revision: interfaceNavigationRevision };
   }
@@ -3535,23 +3708,36 @@ function deliverPortfolioSegment(tour, opening = false) {
   if (voice.portfolioTour !== tour || !voiceIsActive() || voice.responseFence?.blocked) return false;
   touchVoiceActivity();
   const sent = sendLive('sendClientContent', { turns: portfolioStepPrompt(tour.steps[tour.index], {
-    locale: tour.locale, progress: tour.index + 1, total: tour.steps.length, opening, browsing: tour.browsing
+    locale: tour.locale, progress: tour.index + 1, total: tour.steps.length, opening, browsing: tour.browsing, audience: tour.audience,
+    connection: projectConnection(tour, tour.steps[tour.index])
   }), turnComplete: true });
   if (sent) {
-    tour.waitingForCheckIn = Boolean(presentationCheckIn(tour.index, tour.steps.length, tour.locale));
+    voice.spokenCue = null;
+    tour.waitingForCheckIn = Boolean(presentationCheckIn(tour.index, tour.steps.length, tour.locale, tour.audience));
+    tour.checkInReady = false;
+    tour.holdCheckIn = false;
     tour.needsOpeningPrompt = false;
     voice.autonomousTurn = true;
   }
   return sent;
 }
 
+function segmentGuide(step) {
+  if (step.workflowOverview) {
+    return { type: 'traceWorkflow', projectId: step.projectId, mode: 'all', preserveViewport: true, overview: true };
+  }
+  return { type: 'guideNarration', targetIds: [step.targetId], quotes: narrationQuotes(step.facts) };
+}
+
 async function advancePortfolioPresentation() {
   const tour = voice.portfolioTour;
   if (!tour || !voiceIsActive() || !state.presentation.active || state.presentation.paused || !voice.autoPresentation) return false;
   if (tour.finishing) {
+    appendPortfolioRecap(tour);
     clearVisualTimers();
-    voice.portfolioTour = null;
+    discardPortfolioTour();
     voice.autoPresentation = false;
+    voice.autonomousTurn = false;
     voice.autoStartedAt = 0;
     state.presentation = { active: false, projectId: null, nodeId: null, paused: false, stepIndex: 0, totalSteps: 0, label: '' };
     await window.NourOS?.applyPresentationAction?.({ type: 'presentationEnd' });
@@ -3562,11 +3748,16 @@ async function advancePortfolioPresentation() {
   }
   const nextIndex = tour.index + 1;
   if (nextIndex >= tour.steps.length) {
-    tour.finishing = true;
     voice.narrationSegment = null;
-    const conclusion = `[Tour conclusion] Briefly connect the topics covered in the visitor’s language. Refer to Nour in the third person. Add no new claims and use no tools. End by saying: ${presentationNextSteps(tour.locale, tour.interested)}`;
+    const conclusion = `[Tour conclusion] Keep this under 40 words. Refer to Nour in the third person. Add no new claims and use no tools. Ask one question: ${presentationNextSteps(tour.locale, tour.interested)}`;
     voice.autonomousTurn = true;
-    return sendLive('sendClientContent', { turns: conclusion, turnComplete: true });
+    tour.finishing = sendLive('sendClientContent', { turns: conclusion, turnComplete: true });
+    if (tour.finishing) {
+      tour.waitingForCheckIn = false;
+      tour.checkInReady = false;
+      updatePill();
+    }
+    return tour.finishing;
   }
   return await preparePortfolioSegment(tour, nextIndex) && deliverPortfolioSegment(tour);
 }
@@ -3583,7 +3774,11 @@ function scheduleNarrationSegment(context, scheduledAt) {
       scheduleVisual(tick, Math.max(8, (scheduledAt - context.currentTime) * 1000), segment.standalone);
       return;
     }
-    void runActions(segment.actions);
+    if (segment.actions[0]?.type === 'guideNarration' || segment.actions[0]?.overview === true) {
+      void window.NourOS?.applyPresentationAction?.(segment.actions[0]);
+    } else {
+      void runActions(segment.actions);
+    }
   };
   scheduleVisual(tick, Math.max(0, (scheduledAt - context.currentTime) * 1000), segment.standalone);
 }
@@ -3600,7 +3795,9 @@ async function prepareVoiceEvidence() {
   const guidance = planPortfolioEvidence(message, context, (name, args) => {
     const { targetId, targetIds, projectId, chapterId, section } = args;
     let action;
-    if (['pointToElement', 'highlightElement'].includes(name) && visible(targetId)) action = { type: name, targetId };
+    if (['pointToElement', 'highlightElement'].includes(name) && visible(targetId)) {
+      action = { type: 'guideNarration', targetIds: [targetId], quotes: [] };
+    }
     if (name === 'compareElements' && targetIds.every(visible)) action = { type: name, targetIds };
     if (name === 'openProject' && Object.hasOwn(PROJECT_BY_ID, projectId)) action = { type: 'openProject', projectId, route: `/projects/${projectId}` };
     if (name === 'presentProject' && Object.hasOwn(PROJECT_BY_ID, projectId)) action = { type: 'presentationTourStart', scope: `project:${projectId}` };
@@ -3610,7 +3807,19 @@ async function prepareVoiceEvidence() {
     if (name === 'presentPortfolio') action = { type: 'presentationTourStart', scope: args.scope || 'all' };
     return { ok: Boolean(action), action };
   });
-  if (!guidance.actions?.length) return;
+  if (guidance.noEffects) {
+    voice.effectsDeclined = true;
+    return;
+  }
+  if (!guidance.actions?.length) {
+    const targetId = [context.interaction?.selection?.targetId, context.interaction?.click?.targetId, viewCueTarget(context)]
+      .find((id) => id && visible(id));
+    if (targetId && visible(targetId)) voice.narrationSegment = {
+      actions: [{ type: 'guideNarration', targetIds: [targetId], quotes: [] }],
+      standalone: true, epoch: aiActionEpoch, revision: interfaceNavigationRevision
+    };
+    return;
+  }
   const epoch = aiActionEpoch;
   let actions = guidance.actions;
   if (guidance.mode === 'navigation') {
@@ -3632,7 +3841,7 @@ function scheduleAutoPresentation(playedAudio) {
   cancelPresentationContinuation();
   const advance = async () => {
     voice.continuationTimer = null;
-    if (!current()) return;
+    if (!current() || (tour.waitingForCheckIn && tour.holdCheckIn)) return;
     tour.waitingForCheckIn = false;
     if (!await advancePortfolioPresentation() && current()) await handlePresentationControl('pause');
   };
@@ -3648,14 +3857,19 @@ function scheduleAutoPresentation(playedAudio) {
     if (tour.needsOpeningPrompt) {
       if (await tour.ready && current()) {
         const step = tour.steps[tour.index];
-        if (!tour.browsing) voice.narrationSegment = { actions: [{ type: 'pointToElement', targetId: step.targetId, visibleOnly: true }],
+        if (!tour.browsing) voice.narrationSegment = { actions: [segmentGuide(step)],
           standalone: true, epoch: aiActionEpoch, revision: interfaceNavigationRevision };
         if (!deliverPortfolioSegment(tour, true)) await handlePresentationControl('pause');
       }
       return;
     }
-    if (tour.waitingForCheckIn) voice.continuationTimer = setTimeout(advance, 8000);
-    else await advance();
+    if (tour.waitingForCheckIn) {
+      tour.checkInReady = true;
+      updatePill();
+      if (!tour.holdCheckIn) {
+        voice.continuationTimer = setTimeout(advance, 12_000);
+      }
+    } else await advance();
   }, voice.tokenPressure === 'hard' ? 2200 : voice.tokenPressure === 'soft' ? 1500 : 900);
 }
 
@@ -3683,10 +3897,11 @@ function sendPresentationResume(resume) {
   }) : '[Presentation resume] Continue from the current context in one segment. Do not ask permission or repeat covered material.';
   if (tour && !tour.browsing) {
     const step = voice.portfolioTour.steps[voice.portfolioTour.index];
-    voice.narrationSegment = { actions: [{ type: 'pointToElement', targetId: step.targetId }], standalone: true,
+    voice.narrationSegment = { actions: [segmentGuide(step)], standalone: true,
       epoch: aiActionEpoch, revision: interfaceNavigationRevision };
   }
   touchVoiceActivity();
+  voice.autonomousTurn = Boolean(tour);
   if (!sendLive('sendClientContent', {
     turns: nudge, turnComplete: true, ...(voice.gateway ? { resumeId: resume.id } : {})
   })) {
@@ -3733,6 +3948,8 @@ function toggleMicMute() {
 async function endLiveSession() {
   if (!voiceIsActive() && !voice.recoveryTimer) return;
   voice.endReason = 'user_end';
+  appendPortfolioRecap(voice.portfolioTour);
+  discardPortfolioTour();
   liveDiagnostic('explicit_end');
   aiActionEpoch += 1;
   clearVisualTimers();
@@ -3817,7 +4034,10 @@ function confirmInterruption(source, decision = {}) {
   voice.interruptionSource = source;
   voice.session?.noteStage?.('speechStarts');
   if (duringPlayback || voice.responseInFlight) voice.session?.noteStage?.('interruptions');
-  cancelVoiceOutput(source);
+  // A local pause can mark the user's speech as ended before Gemini closes
+  // the turn. More speech in that same turn must not mute its eventual reply.
+  const requestedReply = voice.autonomousTurn || voice.tourPromptSent || voice.pendingTyped?.accepted;
+  cancelVoiceOutput(source, Boolean(voice.responseInFlight || (voice.awaitingReply && requestedReply)));
   voice.autonomousTurn = false;
   voice.tourVisitorSpoke = true;
   voice.autoPresentation = false;
@@ -4363,6 +4583,7 @@ async function handleLiveToolNow(entries) {
         }
         updatePill();
       }
+      if (receptionistRequest && voice.portfolioTour) voice.portfolioTour.waitingForCheckIn = false;
       const midSpeech = voice.autoPresentation && (state.voice === 'speaking' || state.voice === 'processing');
       const boundaryQuery = voice.autoPresentation && AUTO_QUERY_TOOLS.has(call.name);
       if (voice.autoPresentation && (midSpeech || call.name === 'endPresentation' || !boundaryQuery)) {
@@ -4431,9 +4652,10 @@ async function handleLiveToolNow(entries) {
       const visualFailure = applied && applied.ok === false;
       const modelResponse = { ...(result.modelResponse || { ok: true }) };
       if (applied?.ok && actions.some((action) => action.type === 'presentationTourStart') && voice.portfolioTour) {
+        voice.autonomousTurn = true;
         modelResponse.content = portfolioStepPrompt(voice.portfolioTour.steps[voice.portfolioTour.index], {
           locale: voice.portfolioTour.locale, opening: true,
-          progress: 1, total: voice.portfolioTour.steps.length, browsing: voice.portfolioTour.browsing
+          progress: 1, total: voice.portfolioTour.steps.length, browsing: voice.portfolioTour.browsing, audience: voice.portfolioTour.audience
         });
       }
       responses.push({
@@ -4520,6 +4742,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, 
   voice.lifecycle = lifecycle;
   voice.typedTurns = false;
   voice.responseFence = new ResponseFence();
+  voice.effectsDeclined = false;
   voice.responseInFlight = false;
   voice.responseInFlightAudio = false;
   voice.deliveryTimers = new Set();
@@ -4709,6 +4932,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, 
               setState('speaking');
             }
           }
+          if (!suppressed && !blockedOnTool) scheduleSpokenCue();
           if (message.usageMetadata) { voice.usage = message.usageMetadata; noteLiveUsage(message.usageMetadata); }
           if (message.serverContent?.turnComplete) {
             const playedAudio = voice.responseInFlightAudio && !voice.deliveryHadError && !suppressed;
@@ -4716,14 +4940,20 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, 
             voice.deliveryHadError = false;
             if (voice.narrationSegment?.standalone) voice.narrationSegment = null;
             voice.evidenceHandled = false;
+            voice.effectsDeclined = false;
             if (!voice.userSpeaking) voice.evidenceRevision = null;
             voice.modelVisual = false;
+            voice.spokenCue = null;
             voice.responseFence.complete();
             voice.responseInFlight = false;
             voice.responseInFlightAudio = false;
             voice.pendingTools.clear();
             voice.awaitingReply = false;
             const visitorText = voice.userText;
+            const presentedTour = voice.portfolioTour;
+            if (presentedTour && !presentedTour.finishing && !suppressed && playedAudio && voice.autonomousTurn) {
+              presentedTour.presented.add(presentedTour.steps[presentedTour.index].id);
+            }
             if (!voice.sources.length) setState('listening');
             const persisted = await persistVoiceTurn();
             if (generation !== voice.generation) return;
@@ -4733,7 +4963,10 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, 
               const tour = voice.portfolioTour;
               if (tour && state.presentation.paused && visitorText) {
                 const control = presentationControlFor(visitorText);
-                if (tour.waitingForCheckIn && (control === 'resume' || continuePresentationCheckIn(visitorText))) {
+                adaptPresentation(visitorText);
+                const feedback = playedAudio && tour.checkInReady && !control && !isPresentationQuestion(visitorText) &&
+                  !/\b(?:no|stop|pause|non|arrêtez)\b/i.test(visitorText);
+                if (tour.waitingForCheckIn && (control === 'resume' || continuePresentationCheckIn(visitorText) || feedback)) {
                   tour.waitingForCheckIn = false;
                   voice.autoPresentation = true;
                   state.presentation = { ...state.presentation, paused: false };
@@ -4742,9 +4975,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, 
                   scheduleAutoPresentation(true);
                   return;
                 }
-                tour.waitingForCheckIn = false;
                 if (control) { void handlePresentationControl(control); return; }
-                adaptPresentation(visitorText);
               }
               if (voice.autoPresentation) scheduleAutoPresentation(playedAudio);
             }
@@ -4953,6 +5184,7 @@ function endVoiceOnPageHide() {
     } catch {}
   }
   voice.active = false;
+  discardPortfolioTour();
   voice.resumeGraceUntil = 0;
   voice.visitorActivityAt = 0;
   voice.autoPresentation = false;

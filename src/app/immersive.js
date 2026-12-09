@@ -10,7 +10,7 @@ import {
 import { parseRoute, normalizePath } from './routes.js?v=2';
 import { createStore, initialState } from './store.js';
 import { installCommandApi } from './commands.js?v=3';
-import { createPresentationController } from './presentation.js?v=33';
+import { createPresentationController } from './presentation.js?v=35';
 
 const SITE_LOCALE=getSiteLocale();
 const PROJECTS=localizedProjects(SITE_LOCALE);
@@ -1807,7 +1807,7 @@ function setFlowMapZoom(scale,anchor=null,focal=null){
   viewport.scrollTop=Math.max(0,mapY*next+marginY+padTop-y);
   return true;
 }
-function fitFlowMap(){
+function fitFlowMap({whole=false}={}){
   const {viewport,canvas}=flowMapParts();
   if(!viewport||!canvas) return false;
   const style=getComputedStyle(viewport);
@@ -1815,8 +1815,8 @@ function fitFlowMap(){
   const padY=(parseFloat(style.paddingTop)||0)+(parseFloat(style.paddingBottom)||0);
   const width=canvas.offsetWidth||parseFloat(canvas.style.width)||1;
   const height=canvas.offsetHeight||parseFloat(canvas.style.height)||1;
-  const scale=Math.max(.12,Math.min(1,(viewport.clientWidth-padX)/width,
-    canvas.dataset.layout==='vertical'?1:(viewport.clientHeight-padY)/height));
+  const scale=Math.max(whole ? .04 : .12,Math.min(1,(viewport.clientWidth-padX)/width,
+    canvas.dataset.layout==='vertical'&&!whole?1:(viewport.clientHeight-padY)/height));
   flowMapScale=scale;
   updateFlowMapExtent(scale);
   viewport.scrollLeft=0;
@@ -3186,6 +3186,12 @@ presentationController=createPresentationController({
   closeProjectFlow(){ withAssistantNavigation(()=>closeProjectFlow({syncRoute:true,focus:false})); return true; },
   showFlowNode:(id,node)=>withAssistantNavigation(()=>apiShowFlowNode(id,node)),
   setFlowView(view){ return withAssistantNavigation(()=>setProjectFlowView(view,{fit:view==='map'})); },
+  showFlowOverview(){
+    return withAssistantNavigation(()=>{
+      if($('projectFlow').dataset.view!=='map') setProjectFlowView('map',{fit:false});
+      return fitFlowMap({whole:true});
+    });
+  },
   setFlowZoom(scale,targetId){ return zoomProjectFlow(scale,targetId); },
   getFlowScale(){ return flowMapScale; },
   resetFlowZoom(){ return resetFlowMapZoom(); },

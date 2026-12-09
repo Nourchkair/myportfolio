@@ -41,6 +41,20 @@ try {
     window.scheduledVoice = 0;
     window.voiceAudioSchedule = [];
     window.presentationCueLog = [];
+    const MicWorklet = window.AudioWorkletNode;
+    if (MicWorklet) {
+      window.AudioWorkletNode = class extends MicWorklet {
+        constructor(...args) {
+          super(...args);
+          if (args[1] === 'nupa-mic-resampler') window.testMicPort = this.port;
+        }
+      };
+    }
+    const createProcessor = AudioContext.prototype.createScriptProcessor;
+    AudioContext.prototype.createScriptProcessor = function (...args) {
+      window.testMicProcessor = createProcessor.apply(this, args);
+      return window.testMicProcessor;
+    };
     const startAudio = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
       window.scheduledVoice++;
@@ -90,6 +104,8 @@ try {
   const portfolioOpeningPrompt = Promise.withResolvers();
   const portfolioAutoPrompt = Promise.withResolvers();
   const portfolioBrowsingPrompt = Promise.withResolvers();
+  const pausedSpeechEnds = Promise.withResolvers();
+  let localSpeechEnds = 0;
   let firstResumeId;
   const withTimeout = (promise, message, delay = 8_000) => Promise.race([
     promise,
@@ -106,6 +122,7 @@ try {
     socketReady.resolve(socket);
     socket.onMessage((wire) => {
       const frame = JSON.parse(wire);
+      if (frame.speechEnded && ++localSpeechEnds === 2) pausedSpeechEnds.resolve();
       if (frame.toolResponse) {
         assert.doesNotMatch(JSON.stringify(frame.toolResponse), /(?:visitor|elodie)@example\.invalid|confirmationToken|recovery(?:Capability|Code)/i,
           'Receptionist tool results must not return contact data or bearer capabilities to the model');
@@ -150,9 +167,9 @@ try {
       }
       if (frame.clientContent?.turnComplete && !frame.clientContent?.typedId && !frame.clientContent?.resumeId) {
         const text = frame.clientContent.turns?.[0]?.parts?.[0]?.text || '';
-        if (text.startsWith('[Portfolio presentation segment 1/31: Nour’s background]')) portfolioOpeningPrompt.resolve(text);
-        if (text.startsWith('[Portfolio presentation segment 2/31: How Nour thinks]')) portfolioAutoPrompt.resolve(text);
-        if (text.startsWith('[Portfolio presentation segment 3/31: How Nour works]')) portfolioBrowsingPrompt.resolve(text);
+        if (text.startsWith('[Portfolio presentation segment 1/7: Nour’s background]')) portfolioOpeningPrompt.resolve(text);
+        if (text.startsWith('[Portfolio presentation segment 2/7: How Nour thinks]')) portfolioAutoPrompt.resolve(text);
+        if (text.startsWith('[Portfolio presentation segment 3/7:')) portfolioBrowsingPrompt.resolve(text);
       }
       if (!frame.end) return;
       ends++;
@@ -477,10 +494,52 @@ try {
   sendFrame({ gateway: { typedTurns: 1 } });
   sendFrame({ setupComplete: {} });
   await dockState('state', 'listening');
+  await visible(dock.getByText('Listening', { exact: true }));
   await hidden(panel);
   assert.equal(await page.locator('#ainourVoiceAllowance').count(), 0,
     'Voice mode should not show a countdown');
   assert.equal(ticketSessions[0], chatSessions[0]);
+
+  // Two speech bursts separated by a local endpoint are still one provider
+  // turn. Neither burst should fence the reply when no assistant output began.
+  sendFrame({ gateway: { automaticEndpointing: 1 } });
+  const scheduledBeforePause = await page.evaluate(() => window.scheduledVoice);
+  const playMicBurst = (calibration) => page.evaluate(async (calibration) => {
+    const input = window.testMicPort || window.testMicProcessor;
+    const handler = window.testMicPort ? 'onmessage' : 'onaudioprocess';
+    const receive = input[handler];
+    input[handler] = null;
+    const feed = async (levels) => {
+      for (const level of levels) {
+        const event = window.testMicPort
+          ? { data: { type: 'samples', buffer: new Int16Array(320).fill(level).buffer } }
+          : { inputBuffer: { getChannelData: () => new Float32Array(input.context.sampleRate / 50).fill(level / 32768) } };
+        receive(event);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+    };
+    try {
+      if (calibration) await feed(Array(20).fill(0));
+      await feed([1700, 3800, 2100, 4500, 2400, 3300, ...Array(25).fill(0)]);
+    } finally {
+      input[handler] = receive;
+    }
+  }, calibration);
+  await playMicBurst(true);
+  await dockState('state', 'processing');
+  await visible(dock.getByText('Preparing a reply…', { exact: true }));
+  sendFrame({ serverContent: { inputTranscription: { text: 'I lead HR at an AI automation consultancy. ' } } });
+  await playMicBurst(false);
+  await withTimeout(pausedSpeechEnds.promise, 'Gateway did not receive two speech-end signals in the same turn');
+  await dockState('state', 'processing');
+  sendFrame({ nupaTurn: 0, serverContent: {
+    inputTranscription: { text: 'I want to learn more about Nour’s experience.' },
+    outputTranscription: { text: 'Which experience matters most for this role?' },
+    modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: Buffer.alloc(9600).toString('base64') } }] },
+    turnComplete: true
+  } });
+  await page.waitForFunction((baseline) => window.scheduledVoice === baseline + 1, scheduledBeforePause);
+  await dockState('state', 'listening');
 
   toolAcknowledged = Promise.withResolvers();
   sendFrame({ toolCall: { functionCalls: [{ id: 'voice-inquiry-draft', name: 'offerInquiryWorkflow', args: {
@@ -610,11 +669,11 @@ try {
     }));
     throw new Error(`${error.message}: ${JSON.stringify(status)}; ${errors.join(' | ')}`);
   }),
-    /^\[Portfolio presentation segment 1\/31: Nour’s background\][\s\S]+interactive tour of Nour’s portfolio/);
+    /^\[Portfolio presentation segment 1\/7: Nour’s background\][\s\S]+interactive tour of Nour’s portfolio/);
   const scheduledBeforeNarration = await page.evaluate(() => window.voiceAudioSchedule.length);
   sendFrame({ serverContent: {
-    outputTranscription: { text: 'Nour’s background connects customer work with practical operating experience.' },
-    modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: evidencePcm } }] },
+    outputTranscription: { text: 'Nour studies political science and economics. He works across sales, business systems, and applied AI.' },
+    modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: Buffer.alloc(96_000).toString('base64') } }] },
     turnComplete: true
   } });
   await page.waitForFunction(() => window.presentationCueLog.some(({ targetId }) => targetId === 'section:me')).catch(async (error) => {
@@ -634,9 +693,35 @@ try {
     `Opening visual cue preceded the scheduled audio boundary: ${JSON.stringify(openingCue)}`);
   assert.ok(openingCue.at <= openingCue.audio.scheduledAt + 500,
     `Opening visual cue missed its scheduled audio boundary: ${JSON.stringify(openingCue)}`);
+  await visible(page.locator('.ai-text-highlight').first());
+  const initialPointer = await page.locator('.ai-pres-cursor[data-mode="text"]').evaluate((cursor) => cursor.style.transform);
+  await page.waitForFunction((previous) => {
+    const cursor = document.querySelector('.ai-pres-cursor[data-mode="text"]');
+    return cursor && cursor.style.transform !== previous;
+  }, initialPointer);
+  await page.waitForFunction(() => {
+    const match = [...document.querySelectorAll('#aboutMeContent p')]
+      .flatMap((p) => [...p.childNodes]).find((node) => node.textContent.includes('sales, business systems and applied AI'));
+    if (!match) return false;
+    const text = 'sales, business systems and applied AI';
+    const index = match.textContent.indexOf(text);
+    const range = document.createRange();
+    range.setStart(match, index);
+    range.setEnd(match, index + text.length);
+    const first = range.getClientRects()[0];
+    return first && [...document.querySelectorAll('.ai-text-highlight')].some((mark) => {
+      const rect = mark.getBoundingClientRect();
+      return Math.abs(rect.left + 3 - first.left) < 2 && Math.abs(rect.top + 2 - first.top) < 2;
+    });
+  });
   assert.match(await withTimeout(portfolioAutoPrompt.promise, 'Autonomous tour did not advance after its opening audio turn'),
-    /^\[Portfolio presentation segment 2\/31: How Nour thinks\][\s\S]+Then stop and listen/);
+    /^\[Portfolio presentation segment 2\/7: How Nour thinks\][\s\S]+Then stop and listen/);
   await wait(() => window.NourOS?.getStatus().route === '/me/brain');
+  sendFrame({ serverContent: {
+    outputTranscription: { text: 'Nour looks at incentives and second-order effects.' },
+    modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: Buffer.alloc(48_000).toString('base64') } }] }
+  } });
+  await visible(page.locator('.ai-text-highlight').first());
   await page.evaluate(() => {
     const heading = document.querySelector('#meThinkTitle');
     const passage = document.createRange();
@@ -645,17 +730,27 @@ try {
     window.getSelection().addRange(passage);
   });
   await wait(() => window.getSelection()?.toString().length > 0);
+  const brainHeading = await page.locator('#meThinkTitle').boundingBox();
+  await page.mouse.move(brainHeading.x + 20, brainHeading.y + 10);
+  await page.mouse.wheel(0, 20);
+  assert.equal(await page.locator('.ai-pres-layer').evaluate((layer) => getComputedStyle(layer).pointerEvents), 'none');
+  await visible(page.locator('.ai-text-highlight').first());
+  await visible(page.locator('.ai-pres-cursor:not([hidden]) .ai-pres-pointer'));
   await dockState('presentation', 'running');
-  await dock.locator('[data-ainour="presentation-pause"]').click();
+  const pause = dock.locator('[data-ainour="presentation-pause"]');
+  const resume = dock.locator('[data-ainour="presentation-resume"]');
+  assert.equal(await page.locator('[data-presentation-control]').count(), 0);
+  assert.equal(await pause.evaluate((button) =>
+    button.nextElementSibling?.nextElementSibling?.dataset.ainour), 'end-live');
+  await pause.click();
   await dockState('presentation', 'paused');
+  await visible(dock.getByText(/Tour paused/));
   sendFrame({ serverContent: { turnComplete: true } });
 
   toolAcknowledged = Promise.withResolvers();
   sendFrame({ toolCall: { functionCalls: [{ id: 'mock-tool', name: 'presentPortfolio', args: { scope: 'all' } }] } });
   await withTimeout(toolAcknowledged.promise, 'Gateway did not receive the tool response');
   await wait(() => window.NourOS?.getStatus().route === '/me');
-  const pause = dock.locator('[data-ainour="presentation-pause"]');
-  const resume = dock.locator('[data-ainour="presentation-resume"]');
   await pause.click();
   await dockState('presentation', 'paused');
   assert.equal(await resume.getAttribute('aria-label'), 'Resume presentation');
@@ -667,7 +762,7 @@ try {
   await withTimeout(resumeBusy.promise, 'Mock gateway did not report a busy turn');
   await visible(dock.getByText('Resume pending…'));
   assert.notEqual(await dock.getAttribute('data-state'), 'processing');
-  assert.match(await withTimeout(resumeReceived.promise, 'Gateway did not receive the resume prompt'), /^\[Portfolio presentation segment 1\/31:/);
+  assert.match(await withTimeout(resumeReceived.promise, 'Gateway did not receive the resume prompt'), /^\[Portfolio presentation segment 1\/7:/);
   await dockState('state', 'processing');
   const audio = Buffer.alloc(24_000 * 2).toString('base64');
   const outputFrame = { serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: audio } }] } } };
@@ -691,12 +786,19 @@ try {
   await wait(() => window.NourOS?.getStatus().route === '/me/brain');
   await page.locator('#aboutNavProjects').click();
   await wait(() => window.NourOS?.getStatus().route === '/projects');
+  await wait(() => window.NourOS?.getPresentationState()?.effects?.cursor === 'section:projects');
   await dockState('presentation', 'running');
   sendFrame(outputFrame);
   sendFrame({ serverContent: { turnComplete: true } });
-  assert.match(await withTimeout(portfolioBrowsingPrompt.promise, 'Tour did not continue after browsing', 14_000),
-    /visitor is browsing independently/);
+  await visible(dock.getByRole('button', { name: 'Continue tour' }));
+  let advancedWhileBrowsing = false;
+  portfolioBrowsingPrompt.promise.then(() => { advancedWhileBrowsing = true; });
+  // Let the normal 12-second passive check-in expire while the visitor browses.
+  await page.waitForTimeout(12_500);
+  assert.equal(advancedWhileBrowsing, false);
   assert.equal(await page.evaluate(() => window.NourOS.getStatus().route), '/projects');
+  await resume.click();
+  assert.match(await withTimeout(portfolioBrowsingPrompt.promise, 'Continue tour did not advance the tour'), /interface manages the visual cue/);
   await visible(end);
   assert.equal(ends, 0);
   await end.click();
@@ -808,6 +910,7 @@ try {
   // Production-shaped disabled metadata still fails before microphone capture.
   allowVoice = false;
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(() => { location.hash = '#/projects'; });
   await page.reload();
   await page.locator('[data-explore="independent"]').click();
   await toggle.click();
@@ -847,16 +950,76 @@ try {
   await presentation.getByLabel('Sujet de la présentation').selectOption('career');
   await presentation.getByRole('button', { name: 'Utiliser le texte' }).click();
   await hidden(presentation);
-  const presentationControls = dock.locator('#ainourPresentationControls');
-  await visible(presentationControls);
-  assert.equal(await panel.locator('#ainourPresentationControls').count(), 0);
+  await visible(resume);
   await visible(thread.getByText(/présentation interactive du portfolio de Nour/i).last());
-  await presentationControls.getByRole('button', { name: 'Section suivante' }).click();
+  await resume.click();
   await wait(() => window.NourOS?.getStatus().route.startsWith('/journey/'));
-  await presentationControls.getByRole('button', { name: 'Arrêter la présentation' }).click();
-  await hidden(presentationControls);
+  await dock.getByRole('button', { name: 'Terminer la présentation' }).click();
+  await hidden(resume);
   await visible(panel);
   assert.equal(await page.evaluate(() => window.testMicTracks.length), 0);
+  await panel.locator('[data-ainour="minimize"]').click();
+  await page.evaluate(() => { location.hash = '#/me'; });
+  await wait(() => window.NourOS?.getStatus().route === '/me');
+  await page.locator('#aboutView [data-nupa-presentation]').click();
+  await presentation.getByLabel('Sujet de la présentation').selectOption('all');
+  await presentation.getByRole('button', { name: 'Utiliser le texte' }).click();
+  await resume.click();
+  await visible(thread.getByText(/utile à explorer/).last());
+  await input.fill('L’automatisation des processus internes m’intéresse.');
+  await input.press('Enter');
+  await wait(() => window.NourOS?.getStatus().route === '/projects/knowledge');
+  await visible(thread.getByText(/rejoint votre intérêt/).last());
+  await resume.click();
+  await visible(thread.getByText(/La contribution de Nour/).last());
+  await resume.click();
+  await wait(() => window.NourOS?.getStatus().route === '/projects/knowledge/flow');
+  await resume.click();
+  await wait(() => window.NourOS?.getStatus().route === '/projects/safiy');
+  await visible(thread.getByText(/B\.R\.A\.I\.N\. vise à .*Safiy-Agent vise plutôt à/).last());
+  await dock.getByRole('button', { name: 'Terminer la présentation' }).click();
+  const recap = thread.locator('.ainour-msg').filter({ hasText: 'Récapitulatif de la visite' }).last();
+  await visible(recap);
+  assert.match(await recap.textContent(), /Votre priorité : « L’automatisation des processus internes m’intéresse\. »/);
+  assert.match(await recap.textContent(), /Nour a travaillé sur la structure des connaissances/);
+  assert.equal(await recap.getByRole('link', { name: 'B.R.A.I.N.' }).getAttribute('href'), '#/projects/knowledge');
+  await recap.getByRole('link', { name: 'Voir le flux de travail' }).click();
+  await wait(() => window.NourOS?.getStatus().route === '/projects/knowledge/flow');
+  await hidden(panel);
+  await page.clock.install();
+  await page.evaluate(() => { location.hash = '#/me'; });
+  await wait(() => window.NourOS?.getStatus().route === '/me');
+  await page.locator('#aboutView [data-nupa-presentation]').click();
+  await presentation.getByRole('button', { name: 'Utiliser le texte' }).click();
+  await visible(resume);
+  await page.clock.fastForward(360_000);
+  await dockState('presentation', 'running');
+  const replies = thread.locator('.ainour-msg.assistant');
+  const beforeContinuing = await replies.count();
+  await resume.click();
+  await visible(replies.nth(beforeContinuing));
+  await dock.getByRole('button', { name: 'Terminer la présentation' }).click();
+  await hidden(resume);
+  await visible(panel);
+  await panel.locator('[data-ainour="minimize"]').click();
+  await page.evaluate(() => { location.hash = '#/projects/h2ops'; });
+  await wait(() => window.NourOS?.getStatus().route === '/projects/h2ops');
+  const overviewClearance = await page.evaluate(() => {
+    const dockTop = document.querySelector('#ainourPill').getBoundingClientRect().top;
+    return [...document.querySelectorAll('#project, #project .pw-overview-window, #project .pw-overview-cta')]
+      .filter((element) => element.getBoundingClientRect().height > 0)
+      .map((element) => ({ name: element.id || element.className, gap: dockTop - element.getBoundingClientRect().bottom }));
+  });
+  assert.ok(overviewClearance.length > 3);
+  assert.ok(overviewClearance.every(({ gap }) => gap >= 0), JSON.stringify(overviewClearance));
+  await page.locator('#project [data-nupa-presentation]').click();
+  await presentation.getByRole('button', { name: 'Utiliser le texte' }).click();
+  await visible(page.locator('.ai-text-highlight').first());
+  for (let step = 0; step < 4; step++) await resume.click();
+  await wait(() => window.NourOS?.getStatus().route === '/projects/h2ops/flow' &&
+    document.querySelector('#projectFlow')?.dataset.view === 'map' && document.querySelector('#projectFlow .ai-flow-trace'));
+  await visible(page.locator('.ai-pres-cursor:not([hidden]) .ai-pres-pointer'));
+  await dock.getByRole('button', { name: 'Terminer la présentation' }).click();
   const verifiedDestinations = await page.evaluate(async () => {
     const { executePortfolioAction } = await import('/src/ai-nour/portfolio-actions.js');
     const { PROJECTS } = await import('/src/data/projects.js');

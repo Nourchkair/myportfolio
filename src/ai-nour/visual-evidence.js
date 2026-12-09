@@ -25,6 +25,10 @@ export function planPortfolioEvidence(message, context, validate) {
         : /\b(projects?|projets?|work|travaux)\b/.test(query) ? 'projects' : 'all';
     return resolved('presentation', 'presentPortfolio', { scope });
   }
+  if (context.projectId && context.projectView === 'overview' && !context.interaction?.selection &&
+      /\b(how (?:does|did) (?:this|that|the) project work|show (?:me )?(?:this|the) workflow|comment fonctionne ce projet|montrez(?:-moi)? le flux)\b/.test(query)) {
+    return resolved('navigation', 'openProjectFlow', { projectId: context.projectId });
+  }
   if (/\b(this|that|ceci|cela|ca|cet element|cette etape)\b/.test(query) && /\b(how|what|explain|quoi|comment|expliquez|fonctionne)\b/.test(query)) {
     const reference = context.interaction?.selection || context.interaction?.click || context.interaction?.focus;
     const targetId = reference?.targetId || (context.projectId && context.nodeId ? `flow-node:${context.projectId}:${context.nodeId}` : null);

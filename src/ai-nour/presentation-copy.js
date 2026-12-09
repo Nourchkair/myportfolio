@@ -42,10 +42,24 @@ export function presentationOpening(locale) {
     : 'Welcome to this interactive tour of Nour’s portfolio. Feel free to take notes, ask a question anytime, highlight a passage, or open a page you’d like to explore. Nupa can explain what you’re looking at and adapt the tour to your questions.';
 }
 
-export function presentationCheckIn(index, total, locale) {
+export function presentationAudience(message) {
+  const text = String(message || '').toLowerCase();
+  if (/\b(?:hir(?:e|ing)|head of hr|human resources|recruit\w*|candidate|job opening|interview|embauch\w*|recrut\w*|candidat\w*|ressources humaines)\b/.test(text)) return 'hiring';
+  if (/\b(?:our (?:business|company|customers|operations|team)|my business|client project|business owner|looking to automate|notre (?:entreprise|équipe|activité)|nos clients|mon entreprise|mandat)\b/.test(text)) return 'business';
+  return null;
+}
+
+export function presentationCheckIn(index, total, locale, audience) {
   if (index === 0 || index >= total - 1 || (index !== 1 && index % 4 !== 0)) return '';
+  if (index === 1 && audience === 'hiring') return locale === 'fr'
+    ? 'Quelle qualité compte le plus pour vous dans le poste que vous cherchez à pourvoir?'
+    : 'What matters most to you in the person you hire for this role?';
+  if (index === 1 && audience === 'business') return locale === 'fr'
+    ? 'Quel problème aimeriez-vous résoudre en priorité dans votre entreprise?'
+    : 'What’s the biggest problem you’d want to solve in your business right now?';
   return index === 1
-    ? (locale === 'fr' ? 'Voulez-vous approfondir ce point ou poursuivre la visite?' : 'Would you like to dig into this, or keep going?')
+    ? (locale === 'fr' ? 'Qu’est-ce qui vous serait le plus utile à explorer : la vente, les opérations ou le travail en IA de Nour?'
+      : 'What would you most like to explore: sales, operations, or Nour’s AI work?')
     : (locale === 'fr' ? 'Qu’est-ce qui vous intéresse le plus jusqu’ici?' : 'What stands out to you so far?');
 }
 

@@ -14,6 +14,13 @@ let cursorId = null;
 let cursorLabel = '';
 let cursorPoint = null;
 let cursorRange = null;
+let cursorSweep = null;
+let cursorSweepFrame = 0;
+let cursorOrigin = null;
+let cursorLocation = null;
+let narrationRange = null;
+let keyPhraseTimer = 0;
+let workflowCueTimers = [];
 let hoverId = null;
 let compareIds = [];
 let zoomState = null;
@@ -624,11 +631,26 @@ function waitForTarget(id, timeout = 2200) {
   });
 }
 
-function setCursor(id, label = '', point = null) {
+function setCursor(id, label = '', point = null, range = null) {
+  stopCursorSweep();
   cursorId = id ? effectiveId(id) : null;
   cursorLabel = label || '';
   cursorPoint = point;
-  cursorRange = null;
+  cursorRange = range;
+  if (cursorId && !point && !isReducedMotion()) {
+    const start = performance.now();
+    cursorSweep = 0;
+    cursorOrigin = dom?.cursor.hidden ? null : cursorLocation;
+    const target = range ? null : resolveElement(cursorId);
+    // Resolve a panel once per movement, rather than rebuilding the target
+    // index on every animation frame.
+    const tick = (now) => {
+      cursorSweep = Math.min(1, (now - start) / 950);
+      setCursorPosition(target);
+      if (cursorSweep < 1) cursorSweepFrame = requestAnimationFrame(tick);
+    };
+    cursorSweepFrame = requestAnimationFrame(tick);
+  }
   sync();
 }
 
@@ -651,6 +673,9 @@ function clearTextHighlights() {
   }
   textHighlights = [];
   cursorRange = null;
+  narrationRange = null;
+  hideKeyPhrase();
+  stopCursorSweep();
 }
 
 function clearHighlights() {
@@ -701,6 +726,8 @@ function clearZoom() {
 
 function cancelPending() {
   effectEpoch += 1;
+  workflowCueTimers.forEach(clearTimeout);
+  workflowCueTimers = [];
   if (sequenceTimer) {
     clearTimeout(sequenceTimer);
     sequenceTimer = null;
@@ -716,6 +743,8 @@ function cancelPending() {
 
 function clearEffects() {
   effectEpoch += 1;
+  workflowCueTimers.forEach(clearTimeout);
+  workflowCueTimers = [];
   clearHighlights();
   clearSpotlight();
   clearHover();
@@ -726,6 +755,7 @@ function clearEffects() {
   cursorLabel = '';
   cursorPoint = null;
   cursorRange = null;
+  cursorLocation = null;
   removePulse();
   if (dom?.cursor) dom.cursor.hidden = true;
   if (dom?.connectors) dom.connectors.replaceChildren();
@@ -755,7 +785,7 @@ function findTextRange(element, quote) {
   let node = walker.nextNode();
   while (node) {
     const text = String(node.nodeValue || '');
-    const index = text.indexOf(wanted);
+    const index = text.toLowerCase().replace(/[’']/g, '’').indexOf(wanted.toLowerCase().replace(/[’']/g, '’'));
     if (index >= 0) {
       const range = document.createRange();
       range.setStart(node, index);
@@ -767,27 +797,156 @@ function findTextRange(element, quote) {
   return null;
 }
 
-function renderTextHighlight(range) {
+function visibleTextRects(range) {
+  const textElement = range.startContainer.parentElement;
+  if (!targetIsVisible(textElement)) return [];
+  const bounds = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+  for (let parent = textElement; parent && parent !== document.body; parent = parent.parentElement) {
+    const style = getComputedStyle(parent);
+    if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
+    const rect = parent.getBoundingClientRect();
+    if (style.overflowX !== 'visible') {
+      bounds.left = Math.max(bounds.left, rect.left);
+      bounds.right = Math.min(bounds.right, rect.right);
+    }
+    if (style.overflowY !== 'visible') {
+      bounds.top = Math.max(bounds.top, rect.top);
+      bounds.bottom = Math.min(bounds.bottom, rect.bottom);
+    }
+  }
+  return [...range.getClientRects()].map((rect) => {
+    const left = Math.max(rect.left, bounds.left);
+    const top = Math.max(rect.top, bounds.top);
+    return { left, top, width: Math.min(rect.right, bounds.right) - left,
+      height: Math.min(rect.bottom, bounds.bottom) - top };
+  }).filter(({ width, height }) => width > 2 && height > 2);
+}
+
+function renderTextHighlight(range, previous = []) {
   if (!dom?.layer || !range) return [];
   const elements = [];
-  for (const rect of range.getClientRects()) {
-    if (rect.width < 2 || rect.height < 2) continue;
-    const mark = document.createElement('div');
-    mark.className = 'ai-text-highlight';
+  for (const [index, rect] of visibleTextRects(range).entries()) {
+    const mark = previous[index] || document.createElement('div');
+    if (!previous[index]) {
+      mark.className = 'ai-text-highlight';
+      dom.layer.appendChild(mark);
+    }
     mark.style.left = `${rect.left - 3}px`;
     mark.style.top = `${rect.top - 2}px`;
     mark.style.width = `${rect.width + 6}px`;
     mark.style.height = `${rect.height + 4}px`;
-    dom.layer.appendChild(mark);
     elements.push(mark);
   }
+  previous.slice(elements.length).forEach((mark) => mark.remove());
   return elements;
+}
+
+function stopCursorSweep() {
+  cancelAnimationFrame(cursorSweepFrame);
+  cursorSweepFrame = 0;
+  cursorSweep = null;
+  cursorOrigin = null;
+}
+
+function followTextRange(id, range, label = '') {
+  setCursor(id, label, null, range);
+}
+
+function clearNarrationRange({ keepPointer = false } = {}) {
+  if (!narrationRange) return;
+  textHighlights = textHighlights.filter((entry) => {
+    if (entry.range !== narrationRange) return true;
+    entry.elements.forEach((mark) => mark.remove());
+    return false;
+  });
+  if (!keepPointer && cursorRange === narrationRange) setCursor(null);
+  narrationRange = null;
+  hideKeyPhrase();
+}
+
+function hideKeyPhrase() {
+  clearTimeout(keyPhraseTimer);
+  if (dom?.keyPhrase) dom.keyPhrase.hidden = true;
+}
+
+function positionKeyPhrase() {
+  if (!dom?.keyPhrase || dom.keyPhrase.hidden || !narrationRange) return;
+  const rect = visibleTextRects(narrationRange)[0];
+  if (!rect) { hideKeyPhrase(); return; }
+  const phrase = dom.keyPhrase;
+  phrase.style.left = `${clamp(rect.left, 12, innerWidth - phrase.offsetWidth - 12)}px`;
+  phrase.style.top = `${Math.max(8, rect.top - phrase.offsetHeight - 9)}px`;
+}
+
+function emphasizeNarration(id, range) {
+  if (narrationRange?.startContainer === range.startContainer && narrationRange.startOffset === range.startOffset &&
+      narrationRange.endContainer === range.endContainer && narrationRange.endOffset === range.endOffset) return;
+  clearNarrationRange({ keepPointer: true });
+  narrationRange = range;
+  textHighlights.push({ range, elements: [] });
+  followTextRange(id, range);
+  const text = range.toString().trim();
+  if (text.length >= 8 && text.length <= 85) {
+    dom.keyPhrase.textContent = text;
+    dom.keyPhrase.hidden = false;
+    positionKeyPhrase();
+    keyPhraseTimer = setTimeout(hideKeyPhrase, 2100);
+  }
+}
+
+function firstReadableRange(element) {
+  const blocks = [...element.querySelectorAll('p, li, h1, h2, h3, h4')];
+  for (const block of [...blocks, element]) {
+    const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.nodeValue.trim();
+      const phrase = text.split(/[.!?;:](?:\s|$)/)[0].split(/\s+/).slice(0, 9).join(' ');
+      if (phrase.length < 8 || phrase.length > 85) continue;
+      const range = document.createRange();
+      const index = node.nodeValue.indexOf(phrase);
+      if (index < 0) continue;
+      range.setStart(node, index);
+      range.setEnd(node, index + phrase.length);
+      if (visibleTextRects(range).length) return range;
+    }
+  }
+  return null;
+}
+
+async function followNarration(action) {
+  const epoch = effectEpoch;
+  const targets = buildTargets();
+  const elements = action.targetIds.map((id) => {
+    const element = targets.find((target) => target.id === effectiveId(id))?.element?.();
+    return { id, element };
+  }).filter(({ element }) => targetIsVisible(element));
+  for (const quote of action.quotes) {
+    for (const { id, element } of elements) {
+      const range = findTextRange(element, quote);
+      if (!range) continue;
+      if (action.reveal && !visibleTextRects(range).length) {
+        range.startContainer.parentElement?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+        await nextFrame();
+        if (epoch !== effectEpoch) return { ok: false, cancelled: true };
+      }
+      if (!visibleTextRects(range).length) continue;
+      emphasizeNarration(id, range);
+      return { ok: true, quote, targetId: id };
+    }
+  }
+  if (action.type === 'guideNarration' && elements.length) {
+    const { id, element } = elements[0];
+    const range = firstReadableRange(element);
+    if (range) emphasizeNarration(id, range);
+    else setCursor(id);
+    return { ok: true, targetId: id };
+  }
+  return { ok: false, error: 'QUOTE_NOT_VISIBLE' };
 }
 
 function syncTextHighlights() {
   for (const entry of textHighlights) {
-    for (const element of entry.elements) element.remove();
-    entry.elements = renderTextHighlight(entry.range);
+    entry.elements = renderTextHighlight(entry.range, entry.elements);
   }
 }
 
@@ -811,10 +970,7 @@ async function applyHighlight(action) {
     const targetElement = action.quote ? resolveElement(effectiveId(ids[0])) : null;
     const textApplied = targetElement ? applyTextHighlight(targetElement, action.quote) : null;
     if (textApplied) {
-      cursorRange = textApplied.range;
-      cursorPoint = null;
-      setCursor(ids[0], action.label || '');
-      cursorRange = textApplied.range;
+      followTextRange(ids[0], textApplied.range, action.label || '');
     }
     const applied = textApplied ? [ids[0]] : highlightTargets(ids, action.style);
     await nextFrame();
@@ -951,16 +1107,24 @@ function setCursorPosition(element) {
   if (!dom?.cursor) return;
   let x = null;
   let y = null;
+  const scan = cursorSweep === null ? null : cursorOrigin ? Math.max(0, (cursorSweep - .3) / .7) : cursorSweep;
   if (cursorRange) {
-    const rect = [...cursorRange.getClientRects()].find((item) => item.width > 1 && item.height > 1);
+    const rects = visibleTextRects(cursorRange);
+    const progress = scan === null ? 0.5 : scan * rects.length;
+    const line = Math.min(rects.length - 1, Math.floor(progress));
+    const rect = rects[line];
     if (rect) {
-      x = rect.left + rect.width * 0.5;
-      y = rect.top + rect.height * 0.5;
+      x = rect.left + rect.width * (progress - line);
+      y = rect.top + rect.height * 0.82;
     }
   }
   if (x === null && cursorPoint) {
     x = cursorPoint.x;
     y = cursorPoint.y;
+  }
+  if (x === null && cursorId && cursorLocation && !targetIsVisible(element)) {
+    // Scrolling can take the cited passage offscreen without leaving its page.
+    ({ x, y } = cursorLocation);
   }
   if (!element && x === null) {
     dom.cursor.hidden = true;
@@ -971,9 +1135,16 @@ function setCursorPosition(element) {
       dom.cursor.hidden = true;
       return;
     }
-    const rect = element.getBoundingClientRect();
-    x = rect.right - 3;
+    const heading = element.matches('h1, h2, h3, h4') ? element : element.querySelector('h1, h2, h3, h4');
+    const rect = (heading && targetIsVisible(heading) ? heading : element).getBoundingClientRect();
+    x = scan === null ? rect.left + Math.min(12, rect.width / 2)
+      : rect.left + Math.min(12, rect.width * .12) + Math.min(rect.width * .55, 130) * scan;
     y = rect.top + Math.min(18, rect.height / 2);
+  }
+  if (cursorOrigin && cursorSweep < .3) {
+    const glide = cursorSweep / .3;
+    x = cursorOrigin.x + (x - cursorOrigin.x) * glide;
+    y = cursorOrigin.y + (y - cursorOrigin.y) * glide;
   }
   x = clamp(x, 16, innerWidth - 16);
   y = clamp(y, 16, innerHeight - 16);
@@ -991,9 +1162,11 @@ function setCursorPosition(element) {
     return;
   }
   dom.cursor.hidden = false;
+  cursorLocation = { x, y };
   dom.cursor.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
   dom.cursor.dataset.label = cursorLabel || 'Nupa';
   dom.cursor.dataset.mode = cursorRange ? 'text' : 'target';
+  dom.cursor.toggleAttribute('data-sweeping', cursorSweep !== null && cursorSweep < 1);
   const label = dom.cursor.querySelector('.ai-pres-cursor-label');
   if (label) label.textContent = cursorLabel || 'Nupa';
 }
@@ -1093,6 +1266,11 @@ async function applyTraceWorkflow(action) {
   const epoch = effectEpoch;
   const project = projectById(action.projectId);
   if (!project?.flow) return { ok: false, error: 'UNKNOWN_PROJECT' };
+  if (action.overview) {
+    app?.showFlowOverview?.();
+    await nextFrame();
+    if (epoch !== effectEpoch) return { ok: false, error: 'CANCELLED' };
+  }
   clearFlowTraceClasses();
   const first = action.nodeIds?.[0] || project.flow.nodes[0]?.id;
   const surface = activeFlowSurface();
@@ -1135,6 +1313,17 @@ async function applyTraceWorkflow(action) {
   setCursor(`flow-node:${project.id}:${first}`);
   const firstLink = links[0] && findFlowPath(project.id, links[0].from, links[0].to);
   if (firstLink) animatePathPulse(firstLink);
+  if (action.overview && !isReducedMotion()) {
+    const landmarks = project.flow.nodes.filter(({ id }) => nodeIds.has(id));
+    for (const [index, node] of [landmarks[Math.floor(landmarks.length / 2)], landmarks.at(-1)].entries()) {
+      if (!node || node.id === first) continue;
+      const timer = setTimeout(() => {
+        workflowCueTimers = workflowCueTimers.filter((item) => item !== timer);
+        if (epoch === effectEpoch) setCursor(`flow-node:${project.id}:${node.id}`);
+      }, 1300 * (index + 1));
+      workflowCueTimers.push(timer);
+    }
+  }
   return { ok: true, projectId: project.id, mode: action.mode, nodes: [...nodeIds], links: links.length };
 }
 
@@ -1192,7 +1381,7 @@ function applyScroll(action) {
 
 async function applyPresentation(action) {
   if (action.type === 'presentationStart' || action.type === 'presentationStep') {
-    clearEffects();
+    if (!action.preserveVisuals) clearEffects();
     presentation = {
       active: true,
       paused: action.type === 'presentationStep' ? presentation.paused : false,
@@ -1232,6 +1421,7 @@ async function applyAction(action) {
   ensureDom();
   if (!action || typeof action !== 'object') return { ok: false, error: 'INVALID_ACTION' };
   if (action.type.startsWith('presentation')) return applyPresentation(action);
+  if (action.type === 'followNarration' || action.type === 'guideNarration') return followNarration(action);
   if (!['clearVisualEffects', 'resetZoom'].includes(action.type)) cancelPending();
   if (action.type === 'clearVisualEffects') { clearEffects(); return { ok: true }; }
   if (action.type === 'resetZoom') { clearZoom(); return { ok: true }; }
@@ -1275,6 +1465,7 @@ function sync() {
     }
   }
   setCursorPosition(cursorId ? resolveElement(effectiveId(cursorId)) : null);
+  positionKeyPhrase();
   if (tooltipId) {
     const element = resolveElement(effectiveId(tooltipId));
     if (element) positionTooltip(element); else hideTooltip();
@@ -1292,17 +1483,22 @@ function ensureDom() {
   layer.innerHTML = `
     <svg class="ai-pres-connectors" aria-hidden="true"></svg>
     <div class="ai-pres-cursor" aria-hidden="true" hidden><span class="ai-pres-pointer" aria-hidden="true"></span><span class="ai-pres-cursor-ring"></span><span class="ai-pres-cursor-dot"></span><span class="ai-pres-cursor-label">Nupa</span></div>
+    <div class="ai-pres-key-phrase" aria-hidden="true" hidden></div>
     <div class="ai-pres-tooltip" role="status" aria-live="polite" hidden></div>`;
   document.body.appendChild(layer);
   dom = {
     layer,
     connectors: layer.querySelector('.ai-pres-connectors'),
     cursor: layer.querySelector('.ai-pres-cursor'),
+    keyPhrase: layer.querySelector('.ai-pres-key-phrase'),
     tooltip: layer.querySelector('.ai-pres-tooltip')
   };
   const refresh = () => scheduleSync();
   addEventListener('scroll', refresh, { capture: true, passive: true });
   addEventListener('resize', refresh, { passive: true });
+  addEventListener('pointermove', () => {
+    if (cursorId || textHighlights.length) scheduleSync();
+  }, { passive: true });
   document.addEventListener('transitionend', refresh, true);
   document.addEventListener('animationend', refresh, true);
   return dom;

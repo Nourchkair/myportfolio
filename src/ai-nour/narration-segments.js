@@ -35,7 +35,15 @@ export function navigationSegment(actions, targets) {
       navigate: `section:${action.section}`,
       openContact: 'contact'
     })[action.type];
-    if (visible.has(id)) return [{ type: 'pointToElement', targetId: id }];
+    if (!visible.has(id)) continue;
+    if (action.type === 'openProjectFlow' && !action.nodeId) {
+      return [{ type: 'traceWorkflow', projectId: action.projectId, mode: 'all', preserveViewport: true, overview: true }];
+    }
+    if (action.type === 'openProject') {
+      const overview = `project-overview:${action.projectId}:what`;
+      return [{ type: 'guideNarration', targetIds: [visible.has(overview) ? overview : id], quotes: [] }];
+    }
+    return [{ type: 'pointToElement', targetId: id }];
   }
   return [];
 }

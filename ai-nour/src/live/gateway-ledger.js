@@ -48,7 +48,8 @@ export function createGatewayLedger(d1, config) {
   const pilotAuthorized = (owner, now) => !config.voiceGateway.enabled && config.voiceGateway.pilotBudgetMicros > 0
     && config.voiceGateway.pilotOwnerHash === owner && config.voiceGateway.pilotUntil > now;
 
-  async function remaining(owner, periodEnd) {
+  async function remaining(owner, periodEnd, now = Date.now()) {
+    if (config.voiceGateway.unlimitedLocalTesting) return Math.max(0, periodEnd - now);
     const row = await statement(`
       SELECT COALESCE(SUM(CASE WHEN stopped_at IS NOT NULL OR settled_at IS NOT NULL THEN used_ms
         ELSE MAX(0, COALESCE(covered_until-started_at,0)) END),0) AS used
@@ -58,7 +59,7 @@ export function createGatewayLedger(d1, config) {
   }
 
   async function admit({ owner, sessionId, now, amount, periodEnd, comparison = false }) {
-    const remainingMs = await remaining(owner, periodEnd);
+    const remainingMs = await remaining(owner, periodEnd, now);
     if (!remainingMs || periodEnd <= now) throw new AppError(409, 'VOICE_ALLOWANCE_EXHAUSTED', 'Voice allowance exhausted', { resetsAt: periodEnd });
     const id = crypto.randomUUID();
     const pilot = pilotAuthorized(owner, now);

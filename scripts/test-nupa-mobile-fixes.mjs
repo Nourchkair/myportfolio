@@ -56,7 +56,18 @@ async function routeTo(page, path) {
   await page.waitForTimeout(220);
 }
 
+function waitForDockReserve(page) {
+  return page.waitForFunction(() => {
+    const pill = document.querySelector('#ainourPill');
+    if (!pill) return false;
+    const top = pill.getBoundingClientRect().top;
+    const expected = `${Math.ceil(innerHeight - top + 16)}px`;
+    return getComputedStyle(document.documentElement).getPropertyValue('--ainour-dock-reserve').trim() === expected;
+  });
+}
+
 async function liveGeometry(page, profile, state) {
+  await waitForDockReserve(page);
   const result = await page.evaluate(({ profile, state, insets }) => {
     const round = (value) => Math.round(value * 10) / 10;
     const box = (element) => {
@@ -82,18 +93,17 @@ async function liveGeometry(page, profile, state) {
     const controls = document.querySelector('#ainourVoiceControls');
     const dockRow = pill.querySelector('.ainour-dock-row');
     const composeBar = document.querySelector('#ainourPill .ainour-compose-bar');
+    const dockTop = pill.getBoundingClientRect().top;
     const statusIcon = pill.querySelector('.ainour-status-icon');
     const selectors = [
       '[data-ainour="mode-voice"]',
       '[data-ainour="presentation-pause"]',
       '[data-ainour="presentation-resume"]',
-      '[data-presentation-control="next"]',
-      '[data-presentation-control="end"]',
       '[data-ainour="mode-text"]',
       '[data-ainour="end-live"]',
       '#ainourSend'
     ];
-    const buttons = selectors.map((selector) => hit(pill.querySelector(selector))).filter(Boolean);
+    const buttons = selectors.map((selector) => hit(document.querySelector(selector))).filter(Boolean);
     const overlappingControls = buttons.flatMap((button, index) => buttons.slice(index + 1)
       .filter((next) => button.box.x < next.box.x + next.box.width && button.box.x + button.box.width > next.box.x &&
         button.box.y < next.box.y + next.box.height && button.box.y + button.box.height > next.box.y)
@@ -133,8 +143,7 @@ async function liveGeometry(page, profile, state) {
       overlappingControls,
       buttons,
       dockReserve: getComputedStyle(document.documentElement).getPropertyValue('--ainour-dock-reserve').trim(),
-      expectedDockReserve: `${Math.ceil(pill.getBoundingClientRect().height +
-        Math.max(0, innerHeight - pill.getBoundingClientRect().bottom) + 16)}px`,
+      expectedDockReserve: `${Math.ceil(innerHeight - dockTop + 16)}px`,
       compactVoiceLayout: getComputedStyle(controls).display === 'flex'
     };
   }, { profile: profile.name, state, insets: profile.insets || { top: 0, bottom: 0, left: 0, right: 0 } });
@@ -385,13 +394,6 @@ async function main() {
       insets: profile.insets || { top: 0, bottom: 0, left: 0, right: 0 }
     });
     await page.evaluate(() => window.dispatchEvent(new Event('orientationchange')));
-    await page.waitForFunction(() => {
-      const pill = document.querySelector('#ainourPill');
-      if (!pill) return false;
-      const rect = pill.getBoundingClientRect();
-      const expected = `${Math.ceil(rect.height + Math.max(0, innerHeight - rect.bottom) + 16)}px`;
-      return getComputedStyle(document.documentElement).getPropertyValue('--ainour-dock-reserve').trim() === expected;
-    });
     await page.waitForFunction(() => document.fonts.status === 'loaded');
     await page.waitForFunction(() => {
       const dock = document.querySelector('#ainourPill');
@@ -494,14 +496,12 @@ async function main() {
       insets: profile.insets || { top: 0, bottom: 0, left: 0, right: 0 }
     });
     await page.evaluate(() => window.dispatchEvent(new Event('orientationchange')));
-    await page.waitForFunction(() => {
-      const pill = document.querySelector('#ainourPill');
-      if (!pill) return false;
-      const rect = pill.getBoundingClientRect();
-      const expected = `${Math.ceil(rect.height + Math.max(0, innerHeight - rect.bottom) + 16)}px`;
-      return getComputedStyle(document.documentElement).getPropertyValue('--ainour-dock-reserve').trim() === expected;
-    });
+    await waitForDockReserve(page);
     await routeTo(page, '/me');
+    await visible(page, '#aboutView.open:not(.entering)');
+    assert.ok(await page.locator('#aboutView').evaluate((view) =>
+      view.getBoundingClientRect().bottom <= document.querySelector('#ainourPill').getBoundingClientRect().top),
+    `${profile.name}: About extends behind the floating bar`);
     const meScroller = page.locator('#aboutMeContent');
     await meScroller.evaluate((element) => { element.scrollTop = element.scrollHeight; });
     await page.waitForFunction(() => {
@@ -521,7 +521,7 @@ async function main() {
         reserve: getComputedStyle(document.documentElement).getPropertyValue('--ainour-dock-reserve').trim()
       };
     });
-    assert.equal(brainHit.receivesHit, true, `${profile.name}: My Brain CTA center is obstructed`);
+    assert.equal(brainHit.receivesHit, true, `${profile.name}: My Brain CTA center is obstructed (${JSON.stringify(brainHit)})`);
     if (['320x640', '360x800', '390x844-safe-area', '820x1180-tablet', '1180x820-tablet-landscape'].includes(profile.name)) {
       await capture(page, `after-me-bottom-${profile.name}`);
     }

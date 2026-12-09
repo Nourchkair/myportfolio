@@ -58,12 +58,25 @@ rate of unsupported native speech claims still require real-provider testing.
 
 Primary navigation on desktop and mobile opens one chooser with a concise
 default, About & Journey, the current project when applicable, and a complete
-tour. Text and Live use the same segment builder, renderer and cursor, including
-project workflows. The bottom dock offers separate Previous, Next, Pause/Resume,
-and Stop buttons. Voice opens with an interactive-tour welcome and leaves room
-for replies at selected segment boundaries. Selection and manual browsing
-detach guided visuals while narration continues; spoken or typed questions can
-interrupt and use the current view. The wrap-up can offer a call or inquiry when
+tour. Text and Live use the same renderer and cursor. The guided tour targets
+about five minutes at a normal pace and can run longer for pauses or discussion.
+Pause/Play sits beside the shared
+End button in the text bar. A visible status near the composer shows whether
+Nupa is listening, preparing a reply, speaking, or paused. Live opens with a
+welcome and asks short check-in questions based on what the visitor is looking
+for. The tour ranks projects by the capabilities and use cases the visitor
+describes. It can switch to a lead case study and explain how a related
+example serves a different need. Passive voice check-ins advance after a
+short wait. If the visitor explores, scrolls, selects text, or starts typing,
+the check-in waits for an answer or **Continue tour**. The cursor sweeps across
+matched on-page phrases from the Live transcript and highlights their exact text
+using the scheduled audio playback clock. Pointer movement, scrolling and text
+selection leave the current cue intact. A destination change clears the old
+cue and anchors the pointer to the visible page; spoken or typed questions can
+interrupt and use the current view. Project tours open the fitted workflow map
+for a short overview; step-by-step tours are available on request. The chat
+recap records the visitor’s stated priority, Nour’s contribution, and links
+to the presented case study and its workflow. The wrap-up can offer a call or inquiry when
 the visitor has expressed professional interest. Expressed interests
 can reorder the remaining steps without another classifier request. Static
 text segments use the localized portfolio content; follow-up questions retain

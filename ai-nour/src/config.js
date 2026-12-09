@@ -100,6 +100,8 @@ export function loadConfig(env = {}) {
     liveVoice: env.LIVE_VOICE || DEFAULTS.liveVoice,
     voiceGateway: {
       enabled: bool(env, 'VOICE_GATEWAY_ENABLED', false),
+      unlimitedLocalTesting: appEnv === 'development' && !bool(env, 'PUBLIC_ACCESS', false)
+        && bool(env, 'VOICE_UNLIMITED_LOCAL_TESTING', false),
       automaticEndpointing: bool(env, 'VOICE_AUTOMATIC_ENDPOINTING', appEnv !== 'production'),
       bound: Boolean(env.VOICE_GATEWAY),
       pilotOwnerHash: /^[a-f0-9]{64}$/.test(env.VOICE_GATEWAY_PILOT_OWNER_HASH || '') ? env.VOICE_GATEWAY_PILOT_OWNER_HASH : null,
