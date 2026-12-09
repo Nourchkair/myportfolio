@@ -76,4 +76,4 @@ P2.01 remains blocked because the original symptom is unreproduced. P2.05 and P2
 
 ## Decision and next action
 
-**Decision: keep P2 IN PROGRESS.** Do not change production endpointing, enable the gateway, merge, deploy, or start Phase 3. Before real acceptance, Nour must authorize a non-production provider window and explicit spend cap, provide credentials only via the approved secret mechanism, and schedule owner participation for the required physical-device/browser matrix. Keep real-provider, acoustic-latency, 120-turn, and device gates open until their evidence is recorded.
+**Decision: keep P2 IN PROGRESS.** Do not change production endpointing, enable the gateway, merge, deploy, or start Phase 3. Nour selected the option to authorize a non-production provider window, but has not yet supplied the hard spend cap, dates/timezone, device/OS/browser matrix, owner availability, or confirmation that non-production credentials are installed locally through the approved secret mechanism. No provider call may begin until these prerequisites are recorded. Keep real-provider, acoustic-latency, 120-turn, and device gates open until their evidence is recorded.
