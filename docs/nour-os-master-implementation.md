@@ -19,7 +19,7 @@
 | P3 | Presentation and contextual intelligence | P1; P2 for voice-dependent acceptance | IN PROGRESS | Baseline `43914dce19820c71e418b179358de2f61749bd5c`; local implementation checkpoint `02df05d`; acceptance gates remain open in `docs/implementation/phase-03-presentation-contextual-intelligence.md` |
 | P4 | Professional content and evidence | P1; coordinate interfaces with P3 | TBD / Not started | TBD |
 | P5 | Complete visitor experience | P3, P4 (independent design work can start earlier) | IN PROGRESS | Local checkpoint `dea5470`; acceptance record and evidence in [`docs/implementation/phase-05-visitor-experience.md`](implementation/phase-05-visitor-experience.md); G5.3–G5.4 remain open |
-| P6 | Contact and operational workflows | P1; coordinate with P5 | IN PROGRESS | Baseline `1cb752f8a0c49047de2308ae1f19f813225e4e5f`; current phase record [`docs/implementation/phase-06-contact-operations.md`](implementation/phase-06-contact-operations.md) |
+| P6 | Contact and operational workflows | P1; coordinate with P5 | IN PROGRESS | Baseline `1cb752f8a0c49047de2308ae1f19f813225e4e5f`; local implementation checkpoint `b437e28` (not pushed); current phase record [`docs/implementation/phase-06-contact-operations.md`](implementation/phase-06-contact-operations.md) |
 | P7 | Technical refinement | P1; integrate after affected P2–P6 interfaces stabilize | TBD / Not started | TBD |
 | P8 | Comprehensive validation | P2–P7 | TBD / Not started | TBD |
 | P9 | Release preparation | P8; required owner approvals | TBD / Not started | TBD |
@@ -214,12 +214,12 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 **Required evidence:** [`docs/implementation/phase-06-contact-operations.md`](implementation/phase-06-contact-operations.md); isolated Worker/root validation; OAuth and owner-action assessment. No live provider, deployment, or production authorization is inferred.
 ### Phase completion record
 - Start date / baseline SHA: 2026-12-09 / `1cb752f8a0c49047de2308ae1f19f813225e4e5f`
-- Completed date / candidate SHA / commits: TBD
-- Test commands, outcomes and artifact links: TBD
-- Gate results and limitations: TBD
-- Open issues / owner actions (IDs from registers): TBD
-- Decision: TBD (complete / blocked / validation pending)
-- Next phase readiness: TBD
+- Completed date / phase-completion candidate: TBD; P6 remains IN PROGRESS. Local implementation checkpoint `b437e28` (not pushed).
+- Test commands and outcomes: Worker `npm run build` passed; Worker `npm test` passed (278 tests); root `npm run validate` passed (325 checks); changed JavaScript syntax checks passed. Details and boundaries are in the Phase 6 record.
+- Gate results and limitations: G6.1–G6.4 pass at source/mock/local-service scope only. No production provider, email, OAuth, Calendar/CRM/Sheets, database mutation, browser journey, or physical-device acceptance was performed.
+- Open issues / owner actions: I-002; OAuth External/Testing durability, v2.1 counsel review, and separate activation approval remain open.
+- Decision: Implementation checkpoint only; phase completion and release are not approved.
+- Next phase readiness: P7 not started or authorized. P5 G5.3–G5.4 and earlier P2/P3 acceptance remain open; no merge or deployment.
 
 ## P7 — Technical refinement
 **Objective:** Improve maintainability, accessibility, security, discoverability and engineering discipline without a rewrite.

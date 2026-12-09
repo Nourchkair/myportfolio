@@ -1,10 +1,11 @@
 # Phase 6 — Contact and operational workflows
 
-**Date:** 2026-12-09
-**Branch:** `feature/nupa-interactive-agent`
-**Baseline:** `1cb752f8a0c49047de2308ae1f19f813225e4e5f`
-**Status:** IN PROGRESS — local implementation checkpoint; production authorization and end-to-end visitor acceptance remain open
-**Scope:** P6.01–P6.06 only. No Phase 7 work, merge, or deployment.
+- **Date:** 2026-12-09
+- **Branch:** `feature/nupa-interactive-agent`
+- **Baseline:** `1cb752f8a0c49047de2308ae1f19f813225e4e5f`
+- **Status:** IN PROGRESS — local implementation checkpoint; production authorization and end-to-end visitor acceptance remain open
+- **Implementation commit:** `b437e28` (local; not pushed)
+- **Scope:** P6.01–P6.06 only. No Phase 7 work, merge, or deployment.
 
 ## Outcome
 
