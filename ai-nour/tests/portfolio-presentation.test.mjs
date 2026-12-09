@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  createPortfolioPresentation, personalizePresentation, portfolioRecap, presentationControlFor, prioritizePresentationSteps,
-  projectConnection, shortPortfolioPresentation
+  createPortfolioPresentation, personalizePresentation, portfolioPresentationForScope, portfolioRecap, presentationControlFor,
+  prioritizePresentationSteps, projectConnection, shortPortfolioPresentation
 } from '../../src/ai-nour/portfolio-presentation.js';
-import { rankPresentationProjects } from '../../src/ai-nour/project-fit.js';
+import { presentationProjectPreferences, rankPresentationProjects } from '../../src/ai-nour/project-fit.js';
 import { presentationAudience, presentationCheckIn, presentationContactChoice, presentationNextSteps } from '../../src/ai-nour/presentation-copy.js';
 import { narrationQuotes } from '../../src/ai-nour/narration-cues.js';
+import { estimatePresentationDuration } from '../../src/ai-nour/presentation-estimates.js';
+import { localizedProjects } from '../../src/i18n/content.js';
 
 test('flagship introduction is concise and walkthroughs use registered workflow nodes', () => {
   assert.ok(createPortfolioPresentation({ scope: 'intro', interest: 'sales results' }).length <= 4);
@@ -35,19 +37,60 @@ test('closing offers leave the next step to the visitor', () => {
   assert.equal(presentationContactChoice('Un message'), 'inquiry');
 });
 
-test('short tours and check-ins leave time for the visitor’s agenda', () => {
+test('named scopes are complete, highlights are explicit, and check-ins leave time for the visitor', () => {
   for (const locale of ['en', 'fr']) {
-    const brief = shortPortfolioPresentation(createPortfolioPresentation({ locale }), 'all');
-    assert.equal(brief.length, 7);
-    assert.equal(brief[0].id, 'me:intro');
-    assert.ok(brief.some(({ id }) => id === 'journey:commercial'));
-    assert.equal(brief.at(-1).navigation.route, '/projects/acquisition/flow');
+    const source = createPortfolioPresentation({ locale });
+    const complete = portfolioPresentationForScope(source, 'all');
+    assert.equal(complete.length, 36);
+    assert.deepEqual(complete.filter(({ id }) => id.startsWith('journey:')).map(({ id }) => id.split(':')[1]),
+      ['entry', 'sales', 'commercial', 'education', 'technology', 'direction']);
+    assert.deepEqual([...new Set(complete.filter(({ projectId }) => projectId).map(({ projectId }) => projectId))],
+      ['acquisition', 'h2ops', 'communications', 'knowledge', 'safiy']);
+    assert.equal(createPortfolioPresentation({ locale, scope: 'personalized' }).length, 31);
+    for (const projectId of ['acquisition', 'h2ops', 'communications', 'knowledge', 'safiy']) {
+      assert.ok(complete.some(({ id }) => id === `project:${projectId}:flow`), `${locale} includes ${projectId} workflow`);
+      assert.deepEqual(complete.filter(({ projectId: id }) => id === projectId).map(({ id }) => id),
+        [`project:${projectId}:what`, `project:${projectId}:challenges`, `project:${projectId}:contribution`,
+          `project:${projectId}:value`, `project:${projectId}:flow`], `${locale} keeps each project on the overview until its workflow`);
+      const sourceProject = localizedProjects(locale).find(({ id }) => id === projectId);
+      for (const key of ['challenges', 'value']) {
+        const expected = sourceProject.overview[key];
+        assert.equal(complete.find(({ id }) => id === `project:${projectId}:${key}`).facts,
+          (Array.isArray(expected) ? expected : [expected]).filter(Boolean).join(' '),
+          `${locale} keeps every ${key} detail for ${projectId}`);
+      }
+    }
+    const projects = portfolioPresentationForScope(createPortfolioPresentation({ locale, scope: 'projects' }), 'projects');
+    assert.equal(projects.length, 26);
+    assert.deepEqual([...new Set(projects.filter(({ projectId }) => projectId).map(({ projectId }) => projectId))],
+      ['acquisition', 'h2ops', 'communications', 'knowledge', 'safiy']);
+    assert.equal(createPortfolioPresentation({ locale, scope: 'career' }).length, 7);
+    assert.equal(createPortfolioPresentation({ locale, scope: 'journey' }).length, 6);
+    const personalized = portfolioPresentationForScope(source, 'personalized', {
+      interest: 'field service and contractor dispatch', caseStudyIds: ['h2ops']
+    });
+    assert.ok(personalized.length < complete.length);
+    assert.ok(personalized.some(({ id }) => id === 'project:h2ops:flow'));
+    assert.equal(personalized.some(({ projectId }) => projectId && projectId !== 'h2ops'), false);
+    assert.equal(portfolioPresentationForScope(source, 'personalized').length, 7,
+      'without a clear fit, personalized exploration starts with the explicit highlight itinerary');
+
+    const highlights = portfolioPresentationForScope(source, 'highlights');
+    assert.equal(highlights.length, 7);
+    assert.equal(highlights[0].id, 'me:intro');
+    assert.ok(highlights.some(({ id }) => id === 'journey:commercial'));
+    assert.equal(highlights.at(-1).navigation.route, '/projects/acquisition/flow');
+    assert.deepEqual(shortPortfolioPresentation(source, 'all'), complete);
     const project = createPortfolioPresentation({ locale, scope: 'project:h2ops' });
-    const projectTour = shortPortfolioPresentation(project, 'project:h2ops');
+    const projectTour = portfolioPresentationForScope(project, 'project:h2ops');
     assert.equal(projectTour.at(-1).navigation.route, '/projects/h2ops/flow');
     assert.ok(projectTour.every((step) => !step.navigation?.nodeId));
-    assert.ok(shortPortfolioPresentation(project, 'project:h2ops', { walkthrough: true })
-      .some((step) => step.navigation?.nodeId));
+    const walkthrough = portfolioPresentationForScope(project, 'project:h2ops', { walkthrough: true });
+    assert.deepEqual(walkthrough.filter((step) => step.navigation?.nodeId).map(({ id }) => id),
+      project.filter((step) => step.navigation?.nodeId).map(({ id }) => id));
+    assert.deepEqual(walkthrough.slice(0, 4).map(({ id }) => id), [
+      'project:h2ops:what', 'project:h2ops:challenges', 'project:h2ops:contribution', 'project:h2ops:value'
+    ]);
   }
   const hiring = presentationAudience('We’re hiring a sales lead.');
   const business = presentationAudience('C’est pour notre entreprise.');
@@ -58,20 +101,29 @@ test('short tours and check-ins leave time for the visitor’s agenda', () => {
   assert.ok(narrationQuotes('He coached more than ten sales associates.').includes('more than ten associates'));
 });
 
-test('a check-in can change the case study without revisiting completed stops or making the tour longer', () => {
+test('a check-in reorders upcoming complete-project groups without revisiting completed stops', () => {
   const source = createPortfolioPresentation();
-  const initial = shortPortfolioPresentation(source, 'all');
+  const initial = portfolioPresentationForScope(source, 'all');
   assert.deepEqual(rankPresentationProjects('I care about client discovery for this sales role.'), ['acquisition']);
   assert.deepEqual(rankPresentationProjects('Pas la vente, plutôt la coordination des sous-traitants.'), ['h2ops']);
   assert.deepEqual(rankPresentationProjects('Meeting notes and privacy are important.'), ['safiy']);
   assert.deepEqual(rankPresentationProjects('Can you keep going?'), []);
-  const adapted = personalizePresentation(initial, source, ['h2ops'], 2);
+  const acquisitionEnd = initial.findLastIndex(({ projectId }) => projectId === 'acquisition');
+  const adapted = personalizePresentation(initial, source, ['safiy'], acquisitionEnd + 1);
   assert.equal(adapted.length, initial.length);
-  assert.deepEqual(adapted.slice(0, 2), initial.slice(0, 2));
-  assert.deepEqual(adapted.slice(2, 5).map(({ id }) => id),
-    ['project:h2ops:what', 'project:h2ops:contribution', 'project:h2ops:flow']);
-  assert.equal(personalizePresentation(adapted, source, ['safiy'], 3), adapted);
-  assert.equal(shortPortfolioPresentation(source, 'all', { caseStudyIds: ['safiy'] })[2].projectId, 'safiy');
+  assert.deepEqual(adapted.slice(0, acquisitionEnd + 1), initial.slice(0, acquisitionEnd + 1));
+  assert.deepEqual([...new Set(adapted.slice(acquisitionEnd + 1).filter(({ projectId }) => projectId)
+    .map(({ projectId }) => projectId))], ['safiy', 'h2ops', 'communications', 'knowledge']);
+  assert.equal(adapted.find(({ projectId }) => projectId === 'safiy').id, 'project:safiy:what');
+  assert.equal(portfolioPresentationForScope(source, 'all', { caseStudyIds: ['safiy'] })
+    .find(({ projectId }) => projectId === 'safiy').id, 'project:safiy:what');
+
+  const preferences = presentationProjectPreferences('Not Dispatch, but internal operations automation.');
+  assert.deepEqual(preferences.excludedProjectIds, ['h2ops']);
+  const withoutH2Ops = personalizePresentation(initial, source, [], 2, { excludedProjectIds: ['h2ops'] });
+  assert.deepEqual(withoutH2Ops.slice(0, 2), initial.slice(0, 2));
+  assert.equal(withoutH2Ops.some(({ projectId }) => projectId === 'h2ops'), false);
+  assert.equal(withoutH2Ops.some(({ projectId }) => projectId === 'safiy'), true);
 });
 
 test('broad interests rank complementary projects, while specific capabilities change the lead', () => {
@@ -83,17 +135,17 @@ test('broad interests rank complementary projects, while specific capabilities c
   assert.equal(rankPresentationProjects('Not Dispatch, but internal operations automation.').includes('h2ops'), false);
 
   const source = createPortfolioPresentation();
-  const tour = shortPortfolioPresentation(source, 'all', { caseStudyIds: internal });
+  const tour = portfolioPresentationForScope(source, 'highlights', { caseStudyIds: internal });
   assert.equal(tour.length, 7);
   assert.deepEqual(tour.filter(({ projectId }) => projectId).map(({ id }) => id), [
-    'project:knowledge:what', 'project:knowledge:contribution', 'project:knowledge:flow', 'project:safiy:what'
+    'project:knowledge:what', 'project:knowledge:contribution', 'project:knowledge:flow'
   ]);
 });
 
 test('the recap links only to presented work and the related case explains its distinct use', () => {
   const sourceSteps = createPortfolioPresentation({ locale: 'en' });
   const tour = { sourceSteps, locale: 'en', caseStudyIds: ['knowledge', 'safiy'],
-    priority: 'Internal business automation', presented: new Set(['me:intro']) };
+    priority: 'Internal business automation', presented: new Set(['me:intro']), excludedProjectIds: new Set() };
   const safiy = sourceSteps.find(({ id }) => id === 'project:safiy:what');
   assert.equal(portfolioRecap(tour).links[0].route, '/me');
   assert.doesNotMatch(projectConnection(tour, safiy), /B\.R\.A\.I\.N\./);
@@ -103,4 +155,23 @@ test('the recap links only to presented work and the related case explains its d
   assert.match(recap.content, /Your priority: “Internal business automation”/);
   assert.match(recap.content, /Nour worked on the knowledge structure/);
   assert.deepEqual(recap.links.map(({ route }) => route), ['/projects/knowledge', '/projects/knowledge/flow']);
+  tour.excludedProjectIds.add('h2ops');
+  assert.match(portfolioRecap(tour).content, /Not covered at your request: Dispatch/);
+
+  tour.presented.add('project:h2ops:what');
+  assert.match(portfolioRecap(tour).content, /Remaining sections for Dispatch skipped at your request/);
+  for (const id of ['project:h2ops:challenges', 'project:h2ops:contribution', 'project:h2ops:value', 'project:h2ops:flow']) {
+    tour.presented.add(id);
+  }
+  assert.doesNotMatch(portfolioRecap(tour).content, /Dispatch/);
+});
+
+test('voice-duration estimates scale with the selected itinerary and handle empty plans', () => {
+  const brief = estimatePresentationDuration(portfolioPresentationForScope(createPortfolioPresentation(), 'highlights'));
+  const complete = estimatePresentationDuration(portfolioPresentationForScope(createPortfolioPresentation(), 'all'));
+  assert.ok(brief.minSeconds > 0);
+  assert.ok(brief.minSeconds < brief.maxSeconds);
+  assert.ok(complete.minSeconds > brief.minSeconds);
+  assert.ok(complete.maxSeconds > brief.maxSeconds);
+  assert.deepEqual(estimatePresentationDuration([]), { minSeconds: 0, maxSeconds: 0 });
 });

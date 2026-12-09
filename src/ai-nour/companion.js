@@ -20,8 +20,9 @@ import { planPortfolioEvidence } from './visual-evidence.js?v=3';
 import { createReceptionistController } from './receptionist-ui.js?v=2';
 import { classifyReceptionistIntent, isReceptionistDismissal } from './receptionist-ux.js?v=1';
 import { createPortfolioPresentation, portfolioStepPrompt, presentationControlFor, prioritizePresentationSteps,
-  personalizePresentation, portfolioRecap, projectConnection, shortPortfolioPresentation } from './portfolio-presentation.js?v=9';
-import { rankPresentationProjects } from './project-fit.js?v=2';
+  personalizePresentation, portfolioRecap, projectConnection, portfolioPresentationForScope } from './portfolio-presentation.js?v=10';
+import { presentationProjectPreferences } from './project-fit.js?v=3';
+import { estimatePresentationDuration } from './presentation-estimates.js?v=1';
 import { presentationAudience, presentationCheckIn, presentationContactChoice, presentationNextSteps, presentationOpening } from './presentation-copy.js?v=3';
 import { setSiteLocale } from '../i18n/site-locale.js?v=3';
 import { executePortfolioAction } from './portfolio-actions.js';
@@ -453,9 +454,12 @@ function tourMarkup() {
           <option value="intro">Quick introduction</option>
           <option value="career">About &amp; Journey</option>
           <option value="current">This project</option>
+          <option value="personalized">Personalized</option>
+          <option value="highlights">Portfolio highlights</option>
           <option value="all">Complete portfolio</option>
         </select>
       </label>
+      <p id="ainourPresentationEstimate" class="ainour-consent-disclosure" aria-live="polite" hidden></p>
       <p class="ainour-consent-disclosure" id="ainourTourCopy">Your microphone audio is sent to Google Gemini for real-time processing. Your browser will ask for microphone permission. You can stop at any time.</p>
       <button id="ainourTourStart" type="button" aria-describedby="ainourTourCopy">Start voice tour</button>
       <button id="ainourTourText" class="ainour-consent-dismiss" type="button">Use text instead</button>
@@ -543,6 +547,7 @@ function mount() {
     tourError: tour.querySelector('#ainourTourError'),
     presentationScopeLabel: tour.querySelector('#ainourPresentationScopeLabel'),
     presentationScope: tour.querySelector('#ainourPresentationScope'),
+    presentationEstimate: tour.querySelector('#ainourPresentationEstimate'),
     micCopy: pill.querySelector('#ainourMicCopy'),
     voiceError: panel.querySelector('#ainourVoiceError'),
     availability: panel.querySelector('#ainourAvailability'),
@@ -654,6 +659,7 @@ function mount() {
   els.tourStart.addEventListener('click', () => {
     void (state.presentationEntry ? startChosenPresentation('voice') : startVoiceTour());
   });
+  els.presentationScope.addEventListener('change', updatePresentationEstimate);
   els.tourText.addEventListener('click', () => {
     if (state.presentationEntry) { void startChosenPresentation('text'); return; }
     hideTourPanel();
@@ -1095,10 +1101,13 @@ function updateLegalCopy() {
   if (els.presentationScopeLabel) {
     els.presentationScopeLabel.hidden = !presentationEntry;
     els.presentationScopeLabel.querySelector('span').textContent = fr ? 'Sujet de la présentation' : 'Presentation topic';
-    const choices = fr ? ['Introduction rapide', 'À propos et Parcours', 'Ce projet', 'Portfolio complet']
-      : ['Quick introduction', 'About & Journey', 'This project', 'Complete portfolio'];
+    const choices = fr
+      ? ['Introduction rapide', 'À propos et Parcours', 'Ce projet', 'Personnalisée', 'Aperçu du portfolio', 'Portfolio complet']
+      : ['Quick introduction', 'About & Journey', 'This project', 'Personalized', 'Portfolio highlights', 'Complete portfolio'];
     [...els.presentationScope.options].forEach((option, index) => { option.textContent = choices[index]; });
   }
+  if (els.presentationEstimate) els.presentationEstimate.hidden = !presentationEntry;
+  if (presentationEntry) updatePresentationEstimate();
   if (els.tourLede) {
     els.tourLede.textContent = fr
       ? 'Laissez Nupa vous guider à travers le portfolio de Nour.'
@@ -2515,11 +2524,52 @@ function hideTourPanel() {
 async function openPresentationChooser(entry = state.presentationEntry) {
   state.presentationEntry = entry;
   if (!state.consent) { showConsent('presentation'); return; }
+  try {
+    await ensureOwner();
+    const meta = await api('/api/meta');
+    state.meta = meta;
+    voice.allowance = meta.voiceAllowance || voice.allowance;
+  } catch {}
   const project = window.NourOS?.getStatus()?.context.project;
   const current = els.presentationScope.querySelector('[value="current"]');
   current.hidden = current.disabled = !project?.open;
   els.presentationScope.value = project?.open ? 'current' : 'intro';
+  updatePresentationEstimate();
   showTourPanel();
+}
+
+function updatePresentationEstimate() {
+  if (!els.presentationEstimate || !els.presentationScope || !state.presentationEntry) return;
+  const project = window.NourOS?.getStatus()?.context.project;
+  const selected = els.presentationScope.value;
+  const scope = selected === 'current' && project?.open ? `project:${project.id}` : selected;
+  const sourceScope = ['highlights', 'personalized'].includes(scope) ? 'all' : scope;
+  const sourceSteps = createPortfolioPresentation({ locale: state.locale, scope: sourceScope });
+  const recentInterest = state.messages.filter(({ role }) => role === 'user').slice(-3).reverse()
+    .map(({ content }) => content).join(' ');
+  const preferences = presentationProjectPreferences(recentInterest);
+  const steps = portfolioPresentationForScope(sourceSteps, scope, {
+    interest: recentInterest, caseStudyIds: preferences.projectIds, excludedProjectIds: preferences.excludedProjectIds
+  });
+  const { minSeconds, maxSeconds } = estimatePresentationDuration(steps);
+  const formatMinutes = (seconds) => Math.max(1, Math.ceil(seconds / 60));
+  const minMinutes = formatMinutes(minSeconds);
+  const maxMinutes = formatMinutes(maxSeconds);
+  const duration = state.locale === 'fr'
+    ? (minMinutes === maxMinutes ? `environ ${maxMinutes} min` : `environ ${minMinutes}–${maxMinutes} min`)
+    : (minMinutes === maxMinutes ? `about ${maxMinutes} min` : `about ${minMinutes}–${maxMinutes} min`);
+  const remaining = voice.allowance?.remainingMs;
+  const remainingText = Number.isFinite(remaining)
+    ? (remaining <= 0
+      ? (state.locale === 'fr' ? ' Aucune minute de voix n’est actuellement disponible; le texte reste offert.' : ' No voice time is currently available; text remains available.')
+      : (state.locale === 'fr'
+        ? ` Environ ${Math.max(1, Math.round(remaining / 60_000))} min de voix sont disponibles selon le dernier état reçu.`
+        : ` About ${Math.max(1, Math.round(remaining / 60_000))} min of voice time are available based on the latest status.`))
+    : (state.locale === 'fr' ? ' Vous pouvez passer au texte si la voix s’arrête.' : ' You can switch to text if voice stops.');
+  els.presentationEstimate.textContent = state.locale === 'fr'
+    ? `Durée vocale estimée : ${duration}.${remainingText}`
+    : `Estimated voice time: ${duration}.${remainingText}`;
+  els.presentationEstimate.lang = state.locale === 'fr' ? 'fr' : 'en';
 }
 
 async function startChosenPresentation(delivery) {
@@ -3585,11 +3635,18 @@ async function startPortfolioPresentation(scope = 'all', { toolInitiated = false
   const currentMessage = voice.pendingTyped?.attempt.message || voice.userText;
   const interest = currentMessage || [...recent].reverse().join(' ');
   const walkthrough = /\b(step[- ]by[- ]step|node by node|étape par étape|nœud par nœud)\b/i.test(interest);
-  const sourceSteps = createPortfolioPresentation({ locale, scope, interest });
-  const priority = ['all', 'projects'].includes(scope) && [currentMessage, ...recent].find((message) =>
-    message && !classifyReceptionistIntent(message) && rankPresentationProjects(message).length);
-  const caseStudyIds = priority ? rankPresentationProjects(priority) : [];
-  const steps = shortPortfolioPresentation(sourceSteps, scope, { startNodeId, walkthrough, caseStudyIds });
+  const sourceScope = ['highlights', 'personalized'].includes(scope) ? 'all' : scope;
+  const sourceSteps = createPortfolioPresentation({ locale, scope: sourceScope, interest });
+  const priority = ['all', 'projects', 'highlights', 'personalized'].includes(scope) && [currentMessage, ...recent].find((message) => {
+    if (!message || classifyReceptionistIntent(message)) return false;
+    const preferences = presentationProjectPreferences(message);
+    return preferences.projectIds.length || preferences.excludedProjectIds.length;
+  });
+  const preferences = priority ? presentationProjectPreferences(priority) : { projectIds: [], excludedProjectIds: [] };
+  const caseStudyIds = preferences.projectIds;
+  const steps = portfolioPresentationForScope(sourceSteps, scope, {
+    startNodeId, walkthrough, caseStudyIds, excludedProjectIds: preferences.excludedProjectIds, interest
+  });
   const status = window.NourOS;
   if (!steps.length || !status) return false;
   if (delivery === 'voice' && !voiceIsActive()) return false;
@@ -3598,6 +3655,7 @@ async function startPortfolioPresentation(scope = 'all', { toolInitiated = false
   discardPortfolioTour();
   let resolveReady;
   const tour = { scope, locale, steps, sourceSteps, caseStudyIds, priority: priority ? recapPriority(priority) : '',
+    excludedProjectIds: new Set(preferences.excludedProjectIds),
     presented: new Set(), index: 0, finishing: false, delivery, interested: hasPresentationInterest(interest),
     audience: presentationAudience(interest),
     needsOpeningPrompt: !toolInitiated, ready: new Promise((resolve) => { resolveReady = resolve; }), readyState: false };
@@ -3628,13 +3686,25 @@ function adaptPresentation(message) {
   if (!tour) return false;
   tour.interested ||= hasPresentationInterest(message);
   tour.audience = presentationAudience(message) || tour.audience;
-  const caseStudyIds = tour.scope === 'all' && !classifyReceptionistIntent(message) ? rankPresentationProjects(message) : [];
-  if (caseStudyIds.length) {
-    const steps = personalizePresentation(tour.steps, tour.sourceSteps, caseStudyIds, Math.max(2, tour.index + 1));
-    if (steps !== tour.steps) {
+  const preferences = ['all', 'projects', 'highlights', 'personalized'].includes(tour.scope) && !classifyReceptionistIntent(message)
+    ? presentationProjectPreferences(message) : { projectIds: [], excludedProjectIds: [] };
+  if (preferences.projectIds.length || preferences.excludedProjectIds.length) {
+    const excludedProjectIds = new Set([...tour.excludedProjectIds, ...preferences.excludedProjectIds]);
+    const currentStep = tour.steps[tour.index];
+    const completed = tour.index + (currentStep && tour.presented.has(currentStep.id) ? 1 : 0);
+    const steps = personalizePresentation(tour.steps, tour.sourceSteps, preferences.projectIds,
+      completed, { excludedProjectIds: [...excludedProjectIds] });
+    const changed = steps !== tour.steps || preferences.projectIds.length > 0 ||
+      excludedProjectIds.size !== tour.excludedProjectIds.size;
+    tour.excludedProjectIds = excludedProjectIds;
+    if (changed) {
       tour.steps = steps;
-      tour.caseStudyIds = caseStudyIds;
-      tour.priority = recapPriority(message);
+      state.presentation = { ...state.presentation, totalSteps: steps.length };
+      updatePill();
+      if (preferences.projectIds.length) {
+        tour.caseStudyIds = preferences.projectIds;
+        tour.priority = recapPriority(message);
+      }
       return true;
     }
   }
@@ -3732,6 +3802,9 @@ function segmentGuide(step) {
 async function advancePortfolioPresentation() {
   const tour = voice.portfolioTour;
   if (!tour || !voiceIsActive() || !state.presentation.active || state.presentation.paused || !voice.autoPresentation) return false;
+  // This function is reached only after the active response crosses its
+  // playback boundary; keep completion separate from merely preparing a cue.
+  if (tour.steps[tour.index]) tour.presented.add(tour.steps[tour.index].id);
   if (tour.finishing) {
     appendPortfolioRecap(tour);
     clearVisualTimers();

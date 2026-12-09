@@ -3,7 +3,7 @@
 **Recorded:** 2026-12-09
 **Branch:** `feature/nupa-interactive-agent`
 **Starting baseline:** `17ac0c1c80f92eec309710b81273abda00b85f9d`
-**Implementation/evidence checkpoints:** `fa57ef2eed4bc4d7ea4a8cf56dd434685b5e2434`, `8e92151`, `456f203`
+**Implementation/evidence checkpoints:** `fa57ef2eed4bc4d7ea4a8cf56dd434685b5e2434`, `8e92151`, `456f203`, `43914dc`
 **Status:** IN PROGRESS — local source/mock validation recorded; real-provider and physical-device gates remain open.
 
 ## Scope and disposition
@@ -82,7 +82,7 @@ Do not run `cat`, `printenv`, or a command that echoes the value. If the file al
 - Gateway diagnostics now record `generationComplete` and provider interruption. Browser diagnostics label `audioReceived` only when a model part actually contains audio, not for text-only model content.
 - Wire/fault tests cover automatic versus legacy endpoint signaling, PCM resuming after `audioStreamEnd`, legacy recovery evidence, `generationComplete` without `turnComplete`, repeated completion/usage, and audio-specific diagnostics.
 - `ai-nour/scripts/test-consent.mjs` accepts an optional isolated persistence path. This allowed the P2 consent run to avoid the pre-existing `.wrangler/consent-test-state`; that existing state was preserved.
-- Current-window validation-harness fixes (working-tree changes): `recovery-test.mjs` no longer has an always-true context assertion; `test-api.mjs` uses ephemeral mock-only auth values, isolated D1, a free-port preflight and random-admin-token startup handshake, and verifies duplicate chat replay behavior. Wrangler's default dotenv and process-environment imports are disabled. The isolated API run passed 23/23.
+- Current-window validation-harness fixes (checkpoint `43914dc`): `recovery-test.mjs` no longer has an always-true context assertion; `test-api.mjs` uses ephemeral mock-only auth values, isolated D1, a free-port preflight and random-admin-token startup handshake, and verifies duplicate chat replay behavior. Wrangler's default dotenv and process-environment imports are disabled. The isolated API run passed 23/23. Real-provider smoke scripts are loopback-only, require explicit local auth, refuse to overwrite evidence, and settle live reservations; they were not run against a provider.
 
 These changes address local evidence handling and diagnostics. They do not identify or establish the cause of the historical production symptom.
 

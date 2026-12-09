@@ -1,15 +1,22 @@
 import { localizedJourney, localizedProjects } from '../i18n/content.js';
 import { presentationCheckIn, presentationOpening, presentationSummary } from './presentation-copy.js';
-import { presentationProjectUse } from './project-fit.js?v=2';
+import { presentationProjectUse } from './project-fit.js?v=3';
 
 const flatten = (value) => (Array.isArray(value) ? value : [value]).filter(Boolean).join(' ');
 
 export function createPortfolioPresentation({ locale = 'en', scope = 'all', interest = '' } = {}) {
+  if (['highlights', 'personalized'].includes(scope)) {
+    return createPortfolioPresentation({ locale, scope: 'all', interest });
+  }
   const facts = (key) => presentationSummary(key, locale);
   const { chapters } = localizedJourney(locale);
   const projects = localizedProjects(locale);
   const steps = [];
-  const add = (step) => steps.push({ ...step, facts: flatten(step.facts).slice(0, 1500) });
+  const add = (step) => steps.push({
+    ...step,
+    facts: flatten(step.facts).slice(0, 1500),
+    ...(step.workflow ? { workflow: { ...step.workflow, facts: flatten(step.workflow.facts).slice(0, 1500) } } : {})
+  });
 
   if (['all', 'intro', 'career', 'me'].includes(scope)) {
     add({ id: 'me:intro', subject: locale === 'fr' ? 'Le parcours de Nour' : 'Nour’s background',
@@ -38,7 +45,6 @@ export function createPortfolioPresentation({ locale = 'en', scope = 'all', inte
   }
   if (scope === 'all' || scope === 'projects' || scope.startsWith('project:')) {
     for (const project of projects.filter(({ id }) => !scope.startsWith('project:') || scope === `project:${id}`)) {
-      const first = (value) => Array.isArray(value) ? value.slice(0, 2) : value;
       const base = { projectId: project.id, open: { type: 'openProject', projectId: project.id, route: `/projects/${project.id}`,
         waitForTarget: `project:${project.id}` } };
       add({ projectId: project.id, id: `project:${project.id}:what`, subject: project.title, targetId: `project-overview:${project.id}:what`,
@@ -48,11 +54,11 @@ export function createPortfolioPresentation({ locale = 'en', scope = 'all', inte
           navigation: { type: 'openProjectFlow', projectId: project.id, route: `/projects/${project.id}/flow`, waitForTarget: `flow:${project.id}` } }
       });
       add({ projectId: project.id, id: `project:${project.id}:challenges`, subject: locale === 'fr' ? 'Le défi d’affaires' : 'The business challenge',
-        targetId: `project-overview:${project.id}:challenges`, facts: first(project.overview?.challenges) });
+        targetId: `project-overview:${project.id}:challenges`, facts: project.overview?.challenges });
       add({ projectId: project.id, id: `project:${project.id}:contribution`, subject: locale === 'fr' ? 'La contribution de Nour' : 'Nour’s contribution',
         targetId: `project-contribution:${project.id}`, facts: facts(project.id) });
       add({ projectId: project.id, id: `project:${project.id}:value`, subject: locale === 'fr' ? 'La valeur commerciale' : 'The business value',
-        targetId: `project-overview:${project.id}:value`, facts: first(project.overview?.value) });
+        targetId: `project-overview:${project.id}:value`, facts: project.overview?.value });
       if (scope.startsWith('project:')) {
         for (const node of project.flow?.nodes || []) {
           const targetId = `flow-node:${project.id}:${node.id}`;
@@ -88,40 +94,129 @@ export function prioritizePresentationSteps(steps, interest) {
   return [...steps].sort((first, second) => score(second) - score(first));
 }
 
-export function personalizePresentation(steps, sourceSteps, [caseStudyId, relatedId], completed = 2) {
-  if (!caseStudyId || steps.slice(0, completed).some(({ projectId }) => projectId)) return steps;
-  const overview = sourceSteps.find(({ id }) => id === `project:${caseStudyId}:what`);
-  const contribution = sourceSteps.find(({ id }) => id === `project:${caseStudyId}:contribution`);
-  if (!overview?.workflow || !contribution) return steps;
-  const prefix = steps.slice(0, completed);
-  const remaining = steps.slice(completed);
-  const projectSlots = remaining.filter(({ projectId }) => projectId).length;
-  if (projectSlots < 2) return steps;
-  const related = remaining.length >= 3 && sourceSteps.find(({ id }) => id === `project:${relatedId}:what`);
-  const includeContribution = remaining.length >= (related ? 4 : 3);
-  const caseStudy = [overview, ...(includeContribution ? [contribution] : []), overview.workflow, ...(related ? [related] : [])];
-  return [...prefix, ...caseStudy, ...remaining.filter(({ projectId }) => !projectId)].slice(0, steps.length);
+export function personalizePresentation(
+  steps, sourceSteps, caseStudyIds = [], completed = 2, { excludedProjectIds = [], maxProjects = 2 } = {}
+) {
+  const sourceProjectIds = new Set(sourceSteps.filter(({ projectId }) => projectId).map(({ projectId }) => projectId));
+  const plannedProjectIds = new Set(steps.filter(({ projectId }) => projectId).map(({ projectId }) => projectId));
+  const comprehensive = [...sourceProjectIds].every((id) => plannedProjectIds.has(id));
+  if (comprehensive) {
+    return reorderRemainingProjects(steps, caseStudyIds, completed, excludedProjectIds);
+  }
+
+  // Focused itineraries may exchange upcoming case-study groups. Preserve a
+  // partially presented project unless the visitor explicitly excludes it.
+  const prefixLength = Math.max(0, Math.min(steps.length, Number(completed) || 0));
+  const prefix = steps.slice(0, prefixLength);
+  const remaining = steps.slice(prefixLength);
+  const excluded = new Set(excludedProjectIds);
+  const activeProject = prefix.at(-1)?.projectId;
+  const activeSteps = activeProject && !excluded.has(activeProject)
+    ? remaining.filter(({ projectId }) => projectId === activeProject) : [];
+  const selectedIds = [...new Set(caseStudyIds)].filter((id) => id && !excluded.has(id) && id !== activeProject)
+    .slice(0, Math.max(0, Number(maxProjects) || 0));
+  const focusedSteps = selectedIds.flatMap((id) => {
+    const overview = sourceSteps.find(({ id: stepId }) => stepId === `project:${id}:what`);
+    const contribution = sourceSteps.find(({ id: stepId }) => stepId === `project:${id}:contribution`);
+    return overview ? [overview, ...(contribution ? [contribution] : []), ...(overview.workflow ? [overview.workflow] : [])] : [];
+  });
+  if (!selectedIds.length && !excluded.size) return steps;
+  const retainedProjects = selectedIds.length ? focusedSteps : remaining.filter(({ projectId }) =>
+    projectId && !excluded.has(projectId) && projectId !== activeProject);
+  const nonProjects = remaining.filter(({ projectId }) => !projectId);
+  const next = [...prefix, ...activeSteps, ...retainedProjects, ...nonProjects];
+  return next.length > steps.length ? next.slice(0, steps.length) : next;
 }
 
-export function shortPortfolioPresentation(steps, scope, { startNodeId, walkthrough = false, caseStudyIds = [] } = {}) {
+function reorderRemainingProjects(steps, projectOrder = [], completed = 0, excludedProjectIds = []) {
+  const prefixLength = Math.max(0, Math.min(steps.length, Number(completed) || 0));
+  const prefix = steps.slice(0, prefixLength);
+  const remaining = steps.slice(prefixLength);
+  const excluded = new Set(excludedProjectIds);
+  const projectSteps = remaining.filter(({ projectId }) => projectId && !excluded.has(projectId));
+  if (!projectSteps.length && !excluded.size) return steps;
+
+  const firstProject = remaining.findIndex(({ projectId }) => projectId);
+  const beforeProjects = firstProject < 0 ? remaining : remaining.slice(0, firstProject);
+  const afterProjects = firstProject < 0 ? [] : remaining.slice(firstProject).filter(({ projectId }) => !projectId);
+  const groups = new Map();
+  for (const step of projectSteps) {
+    if (!groups.has(step.projectId)) groups.set(step.projectId, []);
+    groups.get(step.projectId).push(step);
+  }
+
+  const activeProject = prefix.at(-1)?.projectId;
+  const preferredIds = [...new Set([activeProject, ...projectOrder].filter((id) => groups.has(id)))];
+  const originalIds = [...groups.keys()];
+  const orderedIds = [...preferredIds, ...originalIds.filter((id) => !preferredIds.includes(id))];
+  const ordered = orderedIds.flatMap((id) => groups.get(id));
+  const next = [...prefix, ...beforeProjects, ...ordered, ...afterProjects];
+  return next.length === steps.length && next.every((step, index) => step === steps[index]) ? steps : next;
+}
+
+function expandWorkflows(steps) {
+  const workflows = new Map();
+  const lastProjectStep = new Map();
+  for (const [index, step] of steps.entries()) {
+    if (step.projectId) lastProjectStep.set(step.projectId, index);
+    if (step.workflow) workflows.set(step.projectId, step.workflow);
+  }
+  return steps.flatMap((step, index) => [
+    step,
+    ...(step.projectId && lastProjectStep.get(step.projectId) === index && workflows.has(step.projectId)
+      ? [workflows.get(step.projectId)] : [])
+  ]);
+}
+
+export function portfolioPresentationForScope(steps, scope, {
+  startNodeId, walkthrough = false, caseStudyIds = [], excludedProjectIds = [], interest = ''
+} = {}) {
   if (startNodeId) {
     const start = steps.findIndex((step) => step.navigation?.nodeId === startNodeId);
     if (start >= 0) return steps.slice(start, start + 5);
   }
   const byId = (id) => steps.find((step) => step.id === id);
   const withWorkflow = (step) => [step, step?.workflow].filter(Boolean);
-  if (scope === 'all') return personalizePresentation([
+  if (scope === 'highlights') return personalizePresentation([
     ...['me:intro', 'brain:thinking', 'brain:work', 'journey:sales', 'journey:commercial'].map(byId).filter(Boolean),
     ...withWorkflow(byId('project:acquisition:what'))
-  ], steps, caseStudyIds);
-  if (scope === 'projects') return [byId('selected-work'), ...(caseStudyIds.length ? caseStudyIds : ['acquisition', 'h2ops', 'safiy'])
-    .flatMap((id) => withWorkflow(byId(`project:${id}:what`)))].filter(Boolean);
+  ], steps, caseStudyIds.slice(0, 1), 2, { excludedProjectIds, maxProjects: 1 });
+  if (scope === 'personalized') {
+    const byId = (id) => steps.find((step) => step.id === id);
+    const profile = prioritizePresentationSteps(steps.filter(({ projectId, id }) =>
+      !projectId && id !== 'selected-work' && id !== 'me:intro'), interest)
+      .slice(0, 2);
+    const selectedProjects = caseStudyIds.filter((id) => !excludedProjectIds.includes(id)).slice(0, 2);
+    if (!selectedProjects.length) {
+      return portfolioPresentationForScope(steps, 'highlights', { caseStudyIds, excludedProjectIds });
+    }
+    return [
+      byId('me:intro'),
+      ...profile,
+      byId('selected-work'),
+      ...selectedProjects.flatMap((id) => {
+        const overview = byId(`project:${id}:what`);
+        return [overview, byId(`project:${id}:contribution`), overview?.workflow];
+      })
+    ].filter(Boolean);
+  }
+  if (scope === 'all' || scope === 'projects') {
+    return reorderRemainingProjects(expandWorkflows(steps), caseStudyIds, 0, excludedProjectIds);
+  }
   if (scope.startsWith('project:')) {
     const overview = steps.filter((step) => !step.navigation?.nodeId);
-    if (walkthrough) return [overview[0], overview[0]?.workflow, ...steps.filter((step) => step.navigation?.nodeId).slice(0, 7)].filter(Boolean);
+    if (walkthrough) return [...overview, overview[0]?.workflow, ...steps.filter((step) => step.navigation?.nodeId)].filter(Boolean);
     return [...overview, overview[0]?.workflow].filter(Boolean);
   }
-  return steps.slice(0, 6);
+  // Named scope plans (career, journey, brain, me and intro) are already
+  // deliberately bounded; never truncate a scope after constructing it.
+  return steps;
+}
+
+// Kept as an internal compatibility alias; comprehensive scopes now return
+// their full itinerary rather than a shortened highlights subset.
+export function shortPortfolioPresentation(steps, scope, options) {
+  return portfolioPresentationForScope(steps, scope, options);
 }
 
 export function presentationControlFor(message) {
@@ -164,12 +259,30 @@ export function projectConnection(tour, step) {
     : `${lead.subject} helps ${leadUse}; ${step.subject} instead helps ${use}.`;
 }
 
-export function portfolioRecap({ sourceSteps, presented, caseStudyIds, priority, locale }) {
+export function portfolioRecap({ sourceSteps, presented, caseStudyIds, priority, locale, excludedProjectIds = [] }) {
   if (!presented.size) return null;
   const fr = locale === 'fr';
   const heading = fr ? 'Récapitulatif de la visite' : 'Tour recap';
   const byId = (id) => sourceSteps.find((step) => step.id === id);
   const shown = [...presented].map(byId).filter(Boolean);
+  const sourceWithWorkflows = sourceSteps.flatMap((step) => [step, ...(step.workflow ? [step.workflow] : [])]);
+  const exclusions = [...excludedProjectIds].flatMap((id) => {
+    const projectSteps = sourceWithWorkflows.filter((step) => step.projectId === id);
+    const coveredCount = projectSteps.filter((step) => presented.has(step.id)).length;
+    if (!projectSteps.length || coveredCount === projectSteps.length) return [];
+    const subject = byId(`project:${id}:what`)?.subject;
+    if (!subject) return [];
+    return [{ subject, partial: coveredCount > 0 }];
+  });
+  const exclusionNote = exclusions.length
+    ? (fr
+      ? `${exclusions.map(({ subject, partial }) => partial
+        ? `Sections restantes de ${subject} ignorées à votre demande`
+        : `Non présenté à votre demande : ${subject}`).join('; ')}.`
+      : `${exclusions.map(({ subject, partial }) => partial
+        ? `Remaining sections for ${subject} skipped at your request`
+        : `Not covered at your request: ${subject}`).join('; ')}.`)
+    : '';
   const lead = caseStudyIds.map((id) => byId(`project:${id}:what`)).find((step) => step && presented.has(step.id)) ||
     shown.find(({ projectId }) => projectId);
   const overview = lead && byId(`project:${lead.projectId}:what`);
@@ -177,13 +290,13 @@ export function portfolioRecap({ sourceSteps, presented, caseStudyIds, priority,
   if (!overview) {
     const highlight = shown.at(-1);
     const linked = shown.findLast(({ navigation }) => navigation?.route);
-    return { content: [heading, visitorPriority, highlight?.facts].filter(Boolean).join('\n'),
+    return { content: [heading, visitorPriority, exclusionNote, highlight?.facts].filter(Boolean).join('\n'),
       links: linked ? [{ label: linked.subject, route: linked.navigation.route }] : [] };
   }
   const contribution = byId(`project:${lead.projectId}:contribution`);
   const use = presentationProjectUse(lead.projectId, locale);
   return {
-    content: [heading, visitorPriority, fr ? `${overview.subject} vise à ${use}.` : `${overview.subject} helps ${use}.`,
+    content: [heading, visitorPriority, exclusionNote, fr ? `${overview.subject} vise à ${use}.` : `${overview.subject} helps ${use}.`,
       contribution?.facts].filter(Boolean).join('\n'),
     links: [
       { label: overview.subject, route: overview.navigation.route },

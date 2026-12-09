@@ -2,7 +2,7 @@
 **Version:** 1.0 | **Initialized:** 2026-12-09 | **Owner:** Nour Chkair
 **Canonical file:** `docs/nour-os-master-implementation.md`.
 **Branch baseline:** `origin/feature/nupa-interactive-agent` — `32969827ea197a4154bf7f207b4644d626d53fd7` (verified 2026-12-09; P1 findings in `docs/implementation/phase-01-current-state.md`).
-**Current program status:** P1 is COMPLETE; P2 is IN PROGRESS under the 2026-12-09 authorization; P3–P9 remain not started. Existing implementations are distinguished from phase acceptance.
+**Current program status:** P1 is COMPLETE; P2 and P3 are IN PROGRESS; P4–P9 have not started. Existing implementations are distinguished from phase acceptance.
 ## Operating rules
 - This document is the authoritative scope/status record. Phase prompts authorize one phase at a time; they do not silently change this master. Keep stable IDs.
 - At phase start, read the latest tracker and branch. Update status to IN PROGRESS, record baseline SHA/date, dependencies and exact scope. Implement, test, fix, record evidence and commit.
@@ -15,8 +15,8 @@
 | Phase | Scope | Depends on | Status | Evidence / commit |
 |---|---|---|---|---|
 | P1 | Current-state verification | None | COMPLETE | `docs/implementation/phase-01-current-state.md`; checkpoint `ac0df8f22c0a4d86a82abf6451c16bd3729dfbfc`; baseline `32969827ea197a4154bf7f207b4644d626d53fd7` |
-| P2 | Conversational reliability | P1 | IN PROGRESS | Baseline `17ac0c1c80f92eec309710b81273abda00b85f9d`; checkpoints `fa57ef2`, `8e92151`, `456f203`; current mock/provider safeguards and owner authorization reconciled in `docs/implementation/phase-02-conversational-reliability.md`; provider/device acceptance remains blocked |
-| P3 | Presentation and contextual intelligence | P1; P2 for voice-dependent acceptance | TBD / Not started | TBD |
+| P2 | Conversational reliability | P1 | IN PROGRESS | Baseline `17ac0c1c80f92eec309710b81273abda00b85f9d`; checkpoints `fa57ef2`, `8e92151`, `456f203`, `43914dc`; current mock/provider safeguards and owner authorization reconciled in `docs/implementation/phase-02-conversational-reliability.md`; provider/device acceptance remains blocked |
+| P3 | Presentation and contextual intelligence | P1; P2 for voice-dependent acceptance | IN PROGRESS | Baseline `43914dce19820c71e418b179358de2f61749bd5c`; baseline root 310/310 and Worker 267/267; current findings and Phase 2 dependency recorded in `docs/implementation/phase-03-presentation-contextual-intelligence.md` |
 | P4 | Professional content and evidence | P1; coordinate interfaces with P3 | TBD / Not started | TBD |
 | P5 | Complete visitor experience | P3, P4 (independent design work can start earlier) | TBD / Not started | TBD |
 | P6 | Contact and operational workflows | P1; coordinate with P5 | TBD / Not started | TBD |
@@ -87,7 +87,7 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 **Required evidence:** Correlated traces; endpoint comparison; latency/failure table; regression and real-provider logs.
 ### Phase completion record
 - Start date / baseline SHA: 2026-12-09 / `17ac0c1c80f92eec309710b81273abda00b85f9d`
-- Completed date / candidate SHA / commits: Not complete; committed checkpoints `fa57ef2`, `8e92151`, and `456f203`; uncommitted mock-harness/recovery-predicate fixes and current authorization/evidence doc updates remain in the working tree. Phase 2 remains open.
+- Completed date / candidate SHA / commits: Not complete; committed checkpoints `fa57ef2`, `8e92151`, `456f203`, and `43914dc`. Phase 2 remains open.
 - Test commands, outcomes and artifact links: See `docs/implementation/phase-02-conversational-reliability.md`; current-window artifacts are under ignored `dist/audit/phase2-window-20261209/`.
 - Gate results and limitations: G2.1 partial local/mock evidence only; G2.2 and G2.3 open; G2.4 passed at local/mock scope. No real-provider calls, audible latency, 120-turn result, or physical-device audio evidence. Authorized cap includes all outstanding reservations and uncertain usage; Worker estimates alone do not enforce it.
 - Open issues / owner actions (IDs from registers): I-001 obtain/install an approved non-production key and verify provider-side spend headroom/hard stop; I-009 resolved for mock API testing.
@@ -97,17 +97,18 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 ## P3 — Presentation and contextual intelligence
 **Objective:** Deliver accurate, adaptive guidance across text, voice and presentation modes.
 **Dependencies:** P1; P2 for voice-dependent acceptance
-**Status:** TBD / Not started
-**Starting evidence / findings:** Presentation chooser, project fit, recap and verified action executor exist. The `all` presentation still resolves to a seven-step highlights itinerary rather than all 31 semantic segments. See Phase 1 report and source references below.
+**Status:** IN PROGRESS
+**Start date / baseline SHA:** 2026-12-09 / `43914dce19820c71e418b179358de2f61749bd5c`
+**Starting evidence / findings:** Existing source builds a 31-segment bilingual plan and has a shared route/view/semantic-target executor, model-native visual tools, deterministic intent fallback, project-fit ranking, audio-clock narration cues, and in-session presentation state. At the baseline, the advertised Complete portfolio chooser path selects only seven segments (five profile/career stops and one project overview plus one workflow overview); the Projects path selects only three of five projects. `personalizePresentation` refuses to pivot once a project is in completed presentation steps. Root `npm test` passed 310/310 and `npm --prefix ai-nour test` passed 267/267 on this exact baseline. P2 remains IN PROGRESS: real-provider, acoustic and physical-device gates are unresolved; those gates remain prerequisites for voice-dependent acceptance, not for safe local implementation.
 ### Task register
 | ID | Requirement | Status | Evidence / notes |
 |---|---|---|---|
-| P3.01 | Verify all route/view/target outcomes and cancellation; prevent false success claims and stale actions. Retain shared verified executor. | IMPLEMENTED / Validation pending | Shared verified executor and 67-destination mock desktop run passed; this does not establish every real conversation or provider outcome. |
-| P3.02 | Correct Quick introduction, About & Journey, This project, Personalized and Complete portfolio scopes; distinguish highlights from comprehensive coverage. | BLOCKED | `createPortfolioPresentation('all')` creates 31 segments, but `shortPortfolioPresentation('all')` selects six core steps plus one workflow overview. Scope contract is not satisfied. |
-| P3.03 | Extend semantic + deterministic intent and dynamic project-fit ranking; support pivots after a project is covered, exclusions and multi-section explanations. | IMPLEMENTED / Validation pending | `project-fit.js`, `visual-intent.js`, and fixtures exist; held-out bilingual accuracy and post-coverage pivots are not measured comprehensively. |
+| P3.01 | Verify all route/view/target outcomes and cancellation; prevent false success claims and stale actions. Retain shared verified executor. | IMPLEMENTED / Validation pending | Candidate adds a 73-case shared-executor matrix for registered routes/views/targets, plus wrong-view, missing-target and visitor-cancellation failures. Mock fixtures do not establish every rendered-device transition or provider outcome. |
+| P3.02 | Correct Quick introduction, About & Journey, This project, Personalized and Complete portfolio scopes; distinguish highlights from comprehensive coverage. | IMPLEMENTED / Validation pending | Explicit bilingual scope matrix now distinguishes 4-step Quick introduction, 7-step About & Journey, project overview (5 steps; walkthrough includes all registered nodes), Personalized, 7-step Portfolio highlights, 26-step Projects and 36-step Complete portfolio (all five projects and six Journey chapters). Full coverage is deterministic-test verified; actual spoken duration remains estimated. |
+| P3.03 | Extend semantic + deterministic intent and dynamic project-fit ranking; support pivots after a project is covered, exclusions and multi-section explanations. | IMPLEMENTED / Validation pending | Candidate preserves completed stops, reorders upcoming full project groups, handles explicit project exclusions and identifies excluded work in recap; ranking and 200-input bilingual intent regressions pass. The existing matrix is not a held-out evaluation and does not close G3.2. |
 | P3.04 | Improve evidence-based hiring/business/technical fit; acknowledge unsupported qualifications; preserve business-oriented positioning. | IMPLEMENTED / Validation pending | Grounded contribution/business prompts and source content exist; no new owner fact audit or held-out fit evaluation was performed. |
 | P3.05 | Unify presentation entry/controller, narration cues and controls; synchronize visuals, interruptions, manual navigation and resume. | IMPLEMENTED / Validation pending | Shared presentation plans/renderer and browser mock controls exist; real speech/audio synchronization is not established. |
-| P3.06 | Show remaining voice allowance and duration estimates; preserve cursor, interests, coverage and context when continuing in text. | IMPLEMENTED / Validation pending | Allowance/status and in-session tour state exist; durable cross-reload recap/progress and effective production voice are not verified. |
+| P3.06 | Show remaining voice allowance and duration estimates; preserve cursor, interests, coverage and context when continuing in text. | IMPLEMENTED / Validation pending | Chooser now gives a pace-based duration range and refreshes the reported voice allowance from read-only metadata; the voice-end resume path retains in-memory tour state for text continuation. Integrated interruption/resume, provider allowance timing and durable cross-reload progress remain unverified. |
 
 ### Completion gates
 - [ ] G3.1: All explicit valid destinations verified in controlled tests; zero false success, stale overrides or movement on explicit opt-outs.
@@ -117,13 +118,13 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 
 **Required evidence:** Scope coverage matrix; held-out intent results; route/visibility tests; real conversation and transition evidence.
 ### Phase completion record
-- Start date / baseline SHA: TBD
-- Completed date / candidate SHA / commits: TBD
-- Test commands, outcomes and artifact links: TBD
-- Gate results and limitations: TBD
-- Open issues / owner actions (IDs from registers): TBD
-- Decision: TBD (complete / blocked / validation pending)
-- Next phase readiness: TBD
+- Start date / baseline SHA: 2026-12-09 / `43914dce19820c71e418b179358de2f61749bd5c`
+- Candidate checkpoint: 2026-12-09; working tree is uncommitted; no Phase 3 commit created.
+- Test commands and outcomes: `npm test` — 310/310 root validation checks; `npm --prefix ai-nour test` — 267 top-level tests / 270 total including nested tests; focused action, presentation, visual-intent and narration-segment tests — 21/21. Evidence details: `docs/implementation/phase-03-presentation-contextual-intelligence.md`.
+- Gate results and limitations: G3.1–G3.4 remain open. Local route fixtures, scope tests and bilingual intent regressions pass; integrated browser/visitor interruption and resume, held-out intent evaluation, authorized native speech and actual device evidence remain outstanding. Phase 2 G2.1–G2.3 remain open.
+- Open issues / owner actions: I-005 remains IN PROGRESS pending end-to-end scope/skip/resume acceptance; Nour to provide current Phase 2 provider authorization and device participation before any real voice acceptance, and approve a held-out bilingual evaluation set for G3.2.
+- Decision: IN PROGRESS; implementation candidate recorded, acceptance gates open.
+- Next phase readiness: P4 not started; no Phase 4 work authorized by this checkpoint.
 
 ## P4 — Professional content and evidence
 **Objective:** Make the portfolio credible, accurate and grounded in demonstrable individual contributions.
@@ -318,7 +319,7 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 | I-002 | P6 / P9 | Historical production notes are superseded in places; current authenticated reads show booking/change/Google writes and retention on, visitor transactional email/reminders/recovery/per-event notifications off; OAuth External/Testing | Open / recheck | Reconcile user-facing copy and OAuth lifecycle under P6; do not enable restricted flags without approval | Phase 1 report; dated `docs/phase-2.9-v1.9-release-readiness.md` |
 | I-003 | P4 | Authentic project evidence, maturity, outcomes and professional fact verification are not established by source copy alone | Open / owner evidence may be needed | Inventory first; request only specific missing artifacts/fact confirmations | `src/data/projects.js`; Phase 1 report |
 | I-004 | P9 | Production release requires separate authorization; feature is not the deployed Pages source | Gated | Nour after all required acceptance and separate approval | Phase 1 report |
-| I-005 | P3 / P8 | “Complete portfolio” advertises all but currently selects a 7-step highlights path instead of all 31 semantic segments | Open / implementation gap | Correct or relabel only under an authorized P3 prompt; add explicit coverage matrix | `src/ai-nour/portfolio-presentation.js`; Phase 1 report |
+| I-005 | P3 / P8 | Baseline “Complete portfolio” selected a 7-step highlights itinerary and Projects omitted two of five projects | IN PROGRESS | Candidate now separates 7-step highlights from the 36-step complete itinerary and expands Projects to all five; finish end-to-end scope, skip/resume and voice acceptance before closing | `src/ai-nour/portfolio-presentation.js`; Phase 1 report; P3 engineering record |
 | I-006 | P5 / P8 | No dedicated Professional Quick View; recap append is frontend-memory only and copy/download was not found | Open / implementation and acceptance | Address only under P5; verify reload/session boundaries | `src/ai-nour/companion.js`; Phase 1 report |
 | I-007 | P7 / P8 | Pages/API responses lack CSP and HSTS; axe color contrast is incomplete; no physical-device accessibility evidence | Open | Review compatible hardening and complete manual/device accessibility audit under P7/P8 | Phase 1 report |
 | I-008 | P7 | README and architecture docs still claim no runtime AI / a future AI backend | Open | Reconcile documentation after current architecture is audited; no Phase 7 docs edit in P1 | `README.md`; `docs/architecture.md` |
@@ -332,6 +333,7 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 | 2026-12-09 | D-003 | P1 | Complete current-state verification only; reconcile later phases to existing evidence without starting them. Preserve live safeguards; application production requests were GET-only, with the Google health probe/token-exchange caveat disclosed. | Phase 1 report and checkpoint `ac0df8f22c0a4d86a82abf6451c16bd3729dfbfc`; feature baseline `32969827ea197a4154bf7f207b4644d626d53fd7` |
 | 2026-12-09 | D-004 | P2 | Keep production endpointing/configuration unchanged. Treat `audioStreamEnd` as a flush boundary that may be followed by audio, not as turn completion; local fixes and mocks do not prove the historical incident's cause. | Phase 2 authorization; official Gemini Live references and evidence in `docs/implementation/phase-02-conversational-reliability.md` |
 | 2026-12-09 | D-005 | P2 | Authorize up to US$2.00 total real-provider spend, including outstanding reservations and uncertain usage, during 2026-12-09 11:35 a.m.–2:35 p.m. America/Toronto. Authorization is conditional: make no provider call until an approved non-production key and independently verifiable provider-side hard spend boundary/headroom are available. | Owner authorization; acceptance record in `docs/implementation/phase-02-conversational-reliability.md` |
+| 2026-12-09 | D-006 | P3 | Authorize Phase 3 implementation and validation only on `feature/nupa-interactive-agent`. Continue safe independent source/mock work while P2 real-provider/device gates remain open; do not begin P4 or deploy. | Owner Phase 3 authorization |
 
 ## Handoff checklist (every phase)
 - [ ] Update dashboard, task statuses and phase completion record.

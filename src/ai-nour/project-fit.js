@@ -48,7 +48,7 @@ export function presentationProjectUse(projectId, locale) {
   return projectUses[projectId]?.[locale === 'fr' ? 1 : 0];
 }
 
-export function rankPresentationProjects(message) {
+export function presentationProjectPreferences(message) {
   const text = String(message || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/’/g, "'");
   const excluded = [];
   const positive = text.replace(/\b(?:not|skip|no need for|don't (?:show|cover)|pas|sauf|evitez)\b.*?(?=\b(?:but|rather|mais|plutot)\b|[,.!?;]|$)/g, (clause) => {
@@ -57,7 +57,8 @@ export function rankPresentationProjects(message) {
   });
   const candidates = projectProfiles.filter(({ name }) => !excluded.some((clause) => name.test(clause)));
   const named = candidates.filter(({ name }) => name.test(positive)).map(({ id }) => id);
-  if (named.length) return named;
+  const excludedProjectIds = projectProfiles.filter(({ name }) => excluded.some((clause) => name.test(clause))).map(({ id }) => id);
+  if (named.length) return { projectIds: named, excludedProjectIds };
   const requested = Object.keys(interests).filter((trait) => interests[trait].test(positive));
   const specific = requested.filter((trait) => !broad.has(trait));
   const ranked = candidates.map(({ id, traits }) => ({
@@ -68,5 +69,12 @@ export function rankPresentationProjects(message) {
   })).filter(({ score, specificFit }) => score > 0 && (!specific.length || specificFit >= 4))
     .sort((a, b) => b.score - a.score);
   const cutoff = (ranked[0]?.score || 0) * .55;
-  return ranked.filter(({ score }) => score >= cutoff).slice(0, 3).map(({ id }) => id);
+  return {
+    projectIds: ranked.filter(({ score }) => score >= cutoff).slice(0, 3).map(({ id }) => id),
+    excludedProjectIds
+  };
+}
+
+export function rankPresentationProjects(message) {
+  return presentationProjectPreferences(message).projectIds;
 }
