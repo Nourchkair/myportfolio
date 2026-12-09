@@ -89,12 +89,12 @@ the ordinary conversation path. No extra provider or increased cap is required.
 
 | Scope | Observed result |
 | --- | --- |
-| Portfolio build/validator and legal | 310 portfolio checks and 72 legal checks passed. Worker knowledge/UI build also passed; unchanged generated knowledge timestamps were excluded from the change. |
+| Portfolio, Worker and legal | 310 portfolio checks, 257 Worker tests, and 72 legal checks passed. Worker knowledge/UI build also passed; unchanged generated knowledge timestamps were excluded from the change. |
 | Desktop Chromium, isolated HTTP/WebSocket fixtures | Passed. Verified 67 destinations in the real renderer, including all six Journey chapters, five projects and workflows, and their individual nodes. The fixture exercises typed→voice continuity, interruption and cancelled output, an autonomous bilingual tour, and starting/stepping/stopping a French text presentation with voice disabled. |
 | Mobile Chromium fixtures | 12 responsive viewports, 30 project × layout cases in six profiles, and contextual follow-ups in four layouts passed. Device proxy rejected production fallback and protected endpoints. |
-| workerd / D1 / mock Gemini | Normal and rejected-handle fallback passed. The recovery scenario produced exactly one upstream resubmission after an explicit no-answer completion, with one stored visitor message. Two latest setup samples were 44 and 156 ms; resumption samples 65 and 62 ms. These are individual local socket/setup observations, not percentiles, provider latency, or time to audible speech. |
+| workerd / D1 / mock Gemini | Normal and rejected-handle fallback passed. The recovery scenario produced exactly one upstream resubmission after an explicit no-answer completion, with one stored visitor message. Example setup samples were 44, 89 and 156 ms; resumption samples 65, 44 and 62 ms. These are individual local socket/setup observations, not percentiles, provider latency, or time to audible speech. |
 | Intent/retrieval | 200 deterministic inputs from bilingual seed prompts and punctuation variants passed; this is regression evidence, not a held-out model evaluation. Retrieval benchmark: 55 queries, 83.64% top-1, 100% top-3. |
-| Aside | Local browser reached the new Presentation entry and displayed the ordinary consent dialog. It was not used to send provider audio. |
+| Aside and WebKit | Aside reached the new Presentation entry on desktop and at 390 px and displayed the ordinary consent dialog. Headless WebKit verified the entry, consent and focus return at 1440×900 and 390×844. No provider audio in either check. Headless WebKit is not Safari on a physical iPhone. |
 
 No standalone non-production Gemini credential or candidate physical-device
 session was available for external acceptance. Neither real speech-end latency,
@@ -104,3 +104,31 @@ approved external matrix before enabling the new endpointing capability in
 production. Native generated audio is still not deterministically checked for
 every possible unsupported claim; the tool acknowledgments and UI labels use
 verified state. Production release remains blocked on the external gates.
+
+### External acceptance and promotion checklist
+
+1. Provide an existing, authorized non-production Gemini binding via the
+   approved secret mechanism. Use isolated local/preview D1 with existing
+   migrations, no production credentials or integration writes, and an
+   agreed test spend inside the existing caps. Compare
+   `VOICE_AUTOMATIC_ENDPOINTING=false` and `true` with the same model,
+   browser/audio devices and utterances. Never set `VOICE_GATEWAY_MOCK_ORIGIN`
+   for a real-provider sample.
+2. Collect the 120 controlled voice turns, distinct interruption/fault cases,
+   and longer unscripted English/French text ↔ voice ↔ presentation sessions
+   on the approved physical-device matrix. Use the isolated HTTPS device
+   harness for phones, preserve normal permissions and consent, and log
+   delays, misses, false confirmations, recovery classifications and usage.
+   Compare scheduled audio against an acoustic measurement. If available,
+   match the original production occurrence by approximate time and
+   owner-scoped diagnostics; do not export private session payloads.
+3. After passing acceptance and receiving explicit production authorization,
+   record the deployed Worker version, Pages deployment and approved
+   controls. Integrate the reviewed branch into `main` through the normal
+   review flow. From the verified clean main checkout, the repository entry
+   points are `npm --prefix ai-nour run deploy:production`, then `npm run deploy`.
+   Verify the old browser can talk to the new Worker before promoting Pages.
+   Keep automatic endpointing off until the approved cohort can be observed.
+   Confirm navigation, consent, voice, budget settlement and Contact on the
+   deployed pair. Use the gateway/assistant controls and prior compatible pair
+   for rollback; no database records need to be reverted.
