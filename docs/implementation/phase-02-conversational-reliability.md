@@ -3,6 +3,7 @@
 **Recorded:** 2026-12-09
 **Branch:** `feature/nupa-interactive-agent`
 **Starting baseline:** `17ac0c1c80f92eec309710b81273abda00b85f9d`
+**Implementation/evidence checkpoint:** `fa57ef2eed4bc4d7ea4a8cf56dd434685b5e2434`
 **Status:** IN PROGRESS — local source/mock validation recorded; real-provider and physical-device gates remain open.
 
 ## Scope and disposition

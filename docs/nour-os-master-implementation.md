@@ -15,7 +15,7 @@
 | Phase | Scope | Depends on | Status | Evidence / commit |
 |---|---|---|---|---|
 | P1 | Current-state verification | None | COMPLETE | `docs/implementation/phase-01-current-state.md`; checkpoint `ac0df8f22c0a4d86a82abf6451c16bd3729dfbfc`; baseline `32969827ea197a4154bf7f207b4644d626d53fd7` |
-| P2 | Conversational reliability | P1 | IN PROGRESS | Baseline `17ac0c1c80f92eec309710b81273abda00b85f9d`; local source/mock work is validated, while real-provider/device acceptance remains open; see `docs/implementation/phase-02-conversational-reliability.md` |
+| P2 | Conversational reliability | P1 | IN PROGRESS | Baseline `17ac0c1c80f92eec309710b81273abda00b85f9d`; implementation/evidence checkpoint `fa57ef2eed4bc4d7ea4a8cf56dd434685b5e2434`; real-provider/device acceptance remains open; see `docs/implementation/phase-02-conversational-reliability.md` |
 | P3 | Presentation and contextual intelligence | P1; P2 for voice-dependent acceptance | TBD / Not started | TBD |
 | P4 | Professional content and evidence | P1; coordinate interfaces with P3 | TBD / Not started | TBD |
 | P5 | Complete visitor experience | P3, P4 (independent design work can start earlier) | TBD / Not started | TBD |
@@ -87,7 +87,7 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 **Required evidence:** Correlated traces; endpoint comparison; latency/failure table; regression and real-provider logs.
 ### Phase completion record
 - Start date / baseline SHA: 2026-12-09 / `17ac0c1c80f92eec309710b81273abda00b85f9d`
-- Completed date / candidate SHA / commits: Not complete; checkpoint commit reference to be recorded after local evidence checkpoint.
+- Completed date / candidate SHA / commits: Not complete; implementation/evidence checkpoint `fa57ef2eed4bc4d7ea4a8cf56dd434685b5e2434` (Phase 2 remains open).
 - Test commands, outcomes and artifact links: See `docs/implementation/phase-02-conversational-reliability.md`; browser/consent artifacts are under ignored `dist/audit/phase2-current-state/`.
 - Gate results and limitations: G2.1 partial local/mock evidence only; G2.2 and G2.3 open; G2.4 passed at local/mock scope. No real-provider calls, audible latency, 120-turn result, or physical-device evidence.
 - Open issues / owner actions (IDs from registers): I-001 provider/spend authorization and device participation; I-009 local `.dev.vars` absent for `test:api`.
