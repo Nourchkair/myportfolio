@@ -49,7 +49,7 @@ Two invocation/coverage notes are retained:
 
 | Gate | Outcome | Evidence and remaining boundary |
 |---|---|---|
-| G7.1 — Relevant CI is green without production secrets or auto-deployment | **PENDING** | The workflow and its full local command sequence are present; no hosted GitHub Actions result is available. Local success is not a hosted CI result. |
+| G7.1 — Relevant CI is green without production secrets or auto-deployment | **PENDING** | The workflow contains the validation steps and the test commands passed locally with installed dependencies; no hosted GitHub Actions result is available. Local success is not a hosted CI result. |
 | G7.2 — Security hardening is verified across audio/WebSocket/UI paths without new exposure | **PARTIAL — source/local/mock** | Pages CSP, Worker response headers, API/HTML tests, mocked voice/WebSocket checks and zero browser CSP violations pass. No live/preview header propagation or session-exposure probe was performed. |
 | G7.3 — Accessibility issues are remediated or tracked; SEO metadata is tested | **PASS — scoped local evidence** | Automated violations were corrected; final axe scan has zero violations, responsive targets meet 44px in tested viewports, and SEO/sitemap assertions pass. Color-contrast `incomplete` checks and manual/device accessibility limits remain explicitly tracked below. |
 | G7.4 — Current documentation distinguishes deployed, disabled, experimental and historical behavior | **PASS — repository documentation scope** | README, architecture, phase evidence and the historical validation note distinguish current source/local checks from dated deployment evidence. Historical artifact contents have not been comprehensively privacy-reviewed. |
