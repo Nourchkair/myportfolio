@@ -68,7 +68,8 @@ export function createCommandApi(adapter,store){
           about:state.about,
           project:state.project,
           contact:state.contact,
-          environment:state.environment
+          environment:state.environment,
+          navigationSource:state.navigationSource
         }
       });
     },

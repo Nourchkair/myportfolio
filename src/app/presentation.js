@@ -198,8 +198,10 @@ function buildTargets() {
     knowledgeRef: `section:${section}`,
     element
   });
-  sectionTarget('home', 'Portfolio home', 'The main portfolio carousel.', () => document.getElementById('carouselPanel'));
-  sectionTarget('me', 'About Nour', 'Nour’s profile and background.', () => document.getElementById('aboutView'));
+  sectionTarget('home', 'Portfolio home', 'The main portfolio carousel.', () =>
+    app?.getState()?.route.path === '/home' ? document.getElementById('carouselPanel') : null);
+  sectionTarget('me', 'About Nour', 'Nour’s profile and background.', () =>
+    app?.getState()?.route.path === '/me' ? document.getElementById('aboutView') : null);
   sectionTarget('brain', 'My Brain', 'Nour’s approach to thinking and working.', () => document.querySelector('.me-view--brain'));
   [
     ['think', 'How Nour thinks', 'Nour’s approach to incentives, evidence and second-order effects.', '#meThinkTitle'],
@@ -211,8 +213,10 @@ function buildTargets() {
     relationships: ['section:brain'], knowledgeRef: 'about:brain',
     element: () => aboutOpen() ? document.querySelector(`.me-view--brain ${selector}`)?.closest('.me-panel') : null
   }));
-  sectionTarget('journey', 'My Journey', 'Nour’s professional journey.', () => document.getElementById('aboutView'));
-  sectionTarget('projects', 'Projects', 'The selected project collection.', () => document.getElementById('project')?.classList.contains('open') ? document.getElementById('project') : document.getElementById('carouselPanel'));
+  sectionTarget('journey', 'My Journey', 'Nour’s professional journey.', () =>
+    app?.getState()?.about.view === 'professional' ? document.getElementById('aboutView') : null);
+  sectionTarget('projects', 'Projects', 'The selected project collection.', () =>
+    app?.getState()?.route.path === '/projects' ? document.getElementById('carouselPanel') : null);
   sectionTarget('contact', 'Contact', 'Contact and career/consulting options.', () => document.getElementById('contactPanel'));
   add({ id: 'about', kind: 'about', label: 'About Nour', description: 'Nour’s profile and professional story.', actions: ['navigate', 'highlight', 'spotlight', 'point'], relationships: [], knowledgeRef: 'about', element: () => document.getElementById('aboutView') });
   add({ id: 'journey', kind: 'journey', label: 'My Journey', description: 'The professional journey timeline.', actions: ['navigate', 'highlight', 'spotlight', 'point'], relationships: PROFESSIONAL_CHAPTERS.map((chapter) => `journey-chapter:${chapter.id}`), knowledgeRef: 'journey', element: () => document.getElementById('aboutView') });
@@ -565,6 +569,7 @@ function navigationFor(id) {
 }
 
 async function ensureVisible(id) {
+  const epoch = effectEpoch;
   const effective = effectiveId(id);
   const existing = resolveElement(effective);
   const activeSurface = activeFlowSurface();
@@ -574,11 +579,11 @@ async function ensureVisible(id) {
       const started = performance.now();
       while (!inViewport(existing) && performance.now() - started < 900) await nextFrame();
     }
-    return targetIsVisible(existing) && inViewport(existing);
+    return epoch === effectEpoch && targetIsVisible(existing) && inViewport(existing);
   }
   if (existing && targetIsVisible(existing)) {
     if (!inViewport(existing)) await scrollElement(existing);
-    return true;
+    return epoch === effectEpoch && targetIsVisible(existing);
   }
   const navigation = navigationFor(id) || navigationFor(effective);
   if (navigation) {
@@ -586,10 +591,11 @@ async function ensureVisible(id) {
     if (typeof method === 'function') await method(...navigation.args);
   }
   await nextFrame();
+  if (epoch !== effectEpoch) return false;
   const candidate = resolveElement(effective);
   if (candidate) await scrollElement(candidate);
   const ok = await waitForTarget(effective, 2200);
-  return ok;
+  return epoch === effectEpoch && ok;
 }
 
 async function scrollElement(element) {
@@ -799,7 +805,9 @@ async function applyHighlight(action) {
   if (!action.additive) clearHighlights();
   if (!action.keepSpotlight) clearSpotlight();
   if (!action.sequence) {
-    await ensureVisible(ids[0]);
+    if (action.visibleOnly ? !targetIsVisible(resolveElement(effectiveId(ids[0]))) : !(await ensureVisible(ids[0]))) {
+      return { ok: false, error: 'TARGET_NOT_RENDERED' };
+    }
     const targetElement = action.quote ? resolveElement(effectiveId(ids[0])) : null;
     const textApplied = targetElement ? applyTextHighlight(targetElement, action.quote) : null;
     if (textApplied) {
@@ -826,7 +834,10 @@ async function applyHighlight(action) {
 }
 
 async function applySpotlight(action) {
-  if (!(await ensureVisible(action.targetId))) return { ok: false, error: 'TARGET_NOT_RENDERED' };
+  const visible = action.visibleOnly
+    ? targetIsVisible(resolveElement(effectiveId(action.targetId)))
+    : await ensureVisible(action.targetId);
+  if (!visible) return { ok: false, error: 'TARGET_NOT_RENDERED' };
   clearHighlights();
   clearSpotlight();
   const targetElement = resolveElement(effectiveId(action.targetId));
@@ -1043,6 +1054,7 @@ function animatePathPulse(path) {
 }
 
 async function applyTraceConnection(action) {
+  const epoch = effectEpoch;
   const surface = activeFlowSurface();
   const mapSurface = surface?.dataset.flowSurface === 'map';
   if (surface?.dataset.flowSurface === 'steps') {
@@ -1059,14 +1071,17 @@ async function applyTraceConnection(action) {
     return { ok: false, error: 'TARGET_NOT_RENDERED' };
   }
   await nextFrame();
+  if (epoch !== effectEpoch) return { ok: false, error: 'CANCELLED' };
   clearFlowTraceClasses();
   const linkId = `flow-link:${action.projectId}:${action.from}->${action.to}`;
   await waitForTarget(linkId, 900);
+  if (epoch !== effectEpoch) return { ok: false, error: 'CANCELLED' };
   const path = findFlowPath(action.projectId, action.from, action.to);
   if (!path) return { ok: false, error: 'UNKNOWN_CONNECTION' };
   clearHighlights();
   if (!action.keepSpotlight) clearSpotlight();
   if (!mapSurface) await ensureVisible(`flow-node:${action.projectId}:${action.to}`);
+  if (epoch !== effectEpoch) return { ok: false, error: 'CANCELLED' };
   highlightTargets([`flow-node:${action.projectId}:${action.from}`, `flow-node:${action.projectId}:${action.to}`, `flow-link:${action.projectId}:${action.from}->${action.to}`], 'glow');
   path.classList.add('ai-flow-trace');
   setCursor(action.cursorTargetId || `flow-node:${action.projectId}:${action.from}`);
@@ -1075,6 +1090,7 @@ async function applyTraceConnection(action) {
 }
 
 async function applyTraceWorkflow(action) {
+  const epoch = effectEpoch;
   const project = projectById(action.projectId);
   if (!project?.flow) return { ok: false, error: 'UNKNOWN_PROJECT' };
   clearFlowTraceClasses();
@@ -1101,6 +1117,7 @@ async function applyTraceWorkflow(action) {
     return { ok: false, error: 'TARGET_NOT_RENDERED' };
   }
   await nextFrame();
+  if (epoch !== effectEpoch) return { ok: false, error: 'CANCELLED' };
   clearHighlights();
   clearSpotlight();
   const nodeIds = new Set(action.nodeIds?.length ? action.nodeIds : project.flow.nodes.map((node) => node.id));
@@ -1122,6 +1139,7 @@ async function applyTraceWorkflow(action) {
 }
 
 async function applyZoom(action) {
+  const epoch = effectEpoch;
   const target = buildTargets().find((item) => item.id === action.targetId);
   if (!target || !['flow', 'flow-node', 'flow-link'].includes(target.kind)) return { ok: false, error: 'ZOOM_UNSUPPORTED' };
   if (activeFlowSurface()?.dataset.flowSurface === 'steps') {
@@ -1141,6 +1159,7 @@ async function applyZoom(action) {
   const mapSurface = activeFlowSurface()?.dataset.flowSurface === 'map';
   if (!mapSurface && !(await ensureVisible(action.targetId))) return { ok: false, error: 'TARGET_NOT_RENDERED' };
   await nextFrame();
+  if (epoch !== effectEpoch) return { ok: false, error: 'CANCELLED' };
   const canvas = document.querySelector('#projectFlow .pw-flow-map-view .pw-flow-canvas');
   const element = resolveElement(effectiveId(action.targetId));
   if (!canvas || !element) return { ok: false, error: 'ZOOM_UNSUPPORTED' };
@@ -1222,7 +1241,10 @@ async function applyAction(action) {
   if (action.type === 'expandElement') return applyExpand(action);
   if (action.type === 'collapseElement') return applyCollapse(action);
   if (action.type === 'pointToElement') {
-    if (!(await ensureVisible(action.targetId))) return { ok: false, error: 'TARGET_NOT_RENDERED' };
+    const visible = action.visibleOnly
+      ? targetIsVisible(resolveElement(effectiveId(action.targetId)))
+      : await ensureVisible(action.targetId);
+    if (!visible) return { ok: false, error: 'TARGET_NOT_RENDERED' };
     setCursor(action.targetId, action.label || '');
     return { ok: true, targetId: action.targetId };
   }
@@ -1290,7 +1312,10 @@ export function createPresentationController(options = {}) {
   app = options;
   return {
     getTargets,
-    getTarget,
+    getTarget(id) {
+      const target = getTarget(id);
+      return target ? { ...target, visible: targetIsVisible(target.element?.()) } : null;
+    },
     getTargetForElement,
     applyAction,
     cancelPending,

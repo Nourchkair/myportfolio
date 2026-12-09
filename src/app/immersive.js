@@ -1,5 +1,5 @@
 import { localizedProjects, localizedJourney } from '../i18n/content.js?v=7';
-import { getSiteLocale, siteText as t } from '../i18n/site-locale.js?v=2';
+import { getSiteLocale, siteText as t } from '../i18n/site-locale.js?v=3';
 import {
   PROFILE_POSITIONING, PROFILE_POSITIONING_FR,
   ABOUT_ME_INTRO, ABOUT_ME_INTRO_FR, ABOUT_ME_THINK, ABOUT_ME_THINK_FR,
@@ -9,8 +9,8 @@ import {
 } from '../data/profile.js?v=3';
 import { parseRoute, normalizePath } from './routes.js?v=2';
 import { createStore, initialState } from './store.js';
-import { installCommandApi } from './commands.js?v=2';
-import { createPresentationController } from './presentation.js?v=32';
+import { installCommandApi } from './commands.js?v=3';
+import { createPresentationController } from './presentation.js?v=33';
 
 const SITE_LOCALE=getSiteLocale();
 const PROJECTS=localizedProjects(SITE_LOCALE);
@@ -204,6 +204,7 @@ function finishDeckCarouselScroll(){
   if(userScrolled&&index!==startIndex)
     announce(t('deck.cardPosition',SITE_LOCALE,cardLabel(currentCards()[index]),index+1,currentCards().length));
   if(deck==='projects') schedulePrewarm(PROJECT_CARDS[index].id);
+  if(userScrolled&&index!==startIndex) publishState();
 }
 function handleDeckCarouselScroll(){
   if(!usesMobileDeckCarousel()) return;
@@ -513,6 +514,7 @@ function goCard(i,announceIt=true,direction=0){
     announce(t('deck.cardPosition',SITE_LOCALE,cardLabel(activeCard()),activeIndex()+1,n));
   }
   if(deck==='projects') schedulePrewarm(PROJECT_CARDS[activeIndex()].id);
+  if(fromIndex!==next) publishState();
 }
 function navCard(dir){
   if(mode!=='home') setMode('home');
@@ -1218,11 +1220,12 @@ function goMe(opts={}){
   if(mainIndex!==HOME_MAIN) goCard(HOME_MAIN,false);
   setActiveNav('me');
   syncHash(route);
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  afterNavigationFrames(()=>{
     const live=aboutLiveProfileCard();
     if(live) openAbout(live,{route,noRoute:true});
     if(wantBrain) setAboutMeView('brain',{animate:false});
-  }));
+    publishState();
+  });
 }
 const goAbout=goMe;
 function goAboutSection(chapterId=null){
@@ -1253,7 +1256,7 @@ function goAboutSection(chapterId=null){
   mainIndex=HOME_MAIN;
   updateCards();
   setActiveNav('me');
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  afterNavigationFrames(()=>{
     const live=aboutLiveProfileCard();
     if(!live) return;
     openAbout(live,{journey:true,noRoute:true});
@@ -1262,7 +1265,7 @@ function goAboutSection(chapterId=null){
       revealChapter();
       syncRoute();
     }
-  }));
+  });
 }
 function goProfessional(chapterId){ goAboutSection(chapterId); }
 function closeContact(){
@@ -1886,6 +1889,7 @@ function setProjectFlowView(view,opts={}){
     hideFlowTip();
     if(activeFlowNodeId) showFlowTip(activeFlowNodeId,{expanded:flowDetailsExpanded});
   }
+  publishState();
   return true;
 }
 function resetProjectFlow(){
@@ -2798,6 +2802,30 @@ function scheduleRouteApply(){
 window.addEventListener('popstate',scheduleRouteApply);
 window.addEventListener('hashchange',scheduleRouteApply);
 
+let programmaticNavigation = false;
+let navigationIntent = 0;
+function afterNavigationFrames(operation){
+  const intent = ++navigationIntent;
+  const hash = location.hash;
+  const assistant = programmaticNavigation;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(intent!==navigationIntent||location.hash!==hash) return;
+    if(assistant) withAssistantNavigation(operation);
+    else operation();
+  }));
+}
+
+document.addEventListener('pointerdown', event=>{
+  if(!event.target.closest?.('#ainourPill, #ainourPanel')) navigationIntent++;
+}, true);
+
+function withAssistantNavigation(operation){
+  const previous = programmaticNavigation;
+  programmaticNavigation = true;
+  try { return operation(); }
+  finally { programmaticNavigation = previous; }
+}
+
 function buildAppState(){
   const route=currentRoute||parseRoute(appliedPath||hashPath()||'/home')||parseRoute('/home');
   const projectEl=$('project');
@@ -2805,6 +2833,7 @@ function buildAppState(){
   const projectOpen=!!projectEl&&projectEl.classList.contains('open');
   const flowOpen=projectOpen&&projectEl.classList.contains('project-flow-mode');
   const aboutIsOpen=!!aboutEl&&aboutEl.classList.contains('open');
+  const journeyIsOpen=aboutIsOpen&&$('aboutDetail')?.classList.contains('is-visible');
   const transitionActive=aboutClosing||projectClosing||document.body.classList.contains('about-closing')||document.body.classList.contains('project-closing');
   let transitionType=null;
   if(aboutClosing) transitionType='about-close';
@@ -2817,13 +2846,14 @@ function buildAppState(){
     ready:document.body.classList.contains('ready'),
     route:{path:route.canonical,name:route.name,section:route.section},
     section:route.section,
-    home:{deck,activeCard:activeCard()?.type||null,index:activeIndex()},
-    about:{open:aboutIsOpen,view:aboutIsOpen?mePanelView:'intro',chapterId:aboutIsOpen?professionalChapterId:null,closing:aboutClosing},
-    project:{open:projectOpen,id:projectOpen?currentProjectId:null,view:flowOpen?'flow':'overview',nodeId:projectOpen?activeFlowNodeId:null,closing:projectClosing},
+    home:{deck,activeCard:activeCard()?.type||null,activeCardId:activeCard()?.id||null,index:activeIndex()},
+    about:{open:aboutIsOpen,view:journeyIsOpen?'professional':aboutIsOpen?mePanelView:'intro',chapterId:journeyIsOpen?professionalChapterId:null,closing:aboutClosing},
+    project:{open:projectOpen,id:projectOpen?currentProjectId:null,view:flowOpen?'flow':'overview',nodeId:projectOpen?activeFlowNodeId:null,flowView:flowOpen?flowView:null,closing:projectClosing},
     contact:{open:mode==='contact'},
     environment:{index:0,name:'Alpine Dawn'},
     motion:{reduced:matchMedia('(prefers-reduced-motion: reduce)').matches},
     transition:{active:transitionActive,type:transitionType},
+    navigationSource:programmaticNavigation?'assistant':'visitor',
     notFound:routeNotFound
   };
 }
@@ -3107,9 +3137,15 @@ function apiShowProjectCard(projectId){
   return true;
 }
 function apiOpenProjectFlow(projectId,nodeId){
-  apiOpenProject(projectId,{syncRoute:false,noFlight:true});
-  openProjectFlow({syncRoute:false,focus:false});
-  if(nodeId) showFlowTip(nodeId,{syncRoute:false});
+  const overlay=$('project');
+  if(!overlay.classList.contains('open')||currentProjectId!==projectId) apiOpenProject(projectId,{syncRoute:false,noFlight:true});
+  if(!overlay.classList.contains('project-flow-mode')) openProjectFlow({syncRoute:false,focus:false});
+  if(nodeId) {
+    showFlowTip(nodeId,{syncRoute:false});
+    revealMapNode(projectId,nodeId);
+  } else {
+    clearFlowActiveNode();
+  }
   syncHash(apiNodeRoute(projectId,nodeId));
   publishState();
   return true;
@@ -3120,19 +3156,36 @@ function apiShowFlowNode(projectId,nodeId){
   if(!sameProject) apiOpenProject(projectId,{syncRoute:false,noFlight:true});
   if(!overlay.classList.contains('project-flow-mode')) openProjectFlow({syncRoute:false,focus:false});
   showFlowTip(nodeId,{syncRoute:false});
+  revealMapNode(projectId,nodeId);
   syncHash(apiNodeRoute(projectId,nodeId),{replace:true});
   publishState();
   return true;
 }
 
+function revealMapNode(projectId,nodeId){
+  const intent=navigationIntent;
+  requestAnimationFrame(()=>{
+    if(intent!==navigationIntent||currentProjectId!==projectId||activeFlowNodeId!==nodeId||flowView!=='map') return;
+    const {viewport}=flowMapParts();
+    const node=viewport?.querySelector(`.pw-flow-node[data-flow-node="${nodeId}"]`);
+    if(!node) return;
+    const rect=node.getBoundingClientRect();
+    const frame=viewport.getBoundingClientRect();
+    if(rect.left>=frame.left&&rect.right<=frame.right&&rect.top>=frame.top&&rect.bottom<=frame.bottom) return;
+    viewport.scrollLeft+=(rect.left+rect.right-frame.left-frame.right)/2;
+    viewport.scrollTop+=(rect.top+rect.bottom-frame.top-frame.bottom)/2;
+    if(activeFlowNodeId===nodeId) showFlowTip(nodeId,{syncRoute:false});
+  });
+}
+
 presentationController=createPresentationController({
-  navigateTo:apiNavigateTo,
-  showProjectCard:apiShowProjectCard,
-  openProject(projectId){ apiOpenProject(projectId,{syncRoute:true,noFlight:true}); return true; },
-  openProjectFlow:apiOpenProjectFlow,
-  closeProjectFlow(){ closeProjectFlow({syncRoute:true,focus:false}); return true; },
-  showFlowNode:apiShowFlowNode,
-  setFlowView(view){ return setProjectFlowView(view,{fit:view==='map'}); },
+  navigateTo:section=>withAssistantNavigation(()=>apiNavigateTo(section)),
+  showProjectCard:id=>withAssistantNavigation(()=>apiShowProjectCard(id)),
+  openProject(projectId){ withAssistantNavigation(()=>apiOpenProject(projectId,{syncRoute:true,noFlight:true})); return true; },
+  openProjectFlow:(id,node)=>withAssistantNavigation(()=>apiOpenProjectFlow(id,node)),
+  closeProjectFlow(){ withAssistantNavigation(()=>closeProjectFlow({syncRoute:true,focus:false})); return true; },
+  showFlowNode:(id,node)=>withAssistantNavigation(()=>apiShowFlowNode(id,node)),
+  setFlowView(view){ return withAssistantNavigation(()=>setProjectFlowView(view,{fit:view==='map'})); },
   setFlowZoom(scale,targetId){ return zoomProjectFlow(scale,targetId); },
   getFlowScale(){ return flowMapScale; },
   resetFlowZoom(){ return resetFlowMapZoom(); },
@@ -3140,29 +3193,29 @@ presentationController=createPresentationController({
     const node=document.querySelector(`#projectFlow .pw-flow-steps-view [data-flow-node="${nodeId}"]`);
     return node?scrollFlowStepIntoView(node):false;
   },
-  clearFlowNode(){ clearFlowActiveNode(); publishState(); return true; },
-  openJourneyChapter(chapterId){ goProfessional(chapterId); return true; },
-  openContact(){ goContact({force:true}); return true; },
+  clearFlowNode(){ return withAssistantNavigation(()=>{ clearFlowActiveNode(); publishState(); return true; }); },
+  openJourneyChapter(chapterId){ withAssistantNavigation(()=>goProfessional(chapterId)); return true; },
+  openContact(){ withAssistantNavigation(()=>goContact({force:true})); return true; },
   getState:buildAppState,
   isReducedMotion:()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 });
 
 const commandApi=installCommandApi({
   isBusy:apiBusy,
-  navigateTo:apiNavigateTo,
-  showProjectCard:apiShowProjectCard,
+  navigateTo:section=>withAssistantNavigation(()=>apiNavigateTo(section)),
+  showProjectCard:id=>withAssistantNavigation(()=>apiShowProjectCard(id)),
   openProject(projectId){
-    apiOpenProject(projectId);
+    withAssistantNavigation(()=>apiOpenProject(projectId));
     return true;
   },
-  openProjectFlow:apiOpenProjectFlow,
-  highlightFlowNode:apiShowFlowNode,
+  openProjectFlow:(id,node)=>withAssistantNavigation(()=>apiOpenProjectFlow(id,node)),
+  highlightFlowNode:(id,node)=>withAssistantNavigation(()=>apiShowFlowNode(id,node)),
   openJourneyChapter(chapterId){
-    goProfessional(chapterId);
+    withAssistantNavigation(()=>goProfessional(chapterId));
     return true;
   },
   openContact(){
-    goContact({force:true});
+    withAssistantNavigation(()=>goContact({force:true}));
     return true;
   },
   goBack(){
