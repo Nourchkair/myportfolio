@@ -18,7 +18,7 @@
 | P2 | Conversational reliability | P1 | IN PROGRESS | Baseline `17ac0c1c80f92eec309710b81273abda00b85f9d`; checkpoints `fa57ef2`, `8e92151`, `456f203`, `43914dc`; current mock/provider safeguards and owner authorization reconciled in `docs/implementation/phase-02-conversational-reliability.md`; provider/device acceptance remains blocked |
 | P3 | Presentation and contextual intelligence | P1; P2 for voice-dependent acceptance | IN PROGRESS | Baseline `43914dce19820c71e418b179358de2f61749bd5c`; local implementation checkpoint `02df05d`; acceptance gates remain open in `docs/implementation/phase-03-presentation-contextual-intelligence.md` |
 | P4 | Professional content and evidence | P1; coordinate interfaces with P3 | TBD / Not started | TBD |
-| P5 | Complete visitor experience | P3, P4 (independent design work can start earlier) | IN PROGRESS | Local implementation candidate based on `e02e07c`; acceptance record and evidence in [`docs/implementation/phase-05-visitor-experience.md`](implementation/phase-05-visitor-experience.md); G5.3–G5.4 remain open |
+| P5 | Complete visitor experience | P3, P4 (independent design work can start earlier) | IN PROGRESS | Local checkpoint `dea5470`; acceptance record and evidence in [`docs/implementation/phase-05-visitor-experience.md`](implementation/phase-05-visitor-experience.md); G5.3–G5.4 remain open |
 | P6 | Contact and operational workflows | P1; coordinate with P5 | TBD / Not started | TBD |
 | P7 | Technical refinement | P1; integrate after affected P2–P6 interfaces stabilize | TBD / Not started | TBD |
 | P8 | Comprehensive validation | P2–P7 | TBD / Not started | TBD |
@@ -182,7 +182,7 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 **Required evidence:** Visitor journey tests; before/after captures; Quick View and recap acceptance; deep-link matrix.
 ### Phase completion record
 - Start date / baseline SHA: 2026-12-09 / `e02e07ccbdba4a9e326eabfcda7f5ed3ac554436`
-- Completed date / candidate SHA / commits: Not complete. Local implementation checkpoint is pending; G5.3–G5.4 remain open.
+- Completed date / candidate SHA / commits: Not complete. Local implementation checkpoint `dea547012dc5d76df84493d0ae3102dbf0815fff` (`feat: implement Phase 5 visitor experience`) is committed on `feature/nupa-interactive-agent`; G5.3–G5.4 remain open.
 - Test commands, outcomes and artifact links: `npm test` — 325/325 root checks; `npm --prefix ai-nour test` — 274/274 Worker tests; `node --check` on changed JavaScript modules and `git diff --check` pass. Detailed matrix and captures: [`docs/implementation/phase-05-visitor-experience.md`](implementation/phase-05-visitor-experience.md); local ignored captures are under `dist/audit/phase5/`.
 - Gate results and limitations: G5.1–G5.2 passed at local browser scope; G5.3–G5.4 remain open. Aside verified first visit, desktop/mobile Quick View heading focus and close, French rendering with the Quick View route preserved/reopened, 390×844 no-overflow, and desktop case-study heading focus/deep link. No visitor study, physical device, screen-reader audit, real-provider/voice interaction, active-tour reload, or recap copy/download browser action was performed.
 - Open issues / owner actions (IDs from registers): I-006 remains IN PROGRESS until recap actions/continuity and the full cross-device deep-link matrix receive end-to-end acceptance. P2/P3 external gates remain open; P4 remains not started.

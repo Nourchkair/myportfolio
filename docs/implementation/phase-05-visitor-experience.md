@@ -5,6 +5,7 @@
 **Branch:** `feature/nupa-interactive-agent`
 
 **Baseline:** `e02e07ccbdba4a9e326eabfcda7f5ed3ac554436`
+**Implementation checkpoint:** `dea547012dc5d76df84493d0ae3102dbf0815fff` (local; not pushed)
 
 **Status:** IN PROGRESS — implementation recorded; G5.3–G5.4 remain open
 **Scope:** P5.01–P5.06 only. No Phase 6 work, merge, or deployment.
