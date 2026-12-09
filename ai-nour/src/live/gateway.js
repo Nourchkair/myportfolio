@@ -10,7 +10,7 @@ import { browserFrame, gatewaySetup, gatewayUsage, GATEWAY_PROTOCOL, GEMINI_LIVE
 import { consumeGatewayInputBudget, createGatewayInputBudget } from './gateway-input-limit.js';
 import { gatewayOwnerAllowed, gatewayUpgradeAllowed } from './gateway-access.js';
 import { isPrepaymentDepleted, isQuotaCloseReason } from '../../../src/ai-nour/live-errors.js';
-import { observeResponseInput, progressResponse, responseTimeout, startResponse } from './response-watch.js';
+import { observeResponseInput, progressResponse, recoverableQuestion, responseTimeout, startResponse } from './response-watch.js';
 import { markVoiceStage } from './gateway-diagnostic.js';
 import { sha256Hex } from '../auth/secure.js';
 
@@ -119,7 +119,8 @@ export class VoiceGateway {
       };
       this.active = active;
       lease = null;
-      this.send(active, { gateway: { traceId: active.id, typedTurns: 1, playbackReceipts: 1, automaticEndpointing: 1 } });
+      this.send(active, { gateway: { traceId: active.id, typedTurns: 1, playbackReceipts: 1,
+        ...(this.config.voiceGateway.automaticEndpointing ? { automaticEndpointing: 1 } : {}) } });
       const browserEnded = () => { void this.end(active, 'DISCONNECTED'); };
       relay.addEventListener('message', (event) => this.receiveBrowser(active, event.data));
       relay.addEventListener('close', browserEnded);
@@ -334,8 +335,10 @@ export class VoiceGateway {
       return void this.end(active, now >= active.deadline ? active.deadlineCode : 'GATEWAY_TIMEOUT');
     }
     if (frame.speechEnded) {
+      if (this.config?.voiceGateway?.automaticEndpointing === false) return;
       // Browser evidence arms a deadline, but Gemini still owns the endpoint.
       if (!active.typedTurn && !active.turnRequested && !active.responseHasAudio) {
+        active.localSpeechEndedAt ??= now;
         active.audioTurnPending = true;
         active.turnSentAt ??= now;
         startResponse(active, now);
@@ -475,6 +478,7 @@ export class VoiceGateway {
     if (text.length > 1_000_000) return this.end(active, 'PROVIDER_ERROR');
     const message = JSON.parse(text);
     const now = Date.now();
+    const sequence = active.turnSequence || 0;
     const cancelledTypedResponse = Boolean(active.typedTurn?.cancelled);
     if (message.voiceActivity || message.voiceActivityDetectionSignal) {
       mark(active, 'firstProviderVadMs', now);
@@ -482,6 +486,7 @@ export class VoiceGateway {
       const activity = message.voiceActivity?.voiceActivityType || message.voiceActivityDetectionSignal?.vadSignalType;
       if (['ACTIVITY_START', 'START_OF_SPEECH', 'VAD_SIGNAL_TYPE_SOS'].includes(activity)) {
         active.audioTurnPending = true;
+        active.localSpeechEndedAt = null;
         observeResponseInput(active, now);
         markVoiceStage(active, 'provider_speech_start', now);
       }
@@ -539,6 +544,7 @@ export class VoiceGateway {
       mark(active, 'firstInputTranscriptMs', now);
       count(active, 'inputTranscriptFrames');
     }
+    if (content?.inputTranscription?.finished === true) active.transcriptionFinished = true;
     if (content?.outputTranscription?.text) count(active, 'outputTranscriptFrames');
     if (message.toolCall) {
       markVoiceStage(active, 'tool_requested', now);
@@ -546,10 +552,28 @@ export class VoiceGateway {
     }
     if (content?.inputTranscription?.text || content?.modelTurn || message.toolCall) active.pendingUsage = true;
     const hasAudio = content?.modelTurn?.parts?.some((part) => part.inlineData?.data && part.inlineData.mimeType?.startsWith('audio/'));
+    if (message.toolCall || content?.turnComplete || content?.generationComplete || content?.interrupted ||
+        (hasAudio && !active.responseHasAudio)) message.nupaTurn = sequence;
     if (hasAudio || content?.outputTranscription?.text || message.toolCall) progressResponse(active, now);
     if (content?.turnComplete) {
+      const question = recoverableQuestion(active, content, now);
+      if (question && active.turnUsage && !active.ended && now < active.coveredUntil) {
+        active.minuteInput += active.turnUsage.inputTokens;
+        this.addUsage(active);
+        if (active.usage.usdMicros > (active.amount || SETUP_HOLD) - 5000) return this.end(active, 'BUDGET_EXCEEDED');
+        active.recoveryAttempted = true;
+        active.turnRequested = true;
+        active.responseWatch = null;
+        startResponse(active, now);
+        active.turnSentAt = now;
+        markVoiceStage(active, 'question_recovery_submitted', now);
+        socket.send(JSON.stringify({ clientContent: { turns: [{ role: 'user', parts: [{ text: question }] }], turnComplete: true } }));
+        return;
+      }
       active.responseWatch = null;
       active.responseInputAt = null;
+      active.transcriptionFinished = false;
+      active.localSpeechEndedAt = null;
     }
     if (hasAudio) {
       if (!active.responseHasAudio) markVoiceStage(active, 'provider_audio', now);

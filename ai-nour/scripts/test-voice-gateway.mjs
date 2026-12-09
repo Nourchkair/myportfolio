@@ -19,7 +19,9 @@ let replayedPcm;
 let staleToolForwarded = false;
 let resumeForwarded = 0;
 let typedCancelToolReceived = false;
+let recoveredQuestions = 0;
 let failNextGatewaySetup = false;
+const recoveryQuestion = 'What is the purpose of Safiy?';
 const pcmOutput = Buffer.alloc(4800);
 for (let sample = 0; sample < pcmOutput.length / 2; sample++) {
   pcmOutput.writeInt16LE(Math.round(4096 * Math.sin(sample * 2 * Math.PI * 440 / 24_000)), sample * 2);
@@ -38,6 +40,7 @@ const transcript = {
 };
 mock.on('connection', (socket) => {
   let heardAudio = false;
+  let testQuestionRecovery = false;
   let delayedTurn;
   const receivedPcm = [];
   const reply = (message = transcript) => {
@@ -54,12 +57,21 @@ mock.on('connection', (socket) => {
       }
       if (request.setup.sessionResumption?.handle && process.env.MOCK_REFUSE_RESUME === 'true') return socket.close(1008, 'Stale handle');
       socket.send(Buffer.from(JSON.stringify({ setupComplete: {} })));
+    } else if (request.clientContent?.turnComplete === false &&
+        request.clientContent.turns[0].parts[0].text === 'offline question recovery fixture') {
+      testQuestionRecovery = true;
     } else if (request.realtimeInput?.audio) {
       const pcm = Buffer.from(request.realtimeInput.audio.data, 'base64');
       if (comparisonPcm) receivedPcm.push(pcm);
       if (!heardAudio && pcm.some(Boolean)) {
         heardAudio = true;
         socket.send(JSON.stringify({ voiceActivityDetectionSignal: { vadSignalType: 'VAD_SIGNAL_TYPE_SOS' } }));
+        if (testQuestionRecovery) {
+          testQuestionRecovery = false;
+          socket.send(JSON.stringify({ serverContent: { inputTranscription: { text: recoveryQuestion, finished: true } } }));
+          delayedTurn = setTimeout(() => reply({ usageMetadata: transcript.usageMetadata,
+            serverContent: { turnComplete: true, turnCompleteReason: 'NEED_MORE_INPUT' } }), 150);
+        }
       }
     } else if (request.realtimeInput?.audioStreamEnd && heardAudio) {
       heardAudio = false;
@@ -79,6 +91,12 @@ mock.on('connection', (socket) => {
       const text = request.clientContent.turns[0].parts[0].text;
       assert.equal(request.clientContent.resumeId, undefined, 'Gateway acknowledgement ID leaked upstream');
       assert.equal(request.clientContent.typedId, undefined, 'Typed ID leaked upstream');
+      if (text === recoveryQuestion) {
+        recoveredQuestions++;
+        reply({ usageMetadata: transcript.usageMetadata,
+          serverContent: { outputTranscription: { text: 'Recovered the original portfolio question.' }, turnComplete: true } });
+        return;
+      }
       if (text === 'Typed question on the live socket' || text.startsWith('cancel ')) delete message.serverContent.inputTranscription;
       if (text === 'resume test') resumeForwarded++;
       if (text === 'wait before turn completion') {
@@ -280,6 +298,14 @@ async function check() {
     if (deliveryState !== 'estimated_played') await new Promise((resolve) => setTimeout(resolve, 20));
   }
   assert.equal(deliveryState, 'estimated_played');
+  b.send({ clientContent: { turns: [{ role: 'user', parts: [{ text: 'offline question recovery fixture' }] }], turnComplete: false } });
+  b.send({ realtimeInput: { audio: { data: 'AQD//wAA', mimeType: 'audio/pcm;rate=16000' } } });
+  await b.until((message) => message.serverContent?.inputTranscription?.text === recoveryQuestion);
+  b.send({ speechEnded: true });
+  await b.until((message) => message.serverContent?.outputTranscription?.text === 'Recovered the original portfolio question.');
+  assert.equal(recoveredQuestions, 1);
+  const recoveredHistory = await call(`/api/session/${second.sessionId}`, second.owner);
+  assert.equal(recoveredHistory.data.session.messages.filter(({ content }) => content === recoveryQuestion).length, 1);
   const blocked = connect(await ticket(third));
   await blocked.closed;
   assert.equal(blocked.messages[0]?.gateway?.code, 'LIVE_SESSION_LIMIT');

@@ -9,14 +9,21 @@ export function openVoiceGateway(apiBase, ticket, callbacks) {
   let heartbeat;
   let closeTimer;
   let relayTimer;
+  let outputQueue = Promise.resolve();
   const watchRelay = () => {
     clearTimeout(relayTimer);
     if (!terminal && !closing) relayTimer = setTimeout(() => socket.close(4001, 'Voice relay stopped responding'), 40_000);
   };
   const startedAt = performance.now();
   const trace = {};
+  let observedTurn = 0;
   const mark = (key) => { trace[key] ??= Math.round(performance.now() - startedAt); };
   const count = (key, amount = 1) => { trace[key] = (trace[key] ?? 0) + amount; };
+  const noteStage = (stage, turn = observedTurn) => {
+    const stages = trace.stages ??= [];
+    if (stages.length === 32) stages.shift();
+    stages.push({ stage, turn, ms: Math.round(performance.now() - startedAt) });
+  };
   const closed = new Promise((resolve) => { resolveClosed = resolve; });
   const send = (message) => {
     if (socket.readyState !== WebSocket.OPEN || terminal || (closing && !message.end)) {
@@ -44,10 +51,13 @@ export function openVoiceGateway(apiBase, ticket, callbacks) {
     isWritable: () => socket.readyState === WebSocket.OPEN && !closing && !terminal,
     noteMicGraph: () => mark('micGraphMs'),
     noteMicFrame: () => mark('micFirstFrameMs'),
-    notePlaybackScheduled: () => mark('audioScheduledMs'),
+    notePlaybackScheduled: () => {
+      if (!trace.stages?.some(({ stage, turn }) => stage === 'audioScheduled' && turn === observedTurn)) noteStage('audioScheduled');
+      mark('audioScheduledMs');
+    },
     notePlaybackRunning: () => mark('audioRunningMs'),
     notePlaybackError: () => count('audioFailures'),
-    noteStage: (stage) => count(stage),
+    noteStage: (stage) => { count(stage); noteStage(stage); },
     sendRealtimeInput: (realtimeInput) => send({ realtimeInput }),
     noteSpeechEnded: () => send({ speechEnded: true }),
     sendToolResponse: (toolResponse) => send({ toolResponse }),
@@ -111,7 +121,21 @@ export function openVoiceGateway(apiBase, ticket, callbacks) {
         callbacks.onopen();
         return;
       }
-      if (ready && !closing && !terminal) { watchRelay(); void callbacks.onmessage(message); }
+      if (ready && !closing && !terminal) {
+        watchRelay();
+        callbacks.onpriority?.(message);
+        const deliver = () => {
+          if (closing || terminal) return;
+          if (Number.isSafeInteger(message.nupaTurn)) {
+            observedTurn = message.nupaTurn;
+            if (content?.modelTurn) noteStage('audioReceived');
+            if (content?.generationComplete) noteStage('generationComplete');
+            if (content?.turnComplete) noteStage('turnComplete');
+          }
+          return callbacks.onmessage(message);
+        };
+        outputQueue = outputQueue.then(deliver, deliver).catch(() => socket.close(4000, 'Could not process voice output'));
+      }
     };
     socket.onclose = (event) => {
       clearInterval(heartbeat);

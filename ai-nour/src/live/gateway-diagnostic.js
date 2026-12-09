@@ -9,6 +9,11 @@ const BROWSER_TRACE_FIELDS = [
   'speechStarts', 'speechEnds', 'failedSends', 'suppressedOutput', 'interruptions',
   'toolStarts', 'toolFinishes', 'verifiedActions', 'failedActions', 'playbackDrains'
 ];
+const BROWSER_STAGES = new Set([
+  'speechStarts', 'speechEnds', 'failedSends', 'suppressedOutput', 'interruptions',
+  'toolStarts', 'toolFinishes', 'verifiedActions', 'failedActions', 'playbackDrains',
+  'audioReceived', 'audioScheduled', 'generationComplete', 'turnComplete'
+]);
 
 // Callers supply fixed stage codes; never include provider or visitor payloads.
 export function markVoiceStage(active, stage, now) {
@@ -25,6 +30,13 @@ export function cleanGatewayBrowserTrace(body) {
     if (typeof value === 'number' && Number.isFinite(value) && value >= 0) {
       trace[key] = Math.min(100_000_000, Math.round(value));
     }
+  }
+  if (Array.isArray(body.stages)) {
+    trace.stages = body.stages.slice(-32).flatMap((entry) => {
+      if (!BROWSER_STAGES.has(entry?.stage) || !Number.isSafeInteger(entry.turn) || entry.turn < 0 ||
+          entry.turn > 10_000 || !Number.isSafeInteger(entry.ms) || entry.ms < 0 || entry.ms > 86_400_000) return [];
+      return [{ stage: entry.stage, turn: entry.turn, ms: entry.ms }];
+    });
   }
   return trace;
 }

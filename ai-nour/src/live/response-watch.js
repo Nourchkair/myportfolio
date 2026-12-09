@@ -24,3 +24,15 @@ export function responseTimeout(active, now, limits = RESPONSE_TIMEOUTS) {
   if (watch.progress === null) return now - watch.started >= limits.first ? 'first_output' : null;
   return now - watch.progress >= limits.progress ? 'no_progress' : null;
 }
+
+export function recoverableQuestion(active, content, now) {
+  // Recover an explicitly finished question only after Gemini has closed it
+  // without any output or tool. A timeout/disconnect alone is ambiguous.
+  const question = active.user?.trim();
+  if (content?.turnCompleteReason !== 'NEED_MORE_INPUT' || !active.transcriptionFinished ||
+      content.modelTurn || content.outputTranscription?.text ||
+      active.turnRequested || active.typedTurn || active.outputInterrupted || active.responseWatch?.progress != null ||
+      active.recoveryAttempted || !active.localSpeechEndedAt || now - active.localSpeechEndedAt > 5000 ||
+      !question || question.length < 12 || !/\?$/.test(question)) return null;
+  return question;
+}

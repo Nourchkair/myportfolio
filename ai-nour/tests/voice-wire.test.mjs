@@ -95,6 +95,7 @@ test('the vendored direct SDK and gateway produce matching conversation frames o
   const output = { serverContent: { modelTurn: { parts: [{ inlineData: { data: 'AQD//wAA', mimeType: 'audio/pcm;rate=24000' } }] } } };
   socket.receive(output);
   socket.receive({ serverContent: { turnComplete: true }, usageMetadata: { promptTokenCount: 105, responseTokenCount: 25 } });
+  await new Promise((resolve) => setImmediate(resolve));
   relay.notePlaybackScheduled();
   relay.notePlaybackRunning();
   const closed = relay.close();
@@ -118,4 +119,13 @@ test('gateway diagnostic report retains only bounded numeric fields and its corr
     audio: 'sensitive', token: 'sensitive', transcript: 'sensitive', closeReason: 'sensitive'
   }), { traceId, audioFrames: 102, audioBytes: 100_000_000 });
   assert.equal(cleanGatewayBrowserTrace({ traceId: 'not-a-valid-id' }), null);
+});
+
+test('browser timeline accepts only known stages, integral turn ordinals and relative time', () => {
+  const trace = cleanGatewayBrowserTrace({ traceId, stages: [
+    { stage: 'speechEnds', turn: 2, ms: 3000, transcript: 'must not be retained' },
+    { stage: 'arbitrary text', turn: 2, ms: 3001 },
+    { stage: 'turnComplete', turn: -1, ms: 5000 }
+  ] });
+  assert.deepEqual(trace.stages, [{ stage: 'speechEnds', turn: 2, ms: 3000 }]);
 });
