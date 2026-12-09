@@ -2,7 +2,7 @@
 **Version:** 1.0 | **Initialized:** 2026-12-09 | **Owner:** Nour Chkair
 **Canonical file:** `docs/nour-os-master-implementation.md`.
 **Branch baseline:** `origin/feature/nupa-interactive-agent` — `32969827ea197a4154bf7f207b4644d626d53fd7` (verified 2026-12-09; P1 findings in `docs/implementation/phase-01-current-state.md`).
-**Current program status:** P1 is COMPLETE; P2, P3, P5, and P6 are IN PROGRESS; P4 and P7–P9 have not started. Existing implementations are distinguished from phase acceptance.
+**Current program status:** P1 is COMPLETE; P2, P3, P5, P6, and P7 are IN PROGRESS; P4 and P8–P9 have not started. Existing implementations are distinguished from phase acceptance.
 ## Operating rules
 - This document is the authoritative scope/status record. Phase prompts authorize one phase at a time; they do not silently change this master. Keep stable IDs.
 - At phase start, read the latest tracker and branch. Update status to IN PROGRESS, record baseline SHA/date, dependencies and exact scope. Implement, test, fix, record evidence and commit.
@@ -20,7 +20,7 @@
 | P4 | Professional content and evidence | P1; coordinate interfaces with P3 | TBD / Not started | TBD |
 | P5 | Complete visitor experience | P3, P4 (independent design work can start earlier) | IN PROGRESS | Local checkpoint `dea5470`; acceptance record and evidence in [`docs/implementation/phase-05-visitor-experience.md`](implementation/phase-05-visitor-experience.md); G5.3–G5.4 remain open |
 | P6 | Contact and operational workflows | P1; coordinate with P5 | IN PROGRESS | Baseline `1cb752f8a0c49047de2308ae1f19f813225e4e5f`; local implementation checkpoint `b437e28` (not pushed); current phase record [`docs/implementation/phase-06-contact-operations.md`](implementation/phase-06-contact-operations.md) |
-| P7 | Technical refinement | P1; integrate after affected P2–P6 interfaces stabilize | TBD / Not started | TBD |
+| P7 | Technical refinement | P1; integrate after affected P2–P6 interfaces stabilize | IN PROGRESS | Implementation checkpoint `ec8c6e7` (local, not pushed); [`docs/implementation/phase-07-technical-refinement.md`](implementation/phase-07-technical-refinement.md); local evidence update pending commit |
 | P8 | Comprehensive validation | P2–P7 | TBD / Not started | TBD |
 | P9 | Release preparation | P8; required owner approvals | TBD / Not started | TBD |
 
@@ -224,33 +224,34 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 ## P7 — Technical refinement
 **Objective:** Improve maintainability, accessibility, security, discoverability and engineering discipline without a rewrite.
 **Dependencies:** P1; integrate after affected P2–P6 interfaces stabilize
-**Status:** TBD / Not started
+**Status:** IN PROGRESS
+**Start date / baseline SHA:** 2026-12-09 / `22a121dbb2f0cfda3742c12ea0c00258ddaaff80`
 **Starting evidence / findings:** `companion.js` remains a large single module. README still states “no runtime AI and no external integration”; `docs/architecture.md` describes a future AI backend. No `.github/workflows/` files were found. Current Pages/API response checks found no CSP or HSTS.
 ### Task register
 | ID | Requirement | Status | Evidence / notes |
 |---|---|---|---|
-| P7.01 | Targeted modularization of oversized companion.js; clarify responsibilities for voice, context, presentation, recap, state and diagnostics. | TBD / Not started | Module remains monolithic; no Phase 7 refactor performed. |
-| P7.02 | Introduce or update CI for builds, validation, Worker/integration, knowledge, legal and browser smoke tests without paid calls or production secrets. | TBD / Not started | No GitHub Actions workflow found. |
-| P7.03 | Audit live/preview security headers, CSP, frame/referrer/MIME protections and session exposure; implement compatible hardening. | IMPLEMENTED / Validation pending | Read-only responses show MIME/referrer protections and API `X-Frame-Options: DENY`; CSP/HSTS absent. No hardening changes made. |
-| P7.04 | Review public operational artifacts and archive organization; sanitize or relocate safely; no irreversible Git-history rewrite. | TBD / Not started | Repository contains historical `results/`, `tools/`, and `archive/`; a full publication/sanitization inventory was not performed. |
-| P7.05 | Improve crawlable content, canonical URLs, social previews, metadata, sitemap and structured data while preserving existing routes. | IMPLEMENTED / Validation pending | Metadata, social preview, `robots.txt`, and generated sitemap exist and local checks pass; comprehensive SEO/structured-data audit remains open. |
-| P7.06 | Audit keyboard/focus, screen readers, contrast, touch, reduced motion, orientation and zoom; update README and consolidate current architecture/runbooks. | IMPLEMENTED / Validation pending | Scoped axe scan found 0 violations in six states; color contrast remained incomplete. README/architecture docs are stale; other accessibility modes/devices were not comprehensively audited. |
+| P7.01 | Targeted modularization of oversized companion.js; clarify responsibilities for voice, context, presentation, recap, state and diagnostics. | IMPLEMENTED / unit validated | Added state factories, PCM codec and Live usage modules with tests; existing context/presentation/continuity seams are documented. `companion.js` is still 5,557 lines, down from 5,731; this is not a rewrite. |
+| P7.02 | Introduce or update CI for builds, validation, Worker/integration, knowledge, legal and browser smoke tests without paid calls or production secrets. | IMPLEMENTED / hosted validation pending | `.github/workflows/ci.yml` runs root/legal/Worker/retrieval and bounded mocked browser/axe checks with read-only contents permission, no secrets and no deploy. Local commands pass; no hosted Actions result is available. |
+| P7.03 | Audit live/preview security headers, CSP, frame/referrer/MIME protections and session exposure; implement compatible hardening. | IMPLEMENTED / source-local validated | Pages `_headers`, Worker response protections and header/CSP browser assertions cover local API/HTML/UI plus mocked audio/WebSocket paths. No live/preview edge probe was performed; browser storage remains same-origin bearer/session material. |
+| P7.04 | Review public operational artifacts and archive organization; sanitize or relocate safely; no irreversible Git-history rewrite. | IMPLEMENTED / privacy review pending | Existing inventory recorded 541 tracked `results/`, 140 `archive/`, 39 `tools/` and 7 review artifacts. Deployment is explicit-allowlist-only; new root `results/` is ignored. Historical content was preserved, not comprehensively privacy-reviewed or rewritten. |
+| P7.05 | Improve crawlable content, canonical URLs, social previews, metadata, sitemap and structured data while preserving existing routes. | IMPLEMENTED / local validation passed | Homepage/legal canonical and social metadata, Person/WebSite JSON-LD, slash-canonical sitemap and validators pass; hash-router pages are not falsely represented as standalone crawlable URLs. |
+| P7.06 | Audit keyboard/focus, screen readers, contrast, touch, reduced motion, orientation and zoom; update README and consolidate current architecture/runbooks. | IMPLEMENTED / partial validation | Updated README, architecture and historical validation note. Responsive mocks cover five profiles/30 pages with 44px minimum navigation targets; six-state axe scan has 0 violations. 112 color-contrast checks remain `incomplete`; screen-reader, physical-device and 200% zoom checks were not run. |
 
 ### Completion gates
-- [ ] G7.1: Relevant CI runs green without production secrets or auto-deployment.
-- [ ] G7.2: Security hardening verified against audio/WebSocket/UI paths; no new exposure.
-- [ ] G7.3: Accessibility issues remediated or explicitly tracked; SEO links and metadata tested.
-- [ ] G7.4: Current documentation accurately distinguishes deployed, disabled, experimental and historical behavior.
+- [ ] G7.1: Relevant CI runs green without production secrets or auto-deployment. Workflow and test commands are present; hosted result is pending.
+- [ ] G7.2: Security hardening verified against audio/WebSocket/UI paths; no new exposure. Source/local/mock checks pass; live/preview header propagation remains unverified.
+- [x] G7.3: Accessibility issues remediated or explicitly tracked; SEO links and metadata tested. Scoped axe has zero violations; contrast-incomplete and manual/device limitations are tracked in the phase report and I-007.
+- [x] G7.4: Current documentation accurately distinguishes deployed, disabled, experimental and historical behavior. Historical validation and operational records remain dated records, not claims about this candidate.
 
-**Required evidence:** Module map; CI run; security header tests; accessibility and SEO audits; documentation and artifact inventory.
+**Required evidence:** [`docs/implementation/phase-07-technical-refinement.md`](implementation/phase-07-technical-refinement.md); module map; CI workflow (hosted run pending); local security-header/CSP tests; responsive/axe output; SEO checks; repository and documentation boundaries.
 ### Phase completion record
-- Start date / baseline SHA: TBD
-- Completed date / candidate SHA / commits: TBD
-- Test commands, outcomes and artifact links: TBD
-- Gate results and limitations: TBD
-- Open issues / owner actions (IDs from registers): TBD
-- Decision: TBD (complete / blocked / validation pending)
-- Next phase readiness: TBD
+- Start date / baseline SHA: 2026-12-09 / `22a121dbb2f0cfda3742c12ea0c00258ddaaff80`
+- Completed date / candidate SHA / commits: Not complete; implementation checkpoint `ec8c6e7` (`feat: implement Phase 7 technical refinement`, local, not pushed). Evidence/tracker update remains uncommitted.
+- Test commands, outcomes and artifact links: See [`docs/implementation/phase-07-technical-refinement.md`](implementation/phase-07-technical-refinement.md); local ignored output under `dist/audit/mobile-portfolio/`, `dist/audit/nupa-desktop/` and `dist/audit/accessibility/`.
+- Gate results and limitations: G7.1 pending hosted Actions; G7.2 partial at source/local/mock scope; G7.3 and G7.4 pass at documented scoped evidence. Live/preview headers, historical artifact privacy review, color-contrast/manual/device checks remain open. Extended Nupa desktop mock tour-to-project route wait timed out; do not treat the bounded smoke as full journey acceptance.
+- Open issues / owner actions (IDs from registers): I-001–I-007 remain open as applicable; I-008 resolved by the current documentation update. P2/P3/P5/P6 acceptance remains open.
+- Decision: Keep P7 IN PROGRESS / validation pending. No Phase 8, merge, push or deployment.
+- Next phase readiness: P8 not started. Obtain any separate phase authorization and resolve/explicitly preserve the current acceptance boundaries first.
 
 ## P8 — Comprehensive validation
 **Objective:** Verify the integrated candidate, including all cross-phase behavior and release-critical regressions.
@@ -321,10 +322,10 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 | I-002 | P6 / P9 | Historical production notes are superseded in places; Phase 1's 2026-12-09 snapshot shows booking/change/Google writes and retention on, visitor transactional email/reminders/recovery/per-event notifications off; OAuth External/Testing. v2.1 counsel review is unresolved. | Open / owner-dependent | Preserve restricted flags; use the safe cached health snapshot; owner approval is required for reauthorization, legal activation, OAuth publishing, or any capability change. | Phase 1 report; `docs/implementation/phase-06-contact-operations.md`; OAuth readiness record |
 | I-003 | P4 | Authentic project evidence, maturity, outcomes and professional fact verification are not established by source copy alone | Open / owner evidence may be needed | Inventory first; request only specific missing artifacts/fact confirmations | `src/data/projects.js`; Phase 1 report |
 | I-004 | P9 | Production release requires separate authorization; feature is not the deployed Pages source | Gated | Nour after all required acceptance and separate approval | Phase 1 report |
-| I-005 | P3 / P8 | Baseline “Complete portfolio” selected a 7-step highlights itinerary and Projects omitted two of five projects | IN PROGRESS | Candidate now separates 7-step highlights from the 36-step complete itinerary and expands Projects to all five; finish end-to-end scope, skip/resume and voice acceptance before closing | `src/ai-nour/portfolio-presentation.js`; Phase 1 report; P3 engineering record |
+| I-005 | P3 / P8 | Baseline “Complete portfolio” selected a 7-step highlights itinerary and Projects omitted two of five projects | IN PROGRESS | Candidate now separates 7-step highlights from the 36-step complete itinerary and expands Projects to all five; finish end-to-end scope, skip/resume and voice acceptance before closing. The extended mocked desktop suite times out waiting for `/projects/knowledge` after a typed interest during the all-tour scenario; the resulting route was not captured, so investigate rather than infer a product outcome. | `src/ai-nour/portfolio-presentation.js`; `scripts/test-nupa-desktop.mjs`; Phase 1 report; P3 engineering record |
 | I-006 | P5 / P8 | Baseline lacked a dedicated Professional Quick View and recap copy/download; reload continuity was unverified | IN PROGRESS / implementation present, acceptance open | Finish the completed-tour recap/copy/download browser journey, active-session reload/resume, and cross-device deep-link matrix under P5; no real provider or access-key workaround | `src/app/visitor-experience.js`; `src/ai-nour/presentation-continuity.js`; `docs/implementation/phase-05-visitor-experience.md` |
-| I-007 | P7 / P8 | Pages/API responses lack CSP and HSTS; axe color contrast is incomplete; no physical-device accessibility evidence | Open | Review compatible hardening and complete manual/device accessibility audit under P7/P8 | Phase 1 report |
-| I-008 | P7 | README and architecture docs still claim no runtime AI / a future AI backend | Open | Reconcile documentation after current architecture is audited; no Phase 7 docs edit in P1 | `README.md`; `docs/architecture.md` |
+| I-007 | P7 / P8 | Baseline Pages/API lacked CSP/HSTS; live/preview propagation is unverified. Final scoped axe has 0 violations but 112 color-contrast checks are `incomplete`; no physical-device, screen-reader, 200% zoom or manual contrast evidence exists. | IN PROGRESS | Keep current source headers and local tests; later verify an authorized preview/edge without production probing and complete manual/device accessibility review. | Phase 1 report; `docs/implementation/phase-07-technical-refinement.md`; ignored `dist/audit/accessibility/report.json` |
+| I-008 | P7 | README and architecture docs previously claimed no runtime AI / a future AI backend | RESOLVED — current docs updated | Preserve older time-bounded records as history; current README/architecture and validation docs describe the Worker, integrations, CI and deployment boundaries. | `README.md`; `docs/architecture.md`; `docs/validation.md`; Phase 7 report |
 | I-009 | P1 / P8 | Earlier `test:api` depended on absent `ai-nour/.dev.vars`, although the suite uses mock providers. | RESOLVED for local/mock testing | Harness now creates ephemeral mock-only prototype/admin credentials, requires a new isolated D1 path (refuses existing state), verifies the loopback port is free and its random admin token before use, explicitly supplies `/dev/null` to Wrangler, and disables default dotenv/process-environment import; `test:api` passed 23/23 without loading developer/production secrets. This does not provide a Gemini credential. | `ai-nour/scripts/test-api.mjs`; `dist/audit/phase2-window-20261209/api-tests.json` |
 
 ## Decision and change log
@@ -338,6 +339,7 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 | 2026-12-09 | D-006 | P3 | Authorize Phase 3 implementation and validation only on `feature/nupa-interactive-agent`. Continue safe independent source/mock work while P2 real-provider/device gates remain open; do not begin P4 or deploy. | Owner Phase 3 authorization |
 | 2026-12-09 | D-007 | P5 | Authorize local visitor-experience implementation and validation only. Keep P2/P3 acceptance gates open, P4 not started, and do not begin P6, merge, or deploy. | Owner Phase 5 prompt |
 | 2026-12-09 | D-008 | P6 | Authorize Phase 6 implementation and isolated validation on `feature/nupa-interactive-agent`. Preserve restricted production flags; no real email, calendar/CRM writes, spending increase, merge, or deployment. | Owner Phase 6 prompt |
+| 2026-12-09 | D-009 | P7 | Authorize Phase 7 technical refinement and local/mock validation only on `feature/nupa-interactive-agent`. No production probes or mutations, provider spend, secret use in CI, push, merge, Phase 8, or deployment. Preserve earlier-phase acceptance gates and historical artifacts. | Owner Phase 7 prompt; Phase 7 evidence record |
 
 ## Handoff checklist (every phase)
 - [ ] Update dashboard, task statuses and phase completion record.
