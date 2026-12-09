@@ -1,0 +1,342 @@
+# Nour OS & Nupa — Master implementation tracker
+**Version:** 1.0 | **Initialized:** 2026-12-09 | **Owner:** Nour Chkair
+**Canonical file:** `docs/nour-os-master-implementation.md`.
+**Branch baseline:** `origin/feature/nupa-interactive-agent` — `32969827ea197a4154bf7f207b4644d626d53fd7` (verified 2026-12-09; P1 findings in `docs/implementation/phase-01-current-state.md`).
+**Current program status:** 1/9 phases signed off under this tracker. P1 is complete; P2–P9 remain not started. Existing implementations are distinguished from phase acceptance.
+## Operating rules
+- This document is the authoritative scope/status record. Phase prompts authorize one phase at a time; they do not silently change this master. Keep stable IDs.
+- At phase start, read the latest tracker and branch. Update status to IN PROGRESS, record baseline SHA/date, dependencies and exact scope. Implement, test, fix, record evidence and commit.
+- At phase end, update task rows, gate outcomes, evidence, unresolved items, commit(s), and the dashboard. Report the updated tracker and phase outcome. Do not start a subsequent phase until its own prompt is issued.
+- Resolve blockers independently; do safe independent work if blocked. Never mark a mandatory gate complete without evidence. Escalate only owner-dependent items with precise action and attempted alternatives.
+- Status vocabulary: TBD / Not started; IN PROGRESS; IMPLEMENTED / Validation pending; BLOCKED; COMPLETE (all mandatory gates met); N/A (explicit approved reason). Historical evidence is not new completion.
+- Production deployment, restricted integrations, financial increases, irreversible actions and public release of unapproved private content require separate authorization. Maintain existing spending, consent, ownership, privacy, rate-limit and protected-action boundaries.
+- Preserve commercial positioning, immersive design, independent browsing, EN/FR, accessibility and existing infrastructure. No invented professional facts or project evidence.
+## Phase dashboard
+| Phase | Scope | Depends on | Status | Evidence / commit |
+|---|---|---|---|---|
+| P1 | Current-state verification | None | COMPLETE | `docs/implementation/phase-01-current-state.md`; feature baseline `32969827ea197a4154bf7f207b4644d626d53fd7`; checkpoint commit recorded after creation |
+| P2 | Conversational reliability | P1 | TBD / Not started | TBD |
+| P3 | Presentation and contextual intelligence | P1; P2 for voice-dependent acceptance | TBD / Not started | TBD |
+| P4 | Professional content and evidence | P1; coordinate interfaces with P3 | TBD / Not started | TBD |
+| P5 | Complete visitor experience | P3, P4 (independent design work can start earlier) | TBD / Not started | TBD |
+| P6 | Contact and operational workflows | P1; coordinate with P5 | TBD / Not started | TBD |
+| P7 | Technical refinement | P1; integrate after affected P2–P6 interfaces stabilize | TBD / Not started | TBD |
+| P8 | Comprehensive validation | P2–P7 | TBD / Not started | TBD |
+| P9 | Release preparation | P8; required owner approvals | TBD / Not started | TBD |
+
+## Reviewed baseline and references
+The prior review is a starting point only. P1 rechecked the feature branch and current production configuration; see the Phase 1 evidence report.
+- [Reviewed commit](https://github.com/Nourchkair/myportfolio/commit/32969827ea197a4154bf7f207b4644d626d53fd7)
+- [Engineering record](https://github.com/Nourchkair/myportfolio/blob/32969827ea197a4154bf7f207b4644d626d53fd7/docs/nupa-interactive-agent.md)
+- [Presentation scopes](https://github.com/Nourchkair/myportfolio/blob/32969827ea197a4154bf7f207b4644d626d53fd7/src/ai-nour/portfolio-presentation.js) · [Project fit](https://github.com/Nourchkair/myportfolio/blob/32969827ea197a4154bf7f207b4644d626d53fd7/src/ai-nour/project-fit.js) · [Verified actions](https://github.com/Nourchkair/myportfolio/blob/32969827ea197a4154bf7f207b4644d626d53fd7/src/ai-nour/portfolio-actions.js)
+- [Voice watchdog](https://github.com/Nourchkair/myportfolio/blob/32969827ea197a4154bf7f207b4644d626d53fd7/ai-nour/src/live/response-watch.js) · [Companion](https://github.com/Nourchkair/myportfolio/blob/32969827ea197a4154bf7f207b4644d626d53fd7/src/ai-nour/companion.js) · [Production configuration](https://github.com/Nourchkair/myportfolio/blob/32969827ea197a4154bf7f207b4644d626d53fd7/ai-nour/wrangler.production.toml)
+- [Contact UI](https://github.com/Nourchkair/myportfolio/blob/32969827ea197a4154bf7f207b4644d626d53fd7/src/ai-nour/receptionist-ui.js) · [Project data](https://github.com/Nourchkair/myportfolio/blob/32969827ea197a4154bf7f207b4644d626d53fd7/src/data/projects.js) · [README](https://github.com/Nourchkair/myportfolio/blob/32969827ea197a4154bf7f207b4644d626d53fd7/README.md)
+
+## P1 — Current-state verification
+**Objective:** Establish the exact current branch, evidence baseline and remaining scope.
+**Dependencies:** None
+**Status:** COMPLETE
+**Starting evidence / findings:** Feature branch `32969827ea197a4154bf7f207b4644d626d53fd7`, 8 commits ahead / 0 behind `origin/main` (`fab70007...`), 40 changed paths. Full evidence reconciliation is in [`docs/implementation/phase-01-current-state.md`](implementation/phase-01-current-state.md).
+### Task register
+| ID | Requirement | Status | Evidence / notes |
+|---|---|---|---|
+| P1.01 | Fetch and inspect latest feature branch, main, working tree and subsequent commits; preserve unrelated work. | COMPLETE | Fetched `origin`; feature HEAD = supplied reviewed SHA; clean at start; 0 commits since review; feature is 8 ahead / 0 behind `origin/main` (`fab70007...`). |
+| P1.02 | Compare current implementation with the findings in this master; map existing, missing and superseded functionality. | COMPLETE | Nine-phase evidence reconciliation in `docs/implementation/phase-01-current-state.md`; existing code is not conflated with phase acceptance. |
+| P1.03 | Run existing portfolio, Worker, legal, build and relevant browser checks; record exact commands and results. | COMPLETE | Root 310/310; Worker 263/263; CRM 32/32; lifecycle 54/54; sequential legal 72/72 after a parallel `dist/` rebuild race; build/retrieval, consent 12/12, browser mocks and scoped axe scan recorded. `test:api` blocked by absent local `.dev.vars`; no secrets copied. |
+| P1.04 | Trace voice, navigation, presentation, contact and content architecture; identify dependencies and risk. | COMPLETE | See phase report and `docs/nupa-interactive-agent.md`; current scope discrepancy, recap boundary, evidence gaps, stale docs and external acceptance dependencies recorded. |
+| P1.05 | Verify current feature flags, authorized test environments and known external release gates without changing production. | COMPLETE | 2026-12-09 public/admin GET checks; effective Live/gateway off; Contact/booking and retention/email states distinguished. No app-level data write or synthetic test; health GET performed Google status reads and may have exchanged an access token. |
+| P1.06 | Create baseline checkpoint; update all nine phase statuses only where current evidence supports it. | COMPLETE | Phase report and this tracker are the Phase 1 checkpoint; P2–P9 remain not started, with task-level implementation/validation evidence only. |
+
+### Completion gates
+- [x] G1.1: Record exact branch and commit, scope delta, baseline test outcomes and unresolved issues.
+- [x] G1.2: Distinguish historical documentation, inspected source, mocked results and live evidence.
+- [x] G1.3: Resolve baseline failures where feasible; identify affected dependent work and safe independent tasks. Local suites passed; credential-file and provider/device limitations are documented without unsafe workarounds.
+
+**Required evidence:** Commit baseline; test logs; scope reconciliation; environment/flag matrix.
+### Phase completion record
+- Start date / baseline SHA: 2026-12-09 / `32969827ea197a4154bf7f207b4644d626d53fd7`
+- Completed date / candidate SHA / commits: 2026-12-09 / documentation-only checkpoint on this baseline; exact commit recorded after commit creation.
+- Test commands, outcomes and artifact links: [`docs/implementation/phase-01-current-state.md`](implementation/phase-01-current-state.md); consent summary `ai-nour/results/phase1-current-state/consent-tests.json`; browser artifacts are ignored under `dist/audit/phase1-current-state/`.
+- Gate results and limitations: G1.1–G1.3 complete. `npm --prefix ai-nour run test:api` is blocked by missing local `.dev.vars`; physical-device and real-provider evidence is unavailable and separately gated.
+- Open issues / owner actions (IDs from registers): I-001–I-009; see cross-phase issue register.
+- Decision: COMPLETE (P1 only).
+- Next phase readiness: P2–P9 not started. Future prompt required; real-provider/device acceptance needs separate authorization.
+
+## P2 — Conversational reliability
+**Objective:** Make every normal spoken turn complete naturally; preserve safe recovery, playback and turn ownership.
+**Dependencies:** P1
+**Status:** TBD / Not started
+**Starting evidence / findings:** Endpoint evidence, watchdogs and limited `NEED_MORE_INPUT` recovery exist with unit/mock coverage. Prior real-provider smoke and unreproduced incident are historical only. Current public metadata reports `live_enabled:false` and `voiceGateway:false`; see Phase 1 report.
+### Task register
+| ID | Requirement | Status | Evidence / notes |
+|---|---|---|---|
+| P2.01 | Reproduce the question-then-silence symptom; correlate browser capture, endpoint, gateway, provider, tools and playback. | BLOCKED | Original production symptom not reproduced; current public Live/gateway is off. Requires a separately authorized provider/device window. |
+| P2.02 | Compare automatic endpointing and legacy behavior; investigate PCM after end signals, generationComplete vs turnComplete and missing boundaries. | IMPLEMENTED / Validation pending | Negotiated endpoint evidence and bounded response watch exist; prior source/mock findings are documented. No current real-provider comparison; production effective Live is off. |
+| P2.03 | Verify deadlines, ordered turn ownership, fences, tool completion, persistence, cancellation and reconnection; resolve confirmed stalls. | IMPLEMENTED / Validation pending | Deadline/fence/lease/receipt paths have unit and isolated gateway coverage. Full mixed-modality/provider/device timing and fault matrix remains open. |
+| P2.04 | Implement bounded recovery only where original input and non-duplication are established; otherwise show an accurate failure/text path. | IMPLEMENTED / Validation pending | One bounded recovery is gated on explicit no-answer evidence; ambiguous timeout/disconnect uses failure/text path. Mock tests only. |
+| P2.05 | Measure speech-end to audible onset, interruption to silence, completion and failures; test EN/FR, quiet speech, pauses, noise and multi-turn sessions. | BLOCKED | Browser scheduling/local socket timings are not audible/provider latency; requires authorized provider and physical-device measurements. |
+| P2.06 | Validate candidate configuration in authorized isolated real-provider/device tests; document production flag recommendation without enabling it. | BLOCKED | Test window/spend authorization and physical-device acceptance remain outstanding; production Live/gateway is currently unavailable. |
+
+### Completion gates
+- [ ] G2.1: No missed/nudged normal turns, duplicate recovery or stale audio in controlled suite.
+- [ ] G2.2: Target p50 ≤1.5 s and p95 ≤2.5 s for healthy simple turns, subject to measured feasibility; report failures and sample size.
+- [ ] G2.3: Run 120 controlled real-provider normal turns plus separate fault/interruption and extended unscripted cases; physical-device gaps remain explicit release gates.
+- [ ] G2.4: Existing cost, session, privacy and security safeguards pass.
+
+**Required evidence:** Correlated traces; endpoint comparison; latency/failure table; regression and real-provider logs.
+### Phase completion record
+- Start date / baseline SHA: TBD
+- Completed date / candidate SHA / commits: TBD
+- Test commands, outcomes and artifact links: TBD
+- Gate results and limitations: TBD
+- Open issues / owner actions (IDs from registers): TBD
+- Decision: TBD (complete / blocked / validation pending)
+- Next phase readiness: TBD
+
+## P3 — Presentation and contextual intelligence
+**Objective:** Deliver accurate, adaptive guidance across text, voice and presentation modes.
+**Dependencies:** P1; P2 for voice-dependent acceptance
+**Status:** TBD / Not started
+**Starting evidence / findings:** Presentation chooser, project fit, recap and verified action executor exist. The `all` presentation still resolves to a seven-step highlights itinerary rather than all 31 semantic segments. See Phase 1 report and source references below.
+### Task register
+| ID | Requirement | Status | Evidence / notes |
+|---|---|---|---|
+| P3.01 | Verify all route/view/target outcomes and cancellation; prevent false success claims and stale actions. Retain shared verified executor. | IMPLEMENTED / Validation pending | Shared verified executor and 67-destination mock desktop run passed; this does not establish every real conversation or provider outcome. |
+| P3.02 | Correct Quick introduction, About & Journey, This project, Personalized and Complete portfolio scopes; distinguish highlights from comprehensive coverage. | BLOCKED | `createPortfolioPresentation('all')` creates 31 segments, but `shortPortfolioPresentation('all')` selects six core steps plus one workflow overview. Scope contract is not satisfied. |
+| P3.03 | Extend semantic + deterministic intent and dynamic project-fit ranking; support pivots after a project is covered, exclusions and multi-section explanations. | IMPLEMENTED / Validation pending | `project-fit.js`, `visual-intent.js`, and fixtures exist; held-out bilingual accuracy and post-coverage pivots are not measured comprehensively. |
+| P3.04 | Improve evidence-based hiring/business/technical fit; acknowledge unsupported qualifications; preserve business-oriented positioning. | IMPLEMENTED / Validation pending | Grounded contribution/business prompts and source content exist; no new owner fact audit or held-out fit evaluation was performed. |
+| P3.05 | Unify presentation entry/controller, narration cues and controls; synchronize visuals, interruptions, manual navigation and resume. | IMPLEMENTED / Validation pending | Shared presentation plans/renderer and browser mock controls exist; real speech/audio synchronization is not established. |
+| P3.06 | Show remaining voice allowance and duration estimates; preserve cursor, interests, coverage and context when continuing in text. | IMPLEMENTED / Validation pending | Allowance/status and in-session tour state exist; durable cross-reload recap/progress and effective production voice are not verified. |
+
+### Completion gates
+- [ ] G3.1: All explicit valid destinations verified in controlled tests; zero false success, stale overrides or movement on explicit opt-outs.
+- [ ] G3.2: Use held-out bilingual intent cases: ≥90% appropriate implicit initiative and ≥95% no unnecessary movement as provisional gates; 100% explicit no-move.
+- [ ] G3.3: Each scope delivers its advertised coverage; adaptive pivots, skip/resume and voice-to-text continuity verified.
+- [ ] G3.4: Native speech limitations and actual real-provider progression documented; no unsupported claims.
+
+**Required evidence:** Scope coverage matrix; held-out intent results; route/visibility tests; real conversation and transition evidence.
+### Phase completion record
+- Start date / baseline SHA: TBD
+- Completed date / candidate SHA / commits: TBD
+- Test commands, outcomes and artifact links: TBD
+- Gate results and limitations: TBD
+- Open issues / owner actions (IDs from registers): TBD
+- Decision: TBD (complete / blocked / validation pending)
+- Next phase readiness: TBD
+
+## P4 — Professional content and evidence
+**Objective:** Make the portfolio credible, accurate and grounded in demonstrable individual contributions.
+**Dependencies:** P1; coordinate interfaces with P3
+**Status:** TBD / Not started
+**Starting evidence / findings:** Five projects are intentionally selected and have overview, contribution and workflow source fields. Current evidence/maturity and public-safe Nupa case-study decisions remain unaudited.
+### Task register
+| ID | Requirement | Status | Evidence / notes |
+|---|---|---|---|
+| P4.01 | Evaluate a Nour OS/Nupa case study as a sixth project or separate section; preserve deliberate five-project structure unless justified. | TBD / Not started | Current validator enforces five projects. No sixth-project/separate-section decision is evidenced. |
+| P4.02 | Write public-safe case study of purpose, architecture, context, presentation, contact, spending and authorization safeguards; expose only approved facts. | TBD / Not started | Engineering/release records exist, but no public portfolio case study was found or authored in P1. |
+| P4.03 | Audit all five projects: business problem, solution, value, personal contribution, maturity, demonstrated functionality, outcomes and limitations. | IMPLEMENTED / Validation pending | Source has overview/value/contribution fields for five projects; evidence, maturity, measured outcomes, and individual/team boundaries need an owner-grounded audit. |
+| P4.04 | Integrate actual sanitized screenshots, demos, outputs or links where authorized; retain aesthetic covers and interactive workflows. | TBD / Not started | Existing covers and conceptual interactive flows are not by themselves authentic product-output evidence; no new evidence was integrated. |
+| P4.05 | Centralize stable professional facts, project/evidence IDs and EN/FR content; derive grounding, presentation summaries and project-fit metadata where practical. | IMPLEMENTED / Validation pending | Data/i18n sources feed presentation and the 108-chunk knowledge corpus; no unified evidence-ID catalog or source-conflict audit exists. |
+| P4.06 | Add validation for conflicts, translations, broken links, stale corpus, unsupported claims and target references; verify résumé consistency; flag facts needing owner confirmation. | IMPLEMENTED / Validation pending | Existing site/legal/content/route validators cover selected structure and locale checks; full cross-source claim/link/corpus/résumé validation is not established. |
+
+### Completion gates
+- [ ] G4.1: All public evidence is authentic, authorized and accurately labeled; no fabricated metrics, screenshots, testimonials or deployment claims.
+- [ ] G4.2: Each project distinguishes Nour’s work from team/system scope and intended from measured value.
+- [ ] G4.3: Nupa retrieves and displays relevant approved evidence and explains its own public architecture.
+- [ ] G4.4: EN/FR sources and derived content agree; unresolved fact/evidence requests are tracked, not guessed.
+
+**Required evidence:** Evidence inventory; content source map; case study; fact/translation validation; owner evidence requests if needed.
+### Phase completion record
+- Start date / baseline SHA: TBD
+- Completed date / candidate SHA / commits: TBD
+- Test commands, outcomes and artifact links: TBD
+- Gate results and limitations: TBD
+- Open issues / owner actions (IDs from registers): TBD
+- Decision: TBD (complete / blocked / validation pending)
+- Next phase readiness: TBD
+
+## P5 — Complete visitor experience
+**Objective:** Make independent browsing, conversation and presentations feel cohesive, fast and useful.
+**Dependencies:** P3, P4 (independent design work can start earlier)
+**Status:** TBD / Not started
+**Starting evidence / findings:** Optional Nupa entry, immersive navigation, and active tour recap exist. `appendPortfolioRecap()` pushes to in-memory `state.messages`; reload persistence is not demonstrated.
+### Task register
+| ID | Requirement | Status | Evidence / notes |
+|---|---|---|---|
+| P5.01 | Audit first-time arrival, discoverability, onboarding and professional value within 20–30 seconds; preserve immersive identity and optional AI. | IMPLEMENTED / Validation pending | Optional Nupa and independent portfolio entry exist; no visitor study or timed value assessment was run. |
+| P5.02 | Implement accessible Professional Quick View with verified positioning, achievements, capabilities, projects, résumé and contact. | TBD / Not started | No dedicated Quick View was found. Existing Me/Contact/resume surfaces are separate. |
+| P5.03 | Refine transitions among browsing, text, voice, presentation, contextual questions, workflows and contact without losing relevant context. | IMPLEMENTED / Validation pending | Shared session/UI transitions and mocked interactions exist; cross-reload/context recovery and real Live are not accepted. |
+| P5.04 | Expand personalized recap using actual interests, confirmed coverage, contributions, evidence and links; include copy/local download and résumé access. | IMPLEMENTED / Validation pending | Recap uses stated priority, covered steps, contribution and project/workflow links; copy/download action was not found. |
+| P5.05 | Validate recap and progress continuity after reload, session recovery, interruption and voice exhaustion within retention boundaries. | BLOCKED | Recap is appended only to frontend memory in the inspected path; reload persistence/continuity is unverified and likely absent. |
+| P5.06 | Improve direct links and sharing for overview, experience, projects, workflows and case study; preserve legacy deep links. | IMPLEMENTED / Validation pending | Canonical/deep routes and legacy aliases exist; browser navigation coverage is partial and no Nupa case-study route exists. |
+
+### Completion gates
+- [ ] G5.1: Visitor can access core professional value quickly without AI, consent or a mandatory tour.
+- [ ] G5.2: Quick View is responsive, accessible and consistent with canonical facts.
+- [ ] G5.3: Recaps reflect confirmed content, not invented interests or outcomes; copy/download remains user-controlled.
+- [ ] G5.4: Transitions and shared links work across desktop/mobile; no accidental external writes or new profiling.
+
+**Required evidence:** Visitor journey tests; before/after captures; Quick View and recap acceptance; deep-link matrix.
+### Phase completion record
+- Start date / baseline SHA: TBD
+- Completed date / candidate SHA / commits: TBD
+- Test commands, outcomes and artifact links: TBD
+- Gate results and limitations: TBD
+- Open issues / owner actions (IDs from registers): TBD
+- Decision: TBD (complete / blocked / validation pending)
+- Next phase readiness: TBD
+
+## P6 — Contact and operational workflows
+**Objective:** Complete the trustworthy inquiry and appointment experience, independently of AI availability.
+**Dependencies:** P1; coordinate with P5
+**Status:** TBD / Not started
+**Starting evidence / findings:** Current authenticated GETs (2026-12-09) supersede the dated production snapshots for runtime flags: public inquiry/availability/booking/changes and Google writes are enabled; visitor transaction email/reminders/recovery/per-event owner notifications are off; aggregate owner summaries and database-only retention are on. OAuth mode is External/Testing.
+### Task register
+| ID | Requirement | Status | Evidence / notes |
+|---|---|---|---|
+| P6.01 | Verify current booking, email, reminders, recovery, invitations and OAuth capability state; reconcile all UI copy with actual flags. | IMPLEMENTED / Validation pending | Current flags and integration health were read-only checked; UI copy and external OAuth lifecycle were not exhaustively compared. |
+| P6.02 | Improve verified booking confirmations: date/time/timezone, duration, status, reference, Meet link and applicable change/cancel options; consider local ICS. | IMPLEMENTED / Validation pending | Booking/receptionist UI and service workflows exist; isolated CRM tests pass, but no end-to-end visitor booking/confirmation acceptance was run. |
+| P6.03 | Complete authorized email/recovery/reminder readiness: consent, deduplication, webhooks, delivery failure, retention and tests; keep restricted live flags off. | IMPLEMENTED / Validation pending | Consent/lifecycle/CRM tests exist; current restricted visitor email/reminder/recovery flags are off. Resend health is unverified and no provider delivery occurred. |
+| P6.04 | Investigate OAuth Testing/refresh lifecycle, scopes, calendar and Sheets readiness; implement safe failure detection and reauthorization guidance. | BLOCKED | Current mode remains `external-testing`; health reports Google OAuth/Calendar/Sheets operational, but future token validity, publication and full scope lifecycle are not verified here. |
+| P6.05 | Ensure independent Contact, LinkedIn and résumé access despite AI outages or exhausted budgets; preserve first-party confirmation for mutations. | IMPLEMENTED / Validation pending | Standalone Contact controller, LinkedIn and résumé link exist; independent outage behavior was not exercised in this baseline. |
+| P6.06 | Improve actionable operator failure awareness for AI, bookings, OAuth, CRM, email, retention and reservations without visitor PII. | IMPLEMENTED / Validation pending | Admin health/status and privacy/notification endpoints exist; only summary GETs were inspected and no operator incident workflow was exercised. |
+
+### Completion gates
+- [ ] G6.1: Interface does not promise unavailable email, invitation or recovery features; pending is not confirmed.
+- [ ] G6.2: All mutation paths require verified authority and explicit first-party confirmation.
+- [ ] G6.3: Mock/isolated tests cover failure and duplicate operations; live authorization and legal dependencies are explicitly recorded.
+- [ ] G6.4: Independent contact fallback works; alerts do not leak personal data.
+
+**Required evidence:** Capability matrix; booking/notification tests; OAuth assessment; alert and fallback evidence; owner approvals list.
+### Phase completion record
+- Start date / baseline SHA: TBD
+- Completed date / candidate SHA / commits: TBD
+- Test commands, outcomes and artifact links: TBD
+- Gate results and limitations: TBD
+- Open issues / owner actions (IDs from registers): TBD
+- Decision: TBD (complete / blocked / validation pending)
+- Next phase readiness: TBD
+
+## P7 — Technical refinement
+**Objective:** Improve maintainability, accessibility, security, discoverability and engineering discipline without a rewrite.
+**Dependencies:** P1; integrate after affected P2–P6 interfaces stabilize
+**Status:** TBD / Not started
+**Starting evidence / findings:** `companion.js` remains a large single module. README still states “no runtime AI and no external integration”; `docs/architecture.md` describes a future AI backend. No `.github/workflows/` files were found. Current Pages/API response checks found no CSP or HSTS.
+### Task register
+| ID | Requirement | Status | Evidence / notes |
+|---|---|---|---|
+| P7.01 | Targeted modularization of oversized companion.js; clarify responsibilities for voice, context, presentation, recap, state and diagnostics. | TBD / Not started | Module remains monolithic; no Phase 7 refactor performed. |
+| P7.02 | Introduce or update CI for builds, validation, Worker/integration, knowledge, legal and browser smoke tests without paid calls or production secrets. | TBD / Not started | No GitHub Actions workflow found. |
+| P7.03 | Audit live/preview security headers, CSP, frame/referrer/MIME protections and session exposure; implement compatible hardening. | IMPLEMENTED / Validation pending | Read-only responses show MIME/referrer protections and API `X-Frame-Options: DENY`; CSP/HSTS absent. No hardening changes made. |
+| P7.04 | Review public operational artifacts and archive organization; sanitize or relocate safely; no irreversible Git-history rewrite. | TBD / Not started | Repository contains historical `results/`, `tools/`, and `archive/`; a full publication/sanitization inventory was not performed. |
+| P7.05 | Improve crawlable content, canonical URLs, social previews, metadata, sitemap and structured data while preserving existing routes. | IMPLEMENTED / Validation pending | Metadata, social preview, `robots.txt`, and generated sitemap exist and local checks pass; comprehensive SEO/structured-data audit remains open. |
+| P7.06 | Audit keyboard/focus, screen readers, contrast, touch, reduced motion, orientation and zoom; update README and consolidate current architecture/runbooks. | IMPLEMENTED / Validation pending | Scoped axe scan found 0 violations in six states; color contrast remained incomplete. README/architecture docs are stale; other accessibility modes/devices were not comprehensively audited. |
+
+### Completion gates
+- [ ] G7.1: Relevant CI runs green without production secrets or auto-deployment.
+- [ ] G7.2: Security hardening verified against audio/WebSocket/UI paths; no new exposure.
+- [ ] G7.3: Accessibility issues remediated or explicitly tracked; SEO links and metadata tested.
+- [ ] G7.4: Current documentation accurately distinguishes deployed, disabled, experimental and historical behavior.
+
+**Required evidence:** Module map; CI run; security header tests; accessibility and SEO audits; documentation and artifact inventory.
+### Phase completion record
+- Start date / baseline SHA: TBD
+- Completed date / candidate SHA / commits: TBD
+- Test commands, outcomes and artifact links: TBD
+- Gate results and limitations: TBD
+- Open issues / owner actions (IDs from registers): TBD
+- Decision: TBD (complete / blocked / validation pending)
+- Next phase readiness: TBD
+
+## P8 — Comprehensive validation
+**Objective:** Verify the integrated candidate, including all cross-phase behavior and release-critical regressions.
+**Dependencies:** P2–P7
+**Status:** TBD / Not started
+**Starting evidence / findings:** Current local suite results and mock browser checks are in the P1 report. They do not constitute the integrated P8 gate, held-out intent evaluation, real-provider acceptance, or physical-device coverage.
+### Task register
+| ID | Requirement | Status | Evidence / notes |
+|---|---|---|---|
+| P8.01 | Run complete portfolio, Worker, build, legal, content and security/privacy/booking/CRM/budget/lease suites on exact candidate. | IMPLEMENTED / Validation pending | Current root/Worker/build/legal/CRM/lifecycle/retrieval/consent baseline passes; credential-file API suite and full candidate matrix remain incomplete. |
+| P8.02 | Run isolated Worker/D1 and browser fault injection: endpoint, tools, playback, transition, retry, cancellation, stale context and failure states. | IMPLEMENTED / Validation pending | Existing unit/gateway and browser mock suites cover selected faults; no integrated complete matrix was run in P1. |
+| P8.03 | Evaluate held-out EN/FR visual and professional-fit intents; cover all routes, five projects, workflows, six Journey chapters and case study/Quick View. | TBD / Not started | Deterministic fixtures are regression evidence, not held-out evaluation; Quick View/case study are absent. |
+| P8.04 | Complete controlled real-provider normal/fault turns and extended unscripted conversations; compare endpoint configurations and measure latency/cost. | BLOCKED | Requires separately authorized provider test window, spend ceiling, and test of an effectively disabled production feature only in an approved isolated environment. |
+| P8.05 | Run desktop Chrome/Safari/Aside, iPhone Safari, Android Chrome and audio-device tests where available; verify text fallback, accessibility and responsive layout. | BLOCKED | Current browser checks are headless Chromium mocks; no physical Safari/phone/audio-device evidence was collected. |
+| P8.06 | Validate end-to-end visitor journey, scope accuracy, evidence, recaps, deep links and Contact; resolve regressions and rerun affected suites. | IMPLEMENTED / Validation pending | Partial route, contact, presentation, and mobile flows are covered by existing mocks; all-scope tour, reload recap, and integrated acceptance remain open. |
+
+### Completion gates
+- [ ] G8.1: All mandatory tests and gates from earlier phases are satisfied on the candidate, or explicitly remain blocked; no silent waivers.
+- [ ] G8.2: Report sample sizes, p50/p95/worst latency, failures, cost and measured versus estimated values.
+- [ ] G8.3: Distinguish mocks, headless emulation, real provider, physical devices and production.
+- [ ] G8.4: No duplicate external writes, false success, stale overrides, security or budget regressions.
+
+**Required evidence:** Integrated test matrix; exact candidate SHA; raw/sanitized evidence paths; defects and retests; release-gate report.
+### Phase completion record
+- Start date / baseline SHA: TBD
+- Completed date / candidate SHA / commits: TBD
+- Test commands, outcomes and artifact links: TBD
+- Gate results and limitations: TBD
+- Open issues / owner actions (IDs from registers): TBD
+- Decision: TBD (complete / blocked / validation pending)
+- Next phase readiness: TBD
+
+## P9 — Release preparation
+**Objective:** Prepare a compatible, controlled release and obtain separate production authorization.
+**Dependencies:** P8; required owner approvals
+**Status:** TBD / Not started
+**Starting evidence / findings:** Production release is not authorized by this document. Phase 1 read-only metadata identifies deployed Pages on `main` and a separate Worker version; neither proves this feature branch is deployed or establishes a tested pair.
+### Task register
+| ID | Requirement | Status | Evidence / notes |
+|---|---|---|---|
+| P9.01 | Review final branch, changes, commit checkpoints, documentation and known limitations; ensure clean candidate and no unrelated modifications. | TBD / Not started | P1 verified the starting branch/worktree and records limitations; no final release candidate review was performed. |
+| P9.02 | Verify Pages/Worker protocol compatibility, flags, migrations, secrets and environment isolation; record prior deployment IDs privately. | IMPLEMENTED / Validation pending | Public/admin flags and read-only deployment metadata were checked; no compatible-pair/migration/secret audit or release pairing was performed. |
+| P9.03 | Prepare rollout sequence, approved cohort/preview, monitoring, rollback thresholds and compatible-pair rollback procedure. | IMPLEMENTED / Validation pending | Historical engineering docs contain rollout/rollback guidance; no current approved cohort or final runbook was prepared. |
+| P9.04 | Verify release gates: provider/device acceptance, security/privacy/financial controls, integration permissions and relevant legal review. | BLOCKED | Provider/device acceptance remains absent; current live/effective gateway is off and external acceptance/approval is required. |
+| P9.05 | Prepare exact deployment instructions and post-deploy smoke matrix for voice, navigation, presentation, consent, budgets and Contact. | IMPLEMENTED / Validation pending | Prior docs include instructions, but they are not a current tested feature-branch deployment matrix. |
+| P9.06 | Report readiness and remaining owner-dependent actions; deploy/merge to production only after separate explicit authorization and perform authorized verification. | BLOCKED | No production authorization for this feature branch; no merge/deployment was performed. |
+
+### Completion gates
+- [ ] G9.1: Candidate SHA, tested pair and release evidence are recorded; all mandatory promotion gates are met.
+- [ ] G9.2: Production authorization is explicit, separate and recorded before deployment.
+- [ ] G9.3: Rollback and monitoring are ready; no database/consent/CRM record rollback as a shortcut.
+- [ ] G9.4: Distinguish READY FOR APPROVAL from DEPLOYED/VERIFIED; no completion claim for unmet release work.
+
+**Required evidence:** Release checklist; approvals; deployment/rollback runbook; final status and post-deploy evidence if authorized.
+### Phase completion record
+- Start date / baseline SHA: TBD
+- Completed date / candidate SHA / commits: TBD
+- Test commands, outcomes and artifact links: TBD
+- Gate results and limitations: TBD
+- Open issues / owner actions (IDs from registers): TBD
+- Decision: TBD (complete / blocked / validation pending)
+- Next phase readiness: TBD
+
+## Cross-phase issue register
+| ID | Phase / task | Issue, impact and dependency | Status | Next action / owner | Evidence |
+|---|---|---|---|---|---|
+| I-001 | P2 / P8 | Original production missed-response incident not reproduced; current public effective Live and gateway are off; no real-provider/device acceptance | BLOCKED | Obtain separate test-window/spend authorization and owner participation before provider/device work | Phase 1 report; `docs/nupa-interactive-agent.md` |
+| I-002 | P6 / P9 | Historical production notes are superseded in places; current authenticated reads show booking/change/Google writes and retention on, visitor transactional email/reminders/recovery/per-event notifications off; OAuth External/Testing | Open / recheck | Reconcile user-facing copy and OAuth lifecycle under P6; do not enable restricted flags without approval | Phase 1 report; dated `docs/phase-2.9-v1.9-release-readiness.md` |
+| I-003 | P4 | Authentic project evidence, maturity, outcomes and professional fact verification are not established by source copy alone | Open / owner evidence may be needed | Inventory first; request only specific missing artifacts/fact confirmations | `src/data/projects.js`; Phase 1 report |
+| I-004 | P9 | Production release requires separate authorization; feature is not the deployed Pages source | Gated | Nour after all required acceptance and separate approval | Phase 1 report |
+| I-005 | P3 / P8 | “Complete portfolio” advertises all but currently selects a 7-step highlights path instead of all 31 semantic segments | Open / implementation gap | Correct or relabel only under an authorized P3 prompt; add explicit coverage matrix | `src/ai-nour/portfolio-presentation.js`; Phase 1 report |
+| I-006 | P5 / P8 | No dedicated Professional Quick View; recap append is frontend-memory only and copy/download was not found | Open / implementation and acceptance | Address only under P5; verify reload/session boundaries | `src/ai-nour/companion.js`; Phase 1 report |
+| I-007 | P7 / P8 | Pages/API responses lack CSP and HSTS; axe color contrast is incomplete; no physical-device accessibility evidence | Open | Review compatible hardening and complete manual/device accessibility audit under P7/P8 | Phase 1 report |
+| I-008 | P7 | README and architecture docs still claim no runtime AI / a future AI backend | Open | Reconcile documentation after current architecture is audited; no Phase 7 docs edit in P1 | `README.md`; `docs/architecture.md` |
+| I-009 | P1 / P8 | `test:api` cannot start without local `ai-nour/.dev.vars`; development secrets were not fabricated/copied | Environment blocked | Provide a safe mock-only fixture path in the authorized validation phase | Captured `ENOENT`; Phase 1 report |
+
+## Decision and change log
+| Date | Decision ID | Phase / scope | Decision and rationale | Approved by / evidence |
+|---|---|---|---|---|
+| 2026-12-09 | D-001 | All | Establish nine-phase master; one implementation prompt per phase. No new phase signed off at initialization. | Owner workflow request |
+| 2026-12-09 | D-002 | P9 | Implementation and preparation are distinct from production deployment authorization. | Prior approved boundary |
+| 2026-12-09 | D-003 | P1 | Complete current-state verification only; reconcile later phases to existing evidence without starting them. Preserve live safeguards; application production requests were GET-only, with the Google health probe/token-exchange caveat disclosed. | Phase 1 report; feature baseline `32969827ea197a4154bf7f207b4644d626d53fd7` |
+
+## Handoff checklist (every phase)
+- [ ] Update dashboard, task statuses and phase completion record.
+- [ ] Attach exact commit references, test commands, results and sanitized evidence paths.
+- [ ] Record failed tests, limitations, unresolved dependencies and owner actions in registers.
+- [ ] Note changes to requirements with rationale; do not silently delete scope.
+- [ ] Commit tracker alongside phase work; use that version for the next phase prompt.
+
+## Phase prompt contract
+Use one prompt per phase: "Read `docs/nour-os-master-implementation.md` at the current branch. Execute P[n] only, including its task register and acceptance gates. Reconcile newer code, solve blockers independently, validate, update this master and commit the phase checkpoint. Report completion or unavoidable owner action with evidence. Do not start P[n+1] or deploy production without separate authorization."
+Actual phase-specific prompts will be supplied separately; this contract does not initiate any work.
