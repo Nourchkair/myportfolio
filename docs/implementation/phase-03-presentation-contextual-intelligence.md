@@ -1,6 +1,6 @@
 # Phase 3 — presentation and contextual intelligence
 
-**Status:** IN PROGRESS — implementation and local validation underway; model-realism and voice/device evidence remain dependent on Phase 2 gates.
+**Status:** IN PROGRESS — implementation checkpoint committed locally; model-realism and voice/device evidence remain dependent on Phase 2 gates.
 **Recorded:** 2026-12-09
 **Branch:** `feature/nupa-interactive-agent`
 **Starting baseline:** `43914dce19820c71e418b179358de2f61749bd5c`
@@ -52,7 +52,7 @@ At `43914dce19820c71e418b179358de2f61749bd5c`:
 
 ## Candidate implementation and local evidence
 
-The current working tree (not yet committed) changes the scope selector and controller as follows:
+The local implementation checkpoint `02df05d` changes the scope selector and controller as follows:
 
 | Scope | Candidate itinerary | Local evidence |
 |---|---|---|
@@ -88,6 +88,6 @@ Deterministic tests, mocked model responses, local browser execution and route f
 - Task status: P3.01–P3.03 implementation changes are present; P3.04–P3.05 remain source-backed but acceptance-pending; P3.06 chooser estimates and in-memory continuation path are implemented, with integrated validation pending.
 - Gate outcomes: G3.1 and G3.3 remain open pending integrated browser/visitor interruption and resume evidence; the landing-page smoke did not exercise the consented chooser or tour. G3.2 remains open pending the held-out evaluation; G3.4 remains open pending authorized native speech evidence. Passing deterministic tests does not close these gates.
 - Latest local commands: `npm test` (310/310); `npm --prefix ai-nour test` (270/270 total including nested tests); focused Phase 3/intent/narration tests (21/21).
-- Candidate commits: none; Phase 3 changes remain uncommitted on the feature branch.
+- Candidate commit: `02df05d` on the feature branch; not pushed. Phase acceptance remains open.
 - Phase 2 dependency: G2.1–G2.3 remain open; no Phase 3 voice-dependent gate will be claimed complete from mocks alone.
 - Phase 4: not started.

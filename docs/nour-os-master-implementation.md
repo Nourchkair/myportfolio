@@ -16,7 +16,7 @@
 |---|---|---|---|---|
 | P1 | Current-state verification | None | COMPLETE | `docs/implementation/phase-01-current-state.md`; checkpoint `ac0df8f22c0a4d86a82abf6451c16bd3729dfbfc`; baseline `32969827ea197a4154bf7f207b4644d626d53fd7` |
 | P2 | Conversational reliability | P1 | IN PROGRESS | Baseline `17ac0c1c80f92eec309710b81273abda00b85f9d`; checkpoints `fa57ef2`, `8e92151`, `456f203`, `43914dc`; current mock/provider safeguards and owner authorization reconciled in `docs/implementation/phase-02-conversational-reliability.md`; provider/device acceptance remains blocked |
-| P3 | Presentation and contextual intelligence | P1; P2 for voice-dependent acceptance | IN PROGRESS | Baseline `43914dce19820c71e418b179358de2f61749bd5c`; baseline root 310/310 and Worker 267/267; current findings and Phase 2 dependency recorded in `docs/implementation/phase-03-presentation-contextual-intelligence.md` |
+| P3 | Presentation and contextual intelligence | P1; P2 for voice-dependent acceptance | IN PROGRESS | Baseline `43914dce19820c71e418b179358de2f61749bd5c`; local implementation checkpoint `02df05d`; acceptance gates remain open in `docs/implementation/phase-03-presentation-contextual-intelligence.md` |
 | P4 | Professional content and evidence | P1; coordinate interfaces with P3 | TBD / Not started | TBD |
 | P5 | Complete visitor experience | P3, P4 (independent design work can start earlier) | TBD / Not started | TBD |
 | P6 | Contact and operational workflows | P1; coordinate with P5 | TBD / Not started | TBD |
@@ -119,7 +119,7 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 **Required evidence:** Scope coverage matrix; held-out intent results; route/visibility tests; real conversation and transition evidence.
 ### Phase completion record
 - Start date / baseline SHA: 2026-12-09 / `43914dce19820c71e418b179358de2f61749bd5c`
-- Candidate checkpoint: 2026-12-09; working tree is uncommitted; no Phase 3 commit created.
+- Local implementation checkpoint: `02df05d` on `feature/nupa-interactive-agent`; not pushed. Phase 3 remains in progress pending acceptance gates.
 - Test commands and outcomes: `npm test` — 310/310 root validation checks; `npm --prefix ai-nour test` — 267 top-level tests / 270 total including nested tests; focused action, presentation, visual-intent and narration-segment tests — 21/21. Evidence details: `docs/implementation/phase-03-presentation-contextual-intelligence.md`.
 - Gate results and limitations: G3.1–G3.4 remain open. Local route fixtures, scope tests and bilingual intent regressions pass; integrated browser/visitor interruption and resume, held-out intent evaluation, authorized native speech and actual device evidence remain outstanding. Phase 2 G2.1–G2.3 remain open.
 - Open issues / owner actions: I-005 remains IN PROGRESS pending end-to-end scope/skip/resume acceptance; Nour to provide current Phase 2 provider authorization and device participation before any real voice acceptance, and approve a held-out bilingual evaluation set for G3.2.
