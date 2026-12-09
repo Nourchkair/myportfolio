@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -7,21 +8,44 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 const port = Number(process.env.PHASE1_TEST_PORT || 8793);
 const base = `http://127.0.0.1:${port}`;
-const persist = '.wrangler/test-state';
-const env = Object.fromEntries(fs.readFileSync(path.join(root, '.dev.vars'), 'utf8').split(/\r?\n/).filter((line) => line && !line.startsWith('#')).map((line) => {
-  const index = line.indexOf('=');
-  return [line.slice(0, index), line.slice(index + 1)];
-}));
+const persist = path.resolve(root, process.env.PHASE1_TEST_STATE ||
+  `.wrangler/test-api-${process.pid}-${crypto.randomUUID()}`);
+const wranglerDataRoot = `${path.resolve(root, '.wrangler')}${path.sep}`;
+const wranglerEnv = {
+  ...process.env,
+  CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: 'false',
+  CLOUDFLARE_INCLUDE_PROCESS_ENV: 'false'
+};
+if (!persist.startsWith(wranglerDataRoot)) {
+  throw new Error('PHASE1_TEST_STATE must be a new path inside ai-nour/.wrangler/');
+}
+if (fs.existsSync(persist)) {
+  throw new Error('Refusing to reuse existing test D1 state; choose a new PHASE1_TEST_STATE path');
+}
+// This suite is strictly local/mock-provider. Never load real credentials from
+// a developer or production env file just to authenticate its loopback calls.
+const prototypeKey = `phase1-mock-${crypto.randomUUID()}`;
+const adminToken = `phase1-admin-mock-${crypto.randomUUID()}`;
 
 const results = [];
 const check = (name, pass, detail = {}) => results.push({ name, pass: Boolean(pass), detail });
 const ownerA = `api-owner-a-${crypto.randomUUID()}`;
 const ownerB = `api-owner-b-${crypto.randomUUID()}`;
 
+function assertLoopbackPortFree() {
+  return new Promise((resolve, reject) => {
+    const probe = net.createServer();
+    probe.once('error', reject);
+    probe.listen({ host: '127.0.0.1', port, exclusive: true }, () => {
+      probe.close((error) => error ? reject(error) : resolve());
+    });
+  });
+}
+
 function call(pathname, { method = 'GET', owner = ownerA, body, admin = false } = {}) {
-  const headers = { 'x-prototype-key': env.PROTOTYPE_ACCESS_KEY, 'x-owner-token': owner };
+  const headers = { 'x-prototype-key': prototypeKey, 'x-owner-token': owner };
   if (body !== undefined) headers['content-type'] = 'application/json';
-  if (admin) headers.authorization = `Bearer ${env.ADMIN_TOKEN}`;
+  if (admin) headers.authorization = `Bearer ${adminToken}`;
   return fetch(base + pathname, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) })
     .then(async (response) => {
       const text = await response.text();
@@ -35,9 +59,23 @@ function start() {
   return new Promise((resolve, reject) => {
     const child = spawn('npx', [
       'wrangler', 'dev', '--local', '--port', String(port), '--persist-to', persist,
+      '--env-file', '/dev/null',
+      '--var', 'APP_ENV:development',
+      '--var', `PROTOTYPE_ACCESS_KEY:${prototypeKey}`,
+      '--var', `ADMIN_TOKEN:${adminToken}`,
+      '--var', 'ADMIN_ENABLED:true',
+      '--var', 'PUBLIC_ACCESS:false',
+      '--var', 'BETA_ACCESS_REQUIRED:false',
       '--var', 'TEXT_PROVIDER:mock', '--var', 'LIVE_PROVIDER:mock',
+      '--var', 'EMAIL_PROVIDER:mock', '--var', 'EMAIL_SEND_ENABLED:false',
+      '--var', 'ENABLE_CRM_WRITES:false', '--var', 'CALENDAR_INVITES_ENABLED:false',
+      '--var', 'CRM_SHEETS_SYNC_ENABLED:false', '--var', 'ALLOW_SYNTHETIC_WRITES:false',
       '--var', 'LIVE_TOKEN_RESERVATION_USD_MICROS:1000'
-    ], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+    ], {
+      cwd: root,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: wranglerEnv
+    });
     let log = '';
     child.stdout.on('data', (chunk) => { log += chunk.toString(); });
     child.stderr.on('data', (chunk) => { log += chunk.toString(); });
@@ -46,7 +84,9 @@ function start() {
     const poll = async () => {
       if (Date.now() - started > 45_000) return reject(new Error(`worker did not start\n${log.slice(-3000)}`));
       try {
-        const response = await fetch(`${base}/api/health`);
+        const response = await fetch(`${base}/api/admin/status`, {
+          headers: { authorization: `Bearer ${adminToken}` }
+        });
         if (response.ok) return resolve({ child, log: () => log });
       } catch {}
       setTimeout(poll, 400);
@@ -56,8 +96,12 @@ function start() {
 }
 
 async function main() {
-  fs.rmSync(path.join(root, persist), { recursive: true, force: true });
-  execFileSync('npx', ['wrangler', 'd1', 'migrations', 'apply', 'ai-nour-phase1-dev', '--local', '--persist-to', persist], { cwd: root, stdio: 'pipe' });
+  await assertLoopbackPortFree();
+  execFileSync('npx', ['wrangler', 'd1', 'migrations', 'apply', 'ai-nour-phase1-dev', '--local', '--persist-to', persist], {
+    cwd: root,
+    stdio: 'pipe',
+    env: wranglerEnv
+  });
   const worker = await start();
   try {
     const health = await call('/api/health');
@@ -79,7 +123,9 @@ async function main() {
     const chat = await call('/api/chat', { method: 'POST', body: { sessionId: sid, message: 'What does Safiy-Agent do?', locale: 'en', clientMessageId: 'api-chat-1' } });
     check('text chat', chat.status === 200 && /Safiy-Agent/i.test(chat.body.reply || ''), { status: chat.status, reply: chat.body.reply, cost: chat.body.costUsdMicros });
     const duplicate = await call('/api/chat', { method: 'POST', body: { sessionId: sid, message: 'What does Safiy-Agent do?', locale: 'en', clientMessageId: 'api-chat-1' } });
-    check('duplicate chat message rejected', duplicate.status === 409, { status: duplicate.status });
+    check('duplicate chat message replays without a second turn', duplicate.status === 200 &&
+      duplicate.body.replayed === true && duplicate.body.reply === chat.body.reply,
+    { status: duplicate.status, replayed: duplicate.body.replayed, sameReply: duplicate.body.reply === chat.body.reply });
 
     const toolChat = await call('/api/chat', { method: 'POST', body: { sessionId: sid, message: 'Open the Safiy-Agent project.', locale: 'en', clientMessageId: 'api-chat-2' } });
     check('tool call returns navigation action', toolChat.status === 200 && toolChat.body.actions?.[0]?.projectId === 'safiy', { status: toolChat.status, actions: toolChat.body.actions });

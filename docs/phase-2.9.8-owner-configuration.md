@@ -2,6 +2,8 @@
 
 **Status: prepared for owner/legal review; no choices below authorize account, DNS, credential, provider, production, migration, or deployment changes.** This guide consolidates the outstanding decisions for the accepted local candidate. The test values and previews are synthetic.
 
+**Phase 2 test-window addendum (2026-12-09):** The owner separately authorized a US$2.00 aggregate real-provider cap, inclusive of outstanding reservations and uncertain usage, for 11:35 a.m.–2:35 p.m. America/Toronto. The owner reports approved non-production key provenance and confirms the provider hard stop/headroom. The ignored local credential file passes the non-empty shape check and mode `0600`; its value was not shared or read. A read-only Google Cloud Console check showed the selected `ai-nour` project has no linked billing account and did not identify the test key's project or verify its spend boundary/headroom. No provider request was made. See the Phase 2 reliability report.
+
 > **Historical checkpoint:** This guide records the earlier Phase 2.9.8 preparation state and predates the 8 December 2026 v2.1 production release. Its old “retention unset/not enabled” statements and proposed decisions are superseded by [`phase-2.9-v1.9-release-readiness.md`](phase-2.9-v1.9-release-readiness.md) and [`privacy-response-procedure-v1.5.md`](privacy-response-procedure-v1.5.md). The current D1-only schedule is approved and enabled; visitor reminders remain off.
 
 **Decision update:** The production Google project is `ai-nour` (do not create/switch to `ai-nour-prod`), and Resend is the sole transactional email provider. Google Data Access no longer lists `gmail.send` or `gmail.compose`; the Gmail API remains enabled but unused. A controlled direct Resend email was delivered and its sent/delivered webhooks were acknowledged, but this does not validate the Worker queue path or enable production sending. See the OAuth and Phase 2.9.6 handoffs for current status.
@@ -16,7 +18,7 @@
 | Email | Resend is the sole transactional provider. | Provide an isolated one-job Worker-queue test path before activating scheduled delivery. | Read-only review showed verified sending domain, six configured webhook events, and a successful direct send/delivery webhook. Cloudflare lists `RESEND_API_KEY` and webhook-secret names, but values/validity were not checked. Production email queue was empty; `EMAIL_SEND_ENABLED=false`; activation variables were not listed; no safe one-job queue path is available from this workspace. |
 | CRM retention | No automated age-based CRM schedule is active; the four periods are source defaults and no managed D1 value is written by this candidate. | Use the approved target schedule below for future policy configuration; implement age-based deletion only after separate authorization and tested design. | Targets approved for the candidate; not applied to managed D1 and not enforced. |
 | Privacy wording | Published v1.9 pages are live in English and French; the owner selected 7 December 2026 as the specific effective date. | No remaining Pages action for the effective-date label. | Owner confirms Canadian privacy-counsel and qualified French-language review are complete and approved. Pages deployment succeeded at `https://9f244ab7.nourchkair.pages.dev`; both languages were verified live. Active Worker version is `4fd31f53`; its consent code remains unverified. See the v1.9 readiness checkpoint. |
-| Real-provider acceptance | The owner confirms desktop/mobile acceptance, Gemini billing/headroom, and Cloudflare tier are good. | No further action for those owner-confirmed gates; retain attribution. | Owner-confirmed and marked resolved, not independently rechecked here. The proposed US$2/one-day envelope remains a proposal, not approval or a provider-side hard cap. |
+| Real-provider acceptance | Earlier owner-confirmed desktop/mobile acceptance, Gemini billing/headroom, and Cloudflare tier; the 2026-12-09 test cap/window is separately authorized. | Retain attribution for the earlier confirmation; identify the exact test-key project and independently verify current provider-side headroom and an enforceable hard stop before any call. | US$2.00 aggregate maximum, including outstanding reservations and uncertain usage, authorized for 2026-12-09 11:35 a.m.–2:35 p.m. America/Toronto. Owner confirms approved non-production provenance and a hard stop; the read-only Console check did not identify the test-key project or verify its spend boundary/headroom. No provider call was made. |
 | Production | Receptionist, sending, Calendar-write, and deletion controls remain independently gated in source. The production voice gateway is a pre-existing deployment/control and is not changed by this candidate. | Authorize each capability separately only after combined acceptance and operational readiness. | No production activation authorized. |
 
 ## 1. Google OAuth project, scopes, and authorization
@@ -139,18 +141,18 @@ The v1.5 source candidate now uses consent identifier `2026-12-04-v1.5` in the b
 
 ## 5. Real-provider/device acceptance budget and isolated setup
 
-### Proposed test envelope (not approved)
+### 2026-12-09 authorized window (conditional; no provider calls yet)
 
-- Proposed maximum incremental Gemini spend: **US$2.00 in one UTC day** for one owner-supervised acceptance window. Stop earlier if the owner selects a lower ceiling, the application ledger reaches the ceiling, provider billing headroom is unclear, or any anomaly occurs.
+- The owner authorized a maximum **US$2.00 total real-provider spend**, including outstanding reservations and uncertain usage, for **2026-12-09 11:35 a.m.–2:35 p.m. America/Toronto**. This is an aggregate hard ceiling for the test window, not $2 per call or test. There is no automatic extension.
 - Do not change the existing app controls: **$2/day**, **$15/calendar-month**, 600 cumulative active voice seconds per anonymous owner per UTC day, two global concurrent connections, 10-minute session maximum, current token/day limits and reservation/settlement logic. Keep automatic reload/credits, model, voice, and public settings unchanged.
-- The Worker ledger is an estimate/reservation control, **not a provider-enforced billing ceiling**. Before approval, the owner must independently verify the provider billing account's current headroom and choose the hard stop. No real-provider call or billing check was made here.
+- The Worker ledger is an estimate/reservation control, **not a provider-enforced billing ceiling**. No provider-side hard stop/headroom has been verified. Before any call, verify non-production account/project headroom and an enforceable provider-side stop no higher than the remaining aggregate cap; include all active holds and uncertain usage. If the total cannot be bounded, make no provider call. No provider request was made.
 - Do not include Calendar, Sheets, CRM, Resend, email, or Google OAuth credentials in the voice test. Those are separate external-acceptance gates below.
 
 ### Device-test topology prepared by this branch
 
 The mock HTTPS harness remains the default (`NUPA_DEVICE_TEST_MODE=mock`). Optional `worker-proxy` mode is test-server-only: HTTPS static page → pinned loopback Worker at `http://127.0.0.1:8789`; it forwards HTTP and the gateway WebSocket, allows only first-party assistant routes, blocks admin/webhook/CRM paths, blocks redirects, and returns a local 502 when the Worker is unavailable. `?ainour-device-test=1` remains HTTPS/private-LAN/same-origin-only, rejects `ainour-api`, and cannot fall back to `api.nourchkair.com`. The Worker listens on loopback and keeps any test API key server-side. No credential is embedded in HTML/JavaScript.
 
-**After a separate owner-approved provider/device window only**, the exact setup sequence is:
+**Provider steps are permitted only within the specifically authorized window and after the key, account headroom, and provider-side hard stop have been verified; schedule the physical-device portion with the owner if it is still needed.** The exact setup sequence is:
 
 1. Assign/record the Mac's private Wi-Fi IPv4 address (example only: `192.168.1.40`). Do not use a public tunnel, production API origin, DNS change, or port forwarding. Build the approved candidate: `npm run build`.
 2. In `ai-nour/`, create a unique persistence directory outside the repository for this test window. Apply migrations locally and explicitly:
@@ -161,7 +163,20 @@ The mock HTTPS harness remains the default (`NUPA_DEVICE_TEST_MODE=mock`). Optio
    node_modules/.bin/wrangler d1 migrations apply ai-nour-phase1-dev --local --persist-to "$LOCAL_D1_DIR" --force
    ```
 
-3. Only after a test key and spend window are approved, create ignored file `ai-nour/.dev.vars.device-test` with mode `0600`, containing **only** the owner-approved, non-production `GEMINI_API_KEY`. Use a secure editor; never place it in a command argument, shell history, browser, screenshot, or report. The file is covered by `.gitignore` (`.dev.vars.*`). Do not add Google, Resend, OAuth, CRM, Calendar, or admin secrets.
+3. Once an approved non-production key is available, it may be installed in ignored file `ai-nour/.dev.vars.device-test` with mode `0600`, containing **only** the owner-approved non-production `GEMINI_API_KEY`. Installing it does not authorize starting the Worker or making a provider call; first verify provider-side spend headroom and a hard stop. From the repository root, if the file does not already exist:
+
+   ```sh
+   umask 077
+   if [ -e ai-nour/.dev.vars.device-test ] || [ -L ai-nour/.dev.vars.device-test ]; then
+     printf '%s\n' 'File exists; do not overwrite it. Resolve its provenance first.' >&2
+   else
+     ( umask 077; set -C; : > ai-nour/.dev.vars.device-test ) &&
+       chmod 600 ai-nour/.dev.vars.device-test &&
+       nano ai-nour/.dev.vars.device-test
+   fi
+   ```
+
+   In the local editor, enter the single `GEMINI_API_KEY=` line and paste the key directly there; never place it in a command argument, shell history, browser, screenshot, or report. Save, exit, reapply `chmod 600`, then verify the mode with `test "$(stat -f '%Lp' ai-nour/.dev.vars.device-test)" = "600"`. Verify the file contains only one nonempty `GEMINI_API_KEY` assignment without printing its value. The file is covered by `.gitignore` (`.dev.vars.*`). Do not add Google, Resend, OAuth, CRM, Calendar, or admin secrets. If the file already exists, do not truncate it; resolve its provenance first.
 4. Start the Worker in Terminal 1, bound to loopback, with that isolated D1 and conservative rates. Do not use a production config or `--remote`:
 
    ```sh
@@ -224,7 +239,7 @@ The mock HTTPS harness remains the default (`NUPA_DEVICE_TEST_MODE=mock`). Optio
 - [ ] Confirm Google project split, exact OAuth scopes, Calendar ownership/ID, operating schedule, and verification/publishing plan.
 - [ ] Confirm Resend Free/domain/sender/reply-to, administrator address, current DNS record review, webhook endpoint/events, and controlled-recipient procedure.
 - [ ] Approve/revise the proposed CRM retention periods and separately approve legal text/effective dates and any consent-version change.
-- [ ] Approve or lower the proposed US$2 real-provider window ceiling after independently verifying provider billing headroom; approve a separate owner-attended device window and TLS trust procedure.
+- [ ] Verify provider billing headroom and an enforceable hard stop for the already authorized US$2 aggregate test window; if provider automation leaves a device-only gap, separately confirm the owner-attended physical-device session and TLS trust procedure.
 - [ ] Approve a controlled Calendar test event and separately approve a one-message email test; neither is authorized by this checklist alone.
 - [ ] Only after combined acceptance, decide production capability flags, managed migration, deployment, and rollback owner. Each requires its own explicit authorization.
 
