@@ -27,6 +27,7 @@ export const initialState = {
   section: 'home',
   home: { activeCard: 'profile', index: 1 },
   about: { open: false, view: 'intro', chapterId: null },
+  quickView: { open: false, kind: 'professional' },
   project: { open: false, id: null, view: 'overview', nodeId: null },
   contact: { open: false },
   environment: { index: 0 },

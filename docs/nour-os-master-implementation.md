@@ -2,7 +2,7 @@
 **Version:** 1.0 | **Initialized:** 2026-12-09 | **Owner:** Nour Chkair
 **Canonical file:** `docs/nour-os-master-implementation.md`.
 **Branch baseline:** `origin/feature/nupa-interactive-agent` — `32969827ea197a4154bf7f207b4644d626d53fd7` (verified 2026-12-09; P1 findings in `docs/implementation/phase-01-current-state.md`).
-**Current program status:** P1 is COMPLETE; P2 and P3 are IN PROGRESS; P4–P9 have not started. Existing implementations are distinguished from phase acceptance.
+**Current program status:** P1 is COMPLETE; P2, P3, and P5 are IN PROGRESS; P4 and P6–P9 have not started. Existing implementations are distinguished from phase acceptance.
 ## Operating rules
 - This document is the authoritative scope/status record. Phase prompts authorize one phase at a time; they do not silently change this master. Keep stable IDs.
 - At phase start, read the latest tracker and branch. Update status to IN PROGRESS, record baseline SHA/date, dependencies and exact scope. Implement, test, fix, record evidence and commit.
@@ -18,7 +18,7 @@
 | P2 | Conversational reliability | P1 | IN PROGRESS | Baseline `17ac0c1c80f92eec309710b81273abda00b85f9d`; checkpoints `fa57ef2`, `8e92151`, `456f203`, `43914dc`; current mock/provider safeguards and owner authorization reconciled in `docs/implementation/phase-02-conversational-reliability.md`; provider/device acceptance remains blocked |
 | P3 | Presentation and contextual intelligence | P1; P2 for voice-dependent acceptance | IN PROGRESS | Baseline `43914dce19820c71e418b179358de2f61749bd5c`; local implementation checkpoint `02df05d`; acceptance gates remain open in `docs/implementation/phase-03-presentation-contextual-intelligence.md` |
 | P4 | Professional content and evidence | P1; coordinate interfaces with P3 | TBD / Not started | TBD |
-| P5 | Complete visitor experience | P3, P4 (independent design work can start earlier) | TBD / Not started | TBD |
+| P5 | Complete visitor experience | P3, P4 (independent design work can start earlier) | IN PROGRESS | Local implementation candidate based on `e02e07c`; acceptance record and evidence in [`docs/implementation/phase-05-visitor-experience.md`](implementation/phase-05-visitor-experience.md); G5.3–G5.4 remain open |
 | P6 | Contact and operational workflows | P1; coordinate with P5 | TBD / Not started | TBD |
 | P7 | Technical refinement | P1; integrate after affected P2–P6 interfaces stabilize | TBD / Not started | TBD |
 | P8 | Comprehensive validation | P2–P7 | TBD / Not started | TBD |
@@ -134,8 +134,8 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 ### Task register
 | ID | Requirement | Status | Evidence / notes |
 |---|---|---|---|
-| P4.01 | Evaluate a Nour OS/Nupa case study as a sixth project or separate section; preserve deliberate five-project structure unless justified. | TBD / Not started | Current validator enforces five projects. No sixth-project/separate-section decision is evidenced. |
-| P4.02 | Write public-safe case study of purpose, architecture, context, presentation, contact, spending and authorization safeguards; expose only approved facts. | TBD / Not started | Engineering/release records exist, but no public portfolio case study was found or authored in P1. |
+| P4.01 | Evaluate a Nour OS/Nupa case study as a sixth project or separate section; preserve deliberate five-project structure unless justified. | TBD / Not started | Phase 5 adds a separate visitor-experience route, not a sixth project or a P4 taxonomy decision. The five-project structure remains unchanged; no P4 content review or approval occurred. |
+| P4.02 | Write public-safe case study of purpose, architecture, context, presentation, contact, spending and authorization safeguards; expose only approved facts. | TBD / Not started | Phase 5 adds a narrow, source-fact-only `/case-study/nour-os-nupa` visitor page. It is not a P4-reviewed or owner-approved case study; no new content audit, deployment claim, or evidence approval was performed. |
 | P4.03 | Audit all five projects: business problem, solution, value, personal contribution, maturity, demonstrated functionality, outcomes and limitations. | IMPLEMENTED / Validation pending | Source has overview/value/contribution fields for five projects; evidence, maturity, measured outcomes, and individual/team boundaries need an owner-grounded audit. |
 | P4.04 | Integrate actual sanitized screenshots, demos, outputs or links where authorized; retain aesthetic covers and interactive workflows. | TBD / Not started | Existing covers and conceptual interactive flows are not by themselves authentic product-output evidence; no new evidence was integrated. |
 | P4.05 | Centralize stable professional facts, project/evidence IDs and EN/FR content; derive grounding, presentation summaries and project-fit metadata where practical. | IMPLEMENTED / Validation pending | Data/i18n sources feed presentation and the 108-chunk knowledge corpus; no unified evidence-ID catalog or source-conflict audit exists. |
@@ -160,33 +160,34 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 ## P5 — Complete visitor experience
 **Objective:** Make independent browsing, conversation and presentations feel cohesive, fast and useful.
 **Dependencies:** P3, P4 (independent design work can start earlier)
-**Status:** TBD / Not started
-**Starting evidence / findings:** Optional Nupa entry, immersive navigation, and active tour recap exist. `appendPortfolioRecap()` pushes to in-memory `state.messages`; reload persistence is not demonstrated.
+**Status:** IN PROGRESS
+**Start date / baseline SHA:** 2026-12-09 / `e02e07ccbdba4a9e326eabfcda7f5ed3ac554436`
+**Starting evidence / findings:** Optional Nupa entry, immersive navigation, and active tour recap exist. `appendPortfolioRecap()` pushes to in-memory `state.messages`; reload persistence is not demonstrated. P2/P3 open acceptance gates do not block this safe local visitor-experience work. P4 remains not started.
 ### Task register
 | ID | Requirement | Status | Evidence / notes |
 |---|---|---|---|
-| P5.01 | Audit first-time arrival, discoverability, onboarding and professional value within 20–30 seconds; preserve immersive identity and optional AI. | IMPLEMENTED / Validation pending | Optional Nupa and independent portfolio entry exist; no visitor study or timed value assessment was run. |
-| P5.02 | Implement accessible Professional Quick View with verified positioning, achievements, capabilities, projects, résumé and contact. | TBD / Not started | No dedicated Quick View was found. Existing Me/Contact/resume surfaces are separate. |
-| P5.03 | Refine transitions among browsing, text, voice, presentation, contextual questions, workflows and contact without losing relevant context. | IMPLEMENTED / Validation pending | Shared session/UI transitions and mocked interactions exist; cross-reload/context recovery and real Live are not accepted. |
-| P5.04 | Expand personalized recap using actual interests, confirmed coverage, contributions, evidence and links; include copy/local download and résumé access. | IMPLEMENTED / Validation pending | Recap uses stated priority, covered steps, contribution and project/workflow links; copy/download action was not found. |
-| P5.05 | Validate recap and progress continuity after reload, session recovery, interruption and voice exhaustion within retention boundaries. | BLOCKED | Recap is appended only to frontend memory in the inspected path; reload persistence/continuity is unverified and likely absent. |
-| P5.06 | Improve direct links and sharing for overview, experience, projects, workflows and case study; preserve legacy deep links. | IMPLEMENTED / Validation pending | Canonical/deep routes and legacy aliases exist; browser navigation coverage is partial and no Nupa case-study route exists. |
+| P5.01 | Audit first-time arrival, discoverability, onboarding and professional value within 20–30 seconds; preserve immersive identity and optional AI. | IMPLEMENTED / Validation pending | First visit now offers independent browsing, Professional Quick View and optional Nupa. Aside/browser QA exposed the choices after the intro animation; source positioning and proof are visible without AI or consent. No participant study or formal timed-value study was run. |
+| P5.02 | Implement accessible Professional Quick View with verified positioning, achievements, capabilities, projects, résumé and contact. | IMPLEMENTED / Validation pending | Added `/professional-overview` with bilingual source-derived positioning, milestones, roles, capabilities, selected projects, contextual links, résumé and contact. Cache-busted local desktop and 390×844 browser checks verified heading focus, dialog semantics, Escape/return focus, and no horizontal overflow; no physical-device or screen-reader conformance claim. |
+| P5.03 | Refine transitions among browsing, text, voice, presentation, contextual questions, workflows and contact without losing relevant context. | IMPLEMENTED / Validation pending | Added first-visit choices and Quick View navigation; the case-study/Quick View routes return to the immersive portfolio. Existing text/voice/presentation transitions are preserved. Browser acceptance did not use a private-beta key, real provider, voice, or Contact mutation. |
+| P5.04 | Expand personalized recap using actual interests, confirmed coverage, contributions, evidence and links; include copy/local download and résumé access. | IMPLEMENTED / Validation pending | Recap distinguishes explicitly stated interests and presented coverage from recommendations, includes first-party links and résumé, and exposes visitor-triggered copy/download controls. Unit fixtures verify covered/recommended boundaries; end-to-end recap UI and clipboard/download acceptance remain open. |
+| P5.05 | Validate recap and progress continuity after reload, session recovery, interruption and voice exhaustion within retention boundaries. | IMPLEMENTED / Validation pending | Added bounded `sessionStorage` continuity with a four-hour TTL, allowlisted tags/routes, text-only resume, and no transcript/profile persistence. Unit tests cover expiry, malformed records, unsafe links, storage failures, and clearing. A live interrupted tour/reload browser journey was not run. |
+| P5.06 | Improve direct links and sharing for overview, experience, projects, workflows and case study; preserve legacy deep links. | IMPLEMENTED / Validation pending | Added canonical `/professional-overview` and `/case-study/nour-os-nupa`; browser-opened the Quick View and Nupa case-study routes. EN→FR reload preserved and reopened the Quick View route. Route validation preserves `/professional` as its existing Journey alias and checks existing project/workflow links. Full desktop/mobile deep-link matrix remains open. |
 
 ### Completion gates
-- [ ] G5.1: Visitor can access core professional value quickly without AI, consent or a mandatory tour.
-- [ ] G5.2: Quick View is responsive, accessible and consistent with canonical facts.
-- [ ] G5.3: Recaps reflect confirmed content, not invented interests or outcomes; copy/download remains user-controlled.
-- [ ] G5.4: Transitions and shared links work across desktop/mobile; no accidental external writes or new profiling.
+- [x] G5.1: Visitor can access core professional value quickly without AI, consent or a mandatory tour. First-visit source positioning/proof and the independent/Quick View choices were browser-observed; no timed participant study is implied.
+- [x] G5.2: Quick View is responsive, accessible and consistent with canonical facts at local browser scope. EN/FR content and route-preserving locale reload, dialog semantics, initial heading focus, Escape/return focus, source facts, and 390×844 overflow were checked; physical-device and assistive-technology acceptance remain outside this gate evidence.
+- [ ] G5.3: Recaps reflect confirmed content, not invented interests or outcomes; copy/download remains user-controlled. Pure-function and continuity tests pass, but the in-product completed-tour recap, copy, and local-download journey was not exercised.
+- [ ] G5.4: Transitions and shared links work across desktop/mobile; no accidental external writes or new profiling. Desktop case-study and Quick View, mobile Quick View, and route fixtures passed; the full cross-device deep-link/transition matrix and active-session continuity journey remain incomplete. No external mutation was initiated.
 
 **Required evidence:** Visitor journey tests; before/after captures; Quick View and recap acceptance; deep-link matrix.
 ### Phase completion record
-- Start date / baseline SHA: TBD
-- Completed date / candidate SHA / commits: TBD
-- Test commands, outcomes and artifact links: TBD
-- Gate results and limitations: TBD
-- Open issues / owner actions (IDs from registers): TBD
-- Decision: TBD (complete / blocked / validation pending)
-- Next phase readiness: TBD
+- Start date / baseline SHA: 2026-12-09 / `e02e07ccbdba4a9e326eabfcda7f5ed3ac554436`
+- Completed date / candidate SHA / commits: Not complete. Local implementation checkpoint is pending; G5.3–G5.4 remain open.
+- Test commands, outcomes and artifact links: `npm test` — 325/325 root checks; `npm --prefix ai-nour test` — 274/274 Worker tests; `node --check` on changed JavaScript modules and `git diff --check` pass. Detailed matrix and captures: [`docs/implementation/phase-05-visitor-experience.md`](implementation/phase-05-visitor-experience.md); local ignored captures are under `dist/audit/phase5/`.
+- Gate results and limitations: G5.1–G5.2 passed at local browser scope; G5.3–G5.4 remain open. Aside verified first visit, desktop/mobile Quick View heading focus and close, French rendering with the Quick View route preserved/reopened, 390×844 no-overflow, and desktop case-study heading focus/deep link. No visitor study, physical device, screen-reader audit, real-provider/voice interaction, active-tour reload, or recap copy/download browser action was performed.
+- Open issues / owner actions (IDs from registers): I-006 remains IN PROGRESS until recap actions/continuity and the full cross-device deep-link matrix receive end-to-end acceptance. P2/P3 external gates remain open; P4 remains not started.
+- Decision: IN PROGRESS; P5 implementation is recorded, not all gates are met.
+- Next phase readiness: P6 not started and not authorized by this checkpoint. Do not start P6, merge, or deploy; obtain a separate phase prompt and finish the open P5 acceptance work.
 
 ## P6 — Contact and operational workflows
 **Objective:** Complete the trustworthy inquiry and appointment experience, independently of AI availability.
@@ -320,7 +321,7 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 | I-003 | P4 | Authentic project evidence, maturity, outcomes and professional fact verification are not established by source copy alone | Open / owner evidence may be needed | Inventory first; request only specific missing artifacts/fact confirmations | `src/data/projects.js`; Phase 1 report |
 | I-004 | P9 | Production release requires separate authorization; feature is not the deployed Pages source | Gated | Nour after all required acceptance and separate approval | Phase 1 report |
 | I-005 | P3 / P8 | Baseline “Complete portfolio” selected a 7-step highlights itinerary and Projects omitted two of five projects | IN PROGRESS | Candidate now separates 7-step highlights from the 36-step complete itinerary and expands Projects to all five; finish end-to-end scope, skip/resume and voice acceptance before closing | `src/ai-nour/portfolio-presentation.js`; Phase 1 report; P3 engineering record |
-| I-006 | P5 / P8 | No dedicated Professional Quick View; recap append is frontend-memory only and copy/download was not found | Open / implementation and acceptance | Address only under P5; verify reload/session boundaries | `src/ai-nour/companion.js`; Phase 1 report |
+| I-006 | P5 / P8 | Baseline lacked a dedicated Professional Quick View and recap copy/download; reload continuity was unverified | IN PROGRESS / implementation present, acceptance open | Finish the completed-tour recap/copy/download browser journey, active-session reload/resume, and cross-device deep-link matrix under P5; no real provider or access-key workaround | `src/app/visitor-experience.js`; `src/ai-nour/presentation-continuity.js`; `docs/implementation/phase-05-visitor-experience.md` |
 | I-007 | P7 / P8 | Pages/API responses lack CSP and HSTS; axe color contrast is incomplete; no physical-device accessibility evidence | Open | Review compatible hardening and complete manual/device accessibility audit under P7/P8 | Phase 1 report |
 | I-008 | P7 | README and architecture docs still claim no runtime AI / a future AI backend | Open | Reconcile documentation after current architecture is audited; no Phase 7 docs edit in P1 | `README.md`; `docs/architecture.md` |
 | I-009 | P1 / P8 | Earlier `test:api` depended on absent `ai-nour/.dev.vars`, although the suite uses mock providers. | RESOLVED for local/mock testing | Harness now creates ephemeral mock-only prototype/admin credentials, requires a new isolated D1 path (refuses existing state), verifies the loopback port is free and its random admin token before use, explicitly supplies `/dev/null` to Wrangler, and disables default dotenv/process-environment import; `test:api` passed 23/23 without loading developer/production secrets. This does not provide a Gemini credential. | `ai-nour/scripts/test-api.mjs`; `dist/audit/phase2-window-20261209/api-tests.json` |
@@ -334,6 +335,7 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 | 2026-12-09 | D-004 | P2 | Keep production endpointing/configuration unchanged. Treat `audioStreamEnd` as a flush boundary that may be followed by audio, not as turn completion; local fixes and mocks do not prove the historical incident's cause. | Phase 2 authorization; official Gemini Live references and evidence in `docs/implementation/phase-02-conversational-reliability.md` |
 | 2026-12-09 | D-005 | P2 | Authorize up to US$2.00 total real-provider spend, including outstanding reservations and uncertain usage, during 2026-12-09 11:35 a.m.–2:35 p.m. America/Toronto. Authorization is conditional: make no provider call until an approved non-production key and independently verifiable provider-side hard spend boundary/headroom are available. | Owner authorization; acceptance record in `docs/implementation/phase-02-conversational-reliability.md` |
 | 2026-12-09 | D-006 | P3 | Authorize Phase 3 implementation and validation only on `feature/nupa-interactive-agent`. Continue safe independent source/mock work while P2 real-provider/device gates remain open; do not begin P4 or deploy. | Owner Phase 3 authorization |
+| 2026-12-09 | D-007 | P5 | Authorize local visitor-experience implementation and validation only. Keep P2/P3 acceptance gates open, P4 not started, and do not begin P6, merge, or deploy. | Owner Phase 5 prompt |
 
 ## Handoff checklist (every phase)
 - [ ] Update dashboard, task statuses and phase completion record.

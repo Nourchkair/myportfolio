@@ -1,16 +1,18 @@
 import { localizedProjects, localizedJourney } from '../i18n/content.js?v=7';
-import { getSiteLocale, siteText as t } from '../i18n/site-locale.js?v=3';
+import { getSiteLocale, siteText as t } from '../i18n/site-locale.js?v=4';
 import {
   PROFILE_POSITIONING, PROFILE_POSITIONING_FR,
+  PROFILE_PROOF, PROFILE_PROOF_FR,
   ABOUT_ME_INTRO, ABOUT_ME_INTRO_FR, ABOUT_ME_THINK, ABOUT_ME_THINK_FR,
   ABOUT_ME_WORK, ABOUT_ME_WORK_FR, ABOUT_ME_DIRECTION, ABOUT_ME_DIRECTION_FR,
   SELECTED_WORK_TITLE, SELECTED_WORK_TITLE_FR, SELECTED_WORK_DESCRIPTION,
   SELECTED_WORK_DESCRIPTION_FR
-} from '../data/profile.js?v=3';
-import { parseRoute, normalizePath } from './routes.js?v=2';
+} from '../data/profile.js?v=4';
+import { parseRoute, normalizePath } from './routes.js?v=3';
 import { createStore, initialState } from './store.js';
 import { installCommandApi } from './commands.js?v=3';
 import { createPresentationController } from './presentation.js?v=35';
+import { renderNupaCaseStudy, renderProfessionalQuickView } from './visitor-experience.js?v=1';
 
 const SITE_LOCALE=getSiteLocale();
 const PROJECTS=localizedProjects(SITE_LOCALE);
@@ -19,6 +21,7 @@ const JOURNEY=localizedJourney(SITE_LOCALE);
 const PROFESSIONAL_TAGLINE=JOURNEY.tagline;
 const PROFESSIONAL_CHAPTERS=JOURNEY.chapters;
 const PROFILE_POSITIONING_COPY=SITE_LOCALE==='fr'?PROFILE_POSITIONING_FR:PROFILE_POSITIONING;
+const PROFILE_PROOF_COPY=SITE_LOCALE==='fr'?PROFILE_PROOF_FR:PROFILE_PROOF;
 const ABOUT_ME_INTRO_COPY=SITE_LOCALE==='fr'?ABOUT_ME_INTRO_FR:ABOUT_ME_INTRO;
 const ABOUT_ME_THINK_COPY=SITE_LOCALE==='fr'?ABOUT_ME_THINK_FR:ABOUT_ME_THINK;
 const ABOUT_ME_WORK_COPY=SITE_LOCALE==='fr'?ABOUT_ME_WORK_FR:ABOUT_ME_WORK;
@@ -54,6 +57,9 @@ let deck='main';
 let mainIndex=HOME_MAIN;
 let projectIndex=0;
 let mode='home';
+let quickViewOpen=false;
+let quickViewKind='professional';
+let quickViewReturnFocus=null;
 let entered=false;
 let introStarted=false;
 let suppressClick=false;
@@ -563,13 +569,69 @@ function deckNavName(){
 function resetToHomeChrome(){
   if($('aboutView').classList.contains('open')) closeAbout({restoreFocus:false,immediate:true,keepRoute:true});
   if($('project').classList.contains('open')) closeProject({restoreFocus:false,silent:true,immediate:true,keepRoute:true});
+  if(quickViewOpen) closeQuickView({restoreFocus:false});
   if(mode!=='home'){ mode='home'; document.body.dataset.mode='home'; }
 }
+function openQuickView(kind='professional',opts={}){
+  const isCaseStudy=kind==='caseStudy';
+  const target=isCaseStudy?'/case-study/nour-os-nupa':'/professional-overview';
+  const overlay=$('visitorBrief');
+  if(!overlay) return;
+  resetToHomeChrome();
+  openMainDeck();
+  quickViewKind=isCaseStudy?'caseStudy':'professional';
+  quickViewReturnFocus=opts.restoreFocus===false?null:document.activeElement;
+  $('visitorBriefKind').textContent=SITE_LOCALE==='fr'
+    ? (isCaseStudy?'Étude de cas':'Aperçu professionnel')
+    : (isCaseStudy?'Case study':'Professional Quick View');
+  $('visitorBriefContent').innerHTML=isCaseStudy
+    ? renderNupaCaseStudy(SITE_LOCALE)
+    : renderProfessionalQuickView(SITE_LOCALE);
+  quickViewOpen=true;
+  overlay.inert=false;
+  overlay.setAttribute('aria-hidden','false');
+  overlay.classList.add('open');
+  document.body.classList.add('visitor-brief-open');
+  setActiveNav('quick-view');
+  syncA11y();
+  if(opts.syncRoute!==false&&hashPath()!==target) syncHash(target);
+  requestAnimationFrame(()=>requestAnimationFrame(focusQuickViewHeading));
+  setTimeout(focusQuickViewHeading,180);
+  setTimeout(focusQuickViewHeading,600);
+  publishState();
+}
+function closeQuickView({restoreFocus=true}={}){
+  const overlay=$('visitorBrief');
+  if(!quickViewOpen||!overlay) return;
+  quickViewOpen=false;
+  overlay.inert=true;
+  overlay.setAttribute('aria-hidden','true');
+  overlay.classList.remove('open');
+  document.body.classList.remove('visitor-brief-open');
+  syncA11y();
+  const target=quickViewReturnFocus;
+  quickViewReturnFocus=null;
+  if(restoreFocus&&target?.isConnected&&!target.closest('[inert]')){
+    setTimeout(()=>target.focus?.({preventScroll:true}),30);
+  }
+}
+function focusQuickViewHeading(){
+  const overlay=$('visitorBrief');
+  if(!quickViewOpen||!overlay||overlay.inert||overlay.contains(document.activeElement)) return;
+  overlay.querySelector('#visitorBriefTitle')?.focus({preventScroll:true});
+}
+function goQuickView(kind='professional'){
+  openQuickView(kind);
+}
 function goHome(){
+  const quickViewReturn=quickViewOpen?quickViewReturnFocus:null;
   resetToHomeChrome();
   openMainDeck();
   setActiveNav('home');
   syncHash('/home');
+  const focusTarget=quickViewReturn?.isConnected&&!quickViewReturn.closest('[inert]')
+    ?quickViewReturn:$('mainContent');
+  setTimeout(()=>focusTarget?.focus?.({preventScroll:true}),30);
 }
 function goProjects(){
   const retain=currentProjectId;
@@ -1344,14 +1406,18 @@ function syncA11y(){
   const m=document.body.dataset.mode;
   const projectOpen=$('project').classList.contains('open');
   const aboutOpen=$('aboutView').classList.contains('open');
-  const base=online&&!projectOpen&&!aboutOpen;
+  const base=online&&!projectOpen&&!aboutOpen&&!quickViewOpen;
   $('project').inert=!projectOpen;
   const aboutView=$('aboutView');
   aboutView.inert=!aboutOpen;
   aboutView.setAttribute('aria-hidden',aboutOpen?'false':'true');
+  const visitorBrief=$('visitorBrief');
+  visitorBrief.inert=!quickViewOpen;
+  visitorBrief.setAttribute('aria-hidden',quickViewOpen?'false':'true');
   $('carouselPanel').inert=!base||m!=='home';
   $('contactPanel').inert=!base||m!=='contact';
   $('toolbar').inert=!base;
+  document.querySelector('.mobile-navigation').inert=!base;
   $('deckPrev').inert=!base||m!=='home';
   $('deckNext').inert=!base||m!=='home';
   $('cardDots').querySelectorAll('button').forEach(b=>b.tabIndex=base&&m==='home'?0:-1);
@@ -2778,6 +2844,8 @@ function applyRoute(input){
     else if(parsed.name==='me') goMe({view:'intro'});
     else if(parsed.name==='brain') goMe({view:'brain'});
     else if(parsed.name==='journey') goAboutSection(parsed.chapterId||null);
+    else if(parsed.name==='quickView') openQuickView('professional',{syncRoute:false,restoreFocus:false});
+    else if(parsed.name==='caseStudy') openQuickView('caseStudy',{syncRoute:false,restoreFocus:false});
     else if(parsed.name==='projects') goProjects();
     else if(parsed.name==='project'||parsed.name==='flow') openProjectRoute(parsed);
     else if(parsed.name==='contact') goContact({force:true});
@@ -2848,6 +2916,7 @@ function buildAppState(){
     section:route.section,
     home:{deck,activeCard:activeCard()?.type||null,activeCardId:activeCard()?.id||null,index:activeIndex()},
     about:{open:aboutIsOpen,view:journeyIsOpen?'professional':aboutIsOpen?mePanelView:'intro',chapterId:journeyIsOpen?professionalChapterId:null,closing:aboutClosing},
+    quickView:{open:quickViewOpen,kind:quickViewKind},
     project:{open:projectOpen,id:projectOpen?currentProjectId:null,view:flowOpen?'flow':'overview',nodeId:projectOpen?activeFlowNodeId:null,flowView:flowOpen?flowView:null,closing:projectClosing},
     contact:{open:mode==='contact'},
     environment:{index:0,name:'Alpine Dawn'},
@@ -2886,7 +2955,11 @@ function finishIntro(){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const screen=$('enterScreen');
   document.body.classList.remove('intro-frozen');
-  if(screen) screen.classList.add('done');
+  if(screen){
+    screen.classList.add('done');
+    screen.inert=true;
+    screen.setAttribute('aria-hidden','true');
+  }
   document.body.classList.add('intro-reveal','ready');
   syncA11y();
   announce(t('app.ready',SITE_LOCALE));
@@ -2905,6 +2978,8 @@ function finishIntro(){
 /* ---------- boot ---------- */
 document.body.classList.add('intro-frozen');
 initViewportGeometry();
+if($('introPositioning')) $('introPositioning').textContent=PROFILE_POSITIONING_COPY;
+if($('introProof')) $('introProof').textContent=PROFILE_PROOF_COPY;
 buildMotes();
 buildCards();
 renderDots();
@@ -2947,6 +3022,10 @@ document.addEventListener('click', event => {
   event.stopPropagation();
   if (button.dataset.explore === 'ai') {
     window.dispatchEvent(new CustomEvent('ainour:explore'));
+  } else if (button.dataset.explore === 'quick-view') {
+    pendingRoute='/professional-overview';
+    try{ history.pushState(null,'','#/professional-overview'); }
+    catch{ location.hash='/professional-overview'; }
   } else {
     window.dispatchEvent(new CustomEvent('ainour:independent'));
   }
@@ -2969,6 +3048,7 @@ warmProjectArt();
 schedulePrewarm(PROJECT_CARDS[0].id);
 
 $('NavMe').addEventListener('click',()=>goHome());
+$('NavQuickView').addEventListener('click',()=>goQuickView());
 $('NavProjects').addEventListener('click',goProjects);
 $('NavContact').addEventListener('click',goContact);
 $('projectNavMe').addEventListener('click',()=>goHome());
@@ -2981,6 +3061,7 @@ $('aboutNavContact').addEventListener('click',goContact);
 $('deckPrev').addEventListener('click',()=>navCard(-1));
 $('deckNext').addEventListener('click',()=>navCard(1));
 $('contactClose').addEventListener('click',closeContact);
+$('visitorBriefClose').addEventListener('click',()=>goHome());
 $('projectBack').addEventListener('click',closeProject);
 $('projectPrev').addEventListener('click',()=>navigateProject(-1));
 $('projectNext').addEventListener('click',()=>navigateProject(1));
@@ -3019,6 +3100,21 @@ document.addEventListener('keydown',e=>{
     if(navMap[e.code]){ e.preventDefault(); navMap[e.code](); return; }
   }
   if(typing) return;
+  if(quickViewOpen){
+    if(e.key==='Escape'){ e.preventDefault(); goHome(); return; }
+    if(e.key==='Tab'){
+      const overlay=$('visitorBrief');
+      const focusable=[...overlay.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])')]
+        .filter(element=>element.getClientRects().length&&!element.closest('[inert]'));
+      const first=focusable[0],last=focusable.at(-1);
+      if(!focusable.includes(document.activeElement)){
+        e.preventDefault();
+        (e.shiftKey?last:first)?.focus();
+      }else if(e.shiftKey&&document.activeElement===first){ e.preventDefault(); last?.focus(); }
+      else if(!e.shiftKey&&document.activeElement===last){ e.preventDefault(); first?.focus(); }
+    }
+    return;
+  }
   if(aboutOpen){
     if(e.key==='Escape'){
       e.preventDefault();

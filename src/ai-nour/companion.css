@@ -727,6 +727,15 @@ body.ready .ainour-pill {
 .ainour-action-chip:before { content: "↗"; color: var(--accent, #ffd2a1); }
 a.ainour-action-chip:hover,
 a.ainour-action-chip:focus-visible { color: #fff; text-decoration: underline; }
+.ainour-recap-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.ainour-recap-action{min-height:40px;align-self:auto;padding:8px 11px;cursor:pointer}
+.ainour-recap-action:before{content:none}
+.ainour-recap-action:hover,.ainour-recap-action:focus-visible{border-color:rgba(255,210,161,.55);background:rgba(255,210,161,.13);color:#fff}
+.ainour-continuity-prompt{display:grid;gap:9px;padding:12px;border:1px solid rgba(255,210,161,.24);border-radius:13px;background:rgba(255,210,161,.055)}
+.ainour-continuity-prompt p{margin:0;color:rgba(255,255,255,.78);font-size:11px;line-height:1.55}
+.ainour-continuity-prompt button{justify-self:start;min-height:40px;padding:8px 11px;border:1px solid rgba(255,210,161,.35);border-radius:999px;background:rgba(255,210,161,.1);color:#fff;font:600 10px/1.3 var(--mono,ui-monospace,monospace);cursor:pointer}
+.ainour-continuity-prompt button+button{border-color:rgba(255,255,255,.15);background:rgba(255,255,255,.04);color:rgba(255,255,255,.72)}
+.ainour-continuity-prompt button:hover,.ainour-continuity-prompt button:focus-visible{border-color:rgba(255,210,161,.65);color:#fff}
 
 .ainour-compose { padding: 9px 12px 11px; border-top: 1px solid rgba(255,255,255,.09); }
 .ainour-compose-bar {

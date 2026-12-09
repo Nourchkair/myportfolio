@@ -1,4 +1,5 @@
 import { localizedJourney, localizedProjects } from '../i18n/content.js';
+import { LINKEDIN_URL } from '../data/profile.js';
 import { presentationCheckIn, presentationOpening, presentationSummary } from './presentation-copy.js';
 import { presentationProjectUse } from './project-fit.js?v=3';
 
@@ -259,18 +260,58 @@ export function projectConnection(tour, step) {
     : `${lead.subject} helps ${leadUse}; ${step.subject} instead helps ${use}.`;
 }
 
-export function portfolioRecap({ sourceSteps, presented, caseStudyIds, priority, locale, excludedProjectIds = [] }) {
+export function portfolioRecap({ sourceSteps, presented, caseStudyIds = [], interestTags = [], locale, excludedProjectIds = [] }) {
   if (!presented.size) return null;
   const fr = locale === 'fr';
-  const heading = fr ? 'Récapitulatif de la visite' : 'Tour recap';
-  const byId = (id) => sourceSteps.find((step) => step.id === id);
-  const shown = [...presented].map(byId).filter(Boolean);
+  const excludedIds = new Set(excludedProjectIds);
+  const heading = fr ? 'Récapitulatif personnalisé' : 'Personalized visit recap';
   const sourceWithWorkflows = sourceSteps.flatMap((step) => [step, ...(step.workflow ? [step.workflow] : [])]);
+  const sourceById = new Map(sourceWithWorkflows.map((step) => [step.id, step]));
+  const shown = [...presented].map((id) => sourceById.get(id)).filter(Boolean);
+  const { chapters } = localizedJourney(locale);
+  const chapterById = new Map(chapters.map((chapter) => [chapter.id, chapter]));
+  const chapterIds = [...new Set(shown.filter(({ id }) => id.startsWith('journey:')).map(({ id }) => id.slice(8)))];
+  const chapterItems = chapterIds.map((id) => chapterById.get(id)).filter(Boolean);
+  const experience = chapterItems.flatMap((chapter) => (chapter.roles || []).map((role) =>
+    `${role.org} — ${role.role} (${role.period})`));
+  const achievements = chapterItems.flatMap((chapter) => (chapter.milestones || []).map((milestone) =>
+    `${milestone.value} — ${milestone.label}`));
+  const projectIds = [...new Set(shown.filter(({ projectId }) => projectId).map(({ projectId }) => projectId))];
+  const projects = localizedProjects(locale);
+  const projectItems = projectIds.map((id) => {
+    const project = projects.find((item) => item.id === id);
+    if (!project) return null;
+    const coveredIds = shown.filter((step) => step.projectId === id).map(({ id: stepId }) => stepId);
+    const contribution = coveredIds.includes(`project:${id}:contribution`)
+      ? sourceById.get(`project:${id}:contribution`)?.facts
+      : '';
+    const workflowCovered = coveredIds.some((stepId) => stepId === `project:${id}:flow` || stepId.startsWith(`flow-node:${id}:`));
+    return { id, title: project.title, route: `/projects/${id}`, contribution, workflowCovered,
+      workflowRoute: project.flow ? `/projects/${id}/flow` : null };
+  }).filter(Boolean);
+  const labels = {
+    sales: fr ? 'vente' : 'sales',
+    leadership: fr ? 'leadership' : 'leadership',
+    'commercial strategy': fr ? 'stratégie commerciale' : 'commercial strategy',
+    'applied AI': fr ? 'IA appliquée' : 'applied AI',
+    'business systems': fr ? 'systèmes d’affaires' : 'business systems',
+    operations: fr ? 'opérations' : 'operations',
+    product: fr ? 'produit' : 'product',
+    hiring: fr ? 'recrutement' : 'hiring',
+    consulting: fr ? 'conseil' : 'consulting',
+    career: fr ? 'carrière' : 'career'
+  };
+  const validInterests = [...new Set(interestTags)].filter((tag) => labels[tag]);
+  const interestLine = validInterests.length
+    ? (fr ? `Intérêts explicitement nommés : ${validInterests.map((tag) => labels[tag]).join(', ')}.`
+      : `Interests you explicitly mentioned: ${validInterests.map((tag) => labels[tag]).join(', ')}.`)
+    : (fr ? 'Aucun objectif ou intérêt explicite n’a été consigné pour cette visite.'
+      : 'No explicit visitor objective or interest was recorded for this visit.');
   const exclusions = [...excludedProjectIds].flatMap((id) => {
     const projectSteps = sourceWithWorkflows.filter((step) => step.projectId === id);
     const coveredCount = projectSteps.filter((step) => presented.has(step.id)).length;
     if (!projectSteps.length || coveredCount === projectSteps.length) return [];
-    const subject = byId(`project:${id}:what`)?.subject;
+    const subject = sourceById.get(`project:${id}:what`)?.subject;
     if (!subject) return [];
     return [{ subject, partial: coveredCount > 0 }];
   });
@@ -283,24 +324,55 @@ export function portfolioRecap({ sourceSteps, presented, caseStudyIds, priority,
         ? `Remaining sections for ${subject} skipped at your request`
         : `Not covered at your request: ${subject}`).join('; ')}.`)
     : '';
-  const lead = caseStudyIds.map((id) => byId(`project:${id}:what`)).find((step) => step && presented.has(step.id)) ||
-    shown.find(({ projectId }) => projectId);
-  const overview = lead && byId(`project:${lead.projectId}:what`);
-  const visitorPriority = priority && (fr ? `Votre priorité : « ${priority} »` : `Your priority: “${priority}”`);
-  if (!overview) {
-    const highlight = shown.at(-1);
-    const linked = shown.findLast(({ navigation }) => navigation?.route);
-    return { content: [heading, visitorPriority, exclusionNote, highlight?.facts].filter(Boolean).join('\n'),
-      links: linked ? [{ label: linked.subject, route: linked.navigation.route }] : [] };
-  }
-  const contribution = byId(`project:${lead.projectId}:contribution`);
-  const use = presentationProjectUse(lead.projectId, locale);
-  return {
-    content: [heading, visitorPriority, exclusionNote, fr ? `${overview.subject} vise à ${use}.` : `${overview.subject} helps ${use}.`,
-      contribution?.facts].filter(Boolean).join('\n'),
-    links: [
-      { label: overview.subject, route: overview.navigation.route },
-      ...(overview.workflow ? [{ label: fr ? 'Voir le flux de travail' : 'View workflow', route: overview.workflow.navigation.route }] : [])
-    ]
-  };
+  const coveredTopics = shown.map(({ subject }) => subject).filter(Boolean);
+  const recommendations = [
+    ...caseStudyIds.filter((id) => !projectIds.includes(id) && !excludedIds.has(id))
+      .map((id) => projects.find((project) => project.id === id)).filter(Boolean)
+      .map((project) => ({ label: project.title, route: `/projects/${project.id}` })),
+    ...projectItems.filter(({ workflowRoute, workflowCovered }) => workflowRoute && !workflowCovered)
+      .map(({ title, workflowRoute }) => ({
+        label: fr ? `Parcourir le flux : ${title}` : `Explore the workflow: ${title}`,
+        route: workflowRoute
+      }))
+  ];
+  const topicLinks = shown.filter(({ projectId, id, navigation }) => !projectId &&
+    !id.startsWith('journey:') && navigation?.route)
+    .map(({ subject, navigation }) => ({ label: subject, route: navigation.route }));
+  const links = [
+    ...topicLinks,
+    ...chapterItems.map((chapter) => ({ label: chapter.title, route: `/journey/${chapter.id}` })),
+    ...projectItems.map(({ title, route }) => ({ label: title, route })),
+    ...projectItems.filter(({ workflowRoute, workflowCovered }) => workflowRoute && workflowCovered)
+      .map(({ title, workflowRoute }) => ({ label: fr ? `Flux : ${title}` : `Workflow: ${title}`, route: workflowRoute })),
+    ...recommendations.map(({ label, route }) => ({ label: fr ? `À explorer — ${label}` : `Explore next — ${label}`, route })),
+    { label: fr ? 'Contacter Nour' : 'Contact Nour', route: '/contact' },
+    { label: fr ? 'Télécharger le CV' : 'Download résumé', href: 'assets/Nour_Chkair-Resume.pdf', download: 'Nour_Chkair-Resume.pdf' },
+    { label: 'LinkedIn', href: LINKEDIN_URL, target: '_blank' }
+  ];
+  const content = [
+    heading,
+    interestLine,
+    coveredTopics.length
+      ? `${fr ? 'Contenu couvert' : 'Content covered'}:\n${coveredTopics.map((topic) => `• ${topic}`).join('\n')}`
+      : '',
+    experience.length
+      ? `${fr ? 'Expérience professionnelle associée aux étapes couvertes' : 'Professional experience associated with covered chapters'}:\n${experience.map((item) => `• ${item}`).join('\n')}`
+      : '',
+    achievements.length
+      ? `${fr ? 'Repères du portfolio associés à cette expérience' : 'Portfolio milestones associated with that experience'}:\n${achievements.map((item) => `• ${item}`).join('\n')}`
+      : '',
+    projectItems.length
+      ? `${fr ? 'Projets explorés' : 'Projects explored'}:\n${projectItems.map(({ title, contribution }) =>
+        `• ${title}${contribution ? ` — ${contribution}` : ''}`).join('\n')}`
+      : '',
+    exclusionNote,
+    recommendations.length
+      ? `${fr ? 'Recommandations supplémentaires (non couvertes pendant cette visite)' : 'Additional recommendations (not covered in this visit)'}:\n${recommendations.map(({ label }) => `• ${label}`).join('\n')}`
+      : (fr ? 'Aucune recommandation de projet supplémentaire n’a été ajoutée.' : 'No additional project recommendation was added.'),
+    fr
+      ? 'Limites : ce récapitulatif reflète les sections et étapes marquées comme présentées; il ne prouve pas que chaque détail a été prononcé. Les valeurs de projet restent descriptives, sauf indication explicite d’un résultat mesuré sur la page.'
+      : 'Limitations: this recap reflects sections and steps marked as presented; it does not prove that every detail was spoken. Project value remains descriptive unless a measured outcome is explicitly stated on its page.',
+    fr ? 'Prochaines étapes : contactez Nour ou consultez son CV.' : 'Next steps: contact Nour or review his résumé.'
+  ].filter(Boolean).join('\n\n');
+  return { content, links, locale };
 }

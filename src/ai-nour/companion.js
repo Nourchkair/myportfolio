@@ -20,11 +20,12 @@ import { planPortfolioEvidence } from './visual-evidence.js?v=3';
 import { createReceptionistController } from './receptionist-ui.js?v=2';
 import { classifyReceptionistIntent, isReceptionistDismissal } from './receptionist-ux.js?v=1';
 import { createPortfolioPresentation, portfolioStepPrompt, presentationControlFor, prioritizePresentationSteps,
-  personalizePresentation, portfolioRecap, projectConnection, portfolioPresentationForScope } from './portfolio-presentation.js?v=10';
+  personalizePresentation, portfolioRecap, projectConnection, portfolioPresentationForScope } from './portfolio-presentation.js?v=11';
 import { presentationProjectPreferences } from './project-fit.js?v=3';
 import { estimatePresentationDuration } from './presentation-estimates.js?v=1';
+import { clearPresentationContinuity, PRESENTATION_INTEREST_TAGS, readPresentationContinuity, writePresentationContinuity } from './presentation-continuity.js?v=1';
 import { presentationAudience, presentationCheckIn, presentationContactChoice, presentationNextSteps, presentationOpening } from './presentation-copy.js?v=3';
-import { setSiteLocale } from '../i18n/site-locale.js?v=3';
+import { setSiteLocale } from '../i18n/site-locale.js?v=4';
 import { executePortfolioAction } from './portfolio-actions.js';
 import { SECTION_ROUTES } from '../app/routes.js';
 
@@ -97,7 +98,9 @@ const state = {
   aiPausedUntil: 0,
   aiPauseError: null,
   initError: null,
-  voiceError: ''
+  voiceError: '',
+  continuity: readPresentationContinuity(),
+  continuityUnavailable: false
 };
 document.documentElement.dataset.ainourLocale = state.locale;
 
@@ -599,6 +602,8 @@ function mount() {
     if (!action) return;
     if (action === 'minimize') closePanel();
     else if (action === 'reset') resetSession();
+    else if (action === 'restore-tour') void restorePortfolioTour();
+    else if (action === 'dismiss-tour') dismissSavedPresentation();
   });
   els.gateForm.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -2300,12 +2305,14 @@ function renderThread({ forceScroll = false } = {}) {
       if (message.links?.length) {
         const links = document.createElement('div');
         links.className = 'ainour-actions';
-        for (const { label, route } of message.links) {
+        for (const { label, route, href, download, target } of message.links) {
           const link = document.createElement('a');
           link.className = 'ainour-action-chip';
-          link.href = `#${route}`;
+          link.href = href || `#${route}`;
           link.textContent = label;
-          link.addEventListener('click', (event) => {
+          if (download) link.download = download;
+          if (target) { link.target = target; link.rel = 'noopener noreferrer'; }
+          if (route) link.addEventListener('click', (event) => {
             if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) closePanel();
           });
           links.append(link);
@@ -2323,14 +2330,62 @@ function renderThread({ forceScroll = false } = {}) {
         }
         item.appendChild(actions);
       }
+      if (message.type === 'portfolio-recap') {
+        const controls = document.createElement('div');
+        controls.className = 'ainour-recap-actions';
+        const fr = message.locale === 'fr';
+        for (const [action, label] of [
+          ['copy', fr ? 'Copier le récapitulatif' : 'Copy recap'],
+          ['download', fr ? 'Télécharger le récapitulatif' : 'Download recap']
+        ]) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'ainour-action-chip ainour-recap-action';
+          button.textContent = label;
+          button.addEventListener('click', () => { void handlePortfolioRecapAction(action, message); });
+          controls.appendChild(button);
+        }
+        item.appendChild(controls);
+      }
       els.thread.appendChild(item);
     }
+  }
+  if (state.continuity?.tour && !voice.portfolioTour) appendContinuityPrompt();
+  if (state.continuityUnavailable) {
+    const limitation = document.createElement('div');
+    limitation.className = 'ainour-msg system';
+    limitation.textContent = state.locale === 'fr'
+      ? 'La reprise temporaire n’est pas disponible dans ce navigateur; le progrès actuel restera en mémoire jusqu’à sa fermeture.'
+      : 'Temporary recovery is unavailable in this browser; current progress will remain in memory only.';
+    els.thread.appendChild(limitation);
   }
   if (state.notice) appendChatNotice(state.notice);
   requestAnimationFrame(() => {
     if (!els.thread) return;
     els.thread.scrollTop = forceScroll || nearBottom ? els.thread.scrollHeight : previousTop;
   });
+}
+
+function appendContinuityPrompt() {
+  const fr = state.continuity.tour.locale === 'fr';
+  const item = document.createElement('div');
+  item.className = 'ainour-continuity-prompt';
+  item.setAttribute('role', 'group');
+  item.setAttribute('aria-label', fr ? 'Reprendre la présentation' : 'Resume the presentation');
+  const message = document.createElement('p');
+  message.textContent = fr
+    ? 'Une présentation de cet onglet a été interrompue. Reprenez cette section en texte. Le son et le microphone ne peuvent pas être restaurés après un rechargement.'
+    : 'A presentation in this tab was interrupted. Resume this section in text. Audio and microphone state cannot be restored after a reload.';
+  const resume = document.createElement('button');
+  resume.type = 'button';
+  resume.dataset.ainour = 'restore-tour';
+  resume.textContent = fr ? 'Reprendre en texte' : 'Resume in text';
+  const dismiss = document.createElement('button');
+  dismiss.type = 'button';
+  dismiss.dataset.ainour = 'dismiss-tour';
+  dismiss.textContent = fr ? 'Ignorer' : 'Dismiss';
+  item.append(message, resume, dismiss);
+  els.thread.appendChild(item);
 }
 
 function appendThinkingIndicator() {
@@ -2391,10 +2446,11 @@ async function createSession() {
   const data = await api('/api/session', { method: 'POST', body: JSON.stringify({ locale: state.locale, consent: consentPayload() }) });
   state.sessionId = data.session.id;
   state.sessionConsentRequired = false;
-  localStorage.setItem(STORE.session, state.sessionId);
-  state.messages = [];
-  state.conversationLocale = null;
-  clearChatNotice();
+    localStorage.setItem(STORE.session, state.sessionId);
+    state.messages = [];
+    state.conversationLocale = null;
+    restoreSavedRecap();
+    clearChatNotice();
   renderThread();
 }
 
@@ -2407,6 +2463,7 @@ async function loadSession({ consentIntent = 'panel' } = {}) {
       content: message.content,
       actions: message.meta?.actions || []
     }));
+    restoreSavedRecap();
     const latestUser = data.session.messages?.findLast((message) => message.role === 'user');
     state.conversationLocale = latestUser ? resolveConversationLocale({
       message: latestUser?.content || '',
@@ -2946,7 +3003,7 @@ async function runActions(actions) {
       continue;
     }
     if (action.type === 'presentationStart' || action.type === 'presentationStep') {
-      if (action.type === 'presentationStart') discardPortfolioTour();
+      if (action.type === 'presentationStart') discardPortfolioTour({ clearSaved: true });
       if (action.type === 'presentationStep'
         && state.presentation.active
         && action.projectId === state.presentation.projectId
@@ -2976,17 +3033,19 @@ async function runActions(actions) {
       const result = await status.applyPresentationAction?.(action);
       if (!result?.ok || !current()) { failed = true; break; }
       state.presentation = { ...state.presentation, paused: action.type === 'presentationPause' };
+      persistPortfolioTour(voice.portfolioTour);
       applied.push(action);
       continue;
     }
     if (action.type === 'presentationEnd') {
+      appendPortfolioRecap(voice.portfolioTour);
       clearVisualTimers();
       voice.autoPresentation = false;
       voice.autoFinalPending = false;
       voice.autoStartedAt = 0;
       state.presentation = { active: false, projectId: null, nodeId: null, paused: false, stepIndex: 0, totalSteps: 0, label: '' };
       voice.narrationSegment = null;
-      discardPortfolioTour();
+      discardPortfolioTour({ clearSaved: true });
       const result = await status.applyPresentationAction?.(action);
       if (!result?.ok || !current()) { failed = true; break; }
       sendLiveContextUpdate(true, { kind: 'presentation' });
@@ -3043,7 +3102,10 @@ function onNourState(status) {
   }
   if (viewChanged && lastNavigationSource === 'visitor') {
     interfaceNavigationRevision++;
-    if (voice.portfolioTour) voice.portfolioTour.browsing = true;
+    if (voice.portfolioTour) {
+      voice.portfolioTour.browsing = true;
+      persistPortfolioTour(voice.portfolioTour);
+    }
     holdPresentationCheckIn();
     aiActionEpoch++;
     if (voice.presentationResume) voice.presentationResume.epoch = aiActionEpoch;
@@ -3119,6 +3181,7 @@ async function handlePresentationControl(action, { guideVisuals = true } = {}) {
     liveDiagnostic('presentation_pause', { reason: 'user_control', voiceState: state.voice });
     if (voice.active) cancelVoiceOutput('presentation_pause_user');
     await status.applyPresentationAction?.({ type: 'presentationPause' });
+    persistPortfolioTour(tour);
     updatePill();
     return;
   }
@@ -3157,6 +3220,7 @@ async function handlePresentationControl(action, { guideVisuals = true } = {}) {
     voice.autoFinalPending = false;
     voice.resumeGraceUntil = Date.now() + 8000;
     await status.applyPresentationAction?.({ type: 'presentationResume' });
+    persistPortfolioTour(voice.portfolioTour);
     updatePill();
     requestPresentationResume();
     return;
@@ -3169,7 +3233,7 @@ async function handlePresentationControl(action, { guideVisuals = true } = {}) {
     voice.resumeGraceUntil = 0;
     voice.autoPresentation = false;
     voice.autoFinalPending = false;
-    discardPortfolioTour();
+    discardPortfolioTour({ clearSaved: true });
     voice.autoStartedAt = 0;
     state.presentation = { active: false, projectId: null, nodeId: null, paused: false, stepIndex: 0, totalSteps: 0, label: '' };
     aiActionEpoch += 1;
@@ -3256,6 +3320,8 @@ async function resetSession() {
     if (voiceIsActive()) await endLiveSession();
     else if (state.presentation.active) await handlePresentationControl('end');
     localStorage.removeItem(STORE.session);
+    clearPresentationContinuity();
+    state.continuity = null;
     state.sessionId = null;
     state.presentationContactOffered = false;
     state.sessionConsentRequired = false;
@@ -3583,8 +3649,158 @@ function scheduleSpokenCue() {
   }
 }
 
-function discardPortfolioTour() {
+function discardPortfolioTour({ clearSaved = false } = {}) {
   voice.portfolioTour = null;
+  if (clearSaved) preserveRecapAndClearSavedTour();
+}
+
+function tourContinuitySnapshot(tour) {
+  return {
+    scope: tour.scope,
+    locale: tour.locale,
+    stepIds: tour.steps.map(({ id }) => id),
+    presentedIds: [...tour.presented],
+    index: tour.index,
+    caseStudyIds: tour.caseStudyIds || [],
+    excludedProjectIds: [...(tour.excludedProjectIds || [])],
+    interestTags: [...(tour.interestTags || [])]
+  };
+}
+
+function persistPortfolioTour(tour = voice.portfolioTour) {
+  if (!tour) return null;
+  const saved = writePresentationContinuity({
+    tour: tourContinuitySnapshot(tour),
+    recap: state.continuity?.recap || null
+  });
+  if (saved) {
+    state.continuity = saved;
+    state.continuityUnavailable = false;
+  } else {
+    state.continuityUnavailable = true;
+  }
+  return saved;
+}
+
+function persistPortfolioRecap(tour, recap) {
+  const saved = writePresentationContinuity({
+    tour: null,
+    recap: { ...recap, locale: tour.locale }
+  });
+  if (saved) {
+    state.continuity = saved;
+    state.continuityUnavailable = false;
+  } else {
+    state.continuityUnavailable = true;
+  }
+  return saved;
+}
+
+function preserveRecapAndClearSavedTour() {
+  const saved = writePresentationContinuity({ tour: null, recap: state.continuity?.recap || null });
+  state.continuity = saved;
+}
+
+function restoreSavedRecap() {
+  const recap = state.continuity?.recap;
+  if (!recap) return;
+  const id = `portfolio-recap:${state.continuity.updatedAt}`;
+  if (state.messages.some((message) => message.id === id)) return;
+  state.messages.push({
+    id,
+    role: 'assistant',
+    type: 'portfolio-recap',
+    content: recap.content,
+    links: recap.links,
+    locale: recap.locale
+  });
+}
+
+function dismissSavedPresentation() {
+  preserveRecapAndClearSavedTour();
+  renderThread();
+}
+
+async function restorePortfolioTour() {
+  const snapshot = state.continuity?.tour;
+  if (!snapshot || state.presentation.active || !window.NourOS) return;
+  const sourceScope = ['highlights', 'personalized'].includes(snapshot.scope) ? 'all' : snapshot.scope;
+  const sourceSteps = createPortfolioPresentation({ locale: snapshot.locale, scope: sourceScope });
+  const available = new Map(sourceSteps.flatMap((step) => [step, ...(step.workflow ? [step.workflow] : [])]).map((step) => [step.id, step]));
+  const steps = snapshot.stepIds.map((id) => available.get(id)).filter(Boolean);
+  const projectIds = (ids) => ids.filter((id) => PROJECT_BY_ID[id]);
+  if (!steps.length || steps.length !== snapshot.stepIds.length) {
+    preserveRecapAndClearSavedTour();
+    showChatNotice(snapshot.locale === 'fr'
+      ? 'La présentation enregistrée n’est plus disponible. Vous pouvez ouvrir les sections du portfolio directement.'
+      : 'The saved presentation is no longer available. You can open portfolio sections directly.');
+    renderThread();
+    return;
+  }
+  const index = Math.max(0, Math.min(snapshot.index, steps.length - 1));
+  const tour = {
+    scope: snapshot.scope,
+    locale: snapshot.locale,
+    steps,
+    sourceSteps,
+    caseStudyIds: projectIds(snapshot.caseStudyIds),
+    priority: '',
+    excludedProjectIds: new Set(projectIds(snapshot.excludedProjectIds)),
+    presented: new Set(snapshot.presentedIds.filter((id) => available.has(id))),
+    interestTags: new Set(snapshot.interestTags),
+    index,
+    finishing: false,
+    delivery: 'text',
+    interested: snapshot.interestTags.length > 0 || projectIds(snapshot.caseStudyIds).length > 0,
+    audience: null,
+    needsOpeningPrompt: false,
+    browsing: false,
+    recapAdded: false,
+    ready: Promise.resolve(true),
+    readyState: true
+  };
+  voice.portfolioTour = tour;
+  voice.autoPresentation = false;
+  state.presentation = {
+    active: true,
+    projectId: null,
+    nodeId: null,
+    paused: true,
+    stepIndex: index + 1,
+    totalSteps: steps.length,
+    label: snapshot.locale === 'fr' ? 'Visite du portfolio' : 'Portfolio tour',
+    kind: 'portfolio'
+  };
+  const started = await window.NourOS.applyPresentationAction({
+    type: 'presentationStart',
+    totalSteps: steps.length,
+    label: state.presentation.label
+  });
+  if (!started?.ok || voice.portfolioTour !== tour) {
+    voice.portfolioTour = null;
+    state.presentation = { active: false, projectId: null, nodeId: null, paused: false, stepIndex: 0, totalSteps: 0, label: '' };
+    preserveRecapAndClearSavedTour();
+    showChatNotice(snapshot.locale === 'fr'
+      ? 'La présentation n’a pas pu retrouver cette section. Vous pouvez continuer à parcourir le portfolio.'
+      : 'The presentation could not reopen that section. You can continue browsing the portfolio.');
+    renderThread();
+    return;
+  }
+  const prepared = await preparePortfolioSegment(tour, index, true);
+  if (!prepared) {
+    voice.portfolioTour = null;
+    state.presentation = { active: false, projectId: null, nodeId: null, paused: false, stepIndex: 0, totalSteps: 0, label: '' };
+    preserveRecapAndClearSavedTour();
+    showChatNotice(snapshot.locale === 'fr'
+      ? 'La présentation n’a pas pu reprendre. Les liens du portfolio restent accessibles.'
+      : 'The presentation could not resume. Portfolio links remain available.');
+    renderThread();
+    return;
+  }
+  await window.NourOS.applyPresentationAction({ type: 'presentationResume' });
+  persistPortfolioTour(tour);
+  renderThread({ forceScroll: true });
+  updatePill();
 }
 
 function appendPortfolioRecap(tour) {
@@ -3592,10 +3808,62 @@ function appendPortfolioRecap(tour) {
   const recap = portfolioRecap(tour);
   if (!recap) return;
   tour.recapAdded = true;
-  state.messages.push({ role: 'assistant', ...recap });
+  const message = { id: `portfolio-recap:${Date.now()}`, role: 'assistant', type: 'portfolio-recap', ...recap };
+  state.messages.push(message);
+  persistPortfolioRecap(tour, recap);
   if (els.panel.hidden) state.unread = true;
   renderThread({ forceScroll: true });
   updatePill();
+}
+
+function portfolioRecapText(message) {
+  const urls = (message.links || []).map(({ label, route, href }) => {
+    const target = route ? `${location.origin}/#${route}` : new URL(href, `${location.origin}/`).href;
+    return `• ${label}: ${target}`;
+  });
+  return [message.content, urls.length ? `${message.locale === 'fr' ? 'Liens' : 'Links'}:\n${urls.join('\n')}` : '']
+    .filter(Boolean).join('\n\n');
+}
+
+async function handlePortfolioRecapAction(action, message) {
+  const fr = message.locale === 'fr';
+  const content = portfolioRecapText(message);
+  if (action === 'copy') {
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(content);
+      else {
+        const field = document.createElement('textarea');
+        field.value = content;
+        field.setAttribute('readonly', '');
+        field.style.position = 'fixed';
+        field.style.opacity = '0';
+        document.body.appendChild(field);
+        field.select();
+        const copied = document.execCommand('copy');
+        field.remove();
+        if (!copied) throw new Error('Clipboard unavailable');
+      }
+      notify(fr ? 'Récapitulatif copié.' : 'Recap copied.');
+    } catch {
+      notify(fr ? 'La copie n’est pas disponible dans ce navigateur.' : 'Copy is unavailable in this browser.');
+    }
+    return;
+  }
+  try {
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `nour-chkair-visit-recap-${new Date().toISOString().slice(0, 10)}.txt`;
+    anchor.hidden = true;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    notify(fr ? 'Récapitulatif téléchargé sur cet appareil.' : 'Recap downloaded to this device.');
+  } catch {
+    notify(fr ? 'Le téléchargement n’est pas disponible dans ce navigateur.' : 'Download is unavailable in this browser.');
+  }
 }
 
 function holdPresentationCheckIn() {
@@ -3608,6 +3876,26 @@ function holdPresentationCheckIn() {
 function recapPriority(message) {
   const text = message.replace(/\s+/g, ' ').trim();
   return text.length <= 140 ? text : `${text.slice(0, 140).trimEnd()}…`;
+}
+
+function explicitInterestTags(message) {
+  const normalized = String(message || '').normalize('NFKD').replace(/\p{M}/gu, '').replace(/[’‘]/g, "'").toLowerCase();
+  const marker = /\b(?:i(?:'m| am) interested in|i(?:'m| am) looking for|i want to (?:explore|learn about|see)|my (?:main )?interest is|je m'interesse a|je cherche|je veux (?:explorer|en savoir plus sur)|mon interet est)\b/;
+  if (!marker.test(normalized)) return [];
+  const matches = [
+    ['sales', /\b(?:sales?|selling|vente|ventes)\b/],
+    ['leadership', /\b(?:leadership|coach(?:ing)?|diriger)\b/],
+    ['commercial strategy', /\b(?:commercial|strategy|strategic|strategie|strategique)\b/],
+    ['applied AI', /\b(?:ai|artificial intelligence|intelligence artificielle|automation|automatisation)\b/],
+    ['business systems', /\b(?:systems?|systemes?|workflow|workflows|process|processus)\b/],
+    ['operations', /\b(?:operations?|operations)\b/],
+    ['product', /\b(?:product|produit)\b/],
+    ['hiring', /\b(?:hiring|hire|recruit(?:ing|ment)?|recrutement)\b/],
+    ['consulting', /\b(?:consulting|consultant|conseil)\b/],
+    ['career', /\b(?:career|careers|job|role|carriere|emploi)\b/]
+  ];
+  return matches.filter(([, pattern]) => pattern.test(normalized)).map(([tag]) => tag)
+    .filter((tag) => PRESENTATION_INTEREST_TAGS.includes(tag));
 }
 
 function scheduleVisual(fn, delay, standalone = false) {
@@ -3634,6 +3922,7 @@ async function startPortfolioPresentation(scope = 'all', { toolInitiated = false
   const recent = state.messages.filter(({ role }) => role === 'user').slice(-3).reverse().map(({ content }) => content);
   const currentMessage = voice.pendingTyped?.attempt.message || voice.userText;
   const interest = currentMessage || [...recent].reverse().join(' ');
+  const interestTags = new Set([...recent, currentMessage].flatMap(explicitInterestTags));
   const walkthrough = /\b(step[- ]by[- ]step|node by node|étape par étape|nœud par nœud)\b/i.test(interest);
   const sourceScope = ['highlights', 'personalized'].includes(scope) ? 'all' : scope;
   const sourceSteps = createPortfolioPresentation({ locale, scope: sourceScope, interest });
@@ -3652,11 +3941,11 @@ async function startPortfolioPresentation(scope = 'all', { toolInitiated = false
   if (delivery === 'voice' && !voiceIsActive()) return false;
   clearVisualTimers();
   cancelPresentationContinuation();
-  discardPortfolioTour();
+  discardPortfolioTour({ clearSaved: true });
   let resolveReady;
   const tour = { scope, locale, steps, sourceSteps, caseStudyIds, priority: priority ? recapPriority(priority) : '',
     excludedProjectIds: new Set(preferences.excludedProjectIds),
-    presented: new Set(), index: 0, finishing: false, delivery, interested: hasPresentationInterest(interest),
+    presented: new Set(), interestTags, index: 0, finishing: false, delivery, interested: hasPresentationInterest(interest) || interestTags.size > 0,
     audience: presentationAudience(interest),
     needsOpeningPrompt: !toolInitiated, ready: new Promise((resolve) => { resolveReady = resolve; }), readyState: false };
   voice.portfolioTour = tour;
@@ -3666,6 +3955,7 @@ async function startPortfolioPresentation(scope = 'all', { toolInitiated = false
   voice.continuationCount = 0;
   state.presentation = { active: true, projectId: null, nodeId: null, paused: false,
     stepIndex: 1, totalSteps: steps.length, label: locale === 'fr' ? 'Visite du portfolio' : 'Portfolio tour', kind: 'portfolio' };
+  persistPortfolioTour(tour);
   try {
     const result = await status.applyPresentationAction?.({ type: 'presentationStart', totalSteps: steps.length, label: state.presentation.label });
     if (!result?.ok || epoch !== aiActionEpoch || !await preparePortfolioSegment(tour, 0)) return false;
@@ -3684,6 +3974,10 @@ async function startPortfolioPresentation(scope = 'all', { toolInitiated = false
 function adaptPresentation(message) {
   const tour = voice.portfolioTour;
   if (!tour) return false;
+  const previousInterestCount = tour.interestTags?.size || 0;
+  tour.interestTags ||= new Set();
+  for (const tag of explicitInterestTags(message)) tour.interestTags.add(tag);
+  if (tour.interestTags.size !== previousInterestCount) persistPortfolioTour(tour);
   tour.interested ||= hasPresentationInterest(message);
   tour.audience = presentationAudience(message) || tour.audience;
   const preferences = ['all', 'projects', 'highlights', 'personalized'].includes(tour.scope) && !classifyReceptionistIntent(message)
@@ -3705,6 +3999,7 @@ function adaptPresentation(message) {
         tour.caseStudyIds = preferences.projectIds;
         tour.priority = recapPriority(message);
       }
+      persistPortfolioTour(tour);
       return true;
     }
   }
@@ -3712,7 +4007,9 @@ function adaptPresentation(message) {
   if (tour.steps.slice(tour.index + 1).some(({ projectId }) => projectId)) return false;
   const remaining = tour.steps.slice(tour.index + 1);
   const theme = tour.audience === 'hiring' ? 'experience' : tour.audience === 'business' ? 'business workflow' : '';
-  tour.steps.splice(tour.index + 1, remaining.length, ...prioritizePresentationSteps(remaining, `${message} ${theme}`));
+  const reordered = prioritizePresentationSteps(remaining, `${message} ${theme}`);
+  tour.steps.splice(tour.index + 1, remaining.length, ...reordered);
+  persistPortfolioTour(tour);
   return false;
 }
 
@@ -3770,6 +4067,7 @@ async function preparePortfolioSegment(tour, index, reposition = false, publishT
       : [cue];
     voice.narrationSegment = { actions, standalone: true, epoch, revision: interfaceNavigationRevision };
   }
+  persistPortfolioTour(tour);
   updatePill();
   return true;
 }
@@ -3805,10 +4103,11 @@ async function advancePortfolioPresentation() {
   // This function is reached only after the active response crosses its
   // playback boundary; keep completion separate from merely preparing a cue.
   if (tour.steps[tour.index]) tour.presented.add(tour.steps[tour.index].id);
+  persistPortfolioTour(tour);
   if (tour.finishing) {
     appendPortfolioRecap(tour);
     clearVisualTimers();
-    discardPortfolioTour();
+    discardPortfolioTour({ clearSaved: true });
     voice.autoPresentation = false;
     voice.autonomousTurn = false;
     voice.autoStartedAt = 0;
@@ -4022,7 +4321,7 @@ async function endLiveSession() {
   if (!voiceIsActive() && !voice.recoveryTimer) return;
   voice.endReason = 'user_end';
   appendPortfolioRecap(voice.portfolioTour);
-  discardPortfolioTour();
+  discardPortfolioTour({ clearSaved: true });
   liveDiagnostic('explicit_end');
   aiActionEpoch += 1;
   clearVisualTimers();
@@ -4615,6 +4914,7 @@ async function persistVoiceTurn() {
 function pausePresentationForVoiceEnd() {
   if (!state.presentation.active || state.presentation.paused) return;
   state.presentation = { ...state.presentation, paused: true };
+  persistPortfolioTour(voice.portfolioTour);
   liveDiagnostic('presentation_pause', { reason: 'voice_end', voiceState: state.voice });
   window.NourOS?.applyPresentationAction?.({ type: 'presentationPause' });
 }
@@ -5257,6 +5557,7 @@ function endVoiceOnPageHide() {
     } catch {}
   }
   voice.active = false;
+  persistPortfolioTour();
   discardPortfolioTour();
   voice.resumeGraceUntil = 0;
   voice.visitorActivityAt = 0;

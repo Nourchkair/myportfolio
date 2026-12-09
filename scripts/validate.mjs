@@ -6,6 +6,7 @@ import { PROFESSIONAL_CHAPTERS } from '../src/data/journey.js';
 import { SCENES } from '../src/data/environments.js';
 import { parseRoute, normalizePath, routeForSection } from '../src/app/routes.js';
 import { localizedProjects, localizedJourney } from '../src/i18n/content.js';
+import { renderNupaCaseStudy, renderProfessionalQuickView } from '../src/app/visitor-experience.js';
 import { createStore, initialState } from '../src/app/store.js';
 import { createCommandApi, API_VERSION } from '../src/app/commands.js';
 import { loadConfig } from '../ai-nour/src/config.js';
@@ -103,7 +104,9 @@ const routes=[
   [`/projects/${PROJECTS[0].id}`,'project','projects',`/projects/${PROJECTS[0].id}`],
   [`/projects/${PROJECTS[0].id}/flow`,'flow','projects',`/projects/${PROJECTS[0].id}/flow`],
   [`/projects/${PROJECTS[0].id}/flow/${PROJECTS[0].flow.nodes[0].id}`,'flow','projects',`/projects/${PROJECTS[0].id}/flow/${PROJECTS[0].flow.nodes[0].id}`],
-  ['/contact','contact','contact','/contact']
+  ['/contact','contact','contact','/contact'],
+  ['/professional-overview','quickView','quickView','/professional-overview'],
+  ['/case-study/nour-os-nupa','caseStudy','caseStudy','/case-study/nour-os-nupa']
 ];
 for(const [input,name,section,canonical] of routes){
   const parsed=parseRoute(input);
@@ -111,11 +114,51 @@ for(const [input,name,section,canonical] of routes){
 }
 check('legacy /about alias',normalizePath('/about')==='/me');
 check('legacy /professional alias',normalizePath('/professional')==='/journey');
+check('overview and Nupa case-study aliases resolve to the new canonical routes',
+  normalizePath('/overview')==='/professional-overview'&&
+  parseRoute('/case-study/nupa')?.canonical==='/case-study/nour-os-nupa');
 check('retired Read routes rejected',parseRoute('/read')===null&&parseRoute('/read/experience')===null&&parseRoute('/simple')===null&&parseRoute('/simple/experience')===null&&normalizePath('/simple')==='/simple');
 check('invalid project route rejected',parseRoute('/projects/not-a-project')===null);
 check('invalid flow node rejected',parseRoute(`/projects/${PROJECTS[0].id}/flow/not-a-node`)===null);
 check('invalid chapter route rejected',parseRoute('/journey/not-a-chapter')===null);
 check('section route helper',routeForSection('home')==='/home'&&routeForSection('journey',{chapterId:'entry'})==='/journey/entry');
+check('Quick View routes do not replace the existing professional Journey alias',
+  parseRoute('/professional')?.canonical==='/journey'&&parseRoute('/professional-overview')?.name==='quickView');
+
+/* ---------- visitor experience ---------- */
+for(const locale of ['en','fr']){
+  const quickView=renderProfessionalQuickView(locale);
+  const caseStudy=renderNupaCaseStudy(locale);
+  const routeLinks=[...quickView.matchAll(/href="#(\/[^"]+)"/g)].map(([,route])=>route);
+  const caseLinks=[...caseStudy.matchAll(/href="#(\/[^"]+)"/g)].map(([,route])=>route);
+  check(`${locale} Quick View renders positioning, milestones and résumé access`,
+    quickView.includes(locale==='fr'?'Aperçu professionnel':'Professional Quick View')&&
+    quickView.includes(locale==='fr'?'Nour Chkair':'Nour Chkair')&&
+    quickView.includes('Nour_Chkair-Resume.pdf')&&
+    quickView.includes('visitorBriefAchievements')&&quickView.includes('visitorBriefProjects'));
+  check(`${locale} Quick View routes resolve through the canonical route table`,
+    routeLinks.length>=10&&routeLinks.every(route=>parseRoute(route)));
+  check(`${locale} Nupa case study links to first-party journeys and accurately states boundaries`,
+    caseStudy.includes('visitorBriefCase0')&&
+    caseStudy.includes(locale==='fr'?'ne prétend pas':'does not claim')&&
+    caseLinks.length===4&&caseLinks.every(route=>parseRoute(route)));
+}
+check('visitor entry offers independent browsing and Quick View before optional Nupa',
+  /data-explore="independent"/.test(read('index.html'))&&
+  /data-explore="quick-view"/.test(read('index.html'))&&
+  /data-explore="ai" hidden/.test(read('index.html')));
+check('first-visit choices are exposed to assistive technology until entry completes',
+  /class="enter-screen" id="enterScreen">/.test(read('index.html'))&&
+  /screen\.inert=true;\s*screen\.setAttribute\('aria-hidden','true'\)/.test(read('src/app/immersive.js')));
+check('Quick View is a modal dialog with hidden/inert initial state and a focus trap',
+  /id="visitorBrief"[^>]*role="dialog"[^>]*aria-modal="true"[^>]*inert/.test(read('index.html'))&&
+  /if\(quickViewOpen\)[\s\S]*?e\.key==='Tab'/.test(read('src/app/immersive.js'))&&
+  /visitor-brief-overlay\.open/.test(read('src/styles/visitor-experience.css')));
+check('Quick View reliably focuses its heading when opened without stealing focus inside the dialog',
+  /function focusQuickViewHeading\(\)\{[\s\S]*?overlay\.contains\(document\.activeElement\)[\s\S]*?visitorBriefTitle[\s\S]*?\}/.test(read('src/app/immersive.js'))&&
+  /requestAnimationFrame\(\(\)=>requestAnimationFrame\(focusQuickViewHeading\)\);[\s\S]*?setTimeout\(focusQuickViewHeading,180\);[\s\S]*?setTimeout\(focusQuickViewHeading,600\)/.test(read('src/app/immersive.js')));
+check('closing Quick View restores focus to a visible trigger or the main content',
+  /function goHome\(\)\{[\s\S]*?quickViewReturn=quickViewOpen\?quickViewReturnFocus:null;[\s\S]*?\$\(\'mainContent\'\);[\s\S]*?focusTarget\?\.focus/.test(read('src/app/immersive.js')));
 
 /* ---------- build artefacts ---------- */
 const buildFiles=['index.html','spatial2.html','404.html','favicon.svg','robots.txt'];

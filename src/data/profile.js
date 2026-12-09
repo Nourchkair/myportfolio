@@ -1,5 +1,7 @@
 export const PROFILE_POSITIONING = "I turn customer insight into commercial strategy, then use applied AI to put it into practice.";
 export const PROFILE_POSITIONING_FR = "Je transforme les besoins des clients en stratégie commerciale, puis je m’appuie sur l’IA appliquée pour la mettre en pratique.";
+export const LINKEDIN_URL = 'https://ca.linkedin.com/in/nour-chkair';
+export const GITHUB_URL = 'https://github.com/Nourchkair';
 
 export const PROFILE_INTERSECTION = "My work sits where sales, business strategy and applied AI meet.";
 export const PROFILE_INTERSECTION_FR = "Mon travail se situe à la croisée de la vente, de la stratégie d’entreprise et de l’IA appliquée.";

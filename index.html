@@ -21,8 +21,9 @@
   <link rel="stylesheet" href="src/styles/base.css?v=41">
   <link rel="stylesheet" href="src/styles/app.css?v=51">
   <link rel="stylesheet" href="src/styles/mobile-foundation.css?v=3">
-  <link rel="stylesheet" href="src/styles/mobile-portfolio.css?v=17">
+  <link rel="stylesheet" href="src/styles/mobile-portfolio.css?v=18">
   <link rel="stylesheet" href="src/styles/flow-touch.css?v=5">
+  <link rel="stylesheet" href="src/styles/visitor-experience.css?v=1">
 </head>
 <body data-mode="home" data-scene="0">
 <a class="skip-link" href="#mainContent" id="skipLink" data-site-copy="skip.content">Skip to content</a>
@@ -46,6 +47,9 @@
         <button class="tb-nav-btn" id="NavMe" data-nav="me" aria-label="About" title="About (Alt+1)" data-site-copy="nav.about" data-site-copy-attr="aria-label" data-site-title-copy="nav.aboutShortcut" aria-keyshortcuts="Alt+1">
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="6.4" r="2.9"/><path d="M4.3 16.2c.6-3 2.8-4.5 5.7-4.5s5.1 1.5 5.7 4.5"/></svg><span data-site-copy="nav.about">About</span>
         </button>
+        <button class="tb-nav-btn" id="NavQuickView" data-nav="quick-view" aria-label="Professional Quick View" title="Professional Quick View" data-site-copy="nav.quickView" data-site-copy-attr="aria-label">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.5" width="14" height="13" rx="2"/><path d="M7 8h6M7 11h4M6 3.5v-1M14 3.5v-1"/></svg><span data-site-copy="nav.quickViewShort">Quick View</span>
+        </button>
         <button class="tb-nav-btn" id="NavProjects" data-nav="projects" aria-label="Projects" title="Projects (Alt+2)" data-site-copy="nav.projects" data-site-copy-attr="aria-label" data-site-title-copy="nav.projectsShortcut" aria-keyshortcuts="Alt+2">
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="3.2" width="5.2" height="5.2" rx="1.2"/><rect x="11.6" y="3.2" width="5.2" height="5.2" rx="1.2"/><rect x="3.2" y="11.6" width="5.2" height="5.2" rx="1.2"/><rect x="11.6" y="11.6" width="5.2" height="5.2" rx="1.2"/></svg><span data-site-copy="nav.projects">Projects</span>
         </button>
@@ -68,6 +72,10 @@
   <a class="mobile-navigation-link" href="#/me" data-nav="me" aria-label="About" data-site-copy="nav.about" data-site-copy-attr="aria-label">
     <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="6.4" r="2.9"/><path d="M4.3 16.2c.6-3 2.8-4.5 5.7-4.5s5.1 1.5 5.7 4.5"/></svg>
     <span data-site-copy="nav.about">About</span>
+  </a>
+  <a class="mobile-navigation-link" href="#/professional-overview" data-nav="quick-view" aria-label="Professional Quick View" data-site-copy="nav.quickView" data-site-copy-attr="aria-label">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.5" width="14" height="13" rx="2"/><path d="M7 8h6M7 11h4M6 3.5v-1M14 3.5v-1"/></svg>
+    <span data-site-copy="nav.quickViewShort">Quick View</span>
   </a>
   <a class="mobile-navigation-link" href="#/projects" data-nav="projects" aria-label="Projects" data-site-copy="nav.projects" data-site-copy-attr="aria-label">
     <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.2" y="3.2" width="5.2" height="5.2" rx="1.2"/><rect x="11.6" y="3.2" width="5.2" height="5.2" rx="1.2"/><rect x="3.2" y="11.6" width="5.2" height="5.2" rx="1.2"/><rect x="11.6" y="11.6" width="5.2" height="5.2" rx="1.2"/></svg>
@@ -146,6 +154,19 @@
   </section>
 
 </main>
+
+<section class="visitor-brief-overlay" id="visitorBrief" aria-hidden="true" role="dialog" aria-modal="true"
+  aria-labelledby="visitorBriefTitle" tabindex="-1" inert>
+  <header class="visitor-brief-bar">
+    <a class="visitor-brief-brand" href="#/home" aria-label="Return to Nour's portfolio" data-site-copy="quickView.back" data-site-copy-attr="aria-label">NOUR / OS</a>
+    <span id="visitorBriefKind">Professional Quick View</span>
+    <div class="visitor-brief-bar-actions">
+      <button class="tb-language-toggle site-language-toggle" type="button" data-site-language-toggle>FR</button>
+      <button class="visitor-brief-close" id="visitorBriefClose" type="button" aria-label="Back to portfolio" data-site-copy="quickView.close" data-site-copy-attr="aria-label">×</button>
+    </div>
+  </header>
+  <div class="visitor-brief-scroll" id="visitorBriefContent"></div>
+</section>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="sr-only" id="live" aria-live="polite"></div>
@@ -250,19 +271,28 @@
 </div>
 
 
-<div class="enter-screen" id="enterScreen" aria-hidden="true">
+<div class="enter-screen" id="enterScreen">
   <div class="intro-welcome" id="introWelcome">
     <div class="intro-depth-greeting">
       <div class="intro-depth-position">
         <div class="intro-depth-text">
           <span class="intro-depth-kicker" data-site-copy="intro.welcome">Welcome to</span>
           <strong data-site-copy="intro.portfolio">Nour’s Portfolio</strong>
+          <p class="intro-positioning" id="introPositioning"></p>
+          <p class="intro-proof" id="introProof"></p>
           <div class="intro-choices" id="introChoices">
             <button class="intro-choice intro-choice--primary" type="button" data-explore="independent">
               <span class="intro-choice-icon" aria-hidden="true">→</span>
               <span class="intro-choice-copy">
                 <strong data-site-copy="intro.independent">Explore independently</strong>
                 <span data-site-copy="intro.independentDesc">Browse the portfolio at your own pace.</span>
+              </span>
+            </button>
+            <button class="intro-choice intro-choice--quick" type="button" data-explore="quick-view">
+              <span class="intro-choice-icon" aria-hidden="true">↗</span>
+              <span class="intro-choice-copy">
+                <strong data-site-copy="intro.quickView">Professional Quick View</strong>
+                <span data-site-copy="intro.quickViewDesc">Experience, selected work, résumé and contact in one place.</span>
               </span>
             </button>
             <button class="intro-choice" type="button" data-explore="ai" hidden>
@@ -292,6 +322,6 @@
     <a href="/terms/" data-site-copy="nav.terms">Terms</a>
   </footer>
 
-  <script type="module" src="src/main.js?v=211"></script>
+  <script type="module" src="src/main.js?v=213"></script>
 </body>
 </html>

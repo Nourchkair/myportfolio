@@ -145,16 +145,21 @@ test('broad interests rank complementary projects, while specific capabilities c
 test('the recap links only to presented work and the related case explains its distinct use', () => {
   const sourceSteps = createPortfolioPresentation({ locale: 'en' });
   const tour = { sourceSteps, locale: 'en', caseStudyIds: ['knowledge', 'safiy'],
-    priority: 'Internal business automation', presented: new Set(['me:intro']), excludedProjectIds: new Set() };
+    interestTags: new Set(['business systems']), priority: 'Internal business automation',
+    presented: new Set(['me:intro']), excludedProjectIds: new Set() };
   const safiy = sourceSteps.find(({ id }) => id === 'project:safiy:what');
   assert.equal(portfolioRecap(tour).links[0].route, '/me');
   assert.doesNotMatch(projectConnection(tour, safiy), /B\.R\.A\.I\.N\./);
   tour.presented.add('project:knowledge:what');
   assert.match(projectConnection(tour, safiy), /B\.R\.A\.I\.N\..*shared company knowledge.*Safiy(?:-Agent)?.*meeting context/);
   const recap = portfolioRecap(tour);
-  assert.match(recap.content, /Your priority: “Internal business automation”/);
-  assert.match(recap.content, /Nour worked on the knowledge structure/);
-  assert.deepEqual(recap.links.map(({ route }) => route), ['/projects/knowledge', '/projects/knowledge/flow']);
+  assert.match(recap.content, /Interests you explicitly mentioned: business systems/);
+  assert.match(recap.content, /Content covered:\n• Nour’s background/);
+  assert.match(recap.content, /Additional recommendations \(not covered in this visit\)/);
+  assert.doesNotMatch(recap.content, /Internal business automation/);
+  assert.ok(recap.links.some(({ route }) => route === '/projects/knowledge'));
+  assert.ok(recap.links.some(({ route, label }) => route === '/projects/safiy' && label.startsWith('Explore next')));
+  assert.ok(recap.links.some(({ href }) => href === 'assets/Nour_Chkair-Resume.pdf'));
   tour.excludedProjectIds.add('h2ops');
   assert.match(portfolioRecap(tour).content, /Not covered at your request: Dispatch/);
 
@@ -163,7 +168,7 @@ test('the recap links only to presented work and the related case explains its d
   for (const id of ['project:h2ops:challenges', 'project:h2ops:contribution', 'project:h2ops:value', 'project:h2ops:flow']) {
     tour.presented.add(id);
   }
-  assert.doesNotMatch(portfolioRecap(tour).content, /Dispatch/);
+  assert.doesNotMatch(portfolioRecap(tour).content, /Not covered at your request: Dispatch|Remaining sections for Dispatch skipped/);
 });
 
 test('voice-duration estimates scale with the selected itinerary and handle empty plans', () => {

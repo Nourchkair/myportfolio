@@ -1,0 +1,58 @@
+# Phase 5 — Complete visitor experience
+
+**Date:** 2026-12-09
+
+**Branch:** `feature/nupa-interactive-agent`
+
+**Baseline:** `e02e07ccbdba4a9e326eabfcda7f5ed3ac554436`
+
+**Status:** IN PROGRESS — implementation recorded; G5.3–G5.4 remain open
+**Scope:** P5.01–P5.06 only. No Phase 6 work, merge, or deployment.
+
+## Outcome
+
+Implemented the first-visit choices, bilingual Professional Quick View, source-fact-only Nour OS/Nupa visitor page, recap improvements, visitor-controlled recap copy/download, bounded session continuity, and direct routes. Existing immersive browsing remains available without Nupa, consent, or a required presentation.
+
+The case-study route is a narrow visitor-experience page built from existing source material. It does not represent a Phase 4 content audit, an approved sixth project, owner approval, live deployment, or measured visitor outcomes. The five-project structure and current spending/integration safeguards are unchanged.
+
+## Implementation record
+
+- `index.html`, `src/main.js`, `src/app/immersive.js`: first-visit choices; Quick View entry points; modal focus/keyboard handling; the dismissed welcome shell becomes inert; closing returns focus to a visible home target. Bumped versioned module/style URLs so deployed browsers do not keep stale bundles.
+- `src/app/visitor-experience.js`, `src/styles/visitor-experience.css`, `src/styles/mobile-portfolio.css`: responsive Quick View and separate Nupa explainer/case-study renderers.
+- `src/app/routes.js`: `/professional-overview` and `/case-study/nour-os-nupa`; `/professional` remains the existing Journey alias.
+- `src/data/profile.js`, `src/i18n/site-locale.js`, `src/data/site.js`: canonical public facts/URLs and EN/FR copy.
+- `src/ai-nour/portfolio-presentation.js`, `src/ai-nour/companion.js`: recaps distinguish explicitly stated interests and presented content from recommendations, with first-party context links and visitor-triggered copy/download controls.
+- `src/ai-nour/presentation-continuity.js`: four-hour, tab-scoped, bounded text-only recovery; allowlisted interest tags and links; no transcript or visitor profile storage.
+- `scripts/validate.mjs`, `ai-nour/tests/portfolio-presentation.test.mjs`, `ai-nour/tests/presentation-continuity.test.mjs`: route, bilingual content, recap boundary, retention, and accessibility-source regression checks.
+
+## Validation
+
+| Journey/check | Evidence | Result / boundary |
+|---|---|---|
+| First visit, desktop | Aside/browser at desktop viewport; [first visit capture](../../dist/audit/phase5/first-visit-desktop.jpg) | Positioning, proof, independent browsing, Quick View, and optional Nupa are visible after the intro animation. |
+| Professional Quick View, desktop | [Quick View capture](../../dist/audit/phase5/professional-quick-view-desktop.jpg); accessible snapshot | Positioning, source milestones, roles, capabilities, selected projects, Contact, résumé, contextual links, modal semantics, and no browser console errors. |
+| Quick View, mobile viewport | Aside at 390×844; interactive snapshot and DOM metrics | Dialog heading receives focus; document/body width equal the viewport; no horizontal overflow. This is emulation, not a physical phone. |
+| Keyboard close and focus | Aside keyboard run | Escape closes the modal, returns to `#/home`, and restores focus to `mainContent`; hidden intro is inert. |
+| French Quick View and route continuity | Aside language-toggle run on the cache-busted bundle | EN→FR reload preserves `#/professional-overview`, reopens the Quick View in French, and focuses its heading. |
+| Nupa case-study deep link | Aside and browser at `#/case-study/nour-os-nupa`; [case-study capture](../../dist/audit/phase5/nupa-case-study-desktop.jpg) | Deep link opens the separate visitor page after choosing independent browsing and focuses its heading; copy explicitly avoids live-session, deployment, and measured-outcome claims. |
+| Legacy and canonical routes | `npm test` route matrix | `/professional` remains Journey; `/professional-overview` and the case-study path resolve canonically; existing project/workflow routes remain validated. Full manual deep-link matrix on both viewport sizes remains open. |
+| Recap content and session boundaries | `npm --prefix ai-nour test`; focused presentation/continuity test files | Verifies explicit-interest-only personalization, covered versus recommended content, first-party links, résumé access, four-hour TTL, safe-link allowlist, no transcript/profile persistence, malformed/expired record handling, and storage failure behavior. |
+| Build and regression suites | `npm test`; `npm --prefix ai-nour test`; `node --check` on changed JavaScript; `git diff --check` | Root: **325/325** checks. Worker: **274/274** tests. Syntax and whitespace checks pass. |
+
+The screenshot captures are local, ignored artifacts under `dist/audit/phase5/`; they are not committed. Browser checks used local static assets only. No provider request, voice session, private-beta key, contact submission, calendar/CRM/email write, or other external mutation was performed.
+
+## Gate outcomes
+
+| Gate | Outcome | Evidence / remaining work |
+|---|---|---|
+| G5.1 — Quick professional value without AI, consent, or mandatory tour | **PASS (local browser scope)** | First-visit positioning/proof and independent/Quick View choices are present. No visitor study or formal 20–30 second timed-value study was run. |
+| G5.2 — Responsive, accessible, canonical Quick View | **PASS (local browser scope)** | EN/FR renderer tests; desktop content inspection; EN→FR route-preserving reload/reopen; 390×844 no-overflow emulation; modal semantics, heading focus, Escape, return focus, and inert dismissed intro. No physical-device or screen-reader conformance claim. |
+| G5.3 — Grounded recap and user-controlled copy/download | **OPEN** | Unit tests verify factual boundaries and code exposes buttons only on recap messages. Still needed: a completed-tour browser journey, click-to-copy/download verification, and reload/resume of that actual recap. Nupa access/provider acceptance was intentionally not bypassed. |
+| G5.4 — Cross-device transitions/deep links without external writes or profiling | **OPEN (partial evidence)** | Desktop Quick View/case-study, mobile Quick View, and route fixtures pass. Still needed: full deep-link and transition matrix at desktop/mobile sizes and end-to-end continuity. No mutation was initiated during QA. |
+
+## Open constraints and next actions
+
+- Keep **P5 IN PROGRESS** until G5.3–G5.4 receive evidence; I-006 remains open.
+- Do not treat the visitor case-study page as Phase 4 content approval. P4 remains not started and no new content audit was performed.
+- Phase 2 G2.1–G2.3 and Phase 3 G3.1–G3.4 remain open. No real-provider, voice, physical-device, held-out-evaluation, or production acceptance is implied.
+- P6 is not started or authorized. Do not merge or deploy without separate authorization.
