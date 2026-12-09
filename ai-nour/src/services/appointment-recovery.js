@@ -33,6 +33,7 @@ export function createAppointmentRecoveryService({ db, config, email, crm, clien
   async function eligibleToIssue() {
     if (!config.crmWritesEnabled || !config.email.sendEnabled || !productionCapabilityEnabled(config, 'appointment_recovery')
       || !productionCapabilityEnabled(config, 'transactional_email')
+      || config.email.provider !== 'resend' || !config.email.resendApiKey || !config.email.resendFrom
       || !config.email.recoverySecret || config.email.recoverySecret.length < 32) return false;
     const [flags, policy] = await Promise.all([readFlags(db), readPolicy(db)]);
     return flags.receptionist_appointment_recovery_enabled

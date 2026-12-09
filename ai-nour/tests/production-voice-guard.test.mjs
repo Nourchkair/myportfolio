@@ -52,7 +52,10 @@ test('production hides voice and blocks the legacy direct-token route without sp
 
   const meta = await app.fetch(new Request('https://api.example.test/api/meta'));
   assert.equal(meta.status, 200);
-  assert.equal((await meta.json()).flags.live_enabled, false);
+  const metadata = await meta.json();
+  assert.equal(metadata.flags.live_enabled, false);
+  assert.equal(metadata.receptionist.appointmentRecoveryAvailable, false);
+  assert.equal(metadata.tools.includes('offerAppointmentRecoveryWorkflow'), false);
 
   const token = await app.fetch(new Request('https://api.example.test/api/live/token', {
     method: 'POST',

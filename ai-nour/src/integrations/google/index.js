@@ -9,6 +9,7 @@ export function createGoogleServices(config, fetchImpl = fetch) {
     return {
       configured: false,
       status: async () => ({ configured: false, ok: false, oauthMode: config.google.oauthMode }),
+      statusSnapshot: async () => ({ configured: false, checked: false, oauthMode: config.google.oauthMode }),
       syntheticTest: async () => { throw new IntegrationError('GOOGLE_NOT_CONFIGURED', 'Google integration is not configured'); }
     };
   }
@@ -61,6 +62,16 @@ export function createGoogleServices(config, fetchImpl = fetch) {
     };
     statusAt = Date.now();
     return statusCache;
+  }
+
+  async function statusSnapshot() {
+    if (!statusCache) return { configured: true, checked: false, oauthMode: config.google.oauthMode };
+    return {
+      ...statusCache,
+      checked: true,
+      checkedAt: statusAt,
+      ageMs: Math.max(0, Date.now() - statusAt)
+    };
   }
 
   async function syntheticTest() {
@@ -144,5 +155,5 @@ export function createGoogleServices(config, fetchImpl = fetch) {
     return Boolean(calendar && config.google.calendarScopes.every((scope) => token.scopes.includes(scope)));
   }
 
-  return { configured: true, auth, sheets, calendar, drive, status, syntheticTest, calendarAuthorized };
+  return { configured: true, auth, sheets, calendar, drive, status, statusSnapshot, syntheticTest, calendarAuthorized };
 }

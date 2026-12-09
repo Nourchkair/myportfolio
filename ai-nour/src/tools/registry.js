@@ -464,8 +464,8 @@ export function getToolDeclarations({ exclude = [], compact = false } = {}) {
 
 const LIVE_EXCLUDED_TOOLS = Object.freeze(['presentProjectStep']);
 
-export function getLiveToolDeclarations({ compact = true } = {}) {
-  return getToolDeclarations({ exclude: LIVE_EXCLUDED_TOOLS, compact });
+export function getLiveToolDeclarations({ compact = true, exclude = [] } = {}) {
+  return getToolDeclarations({ exclude: [...LIVE_EXCLUDED_TOOLS, ...exclude], compact });
 }
 
 const LIVE_TOOL_NAMES = new Set(getLiveToolDeclarations({ compact: false }).map(({ name }) => name));
@@ -1053,6 +1053,15 @@ export async function executeToolCall(name, args = {}, services = {}) {
 async function executeReceptionistTool(name, args, services) {
   if (RECEPTIONIST_FLOW_TOOLS.has(name)) {
     const requestedWorkflow = RECEPTIONIST_FLOW_TOOLS.get(name);
+    if (requestedWorkflow === 'recover' && services.recoveryAvailable !== true) {
+      return {
+        ok: false,
+        error: { code: 'UNAVAILABLE', message: 'Appointment recovery is currently unavailable' },
+        action: null,
+        actions: [],
+        modelResponse: { ok: false, error: 'APPOINTMENT_RECOVERY_UNAVAILABLE' }
+      };
+    }
     const workflow = requestedWorkflow === 'recover' ? 'manage' : requestedWorkflow;
     const action = {
       type: 'receptionistFlow',

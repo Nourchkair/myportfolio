@@ -67,6 +67,7 @@ export async function handleChat({
   cost,
   retrieval,
   crm,
+  recoveryAvailable = false,
   flags,
   ownerHash,
   clientHash,
@@ -189,7 +190,9 @@ RECEPTIONIST BOUNDARY: Keep ordinary portfolio questions as ordinary conversatio
     response = await provider.generate({
       systemInstruction,
       contents,
-      tools: streamSafe ? [] : getToolDeclarations(),
+      tools: streamSafe ? [] : getToolDeclarations({
+        exclude: recoveryAvailable ? [] : ['offerAppointmentRecoveryWorkflow']
+      }),
       signal,
       ...(streamSafe ? { onDelta } : {}),
       temperature: 0.7,
@@ -210,7 +213,7 @@ RECEPTIONIST BOUNDARY: Keep ordinary portfolio questions as ordinary conversatio
     if (!response.toolCalls?.length) break;
 
     const executed = await executeToolCalls(response.toolCalls, {
-      db, retrieval, crm, ownerHash, sessionId: session.id, locale,
+      db, retrieval, crm, recoveryAvailable, ownerHash, sessionId: session.id, locale,
       portfolioContext, textProvider: provider, config, cost
     });
     for (const item of executed) {
@@ -316,6 +319,7 @@ export async function handleLiveToken({
   config,
   provider,
   cost,
+  recoveryAvailable = false,
   flags,
   ownerHash,
   clientHash,
@@ -400,7 +404,7 @@ export async function handleLiveToken({
   const activeSessions = typeof db.countLiveSessionLeases === 'function'
     ? await db.countLiveSessionLeases({ now }).catch(() => 1)
     : 1;
-  const setup = await buildLiveSetup({ db, config, flags, session, locale, body, now });
+  const setup = await buildLiveSetup({ db, config, flags, session, locale, body, now, recoveryAvailable });
   const { contextWindowCompression, tools, systemInstruction, voice, detected } = setup;
   const { triggerTokens, slidingWindow: { targetTokens } } = contextWindowCompression;
   const tokenBudget = concurrentTokenBudget({
@@ -488,7 +492,7 @@ export async function handleLiveToken({
   };
 }
 
-export async function buildLiveSetup({ db, config, flags, session, locale, body, now }) {
+export async function buildLiveSetup({ db, config, flags, session, locale, body, now, recoveryAvailable = false }) {
   const messages = await db.listMessages(session.id, 64);
   const portfolioContext = normalizePortfolioContext(body.portfolioContext);
   const brief = buildConversationBrief({ session, messages, maxMessages: 6,
@@ -526,7 +530,9 @@ export async function buildLiveSetup({ db, config, flags, session, locale, body,
   const targetTokens = Math.min(triggerTokens - 1_000, Math.max(4_000, Number(config.limits.liveContextTargetTokens) || 16_000));
   return {
     systemInstruction,
-    tools: getLiveToolDeclarations(),
+    tools: getLiveToolDeclarations({
+      exclude: recoveryAvailable ? [] : ['offerAppointmentRecoveryWorkflow']
+    }),
     voice: config.liveVoice,
     detected,
     contextWindowCompression: {

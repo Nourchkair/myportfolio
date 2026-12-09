@@ -4,6 +4,7 @@ import {
   retryReceptionistOperation,
   tokenFreeReceptionistTask
 } from './receptionist-ux.js';
+import { buildAppointmentIcs } from './receptionist-calendar.js?v=1';
 
 const TASK_STORE = 'ainour:receptionist-task';
 const MAX_HORIZON_MS = 14 * 86_400_000;
@@ -21,7 +22,7 @@ function hasExtractedInquiryDetails(value) {
   return Boolean(value && PREFILL_FIELDS.some((key) => typeof value[key] === 'string' && value[key].trim()));
 }
 
-export function createReceptionistController({ root, api, getSessionId, getLocale, getMessages, idFactory, storageKey = TASK_STORE, idPrefix = 'ainourReceptionist', contactMode = false }) {
+export function createReceptionistController({ root, api, getSessionId, getLocale, getMessages, getCapabilities, idFactory, storageKey = TASK_STORE, idPrefix = 'ainourReceptionist', contactMode = false }) {
   let task = null;
   let confirmation = null;
   let appointments = [];
@@ -34,6 +35,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
   const locale = () => getLocale?.() === 'fr' ? 'fr' : 'en';
   const fr = () => locale() === 'fr';
   const say = (english, french) => fr() ? french : english;
+  const recoveryAvailable = () => getCapabilities?.()?.appointmentRecoveryAvailable === true;
   const rootElement = root;
   const titleId = `${idPrefix}Title`;
   const expiryId = `${idPrefix}Expiry`;
@@ -44,9 +46,9 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     task.statusKind = kind;
   }
 
-function persistenceAllowed() {
-  if (!task || task.recoveryFlow || task.stage === 'recovery-request' || task.stage === 'recovery-code') return false;
-  return task.workflow === 'manage' || task.submissionStarted === true;
+  function persistenceAllowed() {
+    if (!task || task.recoveryFlow || task.stage === 'recovery-request' || task.stage === 'recovery-code') return false;
+    return task.workflow === 'manage' || task.submissionStarted === true;
   }
 
   function saveTask() {
@@ -394,9 +396,8 @@ function persistenceAllowed() {
     }
     const policy = document.createElement('p');
     policy.className = 'ainour-receptionist-policy';
-    policy.textContent = fr()
-      ? `Rencontre de ${result.durationMinutes} minutes · ${result.timezone} · Google Meet`
-      : `${result.durationMinutes}-minute meeting · ${result.timezone} · Google Meet`;
+    const meetingDetails = `${result.durationMinutes} ${say('minutes', 'minutes')} · ${result.timezone}`;
+    policy.textContent = result.meet === true ? `${meetingDetails} · Google Meet` : meetingDetails;
     section.appendChild(policy);
     const instructions = document.createElement('p');
     instructions.className = 'ainour-receptionist-description';
@@ -430,10 +431,11 @@ function persistenceAllowed() {
   function renderAvailabilityUnavailable(section) {
     const copy = document.createElement('p');
     copy.className = 'ainour-receptionist-status warning';
-    copy.textContent = say(
-      'No meeting times are available right now. You can try again later.',
-      'Aucune heure de rendez-vous n’est disponible pour le moment. Vous pourrez réessayer plus tard.'
-    );
+    copy.textContent = task.availabilityCheckFailed
+      ? say('Availability could not be verified. No meeting was booked. Try again later.', 'Les disponibilités n’ont pas pu être vérifiées. Aucun rendez-vous n’a été pris. Réessayez plus tard.')
+      : task.availabilitySuspended
+        ? say('Online booking is temporarily paused. No meeting was booked.', 'La réservation en ligne est temporairement suspendue. Aucun rendez-vous n’a été pris.')
+        : say('No meeting times are available right now. No meeting was booked.', 'Aucune heure de rendez-vous n’est disponible pour le moment. Aucun rendez-vous n’a été pris.');
     section.appendChild(copy);
     addButtonRow(section,
       button(say('Check again', 'Vérifier de nouveau'), 'retry-slots', 'secondary'),
@@ -452,13 +454,25 @@ function persistenceAllowed() {
   }
 
   function renderAppointments(section) {
+    if (task.appointmentsLoadFailed) {
+      const failed = document.createElement('p');
+      failed.className = 'ainour-receptionist-status warning';
+      failed.textContent = say('We couldn’t load your appointments. Nothing was changed.', 'Nous n’avons pas pu charger vos rendez-vous. Aucune modification n’a été faite.');
+      section.appendChild(failed);
+      addButtonRow(section,
+        button(say('Try again', 'Réessayer'), 'retry-appointments', 'primary'),
+        button(say('Close', 'Fermer'), 'dismiss', 'secondary'));
+      return;
+    }
     if (!appointments.length) {
       const empty = document.createElement('p');
       empty.className = 'ainour-receptionist-progress';
-      empty.textContent = say('No meetings are saved in this browser. If yours is missing, use its email reference to recover it.', 'Aucun rendez-vous n’est enregistré dans ce navigateur. Si le vôtre manque, utilisez sa référence courriel pour le récupérer.');
+      empty.textContent = recoveryAvailable()
+        ? say('No meetings are saved in this browser. If yours is missing, you can recover it using the reference in your appointment email.', 'Aucun rendez-vous n’est enregistré dans ce navigateur. Si le vôtre manque, vous pouvez le récupérer avec la référence de votre courriel de rendez-vous.')
+        : say('No meetings are saved in this browser. If you need help finding one, use the Contact page.', 'Aucun rendez-vous n’est enregistré dans ce navigateur. Pour obtenir de l’aide afin d’en retrouver un, utilisez la page Contact.');
       section.appendChild(empty);
       addButtonRow(section,
-        button(say('Recover an appointment', 'Récupérer un rendez-vous'), 'start-recovery', 'primary'),
+        recoveryAvailable() ? button(say('Recover an appointment', 'Récupérer un rendez-vous'), 'start-recovery', 'primary') : null,
         button(say('Close', 'Fermer'), 'dismiss', 'secondary'));
       return;
     }
@@ -479,17 +493,27 @@ function persistenceAllowed() {
       list.appendChild(row);
     }
     section.appendChild(list);
-    addDisclosure(section, say('Only meetings saved in this browser are shown. If yours is missing, use its email reference to recover it.', 'Seuls les rendez-vous enregistrés dans ce navigateur sont affichés. Si le vôtre manque, utilisez sa référence courriel pour le récupérer.'));
-    addButtonRow(section, button(say('Recover another appointment', 'Récupérer un autre rendez-vous'), 'start-recovery', 'secondary'));
+    addDisclosure(section, recoveryAvailable()
+      ? say('Only meetings saved in this browser are shown. If yours is missing, use its email reference to recover it.', 'Seuls les rendez-vous enregistrés dans ce navigateur sont affichés. Si le vôtre manque, utilisez la référence de son courriel pour le récupérer.')
+      : say('Only meetings saved in this browser are shown. For help finding a missing meeting, use the Contact page.', 'Seuls les rendez-vous enregistrés dans ce navigateur sont affichés. Pour obtenir de l’aide afin d’en retrouver un, utilisez la page Contact.'));
+    if (recoveryAvailable()) addButtonRow(section, button(say('Recover another appointment', 'Récupérer un autre rendez-vous'), 'start-recovery', 'secondary'));
   }
 
   function renderRecoveryRequest(section) {
+    if (!recoveryAvailable()) {
+      const unavailable = document.createElement('p');
+      unavailable.className = 'ainour-receptionist-status warning';
+      unavailable.textContent = say('Appointment recovery is currently unavailable. Use the Contact page for help.', 'La récupération des rendez-vous est actuellement indisponible. Utilisez la page Contact pour obtenir de l’aide.');
+      section.appendChild(unavailable);
+      addButtonRow(section, button(say('Back', 'Retour'), 'back-to-appointments'), button(say('Close', 'Fermer'), 'dismiss'));
+      return;
+    }
     const form = document.createElement('form');
     form.className = 'ainour-receptionist-form';
     form.dataset.receptionistForm = 'recovery-request';
     form.appendChild(field(say('Meeting reference', 'Référence du rendez-vous'), 'reference', recovery?.reference, { required: true, maxLength: 80, autocomplete: 'off', hint: say('Use the reference in your meeting email.', 'Utilisez la référence indiquée dans le courriel du rendez-vous.') }));
     form.appendChild(field(say('Original appointment email', 'Courriel d’origine du rendez-vous'), 'email', recovery?.email, { type: 'email', required: true, maxLength: 254, autocomplete: 'email' }));
-    addDisclosure(form, say('The response is the same whether or not the appointment can be matched. Verification is sent only to the email already stored for that appointment.', 'La réponse est la même, que le rendez-vous puisse être trouvé ou non. Le code est envoyé uniquement à l’adresse déjà enregistrée pour ce rendez-vous.'));
+    addDisclosure(form, say('The response is the same either way. If the appointment qualifies, a code may be sent only to its email address already on file.', 'La réponse est la même dans les deux cas. Si le rendez-vous est admissible, un code peut être envoyé uniquement à l’adresse déjà enregistrée.'));
     const actions = document.createElement('div');
     actions.className = 'ainour-receptionist-actions';
     const submit = document.createElement('button');
@@ -503,6 +527,14 @@ function persistenceAllowed() {
   }
 
   function renderRecoveryCode(section) {
+    if (!recoveryAvailable()) {
+      const unavailable = document.createElement('p');
+      unavailable.className = 'ainour-receptionist-status warning';
+      unavailable.textContent = say('Appointment recovery is currently unavailable. We can’t verify a code right now.', 'La récupération des rendez-vous est actuellement indisponible. Nous ne pouvons pas vérifier de code pour le moment.');
+      section.appendChild(unavailable);
+      addButtonRow(section, button(say('Back', 'Retour'), 'back-to-appointments'), button(say('Close', 'Fermer'), 'dismiss'));
+      return;
+    }
     const form = document.createElement('form');
     form.className = 'ainour-receptionist-form';
     form.dataset.receptionistForm = 'recovery-code';
@@ -631,6 +663,39 @@ function persistenceAllowed() {
       button(say('Dismiss', 'Fermer'), 'dismiss'));
   }
 
+  function outcomeAppointment() {
+    const result = task.operationResult || {};
+    const source = completedAppointment || task.appointment || {};
+    const startUtc = Number(source.startUtc ?? task.details?.startUtc);
+    const endUtc = Number(source.endUtc ?? task.details?.endUtc);
+    const status = task.action === 'cancel'
+      ? (['cancelled', 'canceled'].includes(source.status) ? source.status : 'cancelled')
+      : source.status || 'confirmed';
+    return {
+      ...source,
+      id: source.id || result.appointmentId,
+      startUtc,
+      endUtc,
+      timezone: source.timezone || task.availability?.timezone || 'America/Toronto',
+      status
+    };
+  }
+
+  function downloadCalendarFile(appointment) {
+    const content = buildAppointmentIcs(appointment, { locale: locale() });
+    if (!content || typeof Blob === 'undefined' || !globalThis.URL?.createObjectURL) return false;
+    const url = URL.createObjectURL(new Blob([content], { type: 'text/calendar;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `nupa-meeting-${appointment.id.slice(0, 8)}.ics`;
+    link.hidden = true;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+    return true;
+  }
+
   function renderOutcome(section) {
     const result = task.operationResult;
     const state = result?.status;
@@ -652,21 +717,33 @@ function persistenceAllowed() {
       message.textContent = say('We’re still checking the result. Your meeting may not be confirmed yet. Check again before trying again.', 'Nous vérifions toujours le résultat. Votre rendez-vous n’est peut-être pas encore confirmé. Vérifiez de nouveau avant de réessayer.');
     }
     section.appendChild(message);
-    if (state === 'done' && completedAppointment && ['booking', 'reschedule'].includes(task.action)) {
+    const appointmentResult = state === 'done' && task.action !== 'inquiry' && result?.appointmentId
+      ? outcomeAppointment() : null;
+    if (appointmentResult) {
       const details = document.createElement('dl');
       details.className = 'ainour-receptionist-details';
-      addDetail(details, say('Meeting time', 'Heure du rendez-vous'), `${formatReceptionistTime(completedAppointment.startUtc, locale(), completedAppointment.timezone)} (${completedAppointment.timezone})`);
+      if (Number.isFinite(appointmentResult.startUtc) && appointmentResult.startUtc > 0) {
+        addDetail(details, say('Meeting time', 'Heure du rendez-vous'), `${formatReceptionistTime(appointmentResult.startUtc, locale(), appointmentResult.timezone)} (${appointmentResult.timezone})`);
+      }
+      if (Number.isFinite(appointmentResult.startUtc) && Number.isFinite(appointmentResult.endUtc) && appointmentResult.endUtc > appointmentResult.startUtc) {
+        const minutes = (appointmentResult.endUtc - appointmentResult.startUtc) / 60_000;
+        addDetail(details, say('Duration', 'Durée'), `${minutes} ${say('minutes', 'minutes')}`);
+      }
+      addDetail(details, say('Status', 'État'), statusLabel(appointmentResult.status));
+      addDetail(details, say('Reference', 'Référence'), appointmentResult.id);
       section.appendChild(details);
     }
-    if (state === 'done' && task.action !== 'inquiry' && completedAppointment?.meetLink && /^https:\/\/meet\.google\.com\/[a-z0-9-]+$/.test(completedAppointment.meetLink) && completedAppointment.status === 'confirmed') {
+    if (appointmentResult?.meetLink && /^https:\/\/meet\.google\.com\/[a-z0-9-]+$/.test(appointmentResult.meetLink) && appointmentResult.status === 'confirmed') {
       const link = document.createElement('a');
       link.className = 'ainour-receptionist-link';
-      link.href = completedAppointment.meetLink;
+      link.href = appointmentResult.meetLink;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
       link.textContent = say('Open Google Meet', 'Ouvrir Google Meet');
       section.appendChild(link);
     }
+    const calendarFile = appointmentResult && ['booking', 'reschedule'].includes(task.action)
+      ? buildAppointmentIcs(appointmentResult, { locale: locale() }) : null;
     if (state === 'failed' || task.operationMissing === true) {
       addButtonRow(section,
         button(say('Try again', 'Réessayer'), 'retry-operation', 'primary'),
@@ -676,7 +753,9 @@ function persistenceAllowed() {
         button(say('Check again', 'Vérifier de nouveau'), 'check-status', 'primary'),
         button(say('Dismiss', 'Fermer'), 'dismiss'));
     } else {
-      addButtonRow(section, button(say('Done', 'Terminé'), 'dismiss', 'secondary'));
+      addButtonRow(section,
+        calendarFile ? button(say('Download calendar file', 'Télécharger le fichier calendrier'), 'download-ics', 'primary') : null,
+        button(say('Done', 'Terminé'), 'dismiss', 'secondary'));
     }
   }
 
@@ -755,6 +834,12 @@ function persistenceAllowed() {
   }
 
   async function requestRecovery(form) {
+    if (!recoveryAvailable()) {
+      task.stage = 'appointments';
+      setStatus(say('Appointment recovery is currently unavailable.', 'La récupération des rendez-vous est actuellement indisponible.'), 'warning');
+      render();
+      return;
+    }
     const data = new FormData(form);
     recovery = {
       reference: String(data.get('reference') || '').trim(),
@@ -764,7 +849,7 @@ function persistenceAllowed() {
     };
     busy = true;
     task.stage = 'recovery-code';
-    setStatus(say('If the appointment can be matched, a code will be sent to its stored email address.', 'Si le rendez-vous peut être trouvé, un code sera envoyé à l’adresse courriel enregistrée.'), 'info');
+    setStatus(say('If the request is eligible, a code may be sent only to the email already on file. The response is the same either way.', 'Si la demande est admissible, un code peut être envoyé uniquement à l’adresse déjà enregistrée. La réponse est la même dans les deux cas.'), 'info');
     render();
     try {
       const result = await api('/api/crm/recovery/request', {
@@ -773,8 +858,9 @@ function persistenceAllowed() {
       });
       recovery.challengeId = result.challengeId;
     } catch {
-      // Keep the same next step and copy for matches and non-matches.
       recovery.challengeId = null;
+      task.stage = 'recovery-request';
+      setStatus(say('We couldn’t confirm whether the request was processed. If an eligible code is issued, it goes only to the email already on file. Check that mailbox before trying again.', 'Nous n’avons pas pu confirmer le traitement de la demande. Si un code admissible est émis, il sera envoyé uniquement à l’adresse déjà enregistrée. Vérifiez cette boîte avant de réessayer.'), 'warning');
     } finally {
       busy = false;
       saveTask();
@@ -899,11 +985,15 @@ function persistenceAllowed() {
       });
       availability = response;
       task.availability = { timezone: response.timezone, durationMinutes: response.durationMinutes, meet: response.meet, suspended: response.suspended, slots: response.slots.slice(0, 8) };
+      task.availabilityCheckFailed = false;
+      task.availabilitySuspended = response.suspended === true;
       task.selectedSlot = task.availability.slots.find((slot) => Number(slot.startUtc) === previousStart) || null;
       task.stage = response.suspended || !response.slots.length ? 'availability-unavailable' : 'slots';
       setStatus('');
     } catch (error) {
       availability = null;
+      task.availabilityCheckFailed = true;
+      task.availabilitySuspended = false;
       task.stage = 'availability-unavailable';
       setStatus(errorMessage(error), 'warning');
     } finally {
@@ -922,11 +1012,13 @@ function persistenceAllowed() {
     busy = true;
     try {
       appointments = (await api('/api/crm/appointments')).appointments || [];
+      task.appointmentsLoadFailed = false;
       if (task.appointment?.id) task.appointment = appointments.find((item) => item.id === task.appointment.id) || null;
       task.stage = task.appointment ? 'appointment-detail' : 'appointments';
       setStatus('');
     } catch (error) {
       appointments = [];
+      task.appointmentsLoadFailed = true;
       task.stage = 'appointments';
       setStatus(errorMessage(error), 'error');
     } finally {
@@ -1067,7 +1159,12 @@ function persistenceAllowed() {
     if (!task && action !== 'dismiss') return;
     if (action === 'dismiss') { dismiss(); return; }
     if (busy) return;
+    if (action === 'download-ics') {
+      if (task.operationResult?.status === 'done') downloadCalendarFile(outcomeAppointment());
+      return;
+    }
     if (action === 'start-recovery') {
+      if (!recoveryAvailable()) return;
       recovery = { reference: '', email: '', challengeId: null, capability: null };
       task.recoveryFlow = false;
       task.appointment = null;
@@ -1093,6 +1190,7 @@ function persistenceAllowed() {
       return;
     }
     if (action === 'retry-slots') { await loadAvailability(); return; }
+    if (action === 'retry-appointments') { await loadAppointments(); return; }
     if (action === 'continue-booking') { await loadAvailability(); return; }
     if (action === 'back-to-appointments') { task.appointment = null; await loadAppointments(); return; }
     if (action === 'back-to-appointment') { task.stage = 'appointment-detail'; setStatus(''); saveTask(); render(); return; }
@@ -1189,6 +1287,7 @@ function persistenceAllowed() {
 
   function open(workflow, options = {}) {
     if (busy || !VALID_WORKFLOWS.has(workflow) || !getSessionId?.()) return false;
+    if (options.startRecovery && !recoveryAvailable()) return false;
     if (task && task.workflow === workflow) {
       if (options.startRecovery) {
         if (confirmation) revoke(confirmation);
@@ -1276,6 +1375,8 @@ function persistenceAllowed() {
     const selectedStart = Number(task.selectedSlot?.startUtc) || null;
     availability = next;
     task.availability = next;
+    task.availabilityCheckFailed = false;
+    task.availabilitySuspended = next.suspended;
     task.selectedSlot = next.slots.find((slot) => slot.startUtc === selectedStart) || null;
     task.details = null;
     if (task.workflow === 'booking') {
@@ -1285,7 +1386,9 @@ function persistenceAllowed() {
       task.stage = 'slots';
     }
     setStatus(next.suspended || !next.slots.length
-      ? say('No meeting times are available right now.', 'Aucune heure de rendez-vous n’est disponible pour le moment.')
+      ? (next.suspended
+        ? say('Online booking is temporarily paused. No meeting has been booked.', 'La réservation en ligne est temporairement suspendue. Aucun rendez-vous n’a été pris.')
+        : say('No meeting times are available right now. No meeting has been booked.', 'Aucune heure de rendez-vous n’est disponible pour le moment. Aucun rendez-vous n’a été pris.'))
       : say('Choose a time that works for you. It is not booked until you confirm.', 'Choisissez l’heure qui vous convient. Le rendez-vous ne sera pris qu’après votre confirmation.'),
     next.suspended || !next.slots.length ? 'warning' : 'info');
     saveTask();

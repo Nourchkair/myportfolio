@@ -17,7 +17,7 @@ import { matchNarration, narrationQuotes } from './narration-cues.js';
 import { ResponseFence } from './response-fence.js?v=1';
 import { readChatStream } from './chat-stream.js?v=1';
 import { planPortfolioEvidence } from './visual-evidence.js?v=3';
-import { createReceptionistController } from './receptionist-ui.js?v=2';
+import { createReceptionistController } from './receptionist-ui.js?v=3';
 import { classifyReceptionistIntent, isReceptionistDismissal } from './receptionist-ux.js?v=1';
 import { createPortfolioPresentation, portfolioStepPrompt, presentationControlFor, prioritizePresentationSteps,
   personalizePresentation, portfolioRecap, projectConnection, portfolioPresentationForScope } from './portfolio-presentation.js?v=11';
@@ -567,6 +567,7 @@ function mount() {
     api,
     getSessionId: () => state.sessionId,
     getLocale: conversationLocale,
+    getCapabilities: () => state.meta?.receptionist,
     getMessages: () => state.messages,
     idFactory: () => randomId(16)
   });

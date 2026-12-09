@@ -662,6 +662,10 @@ test('appointment recovery is generic, stored-email-only, one-use, expiring and 
     fetchImpl: async (_url, options) => { sent.push(JSON.parse(options.body)); return Response.json({ id: `mock-${sent.length}` }); }
   });
   const recovery = createAppointmentRecoveryService({ db: f.db, config: f.config, email, crm: f.crm, clientKey: () => 'unused', clock: f.clock });
+  assert.equal(await recovery.eligibleToIssue(), true);
+  await f.db.setControl('receptionist_appointment_recovery_enabled', 'false', f.clock());
+  assert.equal(await recovery.eligibleToIssue(), false);
+  await f.db.setControl('receptionist_appointment_recovery_enabled', 'true', f.clock());
   const client = '198.51.100.23';
   const notMatched = await recovery.requestCode({ body: { reference: appointmentId, email: 'other@example.invalid', locale: 'en' }, client });
   const requested = await recovery.requestCode({ body: { reference: appointmentId, email: address, locale: 'en' }, client });
@@ -923,9 +927,14 @@ test('admin receptionist APIs protect inquiry data and support filters, preferen
     ...f.config,
     google: { clientId: 'synthetic-client', clientSecret: 'not-a-real-secret', refreshToken: 'synthetic-token', calendarId: 'primary', calendarScopes: ['https://www.googleapis.com/auth/calendar.events'], oauthMode: 'external-testing', spreadsheetId: '', crmSheetsSyncEnabled: false }
   };
+  let googleHealthProbes = 0;
   const google = {
     ...f.google,
-    status: async () => ({
+    status: async () => { googleHealthProbes += 1; throw new Error('active Google probing is not allowed in this health test'); },
+    statusSnapshot: async () => ({
+      checked: true,
+      checkedAt: Date.now(),
+      ageMs: 0,
       token: { ok: true, scopes: config.google.calendarScopes },
       calendarAuthorization: { ok: true, requiredScopes: config.google.calendarScopes, missingScopes: [] },
       calendar: { ok: true, availabilityCheck: 'passed' },
@@ -949,7 +958,10 @@ test('admin receptionist APIs protect inquiry data and support filters, preferen
   const overview = await (await invoke('GET', '/api/admin/receptionist/overview')).json();
   assert.equal(overview.counts.new_inquiries, 1);
   assert.equal(overview.counts.rescheduled_appointments, 1);
-  assert.equal(overview.source, 'D1 records');
+  assert.equal(overview.source, 'D1 aggregate records');
+  assert.equal(typeof overview.operations.email.queued, 'number');
+  assert.equal(typeof overview.operations.calendar.uncertain, 'number');
+  assert.doesNotMatch(JSON.stringify(overview), /visitor@example\.invalid|Synthetic Visitor|Discuss a portfolio project/);
 
   const inquiryList = await (await invoke('GET', '/api/admin/inquiries?status=new')).json();
   assert.equal(inquiryList.inquiries.some((item) => item.id === inquiryId), true);
@@ -1001,6 +1013,7 @@ test('admin receptionist APIs protect inquiry data and support filters, preferen
   assert.equal(health.integrations.googleOAuth.state, 'operational');
   assert.equal(health.integrations.calendar.state, 'operational');
   assert.equal(health.integrations.resend.deliveryEnabled, true);
+  assert.equal(googleHealthProbes, 0);
   assert.equal(JSON.stringify(health).includes('not-a-real-secret'), false);
   const preview = await (await invoke('POST', '/api/admin/receptionist/privacy/retention-preview', { retentionDays: 30 })).json();
   assert.equal(preview.deletionPerformed, false);
@@ -1019,16 +1032,34 @@ test('admin receptionist APIs protect inquiry data and support filters, preferen
 test('integration health distinguishes disabled, expired, missing permission and unverified states without provider writes', () => {
   const config = { google: { clientId: 'id', clientSecret: 'secret', refreshToken: 'refresh', calendarId: 'primary', calendarScopes: ['calendar.events'], oauthMode: 'external-testing', spreadsheetId: '', crmSheetsSyncEnabled: false }, email: { provider: 'resend', resendApiKey: '', resendFrom: '', internalTo: '', sendEnabled: false } };
   const flags = { receptionist_availability_enabled: true, receptionist_booking_enabled: true, receptionist_transactional_emails_enabled: false, receptionist_owner_notifications_enabled: false, receptionist_reminders_enabled: false, receptionist_activity_summaries_enabled: false };
-  const unavailable = receptionistIntegrationHealth({ config, flags, googleStatus: { token: { ok: false, error: 'GOOGLE_AUTH_REQUIRED' }, calendarAuthorization: { ok: false }, calendar: { ok: false } }, d1Operational: true });
+  const unavailable = receptionistIntegrationHealth({ config, flags, googleStatus: { checked: true, checkedAt: Date.now(), ageMs: 0, token: { ok: false, error: 'GOOGLE_AUTH_REQUIRED' }, calendarAuthorization: { ok: false }, calendar: { ok: false } }, d1Operational: true });
   assert.equal(unavailable.googleOAuth.state, 'authorization_expired');
   assert.equal(unavailable.calendar.state, 'authorization_expired');
   assert.equal(unavailable.resend.state, 'disabled');
-  const missing = receptionistIntegrationHealth({ config, flags, googleStatus: { token: { ok: true, scopes: [] }, calendarAuthorization: { ok: false, requiredScopes: ['calendar.events'], missingScopes: ['calendar.events'] }, calendar: { ok: false } }, d1Operational: false });
+  const missing = receptionistIntegrationHealth({ config, flags, googleStatus: { checked: true, checkedAt: Date.now(), ageMs: 0, token: { ok: true, scopes: [] }, calendarAuthorization: { ok: false, requiredScopes: ['calendar.events'], missingScopes: ['calendar.events'] }, calendar: { ok: false } }, d1Operational: false });
   assert.equal(missing.calendar.state, 'missing_permission');
   assert.equal(missing.d1.state, 'unavailable');
   const disabled = receptionistIntegrationHealth({ config, flags: { ...flags, receptionist_availability_enabled: false }, googleStatus: null, d1Operational: true });
   assert.equal(disabled.calendar.state, 'disabled');
-  const unverified = receptionistIntegrationHealth({ config, flags, googleStatus: { token: { ok: false, error: 'TOKEN_ERROR' }, calendarAuthorization: { ok: false }, calendar: { ok: false } }, d1Operational: true });
+  const unverified = receptionistIntegrationHealth({ config, flags, googleStatus: { checked: true, checkedAt: Date.now(), ageMs: 0, token: { ok: false, error: 'TOKEN_ERROR' }, calendarAuthorization: { ok: false }, calendar: { ok: false } }, d1Operational: true });
   assert.equal(unverified.googleOAuth.state, 'unavailable');
   assert.equal(unverified.googleOAuth.refreshTokenHealth, 'unverified');
+  const stale = receptionistIntegrationHealth({
+    config: { ...config, google: { ...config.google, spreadsheetId: 'synthetic-sheet', crmSheetsSyncEnabled: true } },
+    flags,
+    googleStatus: {
+      checked: true, ageMs: 60_001, checkedAt: Date.now() - 60_001,
+      token: { ok: true, scopes: ['calendar.events'] },
+      calendarAuthorization: { ok: true, requiredScopes: ['calendar.events'], missingScopes: [] },
+      calendar: { ok: true, availabilityCheck: 'passed' },
+      sheets: { ok: true }
+    },
+    d1Operational: true
+  });
+  assert.equal(stale.googleOAuth.state, 'unverified');
+  assert.equal(stale.googleOAuth.authorized, 'unverified');
+  assert.deepEqual(stale.googleOAuth.grantedScopes, []);
+  assert.equal(stale.calendar.state, 'unverified');
+  assert.equal(stale.calendar.availabilityCheck, 'not run');
+  assert.equal(stale.googleSheets.state, 'unverified');
 });

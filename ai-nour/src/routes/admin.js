@@ -22,32 +22,42 @@ const notificationTemplates = [
 export function receptionistIntegrationHealth({ config, flags, googleStatus, d1Operational }) {
   const g = googleStatus || {};
   const configured = Boolean(config.google.clientId && config.google.clientSecret && config.google.refreshToken);
-  const tokenError = g.token?.error;
+  const snapshotAge = Number(g.ageMs);
+  const snapshotFresh = g.checked === true && Number.isFinite(snapshotAge) && snapshotAge >= 0 && snapshotAge <= 60_000;
+  const oauthObserved = snapshotFresh && Boolean(g.token);
+  const tokenError = oauthObserved ? g.token?.error : null;
   const authorizationExpired = tokenError === 'GOOGLE_AUTH_REQUIRED';
   const calendarConfigured = Boolean(config.google.calendarId);
-  const authorized = Boolean(g.token?.ok);
-  const calendarAuthorized = Boolean(g.calendarAuthorization?.ok);
+  const authorized = oauthObserved && Boolean(g.token?.ok);
+  const calendarAuthorized = oauthObserved && Boolean(g.calendarAuthorization?.ok);
   const resendConfigured = Boolean(config.email.provider === 'resend' && config.email.resendApiKey && config.email.resendFrom);
   const emailFeatureEnabled = flags.receptionist_transactional_emails_enabled || flags.receptionist_owner_notifications_enabled || flags.receptionist_reminders_enabled || flags.receptionist_activity_summaries_enabled || flags.receptionist_appointment_recovery_enabled;
   const calendarState = !flags.receptionist_availability_enabled ? 'disabled'
     : !calendarConfigured ? 'unavailable'
       : authorizationExpired ? 'authorization_expired'
-        : !authorized ? (configured ? 'unavailable' : 'unverified')
+        : !oauthObserved ? 'unverified'
+          : !authorized ? (configured ? 'unavailable' : 'unverified')
           : !calendarAuthorized ? 'missing_permission'
             : g.calendar?.ok ? 'operational' : 'unavailable';
   const oauthState = !configured ? (config.google.clientId ? 'unavailable' : 'disabled')
     : authorizationExpired ? 'authorization_expired'
-      : !authorized ? 'unavailable'
+      : !oauthObserved ? 'unverified'
+        : !authorized ? 'unavailable'
         : g.calendarAuthorization?.ok ? 'operational' : 'missing_permission';
   return {
     googleOAuth: {
       state: oauthState, configured, authorized: authorized ? 'authorized' : authorizationExpired ? 'authorization_expired' : 'unverified',
-      oauthMode: config.google.oauthMode, grantedScopes: g.token?.scopes || [],
+      oauthMode: config.google.oauthMode, grantedScopes: oauthObserved ? g.token?.scopes || [] : [],
       requiredCalendarScopes: g.calendarAuthorization?.requiredScopes || config.google.calendarScopes,
-      missingCalendarScopes: g.calendarAuthorization?.missingScopes || [],
-      refreshTokenHealth: authorized ? 'refresh check succeeded; long-term token durability unverified' : authorizationExpired ? 'authorization expired or revoked' : 'unverified'
+      missingCalendarScopes: oauthObserved ? g.calendarAuthorization?.missingScopes || [] : [],
+      refreshTokenHealth: authorized ? 'refresh check succeeded; long-term token durability unverified' : authorizationExpired ? 'authorization expired or revoked' : 'unverified',
+      lastCheckedAt: oauthObserved ? Number(g.checkedAt) || null : null,
+      snapshotAgeMs: oauthObserved ? Number(g.ageMs) || 0 : null,
+      nextAction: authorizationExpired
+        ? 'Owner reauthorization is required before relying on Google-backed workflows.'
+        : 'External/Testing refresh tokens may expire after seven days; use the approved owner reauthorization procedure when Google access is unavailable.'
     },
-    calendar: { state: calendarState, configured: calendarConfigured, availabilityCheck: g.calendar?.availabilityCheck || 'not run', eventDetailsExposed: false },
+    calendar: { state: calendarState, configured: calendarConfigured, availabilityCheck: oauthObserved ? g.calendar?.availabilityCheck || 'not run' : 'not run', eventDetailsExposed: false },
     googleMeet: { state: !config.google.calendarId ? 'unavailable' : !flags.receptionist_booking_enabled ? 'disabled' : 'unverified', reason: 'No Calendar write or Meet creation health test was run' },
     resend: {
       state: !emailFeatureEnabled ? 'disabled' : !resendConfigured ? 'unavailable' : config.email.sendEnabled ? 'unverified' : 'disabled',
@@ -62,8 +72,9 @@ export function receptionistIntegrationHealth({ config, flags, googleStatus, d1O
     },
     d1: { state: d1Operational ? 'operational' : 'unavailable', configured: true, operational: Boolean(d1Operational) },
     googleSheets: {
-      state: !config.google.spreadsheetId ? 'disabled' : config.google.crmSheetsSyncEnabled && g.sheets?.ok ? 'operational' : config.google.crmSheetsSyncEnabled ? 'unavailable' : 'disabled',
-      configured: Boolean(config.google.spreadsheetId), syncEnabled: Boolean(config.google.crmSheetsSyncEnabled), verified: Boolean(g.sheets?.ok)
+      state: !config.google.spreadsheetId ? 'disabled' : !config.google.crmSheetsSyncEnabled ? 'disabled'
+        : !oauthObserved ? 'unverified' : g.sheets?.ok ? 'operational' : 'unavailable',
+      configured: Boolean(config.google.spreadsheetId), syncEnabled: Boolean(config.google.crmSheetsSyncEnabled), verified: oauthObserved && Boolean(g.sheets?.ok)
     }
   };
 }
@@ -86,7 +97,29 @@ export function registerAdminRoutes(router, services) {
 
   router.get('/api/admin/receptionist/overview', async ({ request }) => {
     requireAdmin(request, config);
-    return json({ source: 'D1 records', generatedAt: Date.now(), counts: await db.receptionistOverview(Date.now()) });
+    const now = Date.now();
+    const [counts, queues, recoveryCounts] = await Promise.all([
+      db.receptionistOverview(now),
+      db.receptionistOperationalHealth(now),
+      recovery?.statistics ? recovery.statistics(now).catch(() => ({})) : {}
+    ]);
+    const attention = [];
+    const addAttention = (code, count, action) => {
+      if (count > 0) attention.push({ code, count, action });
+    };
+    addAttention('CALENDAR_OPERATION_APPLYING', queues.calendar.applying, 'Review pending Calendar operations before retrying.');
+    addAttention('CALENDAR_OPERATION_UNCERTAIN', queues.calendar.uncertain, 'Verify Calendar state, then use the controlled reconciliation workflow.');
+    addAttention('EMAIL_DELIVERY_UNCERTAIN', queues.email.uncertain, 'Review delivery status before retrying to avoid duplicate messages.');
+    addAttention('EMAIL_DELIVERY_FAILED', queues.email.failed + queues.email.bounced + queues.email.complained, 'Review the delivery queue and consent before any manual retry.');
+    addAttention('SPEND_RESERVATION_EXPIRED', queues.spendReservations.expired_held + queues.voiceReservations.expired_held, 'Reconcile expired reservations before treating their budget as available.');
+    addAttention('RECOVERY_CHALLENGE_LOCKED', Number(recoveryCounts.locked_24h || 0), 'Review aggregate recovery abuse signals; do not disclose appointment matches.');
+    return json({
+      source: 'D1 aggregate records',
+      generatedAt: now,
+      counts,
+      operations: { ...queues, appointmentRecovery: recoveryCounts },
+      attention
+    });
   });
 
   router.get('/api/admin/receptionist/health', async ({ request }) => {
@@ -94,7 +127,7 @@ export function registerAdminRoutes(router, services) {
     const flags = await readFlags(db);
     let googleStatus = null;
     let d1Operational = false;
-    try { googleStatus = await google?.status?.({ force: true }); } catch {}
+    try { googleStatus = await google?.statusSnapshot?.(); } catch {}
     try { await db.getControls(); d1Operational = true; } catch {}
     return json({ generatedAt: Date.now(), integrations: receptionistIntegrationHealth({ config, flags, googleStatus, d1Operational }) });
   });

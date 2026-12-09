@@ -2,7 +2,7 @@
 **Version:** 1.0 | **Initialized:** 2026-12-09 | **Owner:** Nour Chkair
 **Canonical file:** `docs/nour-os-master-implementation.md`.
 **Branch baseline:** `origin/feature/nupa-interactive-agent` — `32969827ea197a4154bf7f207b4644d626d53fd7` (verified 2026-12-09; P1 findings in `docs/implementation/phase-01-current-state.md`).
-**Current program status:** P1 is COMPLETE; P2, P3, and P5 are IN PROGRESS; P4 and P6–P9 have not started. Existing implementations are distinguished from phase acceptance.
+**Current program status:** P1 is COMPLETE; P2, P3, P5, and P6 are IN PROGRESS; P4 and P7–P9 have not started. Existing implementations are distinguished from phase acceptance.
 ## Operating rules
 - This document is the authoritative scope/status record. Phase prompts authorize one phase at a time; they do not silently change this master. Keep stable IDs.
 - At phase start, read the latest tracker and branch. Update status to IN PROGRESS, record baseline SHA/date, dependencies and exact scope. Implement, test, fix, record evidence and commit.
@@ -19,7 +19,7 @@
 | P3 | Presentation and contextual intelligence | P1; P2 for voice-dependent acceptance | IN PROGRESS | Baseline `43914dce19820c71e418b179358de2f61749bd5c`; local implementation checkpoint `02df05d`; acceptance gates remain open in `docs/implementation/phase-03-presentation-contextual-intelligence.md` |
 | P4 | Professional content and evidence | P1; coordinate interfaces with P3 | TBD / Not started | TBD |
 | P5 | Complete visitor experience | P3, P4 (independent design work can start earlier) | IN PROGRESS | Local checkpoint `dea5470`; acceptance record and evidence in [`docs/implementation/phase-05-visitor-experience.md`](implementation/phase-05-visitor-experience.md); G5.3–G5.4 remain open |
-| P6 | Contact and operational workflows | P1; coordinate with P5 | TBD / Not started | TBD |
+| P6 | Contact and operational workflows | P1; coordinate with P5 | IN PROGRESS | Baseline `1cb752f8a0c49047de2308ae1f19f813225e4e5f`; current phase record [`docs/implementation/phase-06-contact-operations.md`](implementation/phase-06-contact-operations.md) |
 | P7 | Technical refinement | P1; integrate after affected P2–P6 interfaces stabilize | TBD / Not started | TBD |
 | P8 | Comprehensive validation | P2–P7 | TBD / Not started | TBD |
 | P9 | Release preparation | P8; required owner approvals | TBD / Not started | TBD |
@@ -192,27 +192,28 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 ## P6 — Contact and operational workflows
 **Objective:** Complete the trustworthy inquiry and appointment experience, independently of AI availability.
 **Dependencies:** P1; coordinate with P5
-**Status:** TBD / Not started
-**Starting evidence / findings:** Current authenticated GETs (2026-12-09) supersede the dated production snapshots for runtime flags: public inquiry/availability/booking/changes and Google writes are enabled; visitor transaction email/reminders/recovery/per-event owner notifications are off; aggregate owner summaries and database-only retention are on. OAuth mode is External/Testing.
+**Status:** IN PROGRESS
+**Start date / baseline SHA:** 2026-12-09 / `1cb752f8a0c49047de2308ae1f19f813225e4e5f`
+**Starting evidence / findings:** Phase 1's authenticated 2026-12-09 snapshot reports inquiry/availability/booking/changes and Google writes enabled; visitor transaction email/reminders/recovery/per-event owner notifications disabled; aggregate owner summaries and database-only retention enabled. Its OAuth/Calendar health was operational at that point, but the probe could refresh OAuth; Phase 6 did not repeat it. OAuth remains External/Testing and may require owner reauthorization after seven days; v2.1 counsel review remains open. Checked-in `wrangler.production.toml` independently enables global Resend/CRM/Calendar-write capabilities while invitations, synthetic writes, and OAuth handoff remain off; the production activation list does not include appointment recovery, reminders, or per-event owner notifications. These deployment vars do not override distinct live D1 flags. Local `wrangler.toml` keeps CRM writes and email sending disabled. No production mutation is authorized.
 ### Task register
 | ID | Requirement | Status | Evidence / notes |
 |---|---|---|---|
-| P6.01 | Verify current booking, email, reminders, recovery, invitations and OAuth capability state; reconcile all UI copy with actual flags. | IMPLEMENTED / Validation pending | Current flags and integration health were read-only checked; UI copy and external OAuth lifecycle were not exhaustively compared. |
-| P6.02 | Improve verified booking confirmations: date/time/timezone, duration, status, reference, Meet link and applicable change/cancel options; consider local ICS. | IMPLEMENTED / Validation pending | Booking/receptionist UI and service workflows exist; isolated CRM tests pass, but no end-to-end visitor booking/confirmation acceptance was run. |
-| P6.03 | Complete authorized email/recovery/reminder readiness: consent, deduplication, webhooks, delivery failure, retention and tests; keep restricted live flags off. | IMPLEMENTED / Validation pending | Consent/lifecycle/CRM tests exist; current restricted visitor email/reminder/recovery flags are off. Resend health is unverified and no provider delivery occurred. |
-| P6.04 | Investigate OAuth Testing/refresh lifecycle, scopes, calendar and Sheets readiness; implement safe failure detection and reauthorization guidance. | BLOCKED | Current mode remains `external-testing`; health reports Google OAuth/Calendar/Sheets operational, but future token validity, publication and full scope lifecycle are not verified here. |
-| P6.05 | Ensure independent Contact, LinkedIn and résumé access despite AI outages or exhausted budgets; preserve first-party confirmation for mutations. | IMPLEMENTED / Validation pending | Standalone Contact controller, LinkedIn and résumé link exist; independent outage behavior was not exercised in this baseline. |
-| P6.06 | Improve actionable operator failure awareness for AI, bookings, OAuth, CRM, email, retention and reservations without visitor PII. | IMPLEMENTED / Validation pending | Admin health/status and privacy/notification endpoints exist; only summary GETs were inspected and no operator incident workflow was exercised. |
+| P6.01 | Verify current booking, email, reminders, recovery, invitations and OAuth capability state; reconcile all UI copy with actual flags. | IMPLEMENTED / isolated validation passed | Phase record contains the source/runtime matrix. Recovery entry points and assistant tools now use effective eligibility; Meet is conditional; no send/invitation promise was added. |
+| P6.02 | Improve verified booking confirmations: date/time/timezone, duration, status, reference, Meet link and applicable change/cancel options; consider local ICS. | IMPLEMENTED / isolated validation passed | Confirmed outcomes show available booking details and a user-triggered local ICS export; no event invitation or external calendar action is created by the download. |
+| P6.03 | Complete authorized email/recovery/reminder readiness: consent, deduplication, webhooks, delivery failure, retention and tests; keep restricted live flags off. | IMPLEMENTED / isolated lifecycle validation passed | Resend configuration is part of recovery eligibility; existing consent, dedupe, webhook and ambiguous-delivery tests pass. Production email, reminders, recovery, and per-event owner notifications remain disabled. |
+| P6.04 | Investigate OAuth Testing/refresh lifecycle, scopes, calendar and Sheets readiness; implement safe failure detection and reauthorization guidance. | IMPLEMENTED / owner action remains | Admin receptionist health now reads a cached-only snapshot; it does not force OAuth refresh or query Calendar/Sheets/Drive. External/Testing durability and v2.1 counsel approval remain owner-dependent. |
+| P6.05 | Ensure independent Contact, LinkedIn and résumé access despite AI outages or exhausted budgets; preserve first-party confirmation for mutations. | IMPLEMENTED / local service validation passed | Contact uses its standalone controller/API; Worker Contact authorization/route tests and root validation pass. No production outage or physical-device journey was performed. |
+| P6.06 | Improve actionable operator failure awareness for AI, bookings, OAuth, CRM, email, retention and reservations without visitor PII. | IMPLEMENTED / isolated validation passed | Admin overview adds aggregate queue, uncertain operation, recovery and reservation signals with fixed next steps; tests assert visitor PII/message content is absent. AI budget and retention detail remain in the existing admin status/privacy endpoints. |
 
 ### Completion gates
-- [ ] G6.1: Interface does not promise unavailable email, invitation or recovery features; pending is not confirmed.
-- [ ] G6.2: All mutation paths require verified authority and explicit first-party confirmation.
-- [ ] G6.3: Mock/isolated tests cover failure and duplicate operations; live authorization and legal dependencies are explicitly recorded.
-- [ ] G6.4: Independent contact fallback works; alerts do not leak personal data.
+- [x] G6.1: Interface does not promise unavailable email, invitation or recovery features; pending is not confirmed. (Source/isolated validation only; no production flags re-read.)
+- [x] G6.2: All mutation paths require verified authority and explicit first-party confirmation. (Existing authorization/idempotency suites passed.)
+- [x] G6.3: Mock/isolated tests cover failure and duplicate operations; live authorization and legal dependencies are explicitly recorded.
+- [x] G6.4: Independent contact fallback works; alerts do not leak personal data. (Local route and PII-boundary validation; no deployed outage or device exercise.)
 
-**Required evidence:** Capability matrix; booking/notification tests; OAuth assessment; alert and fallback evidence; owner approvals list.
+**Required evidence:** [`docs/implementation/phase-06-contact-operations.md`](implementation/phase-06-contact-operations.md); isolated Worker/root validation; OAuth and owner-action assessment. No live provider, deployment, or production authorization is inferred.
 ### Phase completion record
-- Start date / baseline SHA: TBD
+- Start date / baseline SHA: 2026-12-09 / `1cb752f8a0c49047de2308ae1f19f813225e4e5f`
 - Completed date / candidate SHA / commits: TBD
 - Test commands, outcomes and artifact links: TBD
 - Gate results and limitations: TBD
@@ -317,7 +318,7 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 | ID | Phase / task | Issue, impact and dependency | Status | Next action / owner | Evidence |
 |---|---|---|---|---|---|
 | I-001 | P2 / P8 | Original production missed-response incident not reproduced; historical `1011` close is quota evidence only; current public effective Live and gateway are off; no real-provider/device acceptance | BLOCKED | Authorization recorded: US$2.00 maximum aggregate spend inclusive of outstanding reservations and uncertain usage, 2026-12-09 11:35 a.m.–2:35 p.m. America/Toronto. Owner reports approved non-production key provenance and a hard-stop confirmation; the read-only Console check showed the selected `ai-nour` project has no linked billing account and did not identify the test key's project or verify headroom/hard stop. No provider request was made. Before a future window, identify the key's approved project and independently verify remaining headroom and a provider-enforced total-spend bound; if either is uncertain, do not call. Owner offered one consolidated physical-device session after provider automation if still needed. | `docs/implementation/phase-02-conversational-reliability.md`; `docs/phase-2.9.8-owner-configuration.md` |
-| I-002 | P6 / P9 | Historical production notes are superseded in places; current authenticated reads show booking/change/Google writes and retention on, visitor transactional email/reminders/recovery/per-event notifications off; OAuth External/Testing | Open / recheck | Reconcile user-facing copy and OAuth lifecycle under P6; do not enable restricted flags without approval | Phase 1 report; dated `docs/phase-2.9-v1.9-release-readiness.md` |
+| I-002 | P6 / P9 | Historical production notes are superseded in places; Phase 1's 2026-12-09 snapshot shows booking/change/Google writes and retention on, visitor transactional email/reminders/recovery/per-event notifications off; OAuth External/Testing. v2.1 counsel review is unresolved. | Open / owner-dependent | Preserve restricted flags; use the safe cached health snapshot; owner approval is required for reauthorization, legal activation, OAuth publishing, or any capability change. | Phase 1 report; `docs/implementation/phase-06-contact-operations.md`; OAuth readiness record |
 | I-003 | P4 | Authentic project evidence, maturity, outcomes and professional fact verification are not established by source copy alone | Open / owner evidence may be needed | Inventory first; request only specific missing artifacts/fact confirmations | `src/data/projects.js`; Phase 1 report |
 | I-004 | P9 | Production release requires separate authorization; feature is not the deployed Pages source | Gated | Nour after all required acceptance and separate approval | Phase 1 report |
 | I-005 | P3 / P8 | Baseline “Complete portfolio” selected a 7-step highlights itinerary and Projects omitted two of five projects | IN PROGRESS | Candidate now separates 7-step highlights from the 36-step complete itinerary and expands Projects to all five; finish end-to-end scope, skip/resume and voice acceptance before closing | `src/ai-nour/portfolio-presentation.js`; Phase 1 report; P3 engineering record |
@@ -336,6 +337,7 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 | 2026-12-09 | D-005 | P2 | Authorize up to US$2.00 total real-provider spend, including outstanding reservations and uncertain usage, during 2026-12-09 11:35 a.m.–2:35 p.m. America/Toronto. Authorization is conditional: make no provider call until an approved non-production key and independently verifiable provider-side hard spend boundary/headroom are available. | Owner authorization; acceptance record in `docs/implementation/phase-02-conversational-reliability.md` |
 | 2026-12-09 | D-006 | P3 | Authorize Phase 3 implementation and validation only on `feature/nupa-interactive-agent`. Continue safe independent source/mock work while P2 real-provider/device gates remain open; do not begin P4 or deploy. | Owner Phase 3 authorization |
 | 2026-12-09 | D-007 | P5 | Authorize local visitor-experience implementation and validation only. Keep P2/P3 acceptance gates open, P4 not started, and do not begin P6, merge, or deploy. | Owner Phase 5 prompt |
+| 2026-12-09 | D-008 | P6 | Authorize Phase 6 implementation and isolated validation on `feature/nupa-interactive-agent`. Preserve restricted production flags; no real email, calendar/CRM writes, spending increase, merge, or deployment. | Owner Phase 6 prompt |
 
 ## Handoff checklist (every phase)
 - [ ] Update dashboard, task statuses and phase completion record.

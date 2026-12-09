@@ -87,6 +87,8 @@ function renderOverview() {
   if (receptionist) {
     const health = state.receptionistHealth?.integrations || {};
     const policy = state.receptionistPolicy;
+    const operations = state.receptionistOverview.operations;
+    const attention = Array.isArray(state.receptionistOverview.attention) ? state.receptionistOverview.attention : [];
     $('#receptionist-summary-cards').innerHTML = cards([
       { label: 'New inquiries', value: String(receptionist.new_inquiries), sub: 'D1 records awaiting review' },
       { label: 'Unanswered inquiries', value: String(receptionist.unanswered_inquiries), sub: 'new or follow-up required' },
@@ -101,9 +103,20 @@ function renderOverview() {
       { label: 'Booking status', value: policy?.bookingSuspended ? 'Suspended' : 'Not suspended', sub: policy ? 'Scheduling policy' : 'Policy unavailable' },
       { label: 'D1', value: health.d1 ? humanize(health.d1.state) : 'Unavailable', sub: 'Operational data store' }
     ]);
+    $('#receptionist-operations').innerHTML = operations
+      ? `<h3>Operational follow-up</h3>${attention.length
+        ? table(['Signal', 'Count', 'Recommended action'], attention.map((item) => [
+          esc(humanize(String(item.code || '').toLowerCase())),
+          esc(Number(item.count) || 0),
+          esc(item.action)
+        ]))
+        : '<p class="muted">No aggregate operational signals currently require follow-up.</p>'}
+        <p class="muted">Aggregate queue and reservation counts only; no visitor contact or message content is shown.</p>`
+      : '<h3>Operational follow-up</h3><p class="muted">Operational signals are unavailable; do not infer that queues are clear.</p>';
     $('#receptionist-overview-note').textContent = `${state.receptionistOverview.source || 'Source unavailable'} · generated ${time(state.receptionistOverview.generatedAt)}. No provider totals are inferred.`;
   } else {
     $('#receptionist-summary-cards').innerHTML = cards([{ label: 'Receptionist activity', value: 'Unavailable', sub: 'D1 aggregate query did not return data' }]);
+    $('#receptionist-operations').innerHTML = '<h3>Operational follow-up</h3><p class="muted">Operational signals are unavailable; do not infer that queues are clear.</p>';
   }
   $('#overview-cards').innerHTML = cards([
     { label: 'Environment', value: s.environment, sub: s.version },

@@ -52,10 +52,14 @@ function diagnosticBoolean(value) {
 
 export function registerSessionRoutes(router, services, { isAllowedOrigin }) {
   const { db, config, textProvider, liveProvider, cost } = services;
+  const appointmentRecoveryAvailable = async () => {
+    try { return await services.recovery?.eligibleToIssue?.() === true; } catch { return false; }
+  };
 
   router.get('/api/meta', async ({ request, env, now }) => {
     await requirePrototypeKey(request, config, db);
     const flags = await readFlags(db);
+    const canRecoverAppointments = await appointmentRecoveryAvailable();
     let voiceAllowance;
     const owner = gatewayUpgradeAllowed(config, now) && request.headers.get('x-owner-token')
       ? await requireOwnerHash(request) : null;
@@ -79,7 +83,10 @@ export function registerSessionRoutes(router, services, { isAllowedOrigin }) {
         text_enabled: flags.text_enabled,
         live_enabled: liveEnabled
       },
-      tools: getToolDeclarations().map((tool) => tool.name)
+      receptionist: { appointmentRecoveryAvailable: canRecoverAppointments },
+      tools: getToolDeclarations({
+        exclude: canRecoverAppointments ? [] : ['offerAppointmentRecoveryWorkflow']
+      }).map((tool) => tool.name)
     });
   });
 
@@ -178,6 +185,7 @@ export function registerSessionRoutes(router, services, { isAllowedOrigin }) {
     const ownerHash = await requireOwnerHash(request);
     const flags = await requireText(db);
     const body = await readJson(request);
+    const canRecoverAppointments = await appointmentRecoveryAvailable();
     const clientHash = await sha256Hex(services.clientKey(request));
     const deadline = new AppError(504, 'CHAT_TIMEOUT', 'Chat did not finish in time');
     const timer = new AbortController();
@@ -191,6 +199,7 @@ export function registerSessionRoutes(router, services, { isAllowedOrigin }) {
       cost,
       retrieval: services.retrieval,
       crm: services.crm,
+      recoveryAvailable: canRecoverAppointments,
       flags,
       ownerHash,
       clientHash,
@@ -339,6 +348,7 @@ export function registerSessionRoutes(router, services, { isAllowedOrigin }) {
       config,
       provider: liveProvider,
       cost,
+      recoveryAvailable: await appointmentRecoveryAvailable(),
       flags,
       ownerHash,
       clientHash,
@@ -505,6 +515,11 @@ export function registerSessionRoutes(router, services, { isAllowedOrigin }) {
     if (!body.name) throw badRequest('Tool name is required');
     if (body.mode !== undefined && !['live', 'text'].includes(body.mode)) throw badRequest('Invalid tool mode');
     if (body.mode === 'live' && !isLiveToolAllowed(body.name)) throw forbidden('This tool is not available in Live voice');
+    const canRecoverAppointments = body.name === 'offerAppointmentRecoveryWorkflow'
+      ? await appointmentRecoveryAvailable() : false;
+    if (body.name === 'offerAppointmentRecoveryWorkflow' && !canRecoverAppointments) {
+      throw unavailable('Appointment recovery is currently unavailable');
+    }
     const toolSession = await getOwnedSession({ db, sessionId: body.sessionId, ownerHash, now: Date.now() });
     requireCurrentConsent(toolSession, config);
     const toolStarted = Date.now();
@@ -512,6 +527,7 @@ export function registerSessionRoutes(router, services, { isAllowedOrigin }) {
       db,
       retrieval: services.retrieval,
       crm: services.crm,
+      recoveryAvailable: canRecoverAppointments,
       ownerHash,
       sessionId: toolSession.id,
       locale: body.locale === 'fr' ? 'fr' : 'en',

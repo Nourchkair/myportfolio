@@ -54,6 +54,13 @@ test('tool execution returns a model-safe response and action', async () => {
 });
 
 test('receptionist tools only prepare first-party drafts or retrieve owner-scoped minimal data', async () => {
+  const unavailableRecovery = await executeToolCall('offerAppointmentRecoveryWorkflow', {}, { recoveryAvailable: false });
+  assert.equal(unavailableRecovery.ok, false);
+  assert.equal(unavailableRecovery.action, null);
+  const availableRecovery = await executeToolCall('offerAppointmentRecoveryWorkflow', {}, { recoveryAvailable: true });
+  assert.equal(availableRecovery.ok, true);
+  assert.equal(availableRecovery.action.startRecovery, true);
+
   const offer = await executeToolCall('offerInquiryWorkflow', { fullName: 'Synthetic Visitor', email: 'visitor@example.invalid' }, { live: true });
   assert.deepEqual(offer.action, {
     type: 'receptionistFlow', workflow: 'inquiry',

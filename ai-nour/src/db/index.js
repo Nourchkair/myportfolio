@@ -335,6 +335,42 @@ export function createDb(d1) {
     return Object.fromEntries(Object.entries(row || {}).map(([key, value]) => [key, Number(value || 0)]));
   }
 
+  async function receptionistOperationalHealth(now = Date.now()) {
+    const [email, calendar, spend, voice] = await Promise.all([
+      d1.prepare(`SELECT
+        SUM(CASE WHEN status='queued' THEN 1 ELSE 0 END) AS queued,
+        SUM(CASE WHEN status='sending' THEN 1 ELSE 0 END) AS sending,
+        SUM(CASE WHEN status='uncertain' THEN 1 ELSE 0 END) AS uncertain,
+        SUM(CASE WHEN status IN ('failed','dead_letter') THEN 1 ELSE 0 END) AS failed,
+        SUM(CASE WHEN status='bounced' THEN 1 ELSE 0 END) AS bounced,
+        SUM(CASE WHEN status='complained' THEN 1 ELSE 0 END) AS complained,
+        MIN(CASE WHEN status IN ('queued','sending','uncertain') THEN created_at END) AS oldest_opened_at
+        FROM email_jobs`).first(),
+      d1.prepare(`SELECT
+        SUM(CASE WHEN state='applying' THEN 1 ELSE 0 END) AS applying,
+        SUM(CASE WHEN state='uncertain' THEN 1 ELSE 0 END) AS uncertain,
+        MIN(CASE WHEN state IN ('applying','uncertain') THEN created_at END) AS oldest_opened_at
+        FROM crm_operations`).first(),
+      d1.prepare(`SELECT
+        COUNT(*) AS held,
+        SUM(CASE WHEN expires_at<=? THEN 1 ELSE 0 END) AS expired_held,
+        COALESCE(SUM(reserved_usd_micros),0) AS held_usd_micros
+        FROM spend_reservations WHERE status='held'`).bind(now).first(),
+      d1.prepare(`SELECT
+        COUNT(*) AS held,
+        SUM(CASE WHEN expires_at<=? THEN 1 ELSE 0 END) AS expired_held,
+        COALESCE(SUM(reserved_usd_micros),0) AS held_usd_micros
+        FROM live_tokens WHERE status='held'`).bind(now).first()
+    ]);
+    const numbers = (row, keys) => Object.fromEntries(keys.map((key) => [key, Number(row?.[key] || 0)]));
+    return {
+      email: { ...numbers(email, ['queued', 'sending', 'uncertain', 'failed', 'bounced', 'complained']), oldestOpenedAt: Number(email?.oldest_opened_at) || null },
+      calendar: { ...numbers(calendar, ['applying', 'uncertain']), oldestOpenedAt: Number(calendar?.oldest_opened_at) || null },
+      spendReservations: { ...numbers(spend, ['held', 'expired_held', 'held_usd_micros']) },
+      voiceReservations: { ...numbers(voice, ['held', 'expired_held', 'held_usd_micros']) }
+    };
+  }
+
   async function receptionistPrivacyInventory() {
     const row = await d1.prepare(`SELECT
       (SELECT COUNT(*) FROM contacts) AS contacts,
@@ -1052,6 +1088,7 @@ export function createDb(d1) {
     listAdminInquiries,
     updateAdminInquiry,
     receptionistOverview,
+    receptionistOperationalHealth,
     receptionistPrivacyInventory,
     receptionistRetentionPreview,
     getEmailJobContactId,

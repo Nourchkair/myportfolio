@@ -241,7 +241,24 @@ test('Google services report not configured cleanly', async () => {
   assert.equal(services.configured, false);
   const status = await services.status();
   assert.equal(status.configured, false);
+  assert.equal((await services.statusSnapshot()).checked, false);
   await assert.rejects(() => services.syntheticTest(), /not configured/);
+});
+
+test('Google status snapshots never refresh OAuth or call provider services', async () => {
+  let requests = 0;
+  const services = createGoogleServices({
+    google: {
+      configured: true, clientId: 'synthetic-client', clientSecret: 'synthetic-secret',
+      refreshToken: 'synthetic-refresh', spreadsheetId: 'synthetic-sheet',
+      calendarId: 'primary', calendarAvailabilityIds: ['primary'], calendarScopes: [],
+      oauthMode: 'external-testing', calendarInvitesEnabled: false
+    }
+  }, async () => { requests += 1; throw new Error('network must not be used'); });
+  assert.deepEqual(await services.statusSnapshot(), {
+    configured: true, checked: false, oauthMode: 'external-testing'
+  });
+  assert.equal(requests, 0);
 });
 
 test('synthetic production smoke test round-trips a temporary Sheet and Calendar Meet event without guests', async () => {
