@@ -2,7 +2,7 @@
 **Version:** 1.0 | **Initialized:** 2026-12-09 | **Owner:** Nour Chkair
 **Canonical file:** `docs/nour-os-master-implementation.md`.
 **Branch baseline:** `origin/feature/nupa-interactive-agent` — `32969827ea197a4154bf7f207b4644d626d53fd7` (verified 2026-12-09; P1 findings in `docs/implementation/phase-01-current-state.md`).
-**Current program status:** 1/9 phases signed off under this tracker. P1 is complete; P2–P9 remain not started. Existing implementations are distinguished from phase acceptance.
+**Current program status:** P1 is COMPLETE; P2 is IN PROGRESS under the 2026-12-09 authorization; P3–P9 remain not started. Existing implementations are distinguished from phase acceptance.
 ## Operating rules
 - This document is the authoritative scope/status record. Phase prompts authorize one phase at a time; they do not silently change this master. Keep stable IDs.
 - At phase start, read the latest tracker and branch. Update status to IN PROGRESS, record baseline SHA/date, dependencies and exact scope. Implement, test, fix, record evidence and commit.
@@ -15,7 +15,7 @@
 | Phase | Scope | Depends on | Status | Evidence / commit |
 |---|---|---|---|---|
 | P1 | Current-state verification | None | COMPLETE | `docs/implementation/phase-01-current-state.md`; checkpoint `ac0df8f22c0a4d86a82abf6451c16bd3729dfbfc`; baseline `32969827ea197a4154bf7f207b4644d626d53fd7` |
-| P2 | Conversational reliability | P1 | TBD / Not started | TBD |
+| P2 | Conversational reliability | P1 | IN PROGRESS | Baseline `17ac0c1c80f92eec309710b81273abda00b85f9d`; local source/mock work is validated, while real-provider/device acceptance remains open; see `docs/implementation/phase-02-conversational-reliability.md` |
 | P3 | Presentation and contextual intelligence | P1; P2 for voice-dependent acceptance | TBD / Not started | TBD |
 | P4 | Professional content and evidence | P1; coordinate interfaces with P3 | TBD / Not started | TBD |
 | P5 | Complete visitor experience | P3, P4 (independent design work can start earlier) | TBD / Not started | TBD |
@@ -65,33 +65,34 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 ## P2 — Conversational reliability
 **Objective:** Make every normal spoken turn complete naturally; preserve safe recovery, playback and turn ownership.
 **Dependencies:** P1
-**Status:** TBD / Not started
-**Starting evidence / findings:** Endpoint evidence, watchdogs and limited `NEED_MORE_INPUT` recovery exist with unit/mock coverage. Prior real-provider smoke and unreproduced incident are historical only. Current public metadata reports `live_enabled:false` and `voiceGateway:false`; see Phase 1 report.
+**Status:** IN PROGRESS
+**Start date / baseline SHA:** 2026-12-09 / `17ac0c1c80f92eec309710b81273abda00b85f9d`
+**Starting evidence / findings:** Phase 1 is complete. At baseline, endpoint evidence, watchdogs, turn fencing/receipts and limited `NEED_MORE_INPUT` recovery exist with unit/mock coverage. Current public metadata reports effective Live/gateway off; no non-production Gemini credential is available in the local development environment. Provider/device gates remain distinct from local implementation.
 ### Task register
 | ID | Requirement | Status | Evidence / notes |
 |---|---|---|---|
-| P2.01 | Reproduce the question-then-silence symptom; correlate browser capture, endpoint, gateway, provider, tools and playback. | BLOCKED | Original production symptom not reproduced; current public Live/gateway is off. Requires a separately authorized provider/device window. |
-| P2.02 | Compare automatic endpointing and legacy behavior; investigate PCM after end signals, generationComplete vs turnComplete and missing boundaries. | IMPLEMENTED / Validation pending | Negotiated endpoint evidence and bounded response watch exist; prior source/mock findings are documented. No current real-provider comparison; production effective Live is off. |
-| P2.03 | Verify deadlines, ordered turn ownership, fences, tool completion, persistence, cancellation and reconnection; resolve confirmed stalls. | IMPLEMENTED / Validation pending | Deadline/fence/lease/receipt paths have unit and isolated gateway coverage. Full mixed-modality/provider/device timing and fault matrix remains open. |
-| P2.04 | Implement bounded recovery only where original input and non-duplication are established; otherwise show an accurate failure/text path. | IMPLEMENTED / Validation pending | One bounded recovery is gated on explicit no-answer evidence; ambiguous timeout/disconnect uses failure/text path. Mock tests only. |
+| P2.01 | Reproduce the question-then-silence symptom; correlate browser capture, endpoint, gateway, provider, tools and playback. | BLOCKED | Original production symptom remains unreproduced. The historical `1011` close is a Gemini quota event, not evidence of the missed-response cause. Current effective production Live/gateway is off; provider/device access requires separate authorization. |
+| P2.02 | Compare automatic endpointing and legacy behavior; investigate PCM after end signals, generationComplete vs turnComplete and missing boundaries. | SOURCE / MOCK VALIDATED; provider comparison pending | Wire tests cover automatic vs legacy ordering, PCM resuming after `audioStreamEnd`, legacy local endpoint evidence, and `generationComplete` without `turnComplete`. Official docs describe `audioStreamEnd` as a cache flush, not turn completion. No controlled real-provider comparison; production endpoint settings unchanged. |
+| P2.03 | Verify deadlines, ordered turn ownership, fences, tool completion, persistence, cancellation and reconnection; resolve confirmed stalls. | LOCAL REGRESSION VALIDATED; provider/device matrix pending | Worker suite 267/267 and targeted voice suite 15/15 pass; desktop/mobile mock suites pass. Duplicate unowned completion/usage is guarded. Provider/device timing and the 120-turn suite remain open. |
+| P2.04 | Implement bounded recovery only where original input and non-duplication are established; otherwise show an accurate failure/text path. | MOCK VALIDATED | Legacy `audioStreamEnd` now supplies local endpoint evidence to the existing bounded recovery path. Tests require finalized input and explicit `NEED_MORE_INPUT`; ambiguous timeout/disconnect still does not replay. This does not establish the historical incident's cause. |
 | P2.05 | Measure speech-end to audible onset, interruption to silence, completion and failures; test EN/FR, quiet speech, pauses, noise and multi-turn sessions. | BLOCKED | Browser scheduling/local socket timings are not audible/provider latency; requires authorized provider and physical-device measurements. |
 | P2.06 | Validate candidate configuration in authorized isolated real-provider/device tests; document production flag recommendation without enabling it. | BLOCKED | Test window/spend authorization and physical-device acceptance remain outstanding; production Live/gateway is currently unavailable. |
 
 ### Completion gates
-- [ ] G2.1: No missed/nudged normal turns, duplicate recovery or stale audio in controlled suite.
+- [ ] G2.1: No missed/nudged normal turns, duplicate recovery or stale audio in controlled suite. Local fault/browser mocks pass; provider/device controlled acceptance is outstanding.
 - [ ] G2.2: Target p50 ≤1.5 s and p95 ≤2.5 s for healthy simple turns, subject to measured feasibility; report failures and sample size.
 - [ ] G2.3: Run 120 controlled real-provider normal turns plus separate fault/interruption and extended unscripted cases; physical-device gaps remain explicit release gates.
-- [ ] G2.4: Existing cost, session, privacy and security safeguards pass.
+- [x] G2.4: Existing cost, session, privacy and security safeguards pass in local/unit and isolated mock checks (Worker 267/267, CRM 32/32, lifecycle 54/54, consent 12/12). This is not provider or production acceptance.
 
 **Required evidence:** Correlated traces; endpoint comparison; latency/failure table; regression and real-provider logs.
 ### Phase completion record
-- Start date / baseline SHA: TBD
-- Completed date / candidate SHA / commits: TBD
-- Test commands, outcomes and artifact links: TBD
-- Gate results and limitations: TBD
-- Open issues / owner actions (IDs from registers): TBD
-- Decision: TBD (complete / blocked / validation pending)
-- Next phase readiness: TBD
+- Start date / baseline SHA: 2026-12-09 / `17ac0c1c80f92eec309710b81273abda00b85f9d`
+- Completed date / candidate SHA / commits: Not complete; checkpoint commit reference to be recorded after local evidence checkpoint.
+- Test commands, outcomes and artifact links: See `docs/implementation/phase-02-conversational-reliability.md`; browser/consent artifacts are under ignored `dist/audit/phase2-current-state/`.
+- Gate results and limitations: G2.1 partial local/mock evidence only; G2.2 and G2.3 open; G2.4 passed at local/mock scope. No real-provider calls, audible latency, 120-turn result, or physical-device evidence.
+- Open issues / owner actions (IDs from registers): I-001 provider/spend authorization and device participation; I-009 local `.dev.vars` absent for `test:api`.
+- Decision: Continue IN PROGRESS; external acceptance is blocked and the incident cause remains unconfirmed.
+- Next phase readiness: P3 remains not started; no Phase 3 work is authorized by this checkpoint.
 
 ## P3 — Presentation and contextual intelligence
 **Objective:** Deliver accurate, adaptive guidance across text, voice and presentation modes.
@@ -313,7 +314,7 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 ## Cross-phase issue register
 | ID | Phase / task | Issue, impact and dependency | Status | Next action / owner | Evidence |
 |---|---|---|---|---|---|
-| I-001 | P2 / P8 | Original production missed-response incident not reproduced; current public effective Live and gateway are off; no real-provider/device acceptance | BLOCKED | Obtain separate test-window/spend authorization and owner participation before provider/device work | Phase 1 report; `docs/nupa-interactive-agent.md` |
+| I-001 | P2 / P8 | Original production missed-response incident not reproduced; historical `1011` close is quota evidence only; current public effective Live and gateway are off; no real-provider/device acceptance | BLOCKED | Nour: authorize an isolated non-production Gemini window with an explicit spend cap, provide credentials only through the approved local secret mechanism, and schedule physical-device/browser participation before provider/device work | `docs/implementation/phase-01-current-state.md`; `docs/implementation/phase-02-conversational-reliability.md`; `docs/nupa-interactive-agent.md` |
 | I-002 | P6 / P9 | Historical production notes are superseded in places; current authenticated reads show booking/change/Google writes and retention on, visitor transactional email/reminders/recovery/per-event notifications off; OAuth External/Testing | Open / recheck | Reconcile user-facing copy and OAuth lifecycle under P6; do not enable restricted flags without approval | Phase 1 report; dated `docs/phase-2.9-v1.9-release-readiness.md` |
 | I-003 | P4 | Authentic project evidence, maturity, outcomes and professional fact verification are not established by source copy alone | Open / owner evidence may be needed | Inventory first; request only specific missing artifacts/fact confirmations | `src/data/projects.js`; Phase 1 report |
 | I-004 | P9 | Production release requires separate authorization; feature is not the deployed Pages source | Gated | Nour after all required acceptance and separate approval | Phase 1 report |
@@ -321,7 +322,7 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 | I-006 | P5 / P8 | No dedicated Professional Quick View; recap append is frontend-memory only and copy/download was not found | Open / implementation and acceptance | Address only under P5; verify reload/session boundaries | `src/ai-nour/companion.js`; Phase 1 report |
 | I-007 | P7 / P8 | Pages/API responses lack CSP and HSTS; axe color contrast is incomplete; no physical-device accessibility evidence | Open | Review compatible hardening and complete manual/device accessibility audit under P7/P8 | Phase 1 report |
 | I-008 | P7 | README and architecture docs still claim no runtime AI / a future AI backend | Open | Reconcile documentation after current architecture is audited; no Phase 7 docs edit in P1 | `README.md`; `docs/architecture.md` |
-| I-009 | P1 / P8 | `test:api` cannot start without local `ai-nour/.dev.vars`; development secrets were not fabricated/copied | Environment blocked | Provide a safe mock-only fixture path in the authorized validation phase | Captured `ENOENT`; Phase 1 report |
+| I-009 | P1 / P8 | `test:api` cannot start without local `ai-nour/.dev.vars`; development secrets were not fabricated/copied. Re-attempted during P2 and still exits at `ENOENT`. | Environment blocked | Provide an approved mock-only fixture path when authorized; do not copy production credentials into development | Captured `ENOENT`; Phase 1 and Phase 2 reports |
 
 ## Decision and change log
 | Date | Decision ID | Phase / scope | Decision and rationale | Approved by / evidence |
@@ -329,6 +330,7 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 | 2026-12-09 | D-001 | All | Establish nine-phase master; one implementation prompt per phase. No new phase signed off at initialization. | Owner workflow request |
 | 2026-12-09 | D-002 | P9 | Implementation and preparation are distinct from production deployment authorization. | Prior approved boundary |
 | 2026-12-09 | D-003 | P1 | Complete current-state verification only; reconcile later phases to existing evidence without starting them. Preserve live safeguards; application production requests were GET-only, with the Google health probe/token-exchange caveat disclosed. | Phase 1 report and checkpoint `ac0df8f22c0a4d86a82abf6451c16bd3729dfbfc`; feature baseline `32969827ea197a4154bf7f207b4644d626d53fd7` |
+| 2026-12-09 | D-004 | P2 | Keep production endpointing/configuration unchanged. Treat `audioStreamEnd` as a flush boundary that may be followed by audio, not as turn completion; local fixes and mocks do not prove the historical incident's cause. | Phase 2 authorization; official Gemini Live references and evidence in `docs/implementation/phase-02-conversational-reliability.md` |
 
 ## Handoff checklist (every phase)
 - [ ] Update dashboard, task statuses and phase completion record.

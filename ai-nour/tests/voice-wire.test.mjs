@@ -52,6 +52,8 @@ test('the vendored direct SDK and gateway produce matching conversation frames o
     session.sendClientContent({ turns: turns[0], turnComplete });
     session.sendRealtimeInput(fixture.audio.realtimeInput);
     session.sendRealtimeInput(fixture.streamEnd.realtimeInput);
+    // Live API docs permit audio to resume after audioStreamEnd flushes cached audio.
+    session.sendRealtimeInput(fixture.audio.realtimeInput);
     session.sendToolResponse(fixture.toolReply.toolResponse);
   };
   sendTurn(direct);
@@ -59,7 +61,7 @@ test('the vendored direct SDK and gateway produce matching conversation frames o
   assert.ok(sockets[0].url.pathname.endsWith(`/${fixture.rpc}`));
   assert.equal(GEMINI_LIVE_RPC + 'Constrained', fixture.rpc);
   assert.deepEqual(sent.shift(), { setup });
-  assert.deepEqual(sent, [fixture.context, fixture.audio, fixture.streamEnd, fixture.toolReply]);
+  assert.deepEqual(sent, [fixture.context, fixture.audio, fixture.streamEnd, fixture.audio, fixture.toolReply]);
 
   const relaySetup = gatewaySetup({ liveModel: setup.model }, {
     voice: 'Sadachbia', systemInstruction: 'Fixture', tools: setup.tools[0].functionDeclarations,
@@ -90,10 +92,20 @@ test('the vendored direct SDK and gateway produce matching conversation frames o
   for (const frame of sent) {
     assert.deepEqual(browserFrame(JSON.stringify(frame), new Map([['f1', 'fixture']])), frame);
   }
-  assert.deepEqual(sent, [fixture.context, fixture.audio, fixture.streamEnd, fixture.toolReply]);
+  assert.deepEqual(sent, [fixture.context, fixture.audio, fixture.streamEnd, fixture.audio, fixture.toolReply]);
   assert.equal(pcm16ByteLength(fixture.audio.realtimeInput.audio.data), 6);
-  const output = { serverContent: { modelTurn: { parts: [{ inlineData: { data: 'AQD//wAA', mimeType: 'audio/pcm;rate=24000' } }] } } };
+  const output = {
+    nupaTurn: 0,
+    serverContent: {
+      modelTurn: { parts: [{ inlineData: { data: 'AQD//wAA', mimeType: 'audio/pcm;rate=24000' } }] },
+      generationComplete: true
+    }
+  };
   socket.receive(output);
+  socket.receive({
+    nupaTurn: 0,
+    serverContent: { modelTurn: { parts: [{ text: 'A text-only model part.' }], role: 'model' }, generationComplete: true }
+  });
   socket.receive({ serverContent: { turnComplete: true }, usageMetadata: { promptTokenCount: 105, responseTokenCount: 25 } });
   await new Promise((resolve) => setImmediate(resolve));
   relay.notePlaybackScheduled();
@@ -103,13 +115,15 @@ test('the vendored direct SDK and gateway produce matching conversation frames o
   socket.close();
   await closed;
   assert.deepEqual(received[0], output);
-  assert.equal(received[1].usageMetadata.promptTokenCount, 105);
+  assert.equal(received[2].usageMetadata.promptTokenCount, 105);
   assert.equal(report.traceId, traceId);
-  assert.equal(report.audioFrames, 1);
-  assert.equal(report.audioBytes, 6);
+  assert.equal(report.audioFrames, 2);
+  assert.equal(report.audioBytes, 12);
   assert.equal(report.streamEnds, 1);
   assert.equal(report.outputFrames, 1);
   assert.equal(report.usageFrames, 1);
+  assert.equal(report.stages.filter(({ stage }) => stage === 'audioReceived').length, 1);
+  assert.equal(report.stages.filter(({ stage }) => stage === 'generationComplete').length, 2);
   assert.ok(report.audioSentMs <= report.streamEndMs && report.firstOutputMs <= report.audioScheduledMs);
 });
 

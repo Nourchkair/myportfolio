@@ -387,7 +387,13 @@ export class VoiceGateway {
       markVoiceStage(active, 'tool_reply_forwarded', now);
     }
     if (frame.clientContent?.turnComplete) active.turnRequested = true;
-    if (frame.realtimeInput?.audioStreamEnd) active.audioTurnPending = true;
+    if (frame.realtimeInput?.audioStreamEnd) {
+      active.audioTurnPending = true;
+      // In the legacy client wire this is sent only after local speech-end
+      // confirmation. Keep that endpoint evidence available to bounded recovery.
+      active.localSpeechEndedAt ??= now;
+      markVoiceStage(active, 'local_speech_end', now);
+    }
     if (frame.clientContent?.turnComplete || frame.realtimeInput?.audioStreamEnd) {
       active.turnSentAt = now;
       startResponse(active, now);
@@ -480,6 +486,7 @@ export class VoiceGateway {
     const now = Date.now();
     const sequence = active.turnSequence || 0;
     const cancelledTypedResponse = Boolean(active.typedTurn?.cancelled);
+    const content = message.serverContent;
     if (message.voiceActivity || message.voiceActivityDetectionSignal) {
       mark(active, 'firstProviderVadMs', now);
       count(active, 'providerVadFrames');
@@ -494,6 +501,17 @@ export class VoiceGateway {
         startResponse(active, now);
         markVoiceStage(active, 'provider_speech_end', now);
       }
+    }
+    const completionHasTurnEvidence = active.turnRequested || active.typedTurn || active.audioTurnPending ||
+      active.pendingUsage || active.tools?.size || active.user?.trim() || active.assistant?.trim() ||
+      content?.inputTranscription?.text || content?.modelTurn || content?.outputTranscription?.text || message.toolCall;
+    if (content?.turnComplete && !completionHasTurnEvidence) {
+      // A repeated terminal frame has no turn owner. Ignore its completion and
+      // usage, but continue processing unrelated lifecycle events in the frame.
+      count(active, 'duplicateProviderCompletions');
+      delete content.turnComplete;
+      delete message.usageMetadata;
+      if (!Object.keys(content).length) delete message.serverContent;
     }
     if (message.setupComplete && !active.startedAt && !active.ended) {
       active.startedAt = now;
@@ -537,7 +555,8 @@ export class VoiceGateway {
     const resume = message.sessionResumptionUpdate;
     if (resume?.resumable && typeof resume.newHandle === 'string' && resume.newHandle.length <= 8192) active.handle = resume.newHandle;
     delete message.sessionResumptionUpdate;
-    const content = message.serverContent;
+    if (content?.generationComplete) markVoiceStage(active, 'generation_complete', now);
+    if (content?.interrupted) markVoiceStage(active, 'provider_interrupted', now);
     if (content?.inputTranscription?.text) {
       observeResponseInput(active, now);
       if (!active.user) markVoiceStage(active, 'input_transcript', now);

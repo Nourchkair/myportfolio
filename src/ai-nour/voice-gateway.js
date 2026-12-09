@@ -104,12 +104,14 @@ export function openVoiceGateway(apiBase, ticket, callbacks) {
       }
       count('providerFrames');
       const content = message.serverContent;
+      const hasAudio = content?.modelTurn?.parts?.some((part) =>
+        part.inlineData?.data && part.inlineData.mimeType?.startsWith('audio/'));
       if (message.voiceActivity || message.voiceActivityDetectionSignal) count('providerVadFrames');
       if (content?.inputTranscription?.text) count('inputTranscriptFrames');
       if (content?.outputTranscription?.text) count('outputTranscriptFrames');
       if (content?.turnComplete) count('turnCompletes');
       if (message.usageMetadata) count('usageFrames');
-      if (content?.modelTurn?.parts?.some((part) => part.inlineData?.data && part.inlineData.mimeType?.startsWith('audio/'))) {
+      if (hasAudio) {
         mark('firstOutputMs');
         count('outputFrames');
       }
@@ -128,7 +130,7 @@ export function openVoiceGateway(apiBase, ticket, callbacks) {
           if (closing || terminal) return;
           if (Number.isSafeInteger(message.nupaTurn)) {
             observedTurn = message.nupaTurn;
-            if (content?.modelTurn) noteStage('audioReceived');
+            if (hasAudio) noteStage('audioReceived');
             if (content?.generationComplete) noteStage('generationComplete');
             if (content?.turnComplete) noteStage('turnComplete');
           }
