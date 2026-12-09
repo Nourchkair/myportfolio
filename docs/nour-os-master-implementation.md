@@ -14,7 +14,7 @@
 ## Phase dashboard
 | Phase | Scope | Depends on | Status | Evidence / commit |
 |---|---|---|---|---|
-| P1 | Current-state verification | None | COMPLETE | `docs/implementation/phase-01-current-state.md`; feature baseline `32969827ea197a4154bf7f207b4644d626d53fd7`; checkpoint commit recorded after creation |
+| P1 | Current-state verification | None | COMPLETE | `docs/implementation/phase-01-current-state.md`; checkpoint `ac0df8f22c0a4d86a82abf6451c16bd3729dfbfc`; baseline `32969827ea197a4154bf7f207b4644d626d53fd7` |
 | P2 | Conversational reliability | P1 | TBD / Not started | TBD |
 | P3 | Presentation and contextual intelligence | P1; P2 for voice-dependent acceptance | TBD / Not started | TBD |
 | P4 | Professional content and evidence | P1; coordinate interfaces with P3 | TBD / Not started | TBD |
@@ -45,7 +45,7 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 | P1.03 | Run existing portfolio, Worker, legal, build and relevant browser checks; record exact commands and results. | COMPLETE | Root 310/310; Worker 263/263; CRM 32/32; lifecycle 54/54; sequential legal 72/72 after a parallel `dist/` rebuild race; build/retrieval, consent 12/12, browser mocks and scoped axe scan recorded. `test:api` blocked by absent local `.dev.vars`; no secrets copied. |
 | P1.04 | Trace voice, navigation, presentation, contact and content architecture; identify dependencies and risk. | COMPLETE | See phase report and `docs/nupa-interactive-agent.md`; current scope discrepancy, recap boundary, evidence gaps, stale docs and external acceptance dependencies recorded. |
 | P1.05 | Verify current feature flags, authorized test environments and known external release gates without changing production. | COMPLETE | 2026-12-09 public/admin GET checks; effective Live/gateway off; Contact/booking and retention/email states distinguished. No app-level data write or synthetic test; health GET performed Google status reads and may have exchanged an access token. |
-| P1.06 | Create baseline checkpoint; update all nine phase statuses only where current evidence supports it. | COMPLETE | Phase report and this tracker are the Phase 1 checkpoint; P2–P9 remain not started, with task-level implementation/validation evidence only. |
+| P1.06 | Create baseline checkpoint; update all nine phase statuses only where current evidence supports it. | COMPLETE | Checkpoint `ac0df8f22c0a4d86a82abf6451c16bd3729dfbfc` contains the Phase 1 report, tracker, and consent artifact; P2–P9 remain not started, with task-level implementation/validation evidence only. |
 
 ### Completion gates
 - [x] G1.1: Record exact branch and commit, scope delta, baseline test outcomes and unresolved issues.
@@ -55,7 +55,7 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 **Required evidence:** Commit baseline; test logs; scope reconciliation; environment/flag matrix.
 ### Phase completion record
 - Start date / baseline SHA: 2026-12-09 / `32969827ea197a4154bf7f207b4644d626d53fd7`
-- Completed date / candidate SHA / commits: 2026-12-09 / documentation-only checkpoint on this baseline; exact commit recorded after commit creation.
+- Completed date / candidate SHA / commits: 2026-12-09 / `ac0df8f22c0a4d86a82abf6451c16bd3729dfbfc` / `ac0df8f22c0a4d86a82abf6451c16bd3729dfbfc` (`Complete Phase 1 current-state verification`; docs/evidence only).
 - Test commands, outcomes and artifact links: [`docs/implementation/phase-01-current-state.md`](implementation/phase-01-current-state.md); consent summary `ai-nour/results/phase1-current-state/consent-tests.json`; browser artifacts are ignored under `dist/audit/phase1-current-state/`.
 - Gate results and limitations: G1.1–G1.3 complete. `npm --prefix ai-nour run test:api` is blocked by missing local `.dev.vars`; physical-device and real-provider evidence is unavailable and separately gated.
 - Open issues / owner actions (IDs from registers): I-001–I-009; see cross-phase issue register.
@@ -328,7 +328,7 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 |---|---|---|---|---|
 | 2026-12-09 | D-001 | All | Establish nine-phase master; one implementation prompt per phase. No new phase signed off at initialization. | Owner workflow request |
 | 2026-12-09 | D-002 | P9 | Implementation and preparation are distinct from production deployment authorization. | Prior approved boundary |
-| 2026-12-09 | D-003 | P1 | Complete current-state verification only; reconcile later phases to existing evidence without starting them. Preserve live safeguards; application production requests were GET-only, with the Google health probe/token-exchange caveat disclosed. | Phase 1 report; feature baseline `32969827ea197a4154bf7f207b4644d626d53fd7` |
+| 2026-12-09 | D-003 | P1 | Complete current-state verification only; reconcile later phases to existing evidence without starting them. Preserve live safeguards; application production requests were GET-only, with the Google health probe/token-exchange caveat disclosed. | Phase 1 report and checkpoint `ac0df8f22c0a4d86a82abf6451c16bd3729dfbfc`; feature baseline `32969827ea197a4154bf7f207b4644d626d53fd7` |
 
 ## Handoff checklist (every phase)
 - [ ] Update dashboard, task statuses and phase completion record.

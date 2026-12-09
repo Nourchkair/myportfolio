@@ -3,6 +3,7 @@
 **Recorded:** 2026-12-09
 **Branch:** `feature/nupa-interactive-agent`
 **Reviewed candidate at phase start:** `32969827ea197a4154bf7f207b4644d626d53fd7`
+**Phase 1 checkpoint commit:** `ac0df8f22c0a4d86a82abf6451c16bd3729dfbfc` (documentation/evidence only)
 **Scope:** verification and planning only. No later phase was started; no source/runtime, production setting, database record, provider account, external integration, deployment, merge, or main-branch write was changed.
 
 ## 1. Branch and scope baseline
