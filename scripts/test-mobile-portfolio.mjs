@@ -2,13 +2,14 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve, sep } from 'node:path';
+import { PAGES_HEADERS } from './pages-headers.mjs';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
-const output = resolve(process.env.MOBILE_PORTFOLIO_RESULTS || 'results/mobile-portfolio');
+const output = resolve(process.env.MOBILE_PORTFOLIO_RESULTS || 'dist/audit/mobile-portfolio');
 const dist = resolve('dist');
 const portfolio = 'https://portfolio.test';
 const apiOrigin = 'https://api.nourchkair.com';
-const report = { profiles: [], pages: [], projects: [], pageErrors: [], unexpectedRequests: [] };
+const report = { profiles: [], pages: [], projects: [], pageErrors: [], cspViolations: [], unexpectedRequests: [] };
 const profiles = [
   { name: 'phone-390x844', width: 390, height: 844, insets: { top: 47, right: 0, bottom: 34, left: 0 } },
   { name: 'phone-320x640', width: 320, height: 640, insets: { top: 0, right: 0, bottom: 0, left: 0 } },
@@ -31,6 +32,13 @@ async function main() {
       reducedMotion: 'reduce'
     });
     await context.addInitScript(() => {
+      document.addEventListener('securitypolicyviolation', (event) => {
+        window.__nourCspViolations ||= [];
+        window.__nourCspViolations.push({
+          directive: event.violatedDirective,
+          blockedURI: event.blockedURI
+        });
+      });
       localStorage.setItem('nour-os-scene', '3');
       localStorage.setItem('nour-os-locale', 'fr');
       localStorage.setItem('ainour:locale', 'fr');
@@ -41,7 +49,7 @@ async function main() {
       if (url.origin === portfolio) {
         const file = resolve(dist, `.${url.pathname === '/' ? '/index.html' : url.pathname}`);
         assert.ok(file.startsWith(`${dist}${sep}`));
-        return route.fulfill({ path: file }).catch(() => route.fulfill({ status: 404 }));
+        return route.fulfill({ path: file, headers: PAGES_HEADERS }).catch(() => route.fulfill({ status: 404 }));
       }
       if (url.origin !== apiOrigin) {
         report.unexpectedRequests.push(request.url());
@@ -442,7 +450,7 @@ async function main() {
     await page.setViewportSize({ width: 390, height: 844 });
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: profiles[0].insets });
     await routeTo('/home');
-    const expectedNavigation = ['Home', 'About', 'Projects', 'Contact'];
+    const expectedNavigation = ['Home', 'About', 'Quick View', 'Projects', 'Contact'];
     const mobileNavigation = page.locator('.mobile-navigation');
     assert.deepEqual(await mobileNavigation.locator('a span').allInnerTexts(), expectedNavigation);
     assert.equal(await mobileNavigation.locator('[data-site-language-toggle]').count(), 1, 'Language switching should remain available in mobile navigation');
@@ -643,6 +651,15 @@ async function main() {
     assert.deepEqual(await visibleProjectIndexes(), [0, 1, 2, 3, 4],
       'The mobile Projects deck should expose its cards on a horizontal track');
     assert.equal(await activeProjectIndex(), 0);
+    await page.waitForFunction(() => {
+      const stage = document.querySelector('#cardStage');
+      const card = stage?.querySelector('.os-card.pos-0[data-deck="projects"]');
+      if (!stage || !card) return false;
+      const stageBox = stage.getBoundingClientRect();
+      const cardBox = card.getBoundingClientRect();
+      return Math.abs(cardBox.left + cardBox.width / 2 -
+        (stageBox.left + stage.clientWidth / 2)) <= 2;
+    });
     const projectCarouselLayout = await page.evaluate(() => {
       const stage = document.querySelector('#cardStage');
       const stageBox = stage.getBoundingClientRect();
@@ -761,6 +778,8 @@ async function main() {
     assert.equal(projectButtonPoint.receivesHit,true,'The selected project action should be the pointer target');
     await page.mouse.click(projectButtonPoint.x,projectButtonPoint.y);
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/projects/h2ops');
+    await page.locator('#projectBack').click();
+    await page.waitForFunction(() => window.NourOS?.getStatus().route === '/projects');
     await mobileNavigation.locator('a[data-nav="home"]').click();
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/home');
     await mobileNavigation.locator('a[data-nav="contact"]').click();
@@ -773,11 +792,11 @@ async function main() {
     await routeTo('/home');
     await page.locator('#cardStage .os-card.pos-0[data-type="profile"] [data-open-about]').click();
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/me');
-    await mobileNavigation.locator('a[data-nav="home"]').click();
+    await page.locator('#aboutBack').click();
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/home');
     await page.locator('#cardStage .os-card.pos-0[data-type="profile"] [data-open-journey]').click();
     await page.waitForFunction(() => window.NourOS?.getStatus().route.startsWith('/journey'));
-    await mobileNavigation.locator('a[data-nav="home"]').click();
+    await page.locator('#aboutBack').click();
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/home');
     await routeTo('/home');
     report.navigation = {
@@ -915,11 +934,13 @@ async function main() {
     assert.ok(await page.locator('#projectFlow').innerText().then(text => text.includes('Fonctionnement de l’acquisition')));
 
     report.pageErrors = [...new Set(report.pageErrors)];
+    report.cspViolations = await page.evaluate(() => window.__nourCspViolations || []);
     report.unexpectedRequests = [...new Set(report.unexpectedRequests)];
     await writeFile(join(output, 'measurements.json'), `${JSON.stringify(report, null, 2)}\n`);
     assert.deepEqual(report.pageErrors, []);
+    assert.deepEqual(report.cspViolations, [], 'Browser smoke triggered a Content Security Policy violation');
     assert.deepEqual(report.unexpectedRequests, []);
-    assert.ok(report.pages.every((geometry) => geometry.nav.length === 4 && geometry.nav.every((item) => item.visible)));
+    assert.ok(report.pages.every((geometry) => geometry.nav.length === 5 && geometry.nav.every((item) => item.visible)));
     assert.ok(report.pages.every((geometry) => geometry.nav.every((item) => item.rect.width >= 44 && item.rect.height >= 44)));
     assert.ok(report.pages.filter((geometry) => geometry.pageName === 'home').every((geometry) => {
       const { profile, content, viewport } = geometry;

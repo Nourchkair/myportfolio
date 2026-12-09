@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            ai-nour/package-lock.json
+
+      - name: Install root test tools
+        run: npm ci
+
+      - name: Install isolated Worker dependencies
+        run: npm ci --prefix ai-nour
+
+      - name: Build and validate the portfolio
+        run: npm run validate
+
+      - name: Validate legal copy and policy contracts
+        run: npm run validate:legal
+
+      - name: Build Worker knowledge and UI
+        run: npm --prefix ai-nour run build
+
+      - name: Run isolated Worker and integration tests
+        run: npm --prefix ai-nour test
+
+      - name: Run deterministic knowledge retrieval benchmark
+        run: npm --prefix ai-nour run retrieval
+
+      - name: Install Chromium for mocked browser checks
+        run: npx playwright install --with-deps chromium
+
+      - name: Prepare ignored browser-test scratch space
+        run: mkdir -p dist/tmp
+
+      - name: Run responsive portfolio and mocked Nupa smoke tests
+        run: npm run test:browser-smoke
+        env:
+          TMPDIR: ${{ github.workspace }}/dist/tmp
+
+      - name: Run scoped accessibility scan
+        run: npm run test:a11y-smoke

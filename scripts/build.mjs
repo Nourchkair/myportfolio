@@ -79,8 +79,8 @@ if(siteUrl){
   write('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>${siteUrl}/</loc></url>
-  <url><loc>${siteUrl}/privacy</loc></url>
-  <url><loc>${siteUrl}/terms</loc></url>
+  <url><loc>${siteUrl}/privacy/</loc></url>
+  <url><loc>${siteUrl}/terms/</loc></url>
 </urlset>
 `);
 }
@@ -88,7 +88,7 @@ if(siteUrl){
 const dist=path.join(root,'dist');
 fs.rmSync(dist,{recursive:true,force:true});
 fs.mkdirSync(dist,{recursive:true});
-const files=['index.html','spatial2.html','404.html','favicon.svg','robots.txt'];
+const files=['_headers','index.html','spatial2.html','404.html','favicon.svg','robots.txt'];
 if(fs.existsSync(path.join(root,'sitemap.xml'))) files.push('sitemap.xml');
 for(const file of files) fs.copyFileSync(path.join(root,file),path.join(dist,file));
 for(const dir of ['assets','src','privacy','terms']){

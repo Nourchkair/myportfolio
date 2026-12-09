@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
+import { PAGES_HEADERS } from './pages-headers.mjs';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const output = process.env.NUPA_DESKTOP_RESULTS || 'results/nupa-desktop';
+const output = process.env.NUPA_DESKTOP_RESULTS || 'dist/audit/nupa-desktop';
 const dist = resolve('dist');
 const portfolio = 'https://portfolio.test';
 const api = 'https://api.nourchkair.com';
@@ -36,6 +37,13 @@ try {
   await mkdir(output, { recursive: true });
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await context.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (event) => {
+      window.__nourCspViolations ||= [];
+      window.__nourCspViolations.push({
+        directive: event.violatedDirective,
+        blockedURI: event.blockedURI
+      });
+    });
     const getMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
     window.testMicTracks = [];
     window.scheduledVoice = 0;
@@ -167,9 +175,9 @@ try {
       }
       if (frame.clientContent?.turnComplete && !frame.clientContent?.typedId && !frame.clientContent?.resumeId) {
         const text = frame.clientContent.turns?.[0]?.parts?.[0]?.text || '';
-        if (text.startsWith('[Portfolio presentation segment 1/7: Nour’s background]')) portfolioOpeningPrompt.resolve(text);
-        if (text.startsWith('[Portfolio presentation segment 2/7: How Nour thinks]')) portfolioAutoPrompt.resolve(text);
-        if (text.startsWith('[Portfolio presentation segment 3/7:')) portfolioBrowsingPrompt.resolve(text);
+        if (text.startsWith('[Portfolio presentation segment 1/') && text.includes(': Nour’s background]')) portfolioOpeningPrompt.resolve(text);
+        if (text.startsWith('[Portfolio presentation segment 2/') && text.includes(': How Nour thinks]')) portfolioAutoPrompt.resolve(text);
+        if (text.startsWith('[Portfolio presentation segment 3/')) portfolioBrowsingPrompt.resolve(text);
       }
       if (!frame.end) return;
       ends++;
@@ -184,7 +192,7 @@ try {
     if (origin === portfolio) {
       const file = resolve(dist, `.${pathname === '/' ? '/index.html' : pathname}`);
       assert.ok(file.startsWith(`${dist}${sep}`));
-      return route.fulfill({ path: file }).catch(() => route.fulfill({ status: 404 }));
+      return route.fulfill({ path: file, headers: PAGES_HEADERS }).catch(() => route.fulfill({ status: 404 }));
     }
     if (origin !== api) {
       unexpectedRequests.push(request.url());
@@ -595,8 +603,10 @@ try {
   await visible(page.getByText('Your meeting is confirmed.'));
   assert.equal(receptionistActionCalls, 2, 'Only the explicit Confirm booking action should submit the booking');
   const bookingCopy = await page.locator('#ainourReceptionist').innerText();
-  assert.doesNotMatch(bookingCopy, /mock-booking-id|mock-inquiry-id|revision|owner credential/i,
-    'Visitor-facing booking status must not expose internal identifiers or revision details');
+  assert.match(bookingCopy, /Reference\s+mock-booking-id-0001/,
+    'The confirmed visitor workflow should show the reference added in the Phase 6 contact refinement');
+  assert.doesNotMatch(bookingCopy, /mock-inquiry-id|revision|owner credential/i,
+    'Visitor-facing booking status must not expose inquiry IDs, revision details or owner credentials');
   await capture('04b-voice-receptionist-booking-confirmed');
   await page.locator('#ainourReceptionist').getByRole('button', { name: 'Done' }).click();
   await hidden(page.locator('#ainourReceptionist'));
@@ -669,7 +679,7 @@ try {
     }));
     throw new Error(`${error.message}: ${JSON.stringify(status)}; ${errors.join(' | ')}`);
   }),
-    /^\[Portfolio presentation segment 1\/7: Nour’s background\][\s\S]+interactive tour of Nour’s portfolio/);
+    /^\[Portfolio presentation segment 1\/\d+: Nour’s background\][\s\S]+interactive tour of Nour’s portfolio/);
   const scheduledBeforeNarration = await page.evaluate(() => window.voiceAudioSchedule.length);
   sendFrame({ serverContent: {
     outputTranscription: { text: 'Nour studies political science and economics. He works across sales, business systems, and applied AI.' },
@@ -715,7 +725,7 @@ try {
     });
   });
   assert.match(await withTimeout(portfolioAutoPrompt.promise, 'Autonomous tour did not advance after its opening audio turn'),
-    /^\[Portfolio presentation segment 2\/7: How Nour thinks\][\s\S]+Then stop and listen/);
+    /^\[Portfolio presentation segment 2\/\d+: How Nour thinks\][\s\S]+Then stop and listen/);
   await wait(() => window.NourOS?.getStatus().route === '/me/brain');
   sendFrame({ serverContent: {
     outputTranscription: { text: 'Nour looks at incentives and second-order effects.' },
@@ -762,7 +772,7 @@ try {
   await withTimeout(resumeBusy.promise, 'Mock gateway did not report a busy turn');
   await visible(dock.getByText('Resume pending…'));
   assert.notEqual(await dock.getAttribute('data-state'), 'processing');
-  assert.match(await withTimeout(resumeReceived.promise, 'Gateway did not receive the resume prompt'), /^\[Portfolio presentation segment 1\/7:/);
+  assert.match(await withTimeout(resumeReceived.promise, 'Gateway did not receive the resume prompt'), /^\[Portfolio presentation segment 1\/\d+:/);
   await dockState('state', 'processing');
   const audio = Buffer.alloc(24_000 * 2).toString('base64');
   const outputFrame = { serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: audio } }] } } };
@@ -944,6 +954,7 @@ try {
   await wait(() => window.NourOS?.getStatus().route === '/me');
   await visible(page.locator('[data-me-brain]'));
   assert.match(await page.locator('[data-me-brain]').innerText(), /^Ma réflexion/i);
+  if (process.env.NUPA_BROWSER_SMOKE !== '1') {
   await page.locator('#aboutView [data-nupa-presentation]').click();
   const presentation = page.getByRole('dialog', { name: 'Présentation' });
   await visible(presentation);
@@ -1055,9 +1066,12 @@ try {
   await page.locator('[data-site-language-toggle]').click();
   await wait(() => document.documentElement.lang === 'fr' && getComputedStyle(document.querySelector('#francais')).display !== 'none');
   assert.equal(await page.title(), 'Politique de confidentialité — Nour Chkair / Nupa');
+  }
+  const cspViolations = await page.evaluate(() => window.__nourCspViolations || []);
+  assert.deepEqual(cspViolations, [], 'Desktop smoke triggered a Content Security Policy violation');
   assert.deepEqual(errors, []);
   assert.deepEqual(unexpectedRequests, []);
-  console.log(`Desktop mock checks passed; ${verifiedDestinations} verified destinations; screenshots:`, output);
+  console.log(`${process.env.NUPA_BROWSER_SMOKE === '1' ? 'Nupa desktop mock smoke' : 'Desktop mock checks'} passed; screenshots:`, output);
 } finally {
   await browser?.close();
   await rm(fixtureDir, { recursive: true });

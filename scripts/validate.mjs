@@ -161,15 +161,60 @@ check('closing Quick View restores focus to a visible trigger or the main conten
   /function goHome\(\)\{[\s\S]*?quickViewReturn=quickViewOpen\?quickViewReturnFocus:null;[\s\S]*?\$\(\'mainContent\'\);[\s\S]*?focusTarget\?\.focus/.test(read('src/app/immersive.js')));
 
 /* ---------- build artefacts ---------- */
-const buildFiles=['index.html','spatial2.html','404.html','favicon.svg','robots.txt'];
+const buildFiles=['_headers','index.html','spatial2.html','404.html','favicon.svg','robots.txt','sitemap.xml'];
 for(const file of buildFiles) check(`build file exists: ${file}`,exists(file));
 const indexHTML=read('index.html');
 const redirectHTML=read('spatial2.html');
+const pagesHeaders=read('_headers');
 check('index uses module entry',/<script type="module" src="src\/main\.js(?:\?[^"]*)?"><\/script>/.test(indexHTML));
 check('index has no inline simple view',!indexHTML.includes('simpleView')&&!indexHTML.includes('simple-view'));
 check('index has no legacy project system',!indexHTML.includes('projectSystem')&&!indexHTML.includes('data-project-stage'));
+check('named scroll regions expose supported accessibility roles',
+  /id="aboutDetailBody" role="group"[^>]*aria-label="My Journey details"/.test(indexHTML)&&
+  /id="ainourThread" role="log"[^>]*aria-label="Conversation messages"/.test(read('src/ai-nour/companion.js')));
 check('index has favicon',indexHTML.includes('rel="icon"')&&indexHTML.includes('favicon.svg'));
-check('index has social preview',indexHTML.includes('property="og:image"'));
+check('index has canonical URL and absolute Open Graph and Twitter previews',
+  /<link rel="canonical" href="https:\/\/nourchkair\.com\/">/.test(indexHTML)&&
+  /property="og:url" content="https:\/\/nourchkair\.com\/"/.test(indexHTML)&&
+  /property="og:image" content="https:\/\/nourchkair\.com\/assets\/portraits\/nour-about\.jpg"/.test(indexHTML)&&
+  /name="twitter:image" content="https:\/\/nourchkair\.com\/assets\/portraits\/nour-about\.jpg"/.test(indexHTML));
+check('index structured data identifies only the public person and website',
+  (() => {
+    const block=indexHTML.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
+    try {
+      const graph=JSON.parse(block)?.['@graph']||[];
+      const person=graph.find(item=>item['@type']==='Person');
+      const website=graph.find(item=>item['@type']==='WebSite');
+      return person?.name==='Nour Chkair'&&person?.url==='https://nourchkair.com/'&&
+        person?.sameAs?.includes('https://ca.linkedin.com/in/nour-chkair')&&
+        person?.sameAs?.includes('https://github.com/Nourchkair')&&
+        website?.url==='https://nourchkair.com/'&&website?.inLanguage?.includes('en')&&website?.inLanguage?.includes('fr');
+    } catch { return false; }
+  })());
+check('legal pages provide canonical, social, and bilingual description metadata',
+  ['privacy','terms'].every(page=>{
+    const html=read(`${page}/index.html`);
+    return html.includes(`https://nourchkair.com/${page}/`)&&
+      html.includes('property="og:title"')&&html.includes('property="og:description"')&&
+      html.includes('name="twitter:description"')&&
+      html.includes('data-site-description-copy="legal.')&&
+      read('src/i18n/site-locale.js').includes(`'legal.${page==='privacy'?'privacy':'terms'}Description'`);
+  }));
+check('generated sitemap follows canonical slash URLs and avoids hash-router paths',
+  /<loc>https:\/\/nourchkair\.com\/<\/loc>/.test(read('sitemap.xml'))&&
+  /<loc>https:\/\/nourchkair\.com\/privacy\/<\/loc>/.test(read('sitemap.xml'))&&
+  /<loc>https:\/\/nourchkair\.com\/terms\/<\/loc>/.test(read('sitemap.xml'))&&
+  !read('sitemap.xml').includes('#/'));
+check('Cloudflare Pages headers protect scripts, framing, transport, referrers and microphone scope',
+  /Content-Security-Policy:/.test(pagesHeaders)&&
+  /script-src 'self'/.test(pagesHeaders)&&
+  !/script-src[^;\n]*(?:'unsafe-inline'|'unsafe-eval'|\*)/.test(pagesHeaders)&&
+  /connect-src[^;\n]*https:\/\/api\.nourchkair\.com[^;\n]*wss:\/\/api\.nourchkair\.com[^;\n]*https:\/\/generativelanguage\.googleapis\.com[^;\n]*wss:\/\/generativelanguage\.googleapis\.com/.test(pagesHeaders)&&
+  /media-src 'self' blob:/.test(pagesHeaders)&&/worker-src 'self' blob:/.test(pagesHeaders)&&
+  /Strict-Transport-Security: max-age=31536000/.test(pagesHeaders)&&
+  /X-Content-Type-Options: nosniff/.test(pagesHeaders)&&/X-Frame-Options: DENY/.test(pagesHeaders)&&
+  /Referrer-Policy: no-referrer/.test(pagesHeaders)&&
+  /Permissions-Policy: camera=\(\), microphone=\(self\), geolocation=\(\)/.test(pagesHeaders));
 check('index has skip link',indexHTML.includes('class="skip-link"'));
 check('index has no archive scripts',!/archive\/|three\.module|os-app2\.js/.test(indexHTML));
 check('intro language pill removed',!indexHTML.includes('intro-language-toggle'));
@@ -224,7 +269,7 @@ check('retired covers not active',activeAssets.every(file=>!/(waterair|afuntime|
 /* ---------- dist allowlist ---------- */
 if(exists('dist')){
   for(const file of buildFiles) check(`dist has ${file}`,exists(`dist/${file}`));
-  for(const forbidden of ['archive','tests','docs','scripts','node_modules']){
+  for(const forbidden of ['archive','tests','docs','scripts','node_modules','results','artifacts','tools','ai-nour','.github']){
     check(`dist excludes ${forbidden}`,!exists(`dist/${forbidden}`));
   }
   check('dist excludes removed Read page',!exists('dist/read.html'));

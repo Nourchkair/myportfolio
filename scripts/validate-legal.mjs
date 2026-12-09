@@ -52,7 +52,7 @@ const legalWordLimit = 3000;
 
 for (const [name, html] of [['privacy', privacy], ['terms', terms]]) {
   check(`${name}: bilingual sections`, html.includes('id="english"') && html.includes('id="francais"'));
-  check(`${name}: one shared locale module`, (html.match(/<script\b[^>]*>/gi) || []).length === 1 && /<script type="module" src="\/src\/i18n\/site-locale\.js\?v=3"><\/script>/i.test(html));
+  check(`${name}: one shared locale module`, (html.match(/<script\b[^>]*>/gi) || []).length === 1 && /<script type="module" src="\/src\/i18n\/site-locale\.js\?v=5"><\/script>/i.test(html));
   check(`${name}: indexable with specific effective date`, /name="robots" content="index,follow"/i.test(html) && /Effective December 8, 2026/.test(html));
   check(`${name}: version 2.1 effective date`, /Version 2\.1 · Effective December 8, 2026/.test(html));
   const english = html.match(/<section id="english"[^>]*>([\s\S]*?)<\/section>/i)?.[1] || '';

@@ -178,6 +178,8 @@ const COPY = {
     'legal.language': target => `Switch language to ${target === 'fr' ? 'French' : 'English'}`,
     'legal.privacyTitle': 'Privacy Policy — Nour Chkair / Nupa',
     'legal.termsTitle': 'Terms of Use — Nour Chkair / Nupa',
+    'legal.privacyDescription': 'Learn how nourchkair.com and Nupa handle visitor information, voice, contact forms and retention.',
+    'legal.termsDescription': 'Terms for using nourchkair.com and Nupa, including AI, voice, inquiries, appointments and service limitations.',
     'legal.termsMeta': 'Version 2.1 · Effective December 8, 2026',
     'legal.privacyMeta': 'Version 2.1 · Effective December 8, 2026'
   },
@@ -345,6 +347,8 @@ const COPY = {
     'legal.language': target => `Passer en ${target === 'fr' ? 'français' : 'anglais'}`,
     'legal.privacyTitle': 'Politique de confidentialité — Nour Chkair / Nupa',
     'legal.termsTitle': 'Conditions d’utilisation — Nour Chkair / Nupa',
+    'legal.privacyDescription': 'Découvrez comment nourchkair.com et Nupa traitent les renseignements, la voix, les formulaires de contact et la conservation.',
+    'legal.termsDescription': 'Conditions d’utilisation de nourchkair.com et Nupa concernant l’IA, la voix, les demandes, les rendez-vous et les limites du service.',
     'legal.termsMeta': 'Version 2.1 · En vigueur le 8 décembre 2026',
     'legal.privacyMeta': 'Version 2.1 · En vigueur le 8 décembre 2026',
   }

@@ -56,6 +56,14 @@
   }
   .pw-language-toggle{display:none!important}
 
+  @media(max-width:340px){
+    .mobile-navigation{
+      left:env(safe-area-inset-left,0px);
+      width:calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));
+      grid-template-columns:repeat(7,minmax(44px,1fr));gap:0;padding:2px;transform:none
+    }
+  }
+
   /* Keep the section deck self-explanatory instead of hiding its controls. */
   .carousel-foot{display:flex!important;gap:5px;margin-top:10px}
   body[data-deck="main"] .card-dots{

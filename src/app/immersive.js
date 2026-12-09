@@ -1,5 +1,5 @@
 import { localizedProjects, localizedJourney } from '../i18n/content.js?v=7';
-import { getSiteLocale, siteText as t } from '../i18n/site-locale.js?v=4';
+import { getSiteLocale, siteText as t } from '../i18n/site-locale.js?v=5';
 import {
   PROFILE_POSITIONING, PROFILE_POSITIONING_FR,
   PROFILE_PROOF, PROFILE_PROOF_FR,

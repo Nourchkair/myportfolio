@@ -19,13 +19,16 @@ import { readChatStream } from './chat-stream.js?v=1';
 import { planPortfolioEvidence } from './visual-evidence.js?v=3';
 import { createReceptionistController } from './receptionist-ui.js?v=3';
 import { classifyReceptionistIntent, isReceptionistDismissal } from './receptionist-ux.js?v=1';
+import { createCompanionState, createInterfaceContext, createVoiceState } from './companion-state.js?v=1';
+import { base64FromInt16, base64ToInt16, MIC_TARGET_RATE, parseAudioFormat, resampleTo16k } from './live-audio-codec.js?v=1';
+import { usageDelta as computeUsageDelta, usageTotals } from './live-usage.js?v=1';
 import { createPortfolioPresentation, portfolioStepPrompt, presentationControlFor, prioritizePresentationSteps,
   personalizePresentation, portfolioRecap, projectConnection, portfolioPresentationForScope } from './portfolio-presentation.js?v=11';
 import { presentationProjectPreferences } from './project-fit.js?v=3';
 import { estimatePresentationDuration } from './presentation-estimates.js?v=1';
 import { clearPresentationContinuity, PRESENTATION_INTEREST_TAGS, readPresentationContinuity, writePresentationContinuity } from './presentation-continuity.js?v=1';
 import { presentationAudience, presentationCheckIn, presentationContactChoice, presentationNextSteps, presentationOpening } from './presentation-copy.js?v=3';
-import { setSiteLocale } from '../i18n/site-locale.js?v=4';
+import { setSiteLocale } from '../i18n/site-locale.js?v=5';
 import { executePortfolioAction } from './portfolio-actions.js';
 import { SECTION_ROUTES } from '../app/routes.js';
 
@@ -49,7 +52,6 @@ const CONSENT_VERSION = '2026-12-08-v2.1';
 const CONSENT_STORE = 'ainour:consent';
 const OWNER_SOURCE_STORE = 'ainour:owner-source';
 const AUDIO_WORKLET_VERSION = '1';
-const MIC_TARGET_RATE = 16000;
 const PLAYBACK_MIN_LEAD = 0.06;
 const PLAYBACK_MAX_LEAD = 0.25;
 const PLAYBACK_LEAD_STEP = 0.04;
@@ -71,50 +73,18 @@ function readConsent() {
   return null;
 }
 
-const state = {
+const state = createCompanionState({
   key: sessionStorage.getItem(STORE.key) || '',
   owner: localStorage.getItem(STORE.owner) || '',
   ownerReady: localStorage.getItem(OWNER_SOURCE_STORE) === 'server' && Boolean(localStorage.getItem(STORE.owner)),
   sessionId: localStorage.getItem(STORE.session) || null,
   locale: document.documentElement.dataset.siteLocale === 'fr' ? 'fr' : 'en',
-  conversationLocale: null,
-  messages: [],
-  notice: null,
-  meta: null,
-  busy: false,
-  submitting: false,
-  resetting: false,
-  conversation: 'minimized',
-  unread: false,
-  ready: false,
-  mounted: false,
-  voice: 'idle',
-  presentation: { active: false, projectId: null, nodeId: null, paused: false, stepIndex: 0, totalSteps: 0, label: '' },
   consent: readConsent(),
-  sessionConsentRequired: false,
-  exploreRequested: false,
-  exploreIntroStarted: false,
-  consentIntent: 'panel',
-  aiPausedUntil: 0,
-  aiPauseError: null,
-  initError: null,
-  voiceError: '',
-  continuity: readPresentationContinuity(),
-  continuityUnavailable: false
-};
+  continuity: readPresentationContinuity()
+});
 document.documentElement.dataset.ainourLocale = state.locale;
 
-const interfaceContext = {
-  selection: null,
-  hover: null,
-  focus: null,
-  click: null,
-  scroll: null,
-  activeScrollContainer: null,
-  recent: [],
-  revision: 0,
-  route: ''
-};
+const interfaceContext = createInterfaceContext();
 let selectionTimer = null;
 let hoverTimer = null;
 let scrollTimer = null;
@@ -131,94 +101,7 @@ function bumpInterfaceRevision() {
 
 
 
-const voice = {
-  active: false,
-  starting: false,
-  generation: 0,
-  stopping: false,
-  startedAt: 0,
-  startPhase: '',
-  endReason: null,
-  socketCloseCode: null,
-  socketCloseReason: '',
-  socketOpen: false,
-  outputObserved: false,
-  lastContextDiagnosticAt: 0,
-  lastSelectionDiagnosticAt: 0,
-  recoveryTimer: null,
-  recoveryBlockedUntil: 0,
-  session: null,
-  mic: null,
-  inputContext: null,
-  outputContext: null,
-  processor: null,
-  micNode: null,
-  micFilters: [],
-  silentGain: null,
-  micSource: null,
-  analyser: null,
-  orbFrame: null,
-  orbLevel: 0,
-  sources: [],
-  nextPlayTime: 0,
-  playbackStarted: false,
-  playbackLead: PLAYBACK_MIN_LEAD,
-  playbackUnderruns: 0,
-  chunksSinceUnderrun: 0,
-  playbackStartedAt: 0,
-  playbackChunks: 0,
-  playbackCancelled: false,
-  lastLevel: 0,
-  lastInterruptionAt: 0,
-  interruptionSource: '',
-  speechGate: null,
-  micSettings: null,
-  audioStreamEndSent: false,
-  wasHidden: false,
-  muted: false,
-  lastActivityAt: 0,
-  lastAudioAt: 0,
-  presentationActionPending: false,
-  continuationTimer: null,
-  continuationCount: 0,
-  inactivityTimer: null,
-  contextPending: false,
-  lastContextRevision: -1,
-  lastContextSentAt: 0,
-  usageSamples: [],
-  lastPromptTotal: 0,
-  contextTokens: 0,
-  inputTpm: 0,
-  peakInputTpm: 0,
-  tokenPressure: 'normal',
-  tokenLimits: { tierTpm: 150000, softLimit: 100000, hardLimit: 125000 },
-  lastTokenDiagnosticAt: 0,
-  autoPresentation: false,
-  autoFinalPending: false,
-  autoStartedAt: 0,
-  openingPhase: 0,
-  userSpeechStartedAt: 0,
-  userSpeaking: false,
-  autonomousTurn: false,
-  resumeGraceUntil: 0,
-  visitorActivityAt: 0,
-  toolQueue: Promise.resolve(),
-  narrationNudges: 0,
-  narrationSegment: null,
-  spokenCue: null,
-  effectsDeclined: false,
-  portfolioTour: null,
-  visualTimers: [],
-  usage: null,
-  lastTotals: { text: 0, audioIn: 0, audioOut: 0, thoughts: 0 },
-  userText: '',
-  assistantText: '',
-  userDraftId: null,
-  assistantDraftId: null,
-  turnId: null,
-  reservationId: null,
-  expiryTimer: null
-};
+const voice = createVoiceState({ playbackLead: PLAYBACK_MIN_LEAD });
 
 let els = {};
 let nour = null;
@@ -416,7 +299,7 @@ function panelMarkup() {
       <p id="ainourGateError" role="status" aria-live="polite" style="color:rgba(255,180,180,.8);margin:10px 0 0;min-height:1em"></p>
     </div>
     <div class="ainour-body" id="ainourBody" hidden>
-      <div class="ainour-thread" id="ainourThread" tabindex="0" aria-label="Conversation messages" aria-live="polite"></div>
+      <div class="ainour-thread" id="ainourThread" role="log" tabindex="0" aria-label="Conversation messages" aria-live="polite"></div>
       <div class="ainour-receptionist" id="ainourReceptionist" hidden></div>
       <p class="ainour-voice-error" id="ainourVoiceError" role="status" aria-live="polite" hidden></p>
     </div>
@@ -3345,50 +3228,6 @@ async function resetSession() {
 
 /* ---------- voice ---------- */
 
-function base64FromInt16(samples) {
-  const bytes = new Uint8Array(samples.length * 2);
-  const view = new DataView(bytes.buffer);
-  samples.forEach((sample, index) => view.setInt16(index * 2, sample, true));
-  let binary = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(binary);
-}
-
-function resampleTo16k(float32, sourceRate) {
-  const ratio = sourceRate / MIC_TARGET_RATE;
-  const length = Math.floor(float32.length / ratio);
-  const output = new Int16Array(length);
-  for (let i = 0; i < length; i++) {
-    const position = i * ratio;
-    const lower = Math.floor(position);
-    const upper = Math.min(float32.length - 1, lower + 1);
-    const fraction = position - lower;
-    const sample = (float32[lower] || 0) * (1 - fraction) + (float32[upper] || 0) * fraction;
-    output[i] = Math.max(-1, Math.min(1, sample)) * 0x7fff;
-  }
-  return output;
-}
-
-function base64ToInt16(base64) {
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  const usable = bytes.byteLength - (bytes.byteLength % 2);
-  return new Int16Array(bytes.buffer, 0, usable / 2);
-}
-
-function parseAudioFormat(mimeType) {
-  const params = {};
-  for (const part of String(mimeType || '').split(';').slice(1)) {
-    const [key, value] = part.trim().split('=');
-    if (key && value) params[key.toLowerCase()] = value;
-  }
-  return {
-    sampleRate: Math.max(8000, Math.min(96000, Number(params.rate) || 24000)),
-    channels: Math.max(1, Math.min(2, Number(params.channels) || 1))
-  };
-}
-
 function stopPlayback(fadeMs = 30, reason = 'unspecified') {
   clearTimeout(voice.playbackRecoveryTimer);
   voice.playbackRecoveryTimer = null;
@@ -4785,13 +4624,6 @@ window.addEventListener('focus', resumeAudioContexts);
 window.addEventListener('pageshow', resumeAudioContexts);
 navigator.mediaDevices?.addEventListener?.('devicechange', handleDeviceChange);
 
-function usageTotals(metadata) {
-  const details = (items) => Object.fromEntries((items || []).map((item) => [String(item.modality || '').toLowerCase(), Number(item.tokenCount || 0)]));
-  const prompt = details(metadata?.promptTokensDetails);
-  const response = details(metadata?.responseTokensDetails);
-  return { text: prompt.text || 0, audioIn: prompt.audio || 0, audioOut: response.audio || 0, thoughts: Number(metadata?.thoughtsTokenCount || 0) };
-}
-
 function noteLiveUsage(metadata) {
   if (!metadata) return;
   const details = usageTotals(metadata);
@@ -4837,13 +4669,7 @@ function noteLiveUsage(metadata) {
 function usageDelta() {
   if (!voice.usage) return null;
   const current = usageTotals(voice.usage);
-  const previous = voice.lastTotals;
-  return {
-    textInput: Math.max(0, current.text - previous.text),
-    audioInput: Math.max(0, current.audioIn - previous.audioIn),
-    audioOutput: Math.max(0, current.audioOut - previous.audioOut),
-    thoughtsTokenCount: Math.max(0, current.thoughts - (previous.thoughts || 0))
-  };
+  return computeUsageDelta(current, voice.lastTotals);
 }
 
 function appendVoiceTranscript(role, text) {

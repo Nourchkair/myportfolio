@@ -9,4 +9,6 @@ Thumbs.db
 .oauth/
 node_modules/
 dist/
+# Historical results remain tracked; keep future generated evidence local by default.
+/results/
 tools/phase0a/audio/

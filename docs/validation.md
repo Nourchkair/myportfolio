@@ -1,6 +1,6 @@
 # Validation results
 
-Captured against the local static server (`python3 -m http.server 8768`) after the final refactor. The site is now deployed to Cloudflare Pages at https://nourchkair.com.
+Historical local validation snapshot from before the Phase 5–7 visitor, security, SEO and CI refinements. Its counts and browser results are not current-candidate evidence. The current Phase 7 local results are in [`implementation/phase-07-technical-refinement.md`](implementation/phase-07-technical-refinement.md); production remains separately deployed and this feature branch is not evidence of the deployed source.
 
 ## Automated build and contract checks
 
@@ -146,7 +146,7 @@ The lower scores are explained by the local clock changing and the intentional H
 
 ## Remaining issues
 
-1. Production is deployed to Cloudflare Pages via direct upload; no GitHub Actions/CI workflow is committed. `npm run deploy` is the deployment path.
+1. At the time of this snapshot, production used direct Cloudflare Pages uploads and no GitHub Actions workflow was committed. The current `.github/workflows/ci.yml` is validation-only: it has read-only repository permissions, no production secrets, and no deployment step. `npm run deploy` remains a separate manual deployment path.
 2. Browser QA was run against the local static server with the Aside browser session; there is no committed Playwright/Puppeteer dependency. The deterministic Node validation harness is committed.
 3. The social preview uses the existing About portrait; a dedicated branded 1200×630 image is still open.
 4. `spatial2.html` depends on JavaScript plus a visible fallback link; `index.html` is the primary entry.

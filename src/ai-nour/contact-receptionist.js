@@ -1,6 +1,6 @@
 import { resolveApiBase } from './api-destination.js?v=1';
 import { createReceptionistController } from './receptionist-ui.js?v=3';
-import { getSiteLocale } from '../i18n/site-locale.js?v=4';
+import { getSiteLocale } from '../i18n/site-locale.js?v=5';
 
 const OWNER_KEY = 'ainour:contact-owner';
 const SESSION_KEY = 'ainour:contact-session';

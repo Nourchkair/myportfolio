@@ -7,9 +7,15 @@
     "build": "node scripts/build.mjs",
     "validate": "node scripts/build.mjs && node scripts/validate.mjs",
     "test": "node scripts/build.mjs && node scripts/validate.mjs",
+    "test:browser-smoke": "node scripts/run-browser-smoke.mjs",
+    "test:a11y-smoke": "node scripts/audit-mobile-accessibility.mjs",
     "device-test:server": "node scripts/device-test-server.mjs",
     "test:device-test-proxy": "node scripts/test-device-test-proxy.mjs",
     "deploy": "node scripts/assert-main-deploy.mjs && npm run build && node scripts/assert-main-deploy.mjs && npx --yes wrangler pages deploy dist --project-name=nourchkair --branch=main",
     "validate:legal": "node scripts/validate-legal.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "playwright": "1.63.0"
   }
 }

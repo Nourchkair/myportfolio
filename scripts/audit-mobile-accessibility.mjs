@@ -2,12 +2,12 @@
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve, sep, join } from 'node:path';
+import { PAGES_HEADERS } from './pages-headers.mjs';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const dist = resolve(process.env.MOBILE_A11Y_DIST || 'dist');
-const output = resolve(process.env.MOBILE_A11Y_OUTPUT || 'results/mobile-phase27/accessibility/baseline');
-const axeSource = resolve(process.env.AXE_SOURCE || '');
-assert.ok(process.env.AXE_SOURCE, 'Set AXE_SOURCE to the local axe-core distribution file');
+const output = resolve(process.env.MOBILE_A11Y_OUTPUT || 'dist/audit/accessibility');
+const axeSource = resolve(process.env.AXE_SOURCE || 'node_modules/axe-core/axe.min.js');
 const axeText = await readFile(axeSource, 'utf8');
 const portfolio = 'https://portfolio.test';
 const apiOrigin = 'https://api.nourchkair.com';
@@ -44,6 +44,13 @@ try {
     serviceWorkers: 'block'
   });
   await context.addInitScript(value => {
+    document.addEventListener('securitypolicyviolation', (event) => {
+      window.__nourCspViolations ||= [];
+      window.__nourCspViolations.push({
+        directive: event.violatedDirective,
+        blockedURI: event.blockedURI
+      });
+    });
     localStorage.setItem('nour-os-scene', '3');
     localStorage.setItem('ainour:consent', value);
   }, consent);
@@ -51,11 +58,19 @@ try {
     const request = route.request();
     const url = new URL(request.url());
     if (url.origin === portfolio) {
+      if (url.pathname === '/__test/axe-core.js') {
+        return route.fulfill({
+          status: 200,
+          body: axeText,
+          contentType: 'application/javascript',
+          headers: PAGES_HEADERS
+        });
+      }
       const relative = url.pathname === '/' ? 'index.html' : url.pathname.replace(/^\/+/, '');
       const file = resolve(dist, relative);
       assert.ok(file.startsWith(`${dist}${sep}`), `Refusing path outside dist: ${url.pathname}`);
       try {
-        return await route.fulfill({ path: file });
+        return await route.fulfill({ path: file, headers: PAGES_HEADERS });
       } catch {
         return route.fulfill({ status: 404, body: 'Not found' });
       }
@@ -104,7 +119,7 @@ try {
   await page.goto(`${portfolio}/`, { waitUntil: 'domcontentloaded' });
   await page.locator('[data-explore="independent"]').click();
   await page.waitForFunction(() => document.body.classList.contains('ready'));
-  await page.addScriptTag({ content: axeText });
+  await page.addScriptTag({ url: `${portfolio}/__test/axe-core.js` });
 
   const scan = async (name, routePath = null, screenshot = false) => {
     if (routePath) {
@@ -167,6 +182,7 @@ try {
   await page.locator('#ainourSend').click();
   await page.getByText(/Accessibility fixture paragraph 36/).waitFor({ state: 'visible' });
   await scan('chat', null, true);
+  report.cspViolations = await page.evaluate(() => window.__nourCspViolations || []);
   await context.close();
 } finally {
   await browser.close();
@@ -194,3 +210,5 @@ console.log(JSON.stringify({
 }, null, 2));
 assert.equal(report.pageErrors.length, 0, 'Accessibility scan produced a page error');
 assert.equal(report.unexpectedRequests.length, 0, 'Accessibility scan attempted an unmocked request');
+assert.deepEqual(report.cspViolations, [], 'Accessibility scan triggered a Content Security Policy violation');
+assert.equal(report.summary.nodes, 0, 'Axe found WCAG A/AA or best-practice violations in the scoped states');

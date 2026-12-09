@@ -46,12 +46,24 @@ test('production hides voice and blocks the legacy direct-token route without sp
     VOICE_GATEWAY_ENABLED: 'false',
     TEXT_PROVIDER: 'mock',
     LIVE_PROVIDER: 'mock',
-    GEMINI_API_KEY: 'test-key'
+    GEMINI_API_KEY: 'test-key',
+    ASSETS: {
+      async fetch() {
+        return new Response('<!doctype html><html></html>', {
+          headers: { 'content-type': 'text/html; charset=utf-8' }
+        });
+      }
+    }
   });
   const costEventCount = sqlite.prepare('SELECT COUNT(*) AS count FROM cost_events').get().count;
 
   const meta = await app.fetch(new Request('https://api.example.test/api/meta'));
   assert.equal(meta.status, 200);
+  assert.equal(meta.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(meta.headers.get('x-frame-options'), 'DENY');
+  assert.equal(meta.headers.get('referrer-policy'), 'no-referrer');
+  assert.equal(meta.headers.get('strict-transport-security'), 'max-age=31536000');
+  assert.equal(meta.headers.get('permissions-policy'), 'camera=(), microphone=(self), geolocation=()');
   const metadata = await meta.json();
   assert.equal(metadata.flags.live_enabled, false);
   assert.equal(metadata.receptionist.appointmentRecoveryAvailable, false);
@@ -66,4 +78,9 @@ test('production hides voice and blocks the legacy direct-token route without sp
   assert.equal((await token.json()).error.code, 'UNAVAILABLE');
   assert.equal(sqlite.prepare('SELECT COUNT(*) AS count FROM live_tokens').get().count, 0);
   assert.equal(sqlite.prepare('SELECT COUNT(*) AS count FROM cost_events').get().count, costEventCount);
+
+  const asset = await app.fetch(new Request('https://api.example.test/'));
+  assert.match(asset.headers.get('content-security-policy'), /script-src 'self'/);
+  assert.match(asset.headers.get('content-security-policy'), /wss:\/\/generativelanguage\.googleapis\.com/);
+  assert.equal(asset.headers.get('x-frame-options'), 'DENY');
 });

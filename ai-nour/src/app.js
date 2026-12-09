@@ -4,7 +4,7 @@ import { createCostService } from './cost/service.js';
 import { createTextProvider, createLiveProvider } from './providers/index.js';
 import * as retrieval from './knowledge/retrieval.js';
 import { createRouter } from './http/router.js';
-import { json, clientKey, requestId as makeRequestId } from './http/json.js';
+import { json, clientKey, requestId as makeRequestId, SECURITY_HEADERS } from './http/json.js';
 import { sha256Hex } from './auth/secure.js';
 import { AppError } from './http/errors.js';
 import { ProviderError } from './providers/errors.js';
@@ -52,8 +52,14 @@ function withRequestId(response, requestId, extra = {}) {
   const headers = new Headers(response.headers);
   for (const [key, value] of Object.entries(extra)) headers.set(key, value);
   headers.set('x-request-id', requestId);
-  headers.set('x-content-type-options', 'nosniff');
-  headers.set('referrer-policy', 'no-referrer');
+  for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
+    if (key !== 'cache-control' && !headers.has(key)) headers.set(key, value);
+  }
+  if (headers.get('content-type')?.toLowerCase().includes('text/html')
+      && !headers.has('content-security-policy')) {
+    headers.set('content-security-policy',
+      "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' https://api.nourchkair.com wss://api.nourchkair.com https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com; form-action 'self'; frame-ancestors 'none'");
+  }
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
