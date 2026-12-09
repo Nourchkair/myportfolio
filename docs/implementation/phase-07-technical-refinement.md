@@ -4,6 +4,7 @@
 - **Branch:** `feature/nupa-interactive-agent`
 - **Baseline:** `22a121dbb2f0cfda3742c12ea0c00258ddaaff80`
 - **Implementation checkpoint:** `ec8c6e7` (`feat: implement Phase 7 technical refinement`; local, not pushed)
+- **Evidence checkpoint:** `b5f9abf` (`docs: record Phase 7 evidence and open gates`; local, not pushed)
 - **Status:** IMPLEMENTED / validation pending — local checkpoint only
 - **Scope:** P7.01–P7.06. No Phase 8, production probe/mutation, spending change, push, merge, or deployment.
 

@@ -20,7 +20,7 @@
 | P4 | Professional content and evidence | P1; coordinate interfaces with P3 | TBD / Not started | TBD |
 | P5 | Complete visitor experience | P3, P4 (independent design work can start earlier) | IN PROGRESS | Local checkpoint `dea5470`; acceptance record and evidence in [`docs/implementation/phase-05-visitor-experience.md`](implementation/phase-05-visitor-experience.md); G5.3–G5.4 remain open |
 | P6 | Contact and operational workflows | P1; coordinate with P5 | IN PROGRESS | Baseline `1cb752f8a0c49047de2308ae1f19f813225e4e5f`; local implementation checkpoint `b437e28` (not pushed); current phase record [`docs/implementation/phase-06-contact-operations.md`](implementation/phase-06-contact-operations.md) |
-| P7 | Technical refinement | P1; integrate after affected P2–P6 interfaces stabilize | IN PROGRESS | Implementation checkpoint `ec8c6e7` (local, not pushed); [`docs/implementation/phase-07-technical-refinement.md`](implementation/phase-07-technical-refinement.md); local evidence update pending commit |
+| P7 | Technical refinement | P1; integrate after affected P2–P6 interfaces stabilize | IN PROGRESS | Implementation checkpoint `ec8c6e7`; evidence checkpoint `b5f9abf` (both local, not pushed); [`docs/implementation/phase-07-technical-refinement.md`](implementation/phase-07-technical-refinement.md) |
 | P8 | Comprehensive validation | P2–P7 | TBD / Not started | TBD |
 | P9 | Release preparation | P8; required owner approvals | TBD / Not started | TBD |
 
@@ -246,7 +246,7 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 **Required evidence:** [`docs/implementation/phase-07-technical-refinement.md`](implementation/phase-07-technical-refinement.md); module map; CI workflow (hosted run pending); local security-header/CSP tests; responsive/axe output; SEO checks; repository and documentation boundaries.
 ### Phase completion record
 - Start date / baseline SHA: 2026-12-09 / `22a121dbb2f0cfda3742c12ea0c00258ddaaff80`
-- Completed date / candidate SHA / commits: Not complete; implementation checkpoint `ec8c6e7` (`feat: implement Phase 7 technical refinement`, local, not pushed). Evidence/tracker update remains uncommitted.
+- Completed date / candidate SHA / commits: Not complete; implementation checkpoint `ec8c6e7` and evidence/tracker checkpoint `b5f9abf` (both local, not pushed).
 - Test commands, outcomes and artifact links: See [`docs/implementation/phase-07-technical-refinement.md`](implementation/phase-07-technical-refinement.md); local ignored output under `dist/audit/mobile-portfolio/`, `dist/audit/nupa-desktop/` and `dist/audit/accessibility/`.
 - Gate results and limitations: G7.1 pending hosted Actions; G7.2 partial at source/local/mock scope; G7.3 and G7.4 pass at documented scoped evidence. Live/preview headers, historical artifact privacy review, color-contrast/manual/device checks remain open. Extended Nupa desktop mock tour-to-project route wait timed out; do not treat the bounded smoke as full journey acceptance.
 - Open issues / owner actions (IDs from registers): I-001–I-007 remain open as applicable; I-008 resolved by the current documentation update. P2/P3/P5/P6 acceptance remains open.
