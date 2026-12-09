@@ -66,6 +66,7 @@ async function liveGeometry(page, profile, state) {
     const hit = (element) => {
       if (!element || element.hidden || getComputedStyle(element).display === 'none') return null;
       const rect = element.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
       const x = rect.left + rect.width / 2;
       const y = rect.top + rect.height / 2;
       const target = document.elementFromPoint(x, y);
@@ -86,6 +87,8 @@ async function liveGeometry(page, profile, state) {
       '[data-ainour="mode-voice"]',
       '[data-ainour="presentation-pause"]',
       '[data-ainour="presentation-resume"]',
+      '[data-presentation-control="next"]',
+      '[data-presentation-control="end"]',
       '[data-ainour="mode-text"]',
       '[data-ainour="end-live"]',
       '#ainourSend'

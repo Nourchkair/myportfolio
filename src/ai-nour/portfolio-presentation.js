@@ -1,49 +1,39 @@
 import { localizedJourney, localizedProjects } from '../i18n/content.js';
-import {
-  ABOUT_ME_DIRECTION, ABOUT_ME_DIRECTION_FR,
-  ABOUT_ME_INTRO, ABOUT_ME_INTRO_FR,
-  ABOUT_ME_THINK, ABOUT_ME_THINK_FR,
-  ABOUT_ME_WORK, ABOUT_ME_WORK_FR,
-  SELECTED_WORK_DESCRIPTION, SELECTED_WORK_DESCRIPTION_FR
-} from '../data/profile.js';
-
-const profileFor = (locale) => locale === 'fr'
-  ? { intro: ABOUT_ME_INTRO_FR, think: ABOUT_ME_THINK_FR, work: ABOUT_ME_WORK_FR, direction: ABOUT_ME_DIRECTION_FR,
-      selected: SELECTED_WORK_DESCRIPTION_FR }
-  : { intro: ABOUT_ME_INTRO, think: ABOUT_ME_THINK, work: ABOUT_ME_WORK, direction: ABOUT_ME_DIRECTION,
-      selected: SELECTED_WORK_DESCRIPTION };
+import { presentationCheckIn, presentationOpening, presentationSummary } from './presentation-copy.js';
 
 const flatten = (value) => (Array.isArray(value) ? value : [value]).filter(Boolean).join(' ');
 
 export function createPortfolioPresentation({ locale = 'en', scope = 'all', interest = '' } = {}) {
-  const profile = profileFor(locale);
+  const facts = (key) => presentationSummary(key, locale);
   const { chapters } = localizedJourney(locale);
   const projects = localizedProjects(locale);
   const steps = [];
   const add = (step) => steps.push({ ...step, facts: flatten(step.facts).slice(0, 1500) });
 
   if (['all', 'intro', 'career', 'me'].includes(scope)) {
-    add({ id: 'me:intro', subject: locale === 'fr' ? 'Mon profil et mon parcours' : 'Me and my background',
-      targetId: 'section:me', navigation: { type: 'navigate', section: 'me', route: '/me', waitForTarget: 'section:me' }, facts: profile.intro });
+    add({ id: 'me:intro', subject: locale === 'fr' ? 'Le parcours de Nour' : 'Nour’s background',
+      targetId: 'section:me', navigation: { type: 'navigate', section: 'me', route: '/me', waitForTarget: 'section:me' }, facts: facts('intro') });
   }
   if (['all', 'intro', 'brain'].includes(scope)) {
-    add({ id: 'brain:thinking', subject: locale === 'fr' ? 'Ma façon de réfléchir' : 'How I think',
-      targetId: 'brain-panel:think', navigation: { type: 'navigate', section: 'brain', route: '/me/brain', waitForTarget: 'brain-panel:think' }, facts: profile.think });
-    add({ id: 'brain:work', subject: locale === 'fr' ? 'Ma façon de travailler' : 'How I work',
-      targetId: 'brain-panel:work', facts: profile.work });
-    add({ id: 'brain:direction', subject: locale === 'fr' ? 'Mes objectifs professionnels' : 'My professional direction',
-      targetId: 'brain-panel:direction', facts: profile.direction });
+    add({ id: 'brain:thinking', subject: locale === 'fr' ? 'Comment Nour réfléchit' : 'How Nour thinks',
+      targetId: 'brain-panel:think', navigation: { type: 'navigate', section: 'brain', route: '/me/brain', waitForTarget: 'brain-panel:think' }, facts: facts('thinking') });
+    add({ id: 'brain:work', subject: locale === 'fr' ? 'Comment Nour travaille' : 'How Nour works',
+      targetId: 'brain-panel:work', facts: facts('work') });
+    add({ id: 'brain:direction', subject: locale === 'fr' ? 'Les objectifs de Nour' : 'Nour’s professional direction',
+      targetId: 'brain-panel:direction', facts: facts('direction') });
   }
   if (['all', 'intro', 'career', 'journey'].includes(scope)) {
-    for (const chapter of chapters) add({ id: `journey:${chapter.id}`, subject: chapter.title,
+    for (const chapter of chapters) add({ id: `journey:${chapter.id}`,
+      subject: chapter.id === 'direction' ? (locale === 'fr' ? 'Les objectifs de Nour' : 'Where Nour is heading')
+        : chapter.id === 'education' ? (locale === 'fr' ? 'La formation de Nour' : 'Nour’s education') : chapter.title,
       targetId: `journey-chapter:${chapter.id}`,
       navigation: { type: 'openJourneyChapter', chapterId: chapter.id, route: `/journey/${chapter.id}`, waitForTarget: `journey-chapter:${chapter.id}` },
-      facts: [...(chapter.paragraphs || []), chapter.direction] });
+      facts: facts(chapter.id) });
   }
   if (['all', 'intro', 'projects'].includes(scope)) {
     add({ id: 'selected-work', subject: locale === 'fr' ? 'Projets choisis' : 'Selected work',
       targetId: 'section:projects', navigation: { type: 'navigate', section: 'projects', route: '/projects', waitForTarget: 'section:projects' },
-      facts: profile.selected });
+      facts: facts('selected') });
   }
   if (scope === 'all' || scope === 'projects' || scope.startsWith('project:')) {
     for (const project of projects.filter(({ id }) => !scope.startsWith('project:') || scope === `project:${id}`)) {
@@ -54,8 +44,8 @@ export function createPortfolioPresentation({ locale = 'en', scope = 'all', inte
         navigation: base.open, facts: [project.description, project.overview?.whatItIs] });
       add({ projectId: project.id, id: `project:${project.id}:challenges`, subject: locale === 'fr' ? 'Le défi d’affaires' : 'The business challenge',
         targetId: `project-overview:${project.id}:challenges`, facts: first(project.overview?.challenges) });
-      add({ projectId: project.id, id: `project:${project.id}:contribution`, subject: locale === 'fr' ? 'Ma contribution' : 'My contribution',
-        targetId: `project-contribution:${project.id}`, facts: project.overview?.contribution?.lead });
+      add({ projectId: project.id, id: `project:${project.id}:contribution`, subject: locale === 'fr' ? 'La contribution de Nour' : 'Nour’s contribution',
+        targetId: `project-contribution:${project.id}`, facts: facts(project.id) });
       add({ projectId: project.id, id: `project:${project.id}:value`, subject: locale === 'fr' ? 'La valeur commerciale' : 'The business value',
         targetId: `project-overview:${project.id}:value`, facts: first(project.overview?.value) });
       if (scope.startsWith('project:')) {
@@ -103,12 +93,15 @@ export function presentationControlFor(message) {
   return null;
 }
 
-export function portfolioStepPrompt(step, { locale = 'en', progress = 1, total = 1, opening = false, resume = false } = {}) {
+export function portfolioStepPrompt(step, { locale = 'en', progress = 1, total = 1, opening = false, resume = false, browsing = false } = {}) {
   if (!step) return '';
   const language = locale === 'fr' ? 'French' : 'English';
+  const checkIn = resume ? '' : presentationCheckIn(progress - 1, total, locale);
   return `[Portfolio presentation segment ${progress}/${total}: ${step.subject}]\n` +
-    `Speak in ${language}, in 2–3 concise natural sentences. Use only these verified portfolio facts; translate faithfully when needed and do not add claims. ` +
+    `Speak in ${language}, in 2–3 concise natural sentences after any opening. Always describe Nour and his work in the third person. Use only these verified facts and do not quote first-person portfolio copy. ` +
     `${resume ? 'Resume the current segment from the unfinished point; do not repeat facts already delivered.'
-      : opening ? 'Begin the tour with this segment; do not preview later sections.' : 'Connect this segment naturally to the previous one.'} ` +
-    `The interface is already on the relevant surface and will synchronize its visual cue to the first scheduled audio segment. No tools and no navigation.\n${step.facts}`;
+      : opening ? `Start with this welcome, then briefly introduce the first subject: ${presentationOpening(locale)}`
+        : 'Connect this segment naturally to the previous one.'} ` +
+    `${checkIn ? `End with one natural check-in like: ${checkIn} Then stop and listen. ` : 'Do not add another question in this segment. '}` +
+    `${browsing ? 'The visitor is browsing independently. Keep narrating without claiming any particular page or visual is on screen.' : 'The interface manages the visual cue.'} No tools and no navigation.\n${step.facts}`;
 }

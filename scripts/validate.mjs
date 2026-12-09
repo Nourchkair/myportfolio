@@ -261,7 +261,9 @@ check('Live input TPM uses a rolling monitor',/rollingInputTokens/.test(companio
 check('Live TPM budget is shared across concurrent leases',/concurrentTokenBudget/.test(read('ai-nour/src/services/conversation.js'))&&/activeSessions/.test(read('ai-nour/src/live/token-budget.js')));
 check('explicit voice end retains the lease until token expiry',/Keep the active lease until the provider token expires/.test(read('ai-nour/src/routes/session.js')));
 check('context priority prefers latest selection and route',/Context priority is: explicit visitor instruction, then the latest text selection/.test(read('ai-nour/src/knowledge/context.js'))&&/do not continue the previous project/.test(read('ai-nour/src/knowledge/context.js')));
-check('manual navigation invalidates presentation state',/presentationEnd/.test(read('src/ai-nour/companion.js'))&&/manual navigation/i.test(read('ai-nour/src/sessions/manager.js')));
+check('manual browsing cancels old visuals without pausing a guided tour',
+  /letVisitorBrowse/.test(companionSource) && /cancelPresentationActions/.test(companionSource) &&
+  /browsing alone does not pause/.test(read('ai-nour/src/sessions/manager.js')));
 check('managed presentation uses workflow cues without repositioning panels',
   /preparePortfolioSegment/.test(companionSource) && /narrationSegment\(project, step/.test(companionSource) &&
   /traceConnection/.test(read('src/ai-nour/narration-segments.js')) &&

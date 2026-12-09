@@ -36,7 +36,8 @@ test('the shared portfolio tour covers About, Brain, all Journey chapters and ea
       assert.match(numbered, locale === 'fr' ? /Speak in French/ : /Speak in English/);
       const opening = portfolioStepPrompt(step, { locale, progress: 1, total: steps.length, opening: true });
       assert.match(opening, locale === 'fr' ? /French/ : /English/);
-      assert.match(opening, /Begin the tour with this segment/);
+      assert.match(opening, locale === 'fr' ? /présentation interactive du portfolio de Nour/ : /interactive tour of Nour’s portfolio/);
+      assert.match(opening, /third person/);
       assert.doesNotMatch(opening, /Connect this segment naturally to the previous one/);
       assert.match(portfolioStepPrompt(step, { locale, progress: 2, total: steps.length }), /Connect this segment naturally to the previous one/);
     }

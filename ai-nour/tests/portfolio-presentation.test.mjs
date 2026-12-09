@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   createPortfolioPresentation, presentationControlFor, prioritizePresentationSteps
 } from '../../src/ai-nour/portfolio-presentation.js';
+import { presentationContactChoice, presentationNextSteps } from '../../src/ai-nour/presentation-copy.js';
 
 test('flagship introduction is concise and walkthroughs use registered workflow nodes', () => {
   assert.ok(createPortfolioPresentation({ scope: 'intro', interest: 'sales results' }).length <= 4);
@@ -20,4 +21,13 @@ test('presentation interests and explicit bilingual controls are distinguished f
   assert.match(prioritizePresentationSteps(steps, 'his individual contribution')[0].id, /contribution$/);
   assert.equal(presentationControlFor('Arrêter la présentation.'), 'end');
   assert.equal(presentationControlFor('Can you continue explaining this step?'), null);
+});
+
+test('closing offers leave the next step to the visitor', () => {
+  assert.doesNotMatch(presentationNextSteps('en', false), /call|draft/);
+  assert.match(presentationNextSteps('en', true), /request a quick call/);
+  assert.match(presentationNextSteps('fr', true), /préparer un message/);
+  assert.equal(presentationContactChoice('Yes'), null);
+  assert.equal(presentationContactChoice('A quick call.'), 'booking');
+  assert.equal(presentationContactChoice('Un message'), 'inquiry');
 });

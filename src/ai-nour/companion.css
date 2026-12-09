@@ -1391,17 +1391,27 @@ body.ready .ainour-pill {
 }
 .ainour-presentation-controls:not([hidden]) {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 6px 12px;
+  justify-content: center;
+  gap: 8px;
+  flex: none;
+  margin: 3px 0 8px;
 }
-.ainour-presentation-controls button {
-  min-height: 38px;
-  padding: 4px 10px;
-  color: inherit;
-  background: rgba(255, 255, 255, .09);
-  border: 1px solid rgba(255, 255, 255, .28);
-  border-radius: 10px;
+.ainour-pill .ainour-presentation-controls .ainour-pill-action {
+  order: initial;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--ainour-glass-border);
+  background: var(--ainour-glass-surface);
+  box-shadow: 0 4px 12px rgba(0,0,0,.22);
+}
+.ainour-pill .ainour-presentation-controls .ainour-presentation-stop {
+  color: #ffd0d0;
+}
+.ainour-pill .ainour-presentation-controls .ainour-pill-action:focus-visible {
+  outline: 2px solid #ffe2bd;
+  outline-offset: 2px;
 }
 #ainourPresentationScopeLabel:not([hidden]) {
   display: grid;

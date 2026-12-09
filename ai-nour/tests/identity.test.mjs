@@ -24,7 +24,8 @@ test('system prompt restates the independent identity in English and French, tex
       assert.match(prompt, /Your name is Nupa, Nour's Unique Portfolio Assistant/);
       assert.match(prompt, /You are not Nour/);
       assert.match(prompt, /never impersonate him/);
-      assert.match(prompt, /Speak about Nour in the third person/);
+      assert.match(prompt, /describe Nour[^.]+in the third person/);
+      assert.match(prompt, /Rephrase first-person portfolio sources/);
       assert.match(prompt, /never claim that your opinions are Nour's documented beliefs/);
       assert.match(prompt, /Nupa cannot bind Nour to agreements/);
       assert.match(prompt, /If asked who you are, whether you are Nour, what NUPA means/);

@@ -89,10 +89,11 @@ try {
   const resumeReceived = Promise.withResolvers();
   const portfolioOpeningPrompt = Promise.withResolvers();
   const portfolioAutoPrompt = Promise.withResolvers();
+  const portfolioBrowsingPrompt = Promise.withResolvers();
   let firstResumeId;
-  const withTimeout = (promise, message) => Promise.race([
+  const withTimeout = (promise, message, delay = 8_000) => Promise.race([
     promise,
-    new Promise((_, reject) => setTimeout(() => reject(new Error(message)), 8_000).unref())
+    new Promise((_, reject) => setTimeout(() => reject(new Error(message)), delay).unref())
   ]);
   const sendFrame = (frame) => gateway.send(JSON.stringify(frame));
   const sendAllowance = (extra = {}) => sendFrame({ gateway: { remainingMs, resetsAt, ...extra } });
@@ -149,8 +150,9 @@ try {
       }
       if (frame.clientContent?.turnComplete && !frame.clientContent?.typedId && !frame.clientContent?.resumeId) {
         const text = frame.clientContent.turns?.[0]?.parts?.[0]?.text || '';
-        if (text.startsWith('[Portfolio presentation segment 1/31: Me and my background]')) portfolioOpeningPrompt.resolve(text);
-        if (text.startsWith('[Portfolio presentation segment 2/31: How I think]')) portfolioAutoPrompt.resolve(text);
+        if (text.startsWith('[Portfolio presentation segment 1/31: Nour’s background]')) portfolioOpeningPrompt.resolve(text);
+        if (text.startsWith('[Portfolio presentation segment 2/31: How Nour thinks]')) portfolioAutoPrompt.resolve(text);
+        if (text.startsWith('[Portfolio presentation segment 3/31: How Nour works]')) portfolioBrowsingPrompt.resolve(text);
       }
       if (!frame.end) return;
       ends++;
@@ -290,7 +292,7 @@ try {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
-    if (/WebSocket is already in CLOSING or CLOSED/.test(message.text())) errors.push(message.text());
+    if (/WebSocket is already in CLOSING or CLOSED|NourOS state subscriber failed|Nupa companion could not start/.test(message.text())) errors.push(message.text());
   });
   const dock = page.locator('#ainourPill');
   const panel = page.locator('#ainourPanel');
@@ -409,7 +411,7 @@ try {
   await wait(() => window.NourOS?.getStatus().route === '/me');
   releaseChat();
   await visible(thread.getByText('The conversation stays available as you explore the portfolio.'));
-  assert.equal(await page.evaluate(() => window.NourOS.getStatus().route), '/me');
+  assert.equal(await page.evaluate(() => window.NourOS.getStatus().route), '/me', errors.join(' | '));
   await page.evaluate(() => { location.hash = '#/home'; });
   await wait(() => window.NourOS?.getStatus().route === '/home');
   assert.equal(await input.inputValue(), 'Unfinished follow-up');
@@ -608,7 +610,7 @@ try {
     }));
     throw new Error(`${error.message}: ${JSON.stringify(status)}; ${errors.join(' | ')}`);
   }),
-    /^\[Portfolio presentation segment 1\/31: Me and my background\]/);
+    /^\[Portfolio presentation segment 1\/31: Nour’s background\][\s\S]+interactive tour of Nour’s portfolio/);
   const scheduledBeforeNarration = await page.evaluate(() => window.voiceAudioSchedule.length);
   sendFrame({ serverContent: {
     outputTranscription: { text: 'Nour’s background connects customer work with practical operating experience.' },
@@ -633,8 +635,17 @@ try {
   assert.ok(openingCue.at <= openingCue.audio.scheduledAt + 500,
     `Opening visual cue missed its scheduled audio boundary: ${JSON.stringify(openingCue)}`);
   assert.match(await withTimeout(portfolioAutoPrompt.promise, 'Autonomous tour did not advance after its opening audio turn'),
-    /^\[Portfolio presentation segment 2\/31: How I think\]/);
+    /^\[Portfolio presentation segment 2\/31: How Nour thinks\][\s\S]+Then stop and listen/);
   await wait(() => window.NourOS?.getStatus().route === '/me/brain');
+  await page.evaluate(() => {
+    const heading = document.querySelector('#meThinkTitle');
+    const passage = document.createRange();
+    passage.selectNodeContents(heading);
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(passage);
+  });
+  await wait(() => window.getSelection()?.toString().length > 0);
+  await dockState('presentation', 'running');
   await dock.locator('[data-ainour="presentation-pause"]').click();
   await dockState('presentation', 'paused');
   sendFrame({ serverContent: { turnComplete: true } });
@@ -647,7 +658,7 @@ try {
   const resume = dock.locator('[data-ainour="presentation-resume"]');
   await pause.click();
   await dockState('presentation', 'paused');
-  assert.equal(await resume.innerText(), 'Paused');
+  assert.equal(await resume.getAttribute('aria-label'), 'Resume presentation');
   assert.equal(await page.evaluate(() => window.testMicTracks.at(-1).readyState), 'live');
   assert.equal(ends, 0);
   await capture('03-voice-paused');
@@ -680,7 +691,12 @@ try {
   await wait(() => window.NourOS?.getStatus().route === '/me/brain');
   await page.locator('#aboutNavProjects').click();
   await wait(() => window.NourOS?.getStatus().route === '/projects');
-  await dockState('presentation', 'paused');
+  await dockState('presentation', 'running');
+  sendFrame(outputFrame);
+  sendFrame({ serverContent: { turnComplete: true } });
+  assert.match(await withTimeout(portfolioBrowsingPrompt.promise, 'Tour did not continue after browsing', 14_000),
+    /visitor is browsing independently/);
+  assert.equal(await page.evaluate(() => window.NourOS.getStatus().route), '/projects');
   await visible(end);
   assert.equal(ends, 0);
   await end.click();
@@ -794,10 +810,10 @@ try {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
   await page.locator('[data-explore="independent"]').click();
-  await hidden(mic);
-  assert.equal(await page.evaluate(() => window.testMicTracks.length), 0);
   await toggle.click();
   await visible(panel);
+  await hidden(mic);
+  assert.equal(await page.evaluate(() => window.testMicTracks.length), 0);
   assert.equal(await dock.evaluate((element) => element.getAnimations().length), 0);
   await input.fill('Draft survives language changes.');
   await page.locator('#desktopLanguageToggle').click();
@@ -808,7 +824,15 @@ try {
   assert.equal(await page.evaluate(() => localStorage.getItem('nour-os-locale')), 'fr');
   assert.equal(await page.evaluate(() => localStorage.getItem('ainour:locale')), 'fr');
   assert.equal(await page.evaluate(() => sessionStorage.getItem('nour-os-session-locale')), 'fr');
-  await visible(panel);
+  await visible(panel).catch(async (error) => {
+    const state = await page.evaluate(() => ({
+      consentShown: !document.querySelector('#ainourConsent')?.hidden,
+      ready: document.body.classList.contains('ready'),
+      draftRestored: Boolean(document.querySelector('#ainourInput')?.value),
+      dock: document.querySelector('#ainourPill')?.dataset.conversation
+    }));
+    throw new Error(`${error.message}; ${JSON.stringify(state)}; ${errors.join(' | ')}`);
+  });
   assert.equal(await input.inputValue(), 'Draft survives language changes.');
   assert.equal(await dock.getAttribute('data-conversation'), 'expanded');
   await input.press('Escape');
@@ -823,11 +847,14 @@ try {
   await presentation.getByLabel('Sujet de la présentation').selectOption('career');
   await presentation.getByRole('button', { name: 'Utiliser le texte' }).click();
   await hidden(presentation);
-  await visible(panel.locator('#ainourPresentationControls'));
-  await panel.getByRole('button', { name: 'Suivant / Passer' }).click();
+  const presentationControls = dock.locator('#ainourPresentationControls');
+  await visible(presentationControls);
+  assert.equal(await panel.locator('#ainourPresentationControls').count(), 0);
+  await visible(thread.getByText(/présentation interactive du portfolio de Nour/i).last());
+  await presentationControls.getByRole('button', { name: 'Section suivante' }).click();
   await wait(() => window.NourOS?.getStatus().route.startsWith('/journey/'));
-  await panel.getByRole('button', { name: 'Arrêter la présentation' }).click();
-  await hidden(panel.locator('#ainourPresentationControls'));
+  await presentationControls.getByRole('button', { name: 'Arrêter la présentation' }).click();
+  await hidden(presentationControls);
   await visible(panel);
   assert.equal(await page.evaluate(() => window.testMicTracks.length), 0);
   const verifiedDestinations = await page.evaluate(async () => {

@@ -59,9 +59,12 @@ rate of unsupported native speech claims still require real-provider testing.
 Primary navigation on desktop and mobile opens one chooser with a concise
 default, About & Journey, the current project when applicable, and a complete
 tour. Text and Live use the same segment builder, renderer and cursor, including
-project workflows. The panel offers Previous, Next/Skip, Pause/Resume, and Stop.
-Voice can progress after a drained segment; manual navigation or an interruption
-pauses without returning the visitor to a previous page. Expressed interests
+project workflows. The bottom dock offers separate Previous, Next, Pause/Resume,
+and Stop buttons. Voice opens with an interactive-tour welcome and leaves room
+for replies at selected segment boundaries. Selection and manual browsing
+detach guided visuals while narration continues; spoken or typed questions can
+interrupt and use the current view. The wrap-up can offer a call or inquiry when
+the visitor has expressed professional interest. Expressed interests
 can reorder the remaining steps without another classifier request. Static
 text segments use the localized portfolio content; follow-up questions retain
 the ordinary conversation path. No extra provider or increased cap is required.
@@ -96,14 +99,19 @@ the ordinary conversation path. No extra provider or increased cap is required.
 | Intent/retrieval | 200 deterministic inputs from bilingual seed prompts and punctuation variants passed; this is regression evidence, not a held-out model evaluation. Retrieval benchmark: 55 queries, 83.64% top-1, 100% top-3. |
 | Aside and WebKit | Aside reached the new Presentation entry on desktop and at 390 px and displayed the ordinary consent dialog. Headless WebKit verified the entry, consent and focus return at 1440×900 and 390×844. No provider audio in either check. Headless WebKit is not Safari on a physical iPhone. |
 
-No standalone non-production Gemini credential or candidate physical-device
-session was available for external acceptance. Neither real speech-end latency,
-acoustic interruption, long unscripted real conversations, nor reproduction of
-the original production voice failure is established by these results. Run the
-approved external matrix before enabling the new endpointing capability in
-production. Native generated audio is still not deterministically checked for
-every possible unsupported claim; the tool acknowledgments and UI labels use
-verified state. Production release remains blocked on the external gates.
+The two-way tour update passed 258 Worker tests. The desktop fixture verified
+that narration continues after manual navigation without returning to the tour’s
+page. A local Gemini smoke test returned a third-person text reply and generated
+audio for the interactive welcome. The synthetic Live connection received
+`generationComplete` but did not receive `turnComplete`, so it did not verify
+real-provider progression between tour segments.
+
+Neither physical-device speech-end latency, acoustic interruption, long
+unscripted real conversations, nor reproduction of the original production
+voice failure is established by these results. Run the approved external matrix
+before enabling the new endpointing capability in production. Native generated
+audio is still not deterministically checked for every unsupported claim; tool
+acknowledgments and UI labels use verified state.
 
 ### External acceptance and promotion checklist
 
