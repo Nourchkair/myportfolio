@@ -126,6 +126,21 @@ test('a check-in reorders upcoming complete-project groups without revisiting co
   assert.equal(withoutH2Ops.some(({ projectId }) => projectId === 'safiy'), true);
 });
 
+test('a new project interest becomes the next complete stop without shortening the full itinerary', () => {
+  const source = createPortfolioPresentation();
+  const initial = portfolioPresentationForScope(source, 'all');
+  const completed = 1;
+  const adapted = personalizePresentation(initial, source, ['knowledge', 'safiy'], completed,
+    { prioritizeRequested: true });
+
+  assert.equal(adapted.length, initial.length);
+  assert.deepEqual(adapted.slice(0, completed), initial.slice(0, completed));
+  assert.equal(adapted[completed].id, 'project:knowledge:what');
+  assert.deepEqual([...new Set(adapted.slice(completed).filter(({ projectId }) => projectId)
+    .map(({ projectId }) => projectId))], ['knowledge', 'safiy', 'acquisition', 'h2ops', 'communications']);
+  assert.deepEqual(new Set(adapted.map(({ id }) => id)), new Set(initial.map(({ id }) => id)));
+});
+
 test('broad interests rank complementary projects, while specific capabilities change the lead', () => {
   assert.ok(rankPresentationProjects('I’m interested in AI automation and consulting.').length >= 2);
   const internal = rankPresentationProjects('We want internal business automation.');

@@ -361,8 +361,9 @@ async function main() {
         });
         assert.equal(initialMap.layout,'wide',`${profile.name}/${project.id}: mobile Map should restore the horizontal workflow`);
         assert.ok(initialMap.width>initialMap.height,`${profile.name}/${project.id}: horizontal Map should be wider than it is tall`);
-        assert.ok(initialMap.scrollWidth>initialMap.viewportWidth+1,
-          `${profile.name}/${project.id}: horizontal Map should remain touch-scrollable before Fit`);
+        const mapNeedsHorizontalScroll = initialMap.width > initialMap.viewportWidth + 1;
+        assert.equal(initialMap.scrollWidth > initialMap.viewportWidth + 1, mapNeedsHorizontalScroll,
+          `${profile.name}/${project.id}: horizontal overflow should match the map’s measured width: ${JSON.stringify(initialMap)}`);
         assert.ok(Math.max(...initialMap.nodes.map(node=>node.left))-Math.min(...initialMap.nodes.map(node=>node.left))>100,
           `${profile.name}/${project.id}: workflow nodes did not preserve their horizontal positions`);
         if(profile.name==='phone-390x844'&&project.id==='acquisition'){

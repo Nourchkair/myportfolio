@@ -96,13 +96,14 @@ export function prioritizePresentationSteps(steps, interest) {
 }
 
 export function personalizePresentation(
-  steps, sourceSteps, caseStudyIds = [], completed = 2, { excludedProjectIds = [], maxProjects = 2 } = {}
+  steps, sourceSteps, caseStudyIds = [], completed = 2,
+  { excludedProjectIds = [], maxProjects = 2, prioritizeRequested = false } = {}
 ) {
   const sourceProjectIds = new Set(sourceSteps.filter(({ projectId }) => projectId).map(({ projectId }) => projectId));
   const plannedProjectIds = new Set(steps.filter(({ projectId }) => projectId).map(({ projectId }) => projectId));
   const comprehensive = [...sourceProjectIds].every((id) => plannedProjectIds.has(id));
   if (comprehensive) {
-    return reorderRemainingProjects(steps, caseStudyIds, completed, excludedProjectIds);
+    return reorderRemainingProjects(steps, caseStudyIds, completed, excludedProjectIds, prioritizeRequested);
   }
 
   // Focused itineraries may exchange upcoming case-study groups. Preserve a
@@ -129,7 +130,7 @@ export function personalizePresentation(
   return next.length > steps.length ? next.slice(0, steps.length) : next;
 }
 
-function reorderRemainingProjects(steps, projectOrder = [], completed = 0, excludedProjectIds = []) {
+function reorderRemainingProjects(steps, projectOrder = [], completed = 0, excludedProjectIds = [], prioritizeRequested = false) {
   const prefixLength = Math.max(0, Math.min(steps.length, Number(completed) || 0));
   const prefix = steps.slice(0, prefixLength);
   const remaining = steps.slice(prefixLength);
@@ -151,7 +152,15 @@ function reorderRemainingProjects(steps, projectOrder = [], completed = 0, exclu
   const originalIds = [...groups.keys()];
   const orderedIds = [...preferredIds, ...originalIds.filter((id) => !preferredIds.includes(id))];
   const ordered = orderedIds.flatMap((id) => groups.get(id));
-  const next = [...prefix, ...beforeProjects, ...ordered, ...afterProjects];
+  const prioritized = prioritizeRequested && projectOrder.length
+    ? preferredIds.flatMap((id) => groups.get(id))
+    : [];
+  const reorderedRemainingProjects = prioritizeRequested && projectOrder.length
+    ? originalIds.filter((id) => !preferredIds.includes(id)).flatMap((id) => groups.get(id))
+    : ordered;
+  const next = prioritized.length
+    ? [...prefix, ...prioritized, ...beforeProjects, ...reorderedRemainingProjects, ...afterProjects]
+    : [...prefix, ...beforeProjects, ...ordered, ...afterProjects];
   return next.length === steps.length && next.every((step, index) => step === steps[index]) ? steps : next;
 }
 

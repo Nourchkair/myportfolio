@@ -3,6 +3,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { performance } from 'node:perf_hooks';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -28,6 +29,7 @@ const prototypeKey = `phase1-mock-${crypto.randomUUID()}`;
 const adminToken = `phase1-admin-mock-${crypto.randomUUID()}`;
 
 const results = [];
+const requestLatenciesMs = [];
 const check = (name, pass, detail = {}) => results.push({ name, pass: Boolean(pass), detail });
 const ownerA = `api-owner-a-${crypto.randomUUID()}`;
 const ownerB = `api-owner-b-${crypto.randomUUID()}`;
@@ -46,13 +48,28 @@ function call(pathname, { method = 'GET', owner = ownerA, body, admin = false } 
   const headers = { 'x-prototype-key': prototypeKey, 'x-owner-token': owner };
   if (body !== undefined) headers['content-type'] = 'application/json';
   if (admin) headers.authorization = `Bearer ${adminToken}`;
+  const started = performance.now();
   return fetch(base + pathname, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) })
     .then(async (response) => {
       const text = await response.text();
       let parsed = {};
       try { parsed = text ? JSON.parse(text) : {}; } catch {}
+      requestLatenciesMs.push(performance.now() - started);
       return { status: response.status, body: parsed };
     });
+}
+
+function latencySummary(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const percentile = (fraction) => Number((sorted[Math.max(0, Math.ceil(sorted.length * fraction) - 1)] || 0).toFixed(3));
+  return {
+    sampleSize: sorted.length,
+    p50: percentile(0.5),
+    p95: percentile(0.95),
+    worst: Number((sorted.at(-1) || 0).toFixed(3)),
+    unit: 'ms',
+    boundary: 'Loopback local Worker with mock providers; fetch plus response-body read; direct fetch checks excluded.'
+  };
 }
 
 function start() {
@@ -186,6 +203,9 @@ async function main() {
       passed: results.filter((result) => result.pass).length,
       failed: results.filter((result) => !result.pass).length,
       total: results.length,
+      latencyMs: latencySummary(requestLatenciesMs),
+      providerRequests: 0,
+      providerSpendUsd: 0,
       results
     };
     const resultFile = process.env.PHASE1_TEST_RESULTS

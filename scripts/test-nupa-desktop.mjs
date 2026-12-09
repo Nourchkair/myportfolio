@@ -979,22 +979,49 @@ try {
   await visible(thread.getByText(/utile à explorer/).last());
   await input.fill('L’automatisation des processus internes m’intéresse.');
   await input.press('Enter');
-  await wait(() => window.NourOS?.getStatus().route === '/projects/knowledge');
+  await wait(() => window.NourOS?.getStatus().route === '/projects/knowledge').catch(async (error) => {
+    const state = await page.evaluate(() => ({
+      route: window.NourOS?.getStatus().route,
+      conversation: document.querySelector('#ainourPill')?.dataset.conversation,
+      messages: [...document.querySelectorAll('.ainour-msg')].slice(-4).map((message) => message.textContent)
+    }));
+    throw new Error(`${error.message}; interest journey state: ${JSON.stringify(state)}; ${errors.join(' | ')}`);
+  });
   await visible(thread.getByText(/rejoint votre intérêt/).last());
   await resume.click();
+  await visible(thread.getByText(/Le défi d’affaires/).last());
+  await resume.click();
   await visible(thread.getByText(/La contribution de Nour/).last());
+  await resume.click();
+  await visible(thread.getByText(/La valeur commerciale/).last());
   await resume.click();
   await wait(() => window.NourOS?.getStatus().route === '/projects/knowledge/flow');
   await resume.click();
   await wait(() => window.NourOS?.getStatus().route === '/projects/safiy');
   await visible(thread.getByText(/B\.R\.A\.I\.N\. vise à .*Safiy-Agent vise plutôt à/).last());
   await dock.getByRole('button', { name: 'Terminer la présentation' }).click();
-  const recap = thread.locator('.ainour-msg').filter({ hasText: 'Récapitulatif de la visite' }).last();
-  await visible(recap);
-  assert.match(await recap.textContent(), /Votre priorité : « L’automatisation des processus internes m’intéresse\. »/);
+  const recap = thread.locator('.ainour-msg').filter({ hasText: 'Récapitulatif personnalisé' }).last();
+  await visible(recap).catch(async (error) => {
+    const state = await page.evaluate(() => ({
+      route: window.NourOS?.getStatus().route,
+      presentation: window.NourOS?.getPresentationState?.(),
+      messages: [...document.querySelectorAll('.ainour-msg')].slice(-8).map((message) => message.textContent),
+      controls: [...document.querySelectorAll('#ainourPill button')].map((button) => button.getAttribute('aria-label') || button.textContent)
+    }));
+    throw new Error(`${error.message}; tour completion state: ${JSON.stringify(state)}; ${errors.join(' | ')}`);
+  });
+  assert.match(await recap.textContent(), /Intérêts explicitement nommés : IA appliquée, systèmes d’affaires\./);
   assert.match(await recap.textContent(), /Nour a travaillé sur la structure des connaissances/);
-  assert.equal(await recap.getByRole('link', { name: 'B.R.A.I.N.' }).getAttribute('href'), '#/projects/knowledge');
-  await recap.getByRole('link', { name: 'Voir le flux de travail' }).click();
+  assert.ok(await recap.locator('a[href="#/projects/knowledge"]').isVisible());
+  await page.reload();
+  await page.locator('[data-explore="independent"]').click();
+  await toggle.click();
+  await visible(panel);
+  const restoredRecap = thread.locator('.ainour-msg').filter({ hasText: 'Récapitulatif personnalisé' }).last();
+  await visible(restoredRecap);
+  assert.match(await restoredRecap.textContent(), /Intérêts explicitement nommés : IA appliquée, systèmes d’affaires\./);
+  assert.ok(await restoredRecap.locator('a[href="#/projects/knowledge"]').isVisible());
+  await restoredRecap.locator('a[href="#/projects/knowledge/flow"]').click();
   await wait(() => window.NourOS?.getStatus().route === '/projects/knowledge/flow');
   await hidden(panel);
   await page.clock.install();
@@ -1052,6 +1079,19 @@ try {
     return actions.length;
   });
   assert.ok(verifiedDestinations >= 50);
+  await page.evaluate(() => { location.hash = '#/professional-overview'; });
+  await wait(() => window.NourOS?.getStatus().route === '/professional-overview' &&
+    document.querySelector('#visitorBrief')?.getAttribute('aria-hidden') === 'false');
+  assert.match(await page.locator('#visitorBriefTitle').innerText(), /Nour Chkair/);
+  assert.match(await page.locator('#visitorBriefContent').innerText(), /Aperçu professionnel/i);
+  await page.locator('#visitorBriefContent a[href="#/case-study/nour-os-nupa"]').click();
+  await wait(() => window.NourOS?.getStatus().route === '/case-study/nour-os-nupa' &&
+    document.querySelector('#visitorBrief')?.getAttribute('aria-hidden') === 'false');
+  assert.match(await page.locator('#visitorBriefTitle').innerText(), /Nour OS et Nupa/);
+  assert.match(await page.locator('#visitorBriefContent').innerText(), /ne prétend pas qu’une session vocale en direct/);
+  await page.locator('#visitorBriefContent a[href="#/professional-overview"]').click();
+  await wait(() => window.NourOS?.getStatus().route === '/professional-overview' &&
+    document.querySelector('#visitorBrief')?.getAttribute('aria-hidden') === 'false');
   await page.goto(`${portfolio}/terms/index.html`);
   await wait(() => document.documentElement.lang === 'fr' && getComputedStyle(document.querySelector('#francais')).display !== 'none');
   assert.equal(await page.title(), 'Conditions d’utilisation — Nour Chkair / Nupa');

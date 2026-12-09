@@ -3720,7 +3720,7 @@ function recapPriority(message) {
 
 function explicitInterestTags(message) {
   const normalized = String(message || '').normalize('NFKD').replace(/\p{M}/gu, '').replace(/[’‘]/g, "'").toLowerCase();
-  const marker = /\b(?:i(?:'m| am) interested in|i(?:'m| am) looking for|i want to (?:explore|learn about|see)|my (?:main )?interest is|je m'interesse a|je cherche|je veux (?:explorer|en savoir plus sur)|mon interet est)\b/;
+  const marker = /\b(?:i(?:'m| am) interested in|i(?:'m| am) looking for|i want to (?:explore|learn about|see)|my (?:main )?interest is|je m'interesse a|je cherche|je veux (?:explorer|en savoir plus sur)|mon interet est|(?:(?:ca|cela|ce sujet)\s+)?(?:m|nous|t|vous)(?:'|\s+)interess(?:e|ent))\b/;
   if (!marker.test(normalized)) return [];
   const matches = [
     ['sales', /\b(?:sales?|selling|vente|ventes)\b/],
@@ -3818,7 +3818,7 @@ function adaptPresentation(message) {
   tour.interestTags ||= new Set();
   for (const tag of explicitInterestTags(message)) tour.interestTags.add(tag);
   if (tour.interestTags.size !== previousInterestCount) persistPortfolioTour(tour);
-  tour.interested ||= hasPresentationInterest(message);
+  tour.interested ||= hasPresentationInterest(message) || tour.interestTags.size > 0;
   tour.audience = presentationAudience(message) || tour.audience;
   const preferences = ['all', 'projects', 'highlights', 'personalized'].includes(tour.scope) && !classifyReceptionistIntent(message)
     ? presentationProjectPreferences(message) : { projectIds: [], excludedProjectIds: [] };
@@ -3827,7 +3827,7 @@ function adaptPresentation(message) {
     const currentStep = tour.steps[tour.index];
     const completed = tour.index + (currentStep && tour.presented.has(currentStep.id) ? 1 : 0);
     const steps = personalizePresentation(tour.steps, tour.sourceSteps, preferences.projectIds,
-      completed, { excludedProjectIds: [...excludedProjectIds] });
+      completed, { excludedProjectIds: [...excludedProjectIds], prioritizeRequested: true });
     const changed = steps !== tour.steps || preferences.projectIds.length > 0 ||
       excludedProjectIds.size !== tour.excludedProjectIds.size;
     tour.excludedProjectIds = excludedProjectIds;
