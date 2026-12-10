@@ -77,7 +77,7 @@ The presentation layer now adds three page-level cues borrowed from the stronges
 
 - A soft four-panel dim/spotlight around the current verified target or quoted passage. It never blocks pointer events and clears on pause, section change or end.
 - A short **Nupa** caption near the spotlighted page element naming the current segment; the full explanation remains in the transcript.
-- A visible speaking/listening status chip and the four-stage rail in the dock, so the agent's state and the tour's position are readable without opening the chat.
+- A visible speaking/listening status chip, a **Pause** chip and the four-stage rail in the dock, so the agent's state and the tour's position are readable without opening the chat.
 
 The recap now offers **Send Nour a summary** with explicit review. It opens the first-party inquiry form with a bounded summary of covered topics and the visitor's stated interest; nothing is submitted until the visitor reviews and sends it. The tour modal states the action boundary directly: Nupa can navigate and highlight, and will not submit anything without the visitor.
 
@@ -126,6 +126,6 @@ Phase 3’s local deterministic and browser evidence is now complete; only provi
 - Task status: P3.01–P3.03, P3.05 and the local parts of P3.04/P3.06 are complete; provider/device speech acceptance remains deferred. P3.06 duration estimates and text reload/resume are locally verified; provider allowance timing remains part of P2.
 - Gate outcomes: G3.1 and G3.2 pass at the documented local/held-out scope. G3.3 is partial with real voice-to-text deferred. G3.4 is deferred with P2. No voice-dependent gate is claimed from mocks alone.
 - Latest local commands: `npm run validate` (388/388); `npm --prefix ai-nour test` (295/295); focused Phase 3/presentation/continuity/retrieval tests pass; `npm run evaluate:phase3-intents` (63 cases, thresholds pass); extended desktop and mobile route/browser checks pass.
-- Candidate implementation checkpoint: `02df05d`; local P3/P5 acceptance `66d8205`; one-tour revision `967482d163d370b46c2ab4c2d23e0f86a58bc6a1`; check-in/attention refinement `b3e670afc59f3046796bb080af06b37822f931e3` (local, not pushed).
+- Candidate implementation checkpoint: `02df05d`; local P3/P5 acceptance `66d8205`; one-tour revision `967482d163d370b46c2ab4c2d23e0f86a58bc6a1`; check-in/attention refinement `b3e670afc59f3046796bb080af06b37822f931e3`; visible rail pause `1f7f65c` (local, not pushed).
 - Phase 2 dependency: G2.1–G2.3 remain deferred to owner-run local testing; G3.3/G3.4 voice portions remain deferred with them.
 - Phase 4: complete with owner-approved facts/case study.

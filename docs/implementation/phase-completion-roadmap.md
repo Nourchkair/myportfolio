@@ -2,7 +2,7 @@
 
 - **Updated:** 2026-12-09
 - **Repository:** `feature/nupa-interactive-agent`
-- **Planning baseline:** source candidate `941cf17568820e919a74e1af3b3d598dda821468`; P4/P2 implementation `4deb5c6`; P4 owner approval `89d70f2`; P5/P3 acceptance `66d8205`; one-tour revision `967482d`; check-in/attention refinement `b3e670a`; P7 completion `6a45b9c`; earlier documentation checkpoint `35f2fbf`
+- **Planning baseline:** source candidate `941cf17568820e919a74e1af3b3d598dda821468`; P4/P2 implementation `4deb5c6`; P4 owner approval `89d70f2`; P5/P3 acceptance `66d8205`; one-tour revision `967482d`; check-in/attention refinement `b3e670a`; visible rail pause `1f7f65c`; P7 completion `6a45b9c`; earlier documentation checkpoint `35f2fbf`
 - **Purpose:** Sequence the remaining work needed to satisfy the nine-phase master. This is a plan only; it does not authorize implementation phases, provider calls, external writes, push, merge, or deployment.
 
 ## Current position
@@ -11,9 +11,9 @@
 |---|---|---|
 | **P1 — Current state** | **COMPLETE** | No remaining P1 gate recorded. Preserve its dated evidence as a baseline, not a claim about later production state. |
 | **P2 — Conversation reliability** | **IN PROGRESS; owner-run testing deferred** | Owner runs the local provider/device checklist with verified spend controls; record latency, failures, interruption/recovery and safety evidence. |
-| **P3 — Presentation/context** | **IN PROGRESS; local gates pass; voice deferred** | One full 37-step tour with optional emphasis, four section-boundary check-ins, spotlight dim/caption, section rail and skip-section now replaces the old scopes. G3.1/G3.2 pass locally; G3.3/G3.4 close only after owner-run P2 voice/device acceptance. |
+| **P3 — Presentation/context** | **IN PROGRESS; local gates pass; voice deferred** | One full 37-step tour with optional emphasis, four section-boundary check-ins, spotlight dim/caption, section rail with a visible pause chip and skip-section now replaces the old scopes. G3.1/G3.2 pass locally; G3.3/G3.4 close only after owner-run P2 voice/device acceptance. |
 | **P4 — Professional content/evidence** | **COMPLETE** | Owner confirmed the metrics and contribution boundaries, approved the case study and illustrative covers, and confirmed the “developed and deployed” Nupa wording. |
-| **P5 — Visitor experience** | **COMPLETE — local browser scope** | Four-stage rail, spotlit page captions, check-in reply chips, reviewed summary handover, recap copy/download, active-tour reload/resume, desktop/mobile deep links and accessibility-source checks pass. Voice-exhaustion presentation continuation is deferred with P2. |
+| **P5 — Visitor experience** | **COMPLETE — local browser scope** | Four-stage rail with pause, spotlit page captions, check-in reply chips, reviewed summary handover, recap copy/download, active-tour reload/resume, desktop/mobile deep links and accessibility-source checks pass. Voice-exhaustion presentation continuation is deferred with P2. |
 | **P6 — Contact/operations** | **COMPLETE — owner-accepted source/isolated scope** | Restricted production capabilities remain off; OAuth/counsel/activation decisions are separate operational boundaries. |
 | **P7 — Technical refinement** | **COMPLETE — source/local/Pages-emulation + manual-equivalent** | Hosted CI N/A; privacy review, local header emulation, keyboard/zoom/reduced-motion/contrast audit and archive review complete. Actual edge propagation and physical screen-reader/phone execution are carried into P8/P9. |
 | **P8 — Comprehensive validation** | **BLOCKED; local/mock validation complete** | Re-run the complete matrix on the final integrated candidate after P2–P7 acceptance; close G8.1 and any other release-critical limitations. |
