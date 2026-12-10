@@ -76,7 +76,17 @@ During or just after an answer:
 
 **Pass:** the app returns to a usable state; no duplicate turn is saved; no stale audio plays; cancelled output is not presented as heard; a clear recovery/error message appears when reconnection fails. Note any case where a second answer is generated.
 
-### 7. Cost and safety spot-check
+### 7. Presentation and voice-to-text continuity (also closes deferred P3 gates)
+
+Use the presentation chooser with a short scope, then test:
+
+- advance two steps in voice, pause/stop, and continue in text;
+- manually open another portfolio page while a voice step is speaking, then continue;
+- let the voice allowance exhaust, then continue the presentation in text.
+
+**Pass:** the text continuation resumes the current step/route, does not replay the completed prefix, preserves the visitor’s stated interest/coverage, and does not claim that a page or action happened when it did not. Note any unsupported native-speech claim or a step that jumps backward/forward unexpectedly.
+
+### 8. Cost and safety spot-check
 
 After the session:
 
