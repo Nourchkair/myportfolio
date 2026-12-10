@@ -2,7 +2,7 @@
 
 - **Updated:** 2026-12-09
 - **Repository:** `feature/nupa-interactive-agent`
-- **Planning baseline:** source candidate `941cf17568820e919a74e1af3b3d598dda821468`; P4/P2 implementation checkpoint `4deb5c6706883f8ebabc5498569f20a78c55eb82`; P4 owner approval `89d70f2e97e2158d51f7484aa7d564eb4a1b0d73`; P5/P3 local acceptance `66d8205dfc232da4dba5da1a8ee6890daa1180ef`; earlier documentation checkpoint `35f2fbfbc711b942c0d263e2027596846fe46da0`
+- **Planning baseline:** source candidate `941cf17568820e919a74e1af3b3d598dda821468`; P4/P2 implementation `4deb5c6`; P4 owner approval `89d70f2`; P5/P3 local acceptance `66d8205`; P7 completion `6a45b9c`; earlier documentation checkpoint `35f2fbf`
 - **Purpose:** Sequence the remaining work needed to satisfy the nine-phase master. This is a plan only; it does not authorize implementation phases, provider calls, external writes, push, merge, or deployment.
 
 ## Current position

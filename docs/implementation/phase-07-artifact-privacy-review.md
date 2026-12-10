@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-09
 - **Status:** COMPLETE — read-only review; no deletion, relocation or Git-history rewrite
+- **Checkpoint:** `6a45b9cd2a92585a1e45c3990bc4d79eb821a077` (local, not pushed)
 - **Scope:** tracked historical `results/`, `archive/`, `tools/`, docs, review artifacts and screenshots
 - **Boundary:** current working tree only; Git history was not rewritten and old commits are not erased
 
@@ -19,8 +20,8 @@ The repeatable scanner is `scripts/audit-repo-privacy.mjs`; raw output is local/
 
 | Check | Result |
 |---|---|
-| Tracked files | **1,188** |
-| Text files scanned | **672** |
+| Tracked files | **1,192** |
+| Text files scanned | **676** |
 | Binary images scanned with OCR | **383** |
 | Secret-pattern hits requiring action | **0** |
 | Text findings | **183**, all reviewed as false positives, test fixtures or intentional public/contact data |

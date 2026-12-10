@@ -5,6 +5,7 @@
 - **Baseline:** `22a121dbb2f0cfda3742c12ea0c00258ddaaff80`
 - **Implementation checkpoint:** `ec8c6e7` (`feat: implement Phase 7 technical refinement`; local, not pushed)
 - **Evidence checkpoint:** `b5f9abf` (`docs: record Phase 7 evidence and open gates`; local, not pushed)
+- **Completion checkpoint:** `6a45b9cd2a92585a1e45c3990bc4d79eb821a077` (local, not pushed)
 - **Status:** COMPLETE — source/local/Pages-emulation and manual-equivalent evidence; remote edge propagation and physical screen-reader/device verification are tracked release checks
 - **Scope:** P7.01–P7.06. No Phase 8, production probe/mutation, spending change, push, merge, or deployment.
 
@@ -47,7 +48,7 @@ Two invocation/coverage notes are retained:
 
 ## 2026-12-09 completion evidence
 
-- **Private artifact review:** [`artifact-privacy-review.md`](phase-07-artifact-privacy-review.md) scanned 1,188 tracked files, 672 text files and 383 screenshots. No actionable credential was found; 183 text matches were reviewed as test/synthetic/intentional public data. No file was deleted and Git history was not rewritten.
+- **Private artifact review:** [`artifact-privacy-review.md`](phase-07-artifact-privacy-review.md) scanned 1,192 tracked files, 676 text files and 383 screenshots. No actionable credential was found; 183 text matches were reviewed as test/synthetic/intentional public data. No file was deleted and Git history was not rewritten.
 - **Page header policy:** `scripts/verify-pages-headers.mjs` passed **13/13** checks through a local Pages-like static server: CSP, HSTS, nosniff, frame denial, referrer policy, Permissions Policy, MIME types and 404 behavior. This is build/emulation evidence, not a Cloudflare edge response.
 - **Manual-equivalent accessibility:** `scripts/audit-phase7-accessibility.mjs` passed **16/16** checks covering skip-link activation, keyboard focus treatment, Quick View dialog semantics/focus trap/Escape return, 200% and 400% zoom reflow, reduced motion (0 running animations) and conservative solid-background contrast sampling. Five layered/image background samples remain explicitly manual.
 - **Contrast fix:** the fixed legal footer was increased from 8.5px at low opacity to 9.5px with higher-opacity text (mobile 9px), improving the most visibly dim text on the home view.
