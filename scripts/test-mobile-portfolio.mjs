@@ -625,7 +625,9 @@ async function main() {
       const stageBox=stage.getBoundingClientRect(),cardBox=card.getBoundingClientRect();
       return Math.abs(cardBox.left+cardBox.width/2-(stageBox.left+stage.clientWidth/2))<=2;
     });
-    const selectedWorkHit=await page.locator('#cardStage .os-card.pos-0[data-deck="main"] [data-open-deck]').evaluate(button=>{
+    const selectedWorkButton = page.locator('#cardStage .os-card.pos-0[data-deck="main"] [data-open-deck]');
+    await selectedWorkButton.waitFor({ state: 'visible' });
+    const selectedWorkHit=await selectedWorkButton.evaluate(button=>{
       const box=button.getBoundingClientRect();
       const hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
       return {

@@ -31,6 +31,7 @@ let pulseFrame = null;
 let pulseToken = 0;
 let syncFrame = null;
 let tooltipId = null;
+let captionText = '';
 let lastFocus = null;
 let observer = null;
 
@@ -756,6 +757,9 @@ function clearEffects() {
   cursorPoint = null;
   cursorRange = null;
   cursorLocation = null;
+  captionText = '';
+  if (dom?.caption) dom.caption.hidden = true;
+  if (dom?.dim) dom.dim.hidden = true;
   removePulse();
   if (dom?.cursor) dom.cursor.hidden = true;
   if (dom?.connectors) dom.connectors.replaceChildren();
@@ -915,6 +919,7 @@ function firstReadableRange(element) {
 
 async function followNarration(action) {
   const epoch = effectEpoch;
+  showCaption(action.caption || '');
   const targets = buildTargets();
   const elements = action.targetIds.map((id) => {
     const element = targets.find((target) => target.id === effectiveId(id))?.element?.();
@@ -1034,6 +1039,116 @@ function positionTooltip(element) {
   let top = rect.top - tip.height - 10;
   if (top < 10) top = rect.bottom + 10;
   dom.tooltip.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
+}
+
+function textHighlightRect() {
+  const rects = [];
+  for (const entry of textHighlights) {
+    for (const element of entry.elements) {
+      if (!targetIsVisible(element)) continue;
+      const rect = element.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) rects.push(rect);
+    }
+  }
+  if (!rects.length) return null;
+  const left = Math.min(...rects.map((rect) => rect.left));
+  const top = Math.min(...rects.map((rect) => rect.top));
+  const right = Math.max(...rects.map((rect) => rect.right));
+  const bottom = Math.max(...rects.map((rect) => rect.bottom));
+  return { left, top, right, bottom, width: right - left, height: bottom - top };
+}
+
+function narrationBlockRect() {
+  const rects = [];
+  for (const entry of textHighlights) {
+    const block = entry.range?.startContainer?.parentElement
+      ?.closest('p, li, h1, h2, h3, h4, blockquote, figcaption');
+    if (!block || !targetIsVisible(block)) continue;
+    const rect = block.getBoundingClientRect();
+    if (rect.width * rect.height < innerWidth * innerHeight * 0.6) rects.push(rect);
+  }
+  if (!rects.length) return null;
+  const left = Math.min(...rects.map((rect) => rect.left));
+  const top = Math.min(...rects.map((rect) => rect.top));
+  const right = Math.max(...rects.map((rect) => rect.right));
+  const bottom = Math.max(...rects.map((rect) => rect.bottom));
+  return { left, top, right, bottom, width: right - left, height: bottom - top };
+}
+
+function focusedRect() {
+  const rects = [];
+  const push = (element) => {
+    if (!element || !targetIsVisible(element)) return;
+    const rect = element.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) rects.push(rect);
+  };
+  const textRect = textHighlightRect();
+  if (textRect) {
+    rects.push(textRect);
+    // Keep the quoted passage readable inside its paragraph instead of
+    // dimming everything except a single phrase.
+    const blockRect = narrationBlockRect();
+    if (blockRect) rects.push(blockRect);
+  } else {
+    if (spotlightElement) push(spotlightElement);
+    if (!rects.length) for (const element of highlights.values()) push(element);
+    if (!rects.length) document.querySelectorAll('.pw-flow-node.ai-highlight, .pw-flow-node.ai-flow-trace').forEach(push);
+    if (!rects.length && cursorId) push(resolveElement(effectiveId(cursorId)));
+  }
+  if (!rects.length) return null;
+  const left = Math.min(...rects.map((rect) => rect.left));
+  const top = Math.min(...rects.map((rect) => rect.top));
+  const right = Math.max(...rects.map((rect) => rect.right));
+  const bottom = Math.max(...rects.map((rect) => rect.bottom));
+  const width = right - left;
+  const height = bottom - top;
+  // A spotlight that covers most of the viewport would dim nothing useful.
+  if (width * height > innerWidth * innerHeight * 0.78) return null;
+  return { left, top, right, bottom, width, height };
+}
+
+function syncCaption() {
+  if (!dom?.caption) return;
+  dom.caption.hidden = !captionText;
+  if (dom.captionText && dom.captionText.textContent !== captionText) dom.captionText.textContent = captionText;
+  if (!captionText) return;
+  const rect = textHighlightRect() || focusedRect();
+  const cap = dom.caption.getBoundingClientRect();
+  const left = clamp(rect ? rect.left + rect.width / 2 - cap.width / 2 : innerWidth / 2 - cap.width / 2,
+    10, Math.max(10, innerWidth - cap.width - 10));
+  const dockTop = document.getElementById('ainourPill')?.getBoundingClientRect().top;
+  const safeBottom = Math.min(innerHeight - 12, Number.isFinite(dockTop) && dockTop > 0 ? dockTop - 12 : innerHeight);
+  let top = safeBottom - cap.height;
+  if (rect) {
+    top = rect.bottom + 18;
+    if (top + cap.height > safeBottom) top = Math.max(10, rect.top - cap.height - 18);
+  }
+  dom.caption.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
+}
+
+function showCaption(text) {
+  captionText = String(text || '').trim().slice(0, 120);
+  syncCaption();
+}
+
+function syncDim() {
+  if (!dom?.dim) return;
+  const rect = presentation.active && !presentation.paused ? focusedRect() : null;
+  dom.dim.hidden = !rect;
+  if (!rect) return;
+  const pad = 12;
+  const left = clamp(rect.left - pad, 0, innerWidth);
+  const top = clamp(rect.top - pad, 0, innerHeight);
+  const right = clamp(rect.right + pad, 0, innerWidth);
+  const bottom = clamp(rect.bottom + pad, 0, innerHeight);
+  const width = Math.max(0, right - left);
+  const height = Math.max(0, bottom - top);
+  const set = (element, style) => Object.assign(element.style, style);
+  set(dom.dimPanels.top, { left: '0px', top: '0px', width: `${innerWidth}px`, height: `${top}px` });
+  set(dom.dimPanels.bottom, { left: '0px', top: `${bottom}px`, width: `${innerWidth}px`, height: `${Math.max(0, innerHeight - bottom)}px` });
+  set(dom.dimPanels.left, { left: '0px', top: `${top}px`, width: `${left}px`, height: `${height}px` });
+  set(dom.dimPanels.right, { left: `${right}px`, top: `${top}px`, width: `${Math.max(0, innerWidth - right)}px`, height: `${height}px` });
+  set(dom.dimRing, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
 }
 
 async function applyHover(action) {
@@ -1264,6 +1379,7 @@ async function applyTraceConnection(action) {
 
 async function applyTraceWorkflow(action) {
   const epoch = effectEpoch;
+  if (action.caption) showCaption(action.caption);
   const project = projectById(action.projectId);
   if (!project?.flow) return { ok: false, error: 'UNKNOWN_PROJECT' };
   if (action.overview) {
@@ -1403,10 +1519,13 @@ async function applyPresentation(action) {
       ...(action.totalSteps !== undefined ? { totalSteps: Number(action.totalSteps) || 0 } : {}),
       ...(action.label ? { label: action.label } : {})
     };
+    if (dom?.dim) dom.dim.hidden = true;
+    if (dom?.caption) dom.caption.hidden = true;
     return { ok: true, paused: true };
   }
   if (action.type === 'presentationResume') {
     presentation.paused = false;
+    sync();
     return { ok: true, paused: false };
   }
   if (action.type === 'presentationEnd') {
@@ -1466,6 +1585,8 @@ function sync() {
   }
   setCursorPosition(cursorId ? resolveElement(effectiveId(cursorId)) : null);
   positionKeyPhrase();
+  syncDim();
+  syncCaption();
   if (tooltipId) {
     const element = resolveElement(effectiveId(tooltipId));
     if (element) positionTooltip(element); else hideTooltip();
@@ -1481,16 +1602,34 @@ function ensureDom() {
   const layer = document.createElement('div');
   layer.className = 'ai-pres-layer';
   layer.innerHTML = `
+    <div class="ai-pres-dim" aria-hidden="true" hidden>
+      <span class="ai-pres-dim-panel" data-side="top"></span>
+      <span class="ai-pres-dim-panel" data-side="bottom"></span>
+      <span class="ai-pres-dim-panel" data-side="left"></span>
+      <span class="ai-pres-dim-panel" data-side="right"></span>
+      <span class="ai-pres-dim-ring"></span>
+    </div>
     <svg class="ai-pres-connectors" aria-hidden="true"></svg>
     <div class="ai-pres-cursor" aria-hidden="true" hidden><span class="ai-pres-pointer" aria-hidden="true"></span><span class="ai-pres-cursor-ring"></span><span class="ai-pres-cursor-dot"></span><span class="ai-pres-cursor-label">Nupa</span></div>
     <div class="ai-pres-key-phrase" aria-hidden="true" hidden></div>
+    <div class="ai-pres-caption" role="status" aria-live="polite" hidden><span class="ai-pres-caption-kicker">Nupa</span><span class="ai-pres-caption-text"></span></div>
     <div class="ai-pres-tooltip" role="status" aria-live="polite" hidden></div>`;
   document.body.appendChild(layer);
   dom = {
     layer,
+    dim: layer.querySelector('.ai-pres-dim'),
+    dimPanels: {
+      top: layer.querySelector('.ai-pres-dim-panel[data-side="top"]'),
+      bottom: layer.querySelector('.ai-pres-dim-panel[data-side="bottom"]'),
+      left: layer.querySelector('.ai-pres-dim-panel[data-side="left"]'),
+      right: layer.querySelector('.ai-pres-dim-panel[data-side="right"]')
+    },
+    dimRing: layer.querySelector('.ai-pres-dim-ring'),
     connectors: layer.querySelector('.ai-pres-connectors'),
     cursor: layer.querySelector('.ai-pres-cursor'),
     keyPhrase: layer.querySelector('.ai-pres-key-phrase'),
+    caption: layer.querySelector('.ai-pres-caption'),
+    captionText: layer.querySelector('.ai-pres-caption-text'),
     tooltip: layer.querySelector('.ai-pres-tooltip')
   };
   const refresh = () => scheduleSync();

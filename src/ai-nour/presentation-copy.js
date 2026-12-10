@@ -40,8 +40,8 @@ export function presentationSummary(key, locale) {
 
 export function presentationOpening(locale) {
   return locale === 'fr'
-    ? 'Bienvenue dans cette présentation interactive du portfolio de Nour. Vous pouvez prendre des notes, poser une question à tout moment, sélectionner un passage ou ouvrir une page qui vous intéresse. Nupa peut vous expliquer ce que vous regardez et adapter la visite à vos questions.'
-    : 'Welcome to this interactive tour of Nour’s portfolio. Feel free to take notes, ask a question anytime, highlight a passage, or open a page you’d like to explore. Nupa can explain what you’re looking at and adapt the tour to your questions.';
+    ? 'Bienvenue dans cette présentation interactive du portfolio de Nour. Vous pouvez prendre des notes, poser une question à tout moment, sélectionner un passage ou ouvrir une page qui vous intéresse. Nupa peut vous expliquer ce que vous regardez et adapter la visite à vos questions. Dites-lui à tout moment de mettre l’accent sur un rôle, un projet ou une compétence.'
+    : 'Welcome to this interactive tour of Nour’s portfolio. Feel free to take notes, ask a question anytime, highlight a passage, or open a page you’d like to explore. Nupa can explain what you’re looking at and adapt the tour to your questions. Tell Nupa anytime to focus on a role, project, or skill.';
 }
 
 export function presentationAudience(message) {
@@ -51,18 +51,80 @@ export function presentationAudience(message) {
   return null;
 }
 
-export function presentationCheckIn(index, total, locale, audience) {
-  if (index === 0 || index >= total - 1 || (index !== 1 && index % 4 !== 0)) return '';
-  if (index === 1 && audience === 'hiring') return locale === 'fr'
-    ? 'Quelle qualité compte le plus pour vous dans le poste que vous cherchez à pourvoir?'
-    : 'What matters most to you in the person you hire for this role?';
-  if (index === 1 && audience === 'business') return locale === 'fr'
-    ? 'Quel problème aimeriez-vous résoudre en priorité dans votre entreprise?'
-    : 'What’s the biggest problem you’d want to solve in your business right now?';
-  return index === 1
-    ? (locale === 'fr' ? 'Qu’est-ce qui vous serait le plus utile à explorer : la vente, les opérations ou le travail en IA de Nour?'
-      : 'What would you most like to explore: sales, operations, or Nour’s AI work?')
-    : (locale === 'fr' ? 'Qu’est-ce qui vous intéresse le plus jusqu’ici?' : 'What stands out to you so far?');
+// Check-ins happen at section boundaries. Each question asks about the
+// visitor's own context or the depth they need — never about portfolio
+// sections they have not seen yet. Four questions replace the old nine.
+export function presentationCheckIn(stage, locale, audience, focusKey = 'balanced') {
+  const fr = locale === 'fr';
+  const key = focusKey && focusKey !== 'balanced'
+    ? focusKey
+    : audience === 'hiring' ? 'hiring' : audience === 'business' ? 'consulting' : 'balanced';
+  if (stage === 'focus') {
+    if (key === 'hiring') return {
+      text: fr
+        ? 'De quoi cette personne sera-t-elle responsable au cours des premiers mois?'
+        : 'What will this person own in the first few months?',
+      replies: fr ? ['Revenus', 'Opérations', 'Systèmes et IA', 'Je ne sais pas encore']
+        : ['Revenue', 'Operations', 'Systems and AI', 'Not sure yet']
+    };
+    if (key === 'consulting') return {
+      text: fr
+        ? 'Qu’aimeriez-vous corriger en premier?'
+        : 'What would you most like to fix first?',
+      replies: fr ? ['Croissance des ventes', 'Opérations de service', 'Connaissances internes', 'Je ne sais pas encore']
+        : ['Sales growth', 'Service operations', 'Internal knowledge', 'Not sure yet']
+    };
+    if (key === 'ai') return {
+      text: fr
+        ? 'Qu’est-ce qu’un système d’IA utile changerait pour votre équipe?'
+        : 'What would a useful AI system change for your team?',
+      replies: fr ? ['La réponse aux clients', 'Les connaissances internes', 'Le travail manuel', 'Je ne sais pas encore']
+        : ['Customer response', 'Internal knowledge', 'Manual work', 'Not sure yet']
+    };
+    if (key === 'projects') return {
+      text: fr
+        ? 'Évaluez-vous la façon dont le travail a été livré, ce qu’il a produit, ou les deux?'
+        : 'Are you evaluating how the work was delivered, what it achieved, or both?',
+      replies: fr ? ['La livraison', 'Les résultats', 'Les deux']
+        : ['Delivery', 'Outcomes', 'Both']
+    };
+    if (key === 'sales') return {
+      text: fr
+        ? 'Qu’est-ce que le poste ou le projet devrait améliorer en premier?'
+        : 'What would the role or project need to improve first?',
+      replies: fr ? ['Les revenus', 'La performance de l’équipe', 'Le processus', 'Je ne sais pas encore']
+        : ['Revenue', 'Team performance', 'Process', 'Not sure yet']
+    };
+    return {
+      text: fr
+        ? 'Pour vous montrer les bonnes choses — qu’est-ce qui vous amène : un poste à pourvoir, un problème client, ou une curiosité générale?'
+        : 'So I show the right things — what brings you here: a role you’re hiring for, a client problem, or general interest?',
+      replies: fr ? ['Un poste à pourvoir', 'Un problème client', 'Une curiosité générale']
+        : ['A role', 'A client problem', 'Just exploring']
+    };
+  }
+  if (stage === 'background') return {
+    text: fr
+      ? 'C’est le parcours. Dois-je approfondir la façon dont Nour réfléchit et travaille, ou passer aux preuves de projet?'
+      : 'That’s the background. Should I go deeper on how Nour thinks and works, or move to the project evidence?',
+    replies: fr ? ['Approfondir', 'Passer aux projets', 'Garder ce rythme']
+      : ['Go deeper', 'Project evidence', 'Keep this pace']
+  };
+  if (stage === 'depth') return {
+    text: fr
+      ? 'Pour ce projet, voir comment il a été construit vous aiderait-il, ou le résultat d’affaires suffit-il?'
+      : 'For this project, would seeing how it was built help, or is the business outcome enough?',
+    replies: fr ? ['Comment il a été construit', 'Le résultat suffit', 'Garder ce rythme']
+      : ['How it was built', 'The outcome is enough', 'Keep this pace']
+  };
+  if (stage === 'pace') return {
+    text: fr
+      ? 'Nous sommes au milieu des projets. Le niveau de détail vous convient-il, ou devrais-je accélérer vers le contact?'
+      : 'We’re partway through the projects. Is the level of detail right, or should I move faster to Contact?',
+    replies: fr ? ['Plus de détail', 'Accélérer', 'Garder ce rythme']
+      : ['More detail', 'Move faster', 'Keep this pace']
+  };
+  return null;
 }
 
 export function presentationNextSteps(locale, interested) {

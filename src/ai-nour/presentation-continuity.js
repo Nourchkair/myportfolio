@@ -66,7 +66,14 @@ function normalizeRecap(recap) {
     }
     return [];
   }).slice(0, 30);
-  return { content, links, locale: recap.locale === 'fr' ? 'fr' : 'en' };
+  const handoverTypes = new Set(['general', 'consulting', 'recruitment']);
+  return {
+    content,
+    links,
+    locale: recap.locale === 'fr' ? 'fr' : 'en',
+    handoverType: handoverTypes.has(recap.handoverType) ? recap.handoverType : 'general',
+    handoverSummary: typeof recap.handoverSummary === 'string' ? recap.handoverSummary.slice(0, 1200) : ''
+  };
 }
 
 export function readPresentationContinuity(storage = getSessionStorage(), now = Date.now()) {

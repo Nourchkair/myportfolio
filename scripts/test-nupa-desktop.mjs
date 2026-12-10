@@ -111,6 +111,8 @@ try {
   const resumeReceived = Promise.withResolvers();
   const portfolioOpeningPrompt = Promise.withResolvers();
   const portfolioAutoPrompt = Promise.withResolvers();
+  const portfolioSegment3Prompt = Promise.withResolvers();
+  const portfolioCheckInPrompt = Promise.withResolvers();
   const portfolioBrowsingPrompt = Promise.withResolvers();
   const pausedSpeechEnds = Promise.withResolvers();
   let localSpeechEnds = 0;
@@ -177,7 +179,9 @@ try {
         const text = frame.clientContent.turns?.[0]?.parts?.[0]?.text || '';
         if (text.startsWith('[Portfolio presentation segment 1/') && text.includes(': Nour’s background]')) portfolioOpeningPrompt.resolve(text);
         if (text.startsWith('[Portfolio presentation segment 2/') && text.includes(': How Nour thinks]')) portfolioAutoPrompt.resolve(text);
-        if (text.startsWith('[Portfolio presentation segment 3/')) portfolioBrowsingPrompt.resolve(text);
+        if (text.startsWith('[Portfolio presentation segment 3/')) portfolioSegment3Prompt.resolve(text);
+        if (text.startsWith('[Portfolio presentation segment 4/')) portfolioCheckInPrompt.resolve(text);
+        if (text.startsWith('[Portfolio presentation segment 5/')) portfolioBrowsingPrompt.resolve(text);
       }
       if (!frame.end) return;
       ends++;
@@ -725,7 +729,7 @@ try {
     });
   });
   assert.match(await withTimeout(portfolioAutoPrompt.promise, 'Autonomous tour did not advance after its opening audio turn'),
-    /^\[Portfolio presentation segment 2\/\d+: How Nour thinks\][\s\S]+Then stop and listen/);
+    /^\[Portfolio presentation segment 2\/\d+: How Nour thinks\][\s\S]+Do not add another question in this segment/);
   await wait(() => window.NourOS?.getStatus().route === '/me/brain');
   sendFrame({ serverContent: {
     outputTranscription: { text: 'Nour looks at incentives and second-order effects.' },
@@ -797,6 +801,14 @@ try {
   await capture('04-voice-speaking');
   await withTimeout(portfolioAutoPrompt.promise, 'Portfolio tour did not advance after its completed audio turn');
   await wait(() => window.NourOS?.getStatus().route === '/me/brain');
+  sendFrame(outputFrame);
+  sendFrame({ serverContent: { turnComplete: true } });
+  await withTimeout(portfolioSegment3Prompt.promise, 'Portfolio tour did not advance to its third segment');
+  sendFrame(outputFrame);
+  sendFrame({ serverContent: { turnComplete: true } });
+  const checkInPrompt = await withTimeout(portfolioCheckInPrompt.promise, 'Portfolio tour did not reach its profile check-in');
+  assert.match(checkInPrompt, /Then stop and listen/);
+  assert.match(checkInPrompt, /what brings you here/);
   await page.locator('#aboutNavProjects').click();
   await wait(() => window.NourOS?.getStatus().route === '/projects');
   await wait(() => window.NourOS?.getPresentationState()?.effects?.cursor === 'section:projects');
@@ -985,12 +997,17 @@ try {
   await wait(() => window.NourOS?.getStatus().route === '/me');
   assert.match(await dock.locator('#ainourPillLabel').innerText(), /1\/37/,
     'The dock should show presentation progress');
+  await visible(dock.locator('#ainourTourRail'));
+  assert.equal(await dock.locator('#ainourTourRail li').count(), 4);
+  assert.match(await dock.locator('#ainourTourRail li[data-state="active"]').innerText(), /profil/i);
   const skipSection = dock.getByRole('button', { name: 'Passer à la section suivante' });
   await visible(skipSection);
   await skipSection.click();
   await wait(() => window.NourOS?.getStatus().route === '/journey/entry');
+  assert.match(await dock.locator('#ainourTourRail li[data-state="active"]').innerText(), /parcours/i);
   await skipSection.click();
   await wait(() => window.NourOS?.getStatus().route === '/projects');
+  assert.match(await dock.locator('#ainourTourRail li[data-state="active"]').innerText(), /projets/i);
   await resume.click();
   await wait(() => window.NourOS?.getStatus().route === '/projects/knowledge');
   await resume.click();
@@ -1103,9 +1120,36 @@ try {
   assert.match(await presentation.locator('#ainourTourTitle').innerText(), /portfolio/i);
   await presentation.getByRole('button', { name: 'Utiliser le texte' }).click();
   await visible(page.locator('.ai-text-highlight').first());
+  await visible(page.locator('.ai-pres-caption'));
+  await visible(page.locator('.ai-pres-dim'));
+  assert.match(await page.locator('.ai-pres-caption-text').innerText(), /parcours|profil|réfléchit|travaille|objectifs/i,
+    'The page caption should name the current portfolio segment');
+  await capture('05-text-spotlight-caption');
   await visible(resume);
   await wait(() => window.NourOS?.getStatus().route === '/me' &&
     window.NourOS.getPresentationState()?.presentation?.active === true);
+  await dock.getByRole('button', { name: 'Terminer la présentation' }).click();
+  await page.evaluate(() => { location.hash = '#/me'; });
+  await wait(() => window.NourOS?.getStatus().route === '/me');
+  await page.locator('#aboutView [data-nupa-presentation]').click();
+  await presentation.getByRole('button', { name: 'Utiliser le texte' }).click();
+  await visible(resume);
+  await resume.click();
+  await wait(() => window.NourOS.getPresentationState()?.presentation?.stepIndex >= 2);
+  await resume.click();
+  await wait(() => window.NourOS.getPresentationState()?.presentation?.stepIndex >= 3);
+  assert.equal(await thread.locator('.ainour-reply-chip').count(), 0,
+    'No check-in should interrupt the middle of the profile');
+  await resume.click();
+  await wait(() => window.NourOS.getPresentationState()?.presentation?.stepIndex >= 4);
+  const checkInChips = thread.locator('.ainour-reply-chip');
+  await visible(checkInChips.first());
+  assert.equal(await checkInChips.count(), 3, 'The profile boundary offers three short answers');
+  await capture('06-text-checkin');
+  await thread.getByRole('button', { name: 'Un poste à pourvoir' }).click();
+  await wait(() => window.NourOS.getPresentationState()?.presentation?.stepIndex >= 5);
+  await visible(page.locator('.ai-pres-caption'));
+  await visible(page.locator('.ai-pres-dim'));
   await dock.getByRole('button', { name: 'Terminer la présentation' }).click();
   const verifiedDestinations = await page.evaluate(async () => {
     const { executePortfolioAction } = await import('/src/ai-nour/portfolio-actions.js');

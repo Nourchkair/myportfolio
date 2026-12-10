@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   createPortfolioPresentation, fullPortfolioPresentation, personalizePresentation, portfolioPresentationForScope, portfolioRecap,
-  presentationControlFor, prioritizePresentationSteps, projectConnection, shortPortfolioPresentation
+  presentationCheckInFor, presentationControlFor, prioritizePresentationSteps, projectConnection, shortPortfolioPresentation
 } from '../../src/ai-nour/portfolio-presentation.js';
 import { presentationProjectPreferences, rankPresentationProjects } from '../../src/ai-nour/project-fit.js';
 import { presentationAudience, presentationCheckIn, presentationContactChoice, presentationNextSteps } from '../../src/ai-nour/presentation-copy.js';
@@ -96,11 +96,32 @@ test('named scopes are complete, highlights are explicit, and check-ins leave ti
   }
   const hiring = presentationAudience('We’re hiring a sales lead.');
   const business = presentationAudience('C’est pour notre entreprise.');
-  assert.match(presentationCheckIn(1, 7, 'en', hiring), /hire for this role/);
-  assert.match(presentationCheckIn(1, 7, 'fr', business), /problème.*entreprise/);
-  assert.notEqual(presentationCheckIn(1, 7, 'en', hiring), presentationCheckIn(4, 7, 'en', hiring));
+  assert.match(presentationCheckIn('focus', 'en', hiring).text, /own in the first few months/);
+  assert.match(presentationCheckIn('focus', 'fr', business).text, /corriger en premier/);
+  assert.notEqual(presentationCheckIn('focus', 'en', hiring).text,
+    presentationCheckIn('background', 'en', hiring).text);
   assert.deepEqual(narrationQuotes('He sold more than four hundred thousand dollars.').slice(0, 1), ['over $400,000 individually']);
   assert.ok(narrationQuotes('He coached more than ten sales associates.').includes('more than ten associates'));
+});
+
+test('check-ins happen only at four section boundaries and offer answers about the visitor’s needs', () => {
+  for (const locale of ['en', 'fr']) {
+    const tour = fullPortfolioPresentation(createPortfolioPresentation({ locale }));
+    const checkIns = tour.map((_, index) => presentationCheckInFor(tour, index, locale, null))
+      .filter(Boolean);
+    assert.deepEqual(checkIns.map(({ stage }) => stage), ['focus', 'background', 'depth', 'pace']);
+    assert.ok(checkIns.every(({ text }) => text.length > 40));
+    assert.ok(checkIns.every(({ replies }) => replies.length >= 3));
+    for (const { stage } of checkIns) {
+      const at = tour.findIndex((_, index) => presentationCheckInFor(tour, index, locale, null)?.stage === stage);
+      assert.notEqual(tour[at].section, tour[at + 1].section, `${locale} ${stage} sits at a section boundary`);
+    }
+  }
+  assert.equal(presentationCheckInFor(fullPortfolioPresentation(createPortfolioPresentation()), 10, 'en', null), null,
+    'no check-in interrupts the Selected work overview');
+  const focused = presentationCheckIn('focus', 'en', null, 'consulting');
+  assert.match(focused.text, /fix first/);
+  assert.match(presentationCheckIn('focus', 'fr', null, 'ai').text, /système d’IA/);
 });
 
 test('a check-in reorders upcoming complete-project groups without revisiting completed stops', () => {
@@ -171,6 +192,9 @@ test('the recap links only to presented work and the related case explains its d
   assert.match(projectConnection(tour, safiy), /B\.R\.A\.I\.N\..*shared company knowledge.*Safiy(?:-Agent)?.*meeting context/);
   const recap = portfolioRecap(tour);
   assert.match(recap.content, /Interests you explicitly mentioned: business systems/);
+  assert.equal(recap.handoverType, 'consulting');
+  assert.match(recap.handoverSummary, /business systems/);
+  assert.doesNotMatch(recap.handoverSummary, /Limitations:/);
   assert.match(recap.content, /Content covered:\n• Nour’s background/);
   assert.match(recap.content, /Additional recommendations \(not covered in this visit\)/);
   assert.doesNotMatch(recap.content, /Internal business automation/);

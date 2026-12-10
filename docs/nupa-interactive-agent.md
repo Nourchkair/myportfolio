@@ -56,31 +56,35 @@ rate of unsupported native speech claims still require real-provider testing.
 
 ## Presentation
 
-Primary navigation on desktop and mobile opens one chooser with a concise
-default, About & Journey, the current project when applicable, and a complete
-tour. Text and Live use the same renderer and cursor. The guided tour targets
-about five minutes at a normal pace and can run longer for pauses or discussion.
-Pause/Play sits beside the shared
-End button in the text bar. A visible status near the composer shows whether
-Nupa is listening, preparing a reply, speaking, or paused. Live opens with a
-welcome and asks short check-in questions based on what the visitor is looking
-for. The tour ranks projects by the capabilities and use cases the visitor
-describes. It can switch to a lead case study and explain how a related
-example serves a different need. Passive voice check-ins advance after a
-short wait. If the visitor explores, scrolls, selects text, or starts typing,
-the check-in waits for an answer or **Continue tour**. The cursor sweeps across
-matched on-page phrases from the Live transcript and highlights their exact text
-using the scheduled audio playback clock. Pointer movement, scrolling and text
-selection leave the current cue intact. A destination change clears the old
-cue and anchors the pointer to the visible page; spoken or typed questions can
-interrupt and use the current view. Project tours open the fitted workflow map
-for a short overview; step-by-step tours are available on request. The chat
-recap records the visitor’s stated priority, Nour’s contribution, and links
-to the presented case study and its workflow. The wrap-up can offer a call or inquiry when
-the visitor has expressed professional interest. Expressed interests
-can reorder the remaining steps without another classifier request. Static
-text segments use the localized portfolio content; follow-up questions retain
-the ordinary conversation path. No extra provider or increased cap is required.
+Primary navigation on desktop and mobile opens one chooser with a **full
+portfolio tour** and an optional emphasis selector. Text and Live use the same
+renderer and cursor. The tour covers the introduction, profile/Brain, all six
+Journey chapters, all five projects (overview, challenge, contribution, value
+and workflow) and Contact, and adapts order and emphasis without dropping a
+section. Pause/resume sits beside the shared End button in the text bar. A
+four-stage rail shows Profile, Journey, Projects and Contact; step progress and
+**Skip section** remain visible, and a speaking/listening chip shows the current
+voice state. During a cue, the page dims softly around the verified target and
+a short Nupa caption names the segment. Live opens with a welcome and asks four
+questions at section boundaries — after the profile, after the Journey, after
+the first project and after the third — so Nupa can decide what to deepen, what
+to move past and when to hand over. Each question offers short replies in text
+and can be answered naturally in either mode. Between check-ins the tour adapts
+silently to questions, clicks, text selection and stated interests. Passive
+voice check-ins advance after a short wait. If the visitor explores, scrolls,
+selects text, or starts typing, the check-in waits for an answer or **Continue
+tour**. The cursor sweeps across matched on-page phrases from the Live
+transcript and highlights their exact text using the scheduled audio playback
+clock. Pointer movement, scrolling and text selection leave the current cue
+intact. A destination change clears the old cue and anchors the pointer to the
+visible page; spoken or typed questions can interrupt and use the current view.
+Project tours open the fitted workflow map for a short overview; step-by-step
+tours are available on request. The chat recap records the visitor’s stated
+priority, Nour’s contribution, and links to the presented case study and its
+workflow. **Send Nour a summary** opens the first-party inquiry form with a
+bounded recap for review; nothing is submitted without the visitor. Static text
+segments use the localized portfolio content; follow-up questions retain the
+ordinary conversation path. No extra provider or increased cap is required.
 
 ## Release controls
 
