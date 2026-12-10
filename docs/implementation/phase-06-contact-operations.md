@@ -3,7 +3,7 @@
 - **Date:** 2026-12-09
 - **Branch:** `feature/nupa-interactive-agent`
 - **Baseline:** `1cb752f8a0c49047de2308ae1f19f813225e4e5f`
-- **Status:** IN PROGRESS — local implementation checkpoint; production authorization and end-to-end visitor acceptance remain open
+- **Status:** COMPLETE — owner-accepted source/isolated scope; production activation remains separately gated
 - **Implementation commit:** `b437e28` (local; not pushed)
 - **Scope:** P6.01–P6.06 only. No Phase 7 work, merge, or deployment.
 
@@ -69,4 +69,4 @@ No production email, Google status probe, OAuth action, Calendar/CRM/Sheets muta
 - The admin cached health snapshot is deliberately non-probing. It can report `unverified` until a separately approved health check has populated a fresh cache; never treat a stale snapshot as current operational proof.
 - P5 G5.3–G5.4, P2/P3 acceptance, and later comprehensive provider/device gates remain open. Phase 6 does not close or waive them.
 
-**Decision:** Local implementation checkpoint only; keep P6 **IN PROGRESS**. Do not start P7, merge, activate restricted capabilities, or deploy under this record.
+**Decision:** **P6 is COMPLETE** at the owner-accepted source/isolated scope. Restricted production capabilities remain disabled; OAuth/counsel/activation decisions are separate operational boundaries. Do not merge, activate restricted capabilities, or deploy under this record.

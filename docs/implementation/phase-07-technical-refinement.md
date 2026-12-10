@@ -5,7 +5,7 @@
 - **Baseline:** `22a121dbb2f0cfda3742c12ea0c00258ddaaff80`
 - **Implementation checkpoint:** `ec8c6e7` (`feat: implement Phase 7 technical refinement`; local, not pushed)
 - **Evidence checkpoint:** `b5f9abf` (`docs: record Phase 7 evidence and open gates`; local, not pushed)
-- **Status:** IMPLEMENTED / validation pending — local checkpoint only
+- **Status:** IN PROGRESS — hosted CI explicitly not required; authorized preview headers, archive privacy review and manual/device accessibility remain
 - **Scope:** P7.01–P7.06. No Phase 8, production probe/mutation, spending change, push, merge, or deployment.
 
 ## Outcome
@@ -17,7 +17,7 @@ This is not a full extraction of `companion.js`: it remains 5,557 lines (5,731 a
 ## Implementation record
 
 - `src/ai-nour/companion-state.js`, `live-audio-codec.js` and `live-usage.js` isolate state factories, PCM conversion and usage accounting. Companion state, audio and usage tests cover defaults, independent mutable instances, signed PCM, resampling, MIME bounds and usage deltas. Existing lifecycle, speech-gate, context, presentation and continuity modules remain in place.
-- `.github/workflows/ci.yml` uses Node 22, `npm ci`, read-only `contents` permission, mocked API/WebSocket traffic and no deployment step. It runs root/legal validation, Worker build/tests, deterministic retrieval, responsive/Nupa mock smoke and scoped axe. No provider, Google, Resend, production secrets or production mutation scripts are invoked.
+- `.github/workflows/ci.yml` exists as a read-only, no-secret, no-deploy workflow, but the owner explicitly decided hosted GitHub CI is **not required**. P7.02/G7.1 are therefore N/A for hosted CI; the local CI-equivalent commands remain the evidence source and still invoke no provider, Google, Resend, production secrets or production mutation.
 - `_headers` supplies Cloudflare Pages CSP, HSTS, MIME, framing, referrer and Permissions Policy controls and is copied into `dist/`. Worker JSON/errors receive `no-store` and security headers; HTML assets get the compatible CSP. The 101 WebSocket upgrade response is preserved by the Worker rather than reconstructed; the browser page's `connect-src` policy constrains its socket destinations.
 - `scripts/pages-headers.mjs` applies the checked-in policy to local browser fixtures. Tests assert response headers and observe CSP violations while exercising UI, mocked audio and WebSocket behavior.
 - SEO validation covers the homepage canonical/social URLs, conservative Person/WebSite JSON-LD, bilingual legal-page social descriptions and slash-canonical sitemap URLs. Hash-router destinations are deliberately not presented as independent crawlable pages.
@@ -49,16 +49,18 @@ Two invocation/coverage notes are retained:
 
 | Gate | Outcome | Evidence and remaining boundary |
 |---|---|---|
-| G7.1 — Relevant CI is green without production secrets or auto-deployment | **PENDING** | The workflow contains the validation steps and the test commands passed locally with installed dependencies; no hosted GitHub Actions result is available. Local success is not a hosted CI result. |
+| G7.1 — Relevant CI is green without production secrets or auto-deployment | **N/A — owner decision** | Owner explicitly decided hosted GitHub CI is not required. The local CI-equivalent commands pass with no production secrets or deployment. |
 | G7.2 — Security hardening is verified across audio/WebSocket/UI paths without new exposure | **PARTIAL — source/local/mock** | Pages CSP, Worker response headers, API/HTML tests, mocked voice/WebSocket checks and zero browser CSP violations pass. No live/preview header propagation or session-exposure probe was performed. |
 | G7.3 — Accessibility issues are remediated or tracked; SEO metadata is tested | **PASS — scoped local evidence** | Automated violations were corrected; final axe scan has zero violations, responsive targets meet 44px in tested viewports, and SEO/sitemap assertions pass. Color-contrast `incomplete` checks and manual/device accessibility limits remain explicitly tracked below. |
 | G7.4 — Current documentation distinguishes deployed, disabled, experimental and historical behavior | **PASS — repository documentation scope** | README, architecture, phase evidence and the historical validation note distinguish current source/local checks from dated deployment evidence. Historical artifact contents have not been comprehensively privacy-reviewed. |
 
 ## Open limits and follow-up
 
-- G7.1 awaits a hosted run; do not push solely to manufacture one under this checkpoint.
-- Live/preview Cloudflare header verification, complete review of tracked historical operational artifacts, screen-reader and physical-device checks, 200% zoom, manual contrast verification, and full browser/device coverage were not performed.
-- The extended tour-to-project browser timeout is recorded under I-005. Earlier P2/P3/P5/P6 acceptance gates remain open; Phase 7 does not close them.
+- Hosted GitHub CI is not required by owner decision; do not push solely to manufacture an Actions result.
+- **Preview header verification** remains: the checked-in `_headers` policy and local Worker/browser assertions pass, but an authorized Cloudflare preview/edge response has not been inspected.
+- **Historical-artifact privacy review** remains: tracked `results/`, `archive/`, `tools/` and review artifacts were preserved, not comprehensively scanned/redacted.
+- **Manual/device accessibility** remains: screen-reader, physical phone/audio, 200% zoom, manual contrast, reduced-motion and orientation checks were not performed by a person. Automated axe is 0 violations with 112 contrast checks `incomplete`.
+- Earlier P2/P3 owner-run voice tests remain deferred; P6 is complete. Phase 7 does not close them.
 - Preserve current production flags and credentials. Do not run provider, OAuth, Calendar/CRM, email, deployment, merge or history-rewrite operations as follow-up without their separate authorization.
 
-**Decision:** Keep P7 **IN PROGRESS / validation pending**. G7.1 is pending and G7.2 is only partially evidenced. Do not start P8 or deploy.
+**Decision:** Keep P7 **IN PROGRESS**. Hosted CI is N/A by owner decision; G7.2, P7.04 and manual/device P7.06 remain open. Do not start P8 or deploy.
