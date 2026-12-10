@@ -85,15 +85,44 @@ body.ready .ainour-pill {
   background: #ffb4b4;
   box-shadow: 0 0 8px rgba(255, 180, 180, .7);
 }
-.ainour-tour-rail {
+.ainour-tour-controls {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   margin: 0 10px 4px;
+}
+.ainour-tour-controls[hidden] { display: none !important; }
+.ainour-tour-rail {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 .ainour-tour-rail[hidden] { display: none !important; }
+.ainour-tour-pause {
+  appearance: none;
+  flex: none;
+  padding: 4px 9px;
+  border: 1px solid rgba(255,210,161,.28);
+  border-radius: 999px;
+  background: rgba(255,210,161,.08);
+  color: #ffe2bd;
+  font: 9px/1.2 ui-monospace, ui-monospace, monospace;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.ainour-tour-pause[hidden] { display: none !important; }
+.ainour-tour-pause:hover,
+.ainour-tour-pause:focus-visible {
+  border-color: rgba(255,210,161,.6);
+  background: rgba(255,210,161,.16);
+  color: #fff;
+}
 .ainour-tour-rail li {
   display: flex;
   align-items: center;

@@ -241,12 +241,17 @@ function mountCss() {
 function dockMarkup() {
   return `
     <span id="ainourPillLabel" class="ainour-dock-status" role="status" hidden></span>
-    <ol class="ainour-tour-rail" id="ainourTourRail" aria-hidden="true" hidden>
-      <li data-tour-stage="profile">Profile</li>
-      <li data-tour-stage="journey">Journey</li>
-      <li data-tour-stage="projects">Projects</li>
-      <li data-tour-stage="contact">Contact</li>
-    </ol>    <div class="ainour-dock-row">
+    <div class="ainour-tour-controls" id="ainourTourControls" hidden>
+      <ol class="ainour-tour-rail" id="ainourTourRail" aria-hidden="true">
+        <li data-tour-stage="profile">Profile</li>
+        <li data-tour-stage="journey">Journey</li>
+        <li data-tour-stage="projects">Projects</li>
+        <li data-tour-stage="contact">Contact</li>
+      </ol>
+      <button class="ainour-tour-pause" type="button" data-ainour="presentation-pause-chip"
+          aria-label="Pause presentation" title="Pause presentation" hidden>Pause</button>
+    </div>
+    <div class="ainour-dock-row">
       <div class="ainour-voice-controls" id="ainourVoiceControls">
         <button class="ainour-pill-action" type="button" data-ainour="mode-text" aria-controls="ainourPanel" aria-expanded="false" aria-label="Open conversation" title="Open conversation">
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.2h12v8.2H8.8L5.4 16v-2.6H4z"/><path d="M7 8h6M7 10.6h4"/></svg>
@@ -421,7 +426,9 @@ function mount() {
     pillNextSection: pill.querySelector('[data-ainour="presentation-next-section"]'),
     pillEnd: pill.querySelector('[data-ainour="end-live"]'),
     pillLabel: pill.querySelector('#ainourPillLabel'),
+    tourControls: pill.querySelector('#ainourTourControls'),
     tourRail: pill.querySelector('#ainourTourRail'),
+    tourPause: pill.querySelector('.ainour-tour-pause'),
     statusIcon: pill.querySelector('.ainour-status-icon'),
     panel,
     contextLabel: panel.querySelector('#ainourContextLabel'),
@@ -479,8 +486,8 @@ function mount() {
     if (action === 'mode-text') {
       if (els.panel.hidden) void openPanel({ focus: false });
       else closePanel();
-    } else if (action === 'presentation-pause' || action === 'presentation-resume') {
-      void handlePresentationControl(action === 'presentation-pause' ? 'pause' : 'resume');
+    } else if (action === 'presentation-pause' || action === 'presentation-resume' || action === 'presentation-pause-chip') {
+      void handlePresentationControl(action === 'presentation-resume' ? 'resume' : 'pause');
     } else if (action === 'presentation-next-section') {
       void handlePresentationControl('next-section');
     } else if (action === 'end-live') {
@@ -906,6 +913,17 @@ function updatePill() {
   }
   els.pillLabel.hidden = !label;
   if (els.pillLabel.textContent !== label) els.pillLabel.textContent = label;
+  if (els.tourControls) els.tourControls.hidden = !state.presentation.active;
+  if (els.tourPause) {
+    const showTourPause = state.presentation.active && !voice.stopping && state.voice !== 'connecting' &&
+      tour?.delivery !== 'text' && !state.presentation.paused && !heldCheckIn;
+    els.tourPause.hidden = !showTourPause;
+    const pauseText = fr ? 'Pause' : 'Pause';
+    if (els.tourPause.textContent !== pauseText) els.tourPause.textContent = pauseText;
+    const pauseLabel = fr ? 'Mettre la présentation en pause' : 'Pause presentation';
+    els.tourPause.setAttribute('aria-label', pauseLabel);
+    els.tourPause.title = pauseLabel;
+  }
   if (els.tourRail) {
     const activeStage = state.presentation.active ? tourStageFor(tour, state.presentation.stepIndex - 1) : '';
     const stages = ['profile', 'journey', 'projects', 'contact'];

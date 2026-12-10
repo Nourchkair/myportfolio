@@ -753,6 +753,7 @@ try {
   await dockState('presentation', 'running');
   const pause = dock.locator('[data-ainour="presentation-pause"]');
   const resume = dock.locator('[data-ainour="presentation-resume"]');
+  await visible(dock.locator('[data-ainour="presentation-pause-chip"]'));
   assert.equal(await page.locator('[data-presentation-control]').count(), 0);
   assert.equal(await pause.evaluate((button) => button.nextElementSibling?.dataset.ainour), 'presentation-resume');
   assert.equal(await pause.evaluate((button) =>
