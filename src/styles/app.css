@@ -9,6 +9,7 @@
   .tb-brand b{font-size:13px}
   .tb-sep{height:24px;margin:0 3px}
   .tb-nav{display:flex;align-items:center;gap:2px;margin-left:1px}
+  [data-nupa-presentation][hidden]{display:none!important}
   .tb-nav-btn{
     display:inline-flex;align-items:center;justify-content:center;gap:6px;height:37px;padding:0 12px;
     border:1px solid transparent;border-radius:999px;background:rgba(255,255,255,.045);color:rgba(255,255,255,.76);
