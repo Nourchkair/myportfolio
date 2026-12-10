@@ -24,6 +24,15 @@ Authorization is recorded, but provider execution remains blocked:
 - The authorized window does not authorize production access, a production credential, or changing production settings. If the prerequisites are not met by 2:35 p.m. EST, make no provider calls; obtain a new explicit window before rescheduling.
 - Independent provider automation must precede any physical-device session. The owner offered one consolidated manual microphone/audio session if automation leaves a device-only gap.
 
+### Plain-language prerequisites for the remaining acceptance
+
+- **Provider authorization window:** a short, explicit period (for example, one hour) during which the owner authorizes real Gemini API calls and names a maximum total dollar amount. Outside that period, the test does not call the provider.
+- **Key and project:** a non-production Gemini API key that belongs to a known Google Cloud project. The key can stay in the ignored local file `ai-nour/.dev.vars.device-test`; it must not be pasted into chat or committed.
+- **Spend boundary:** confirmation that the Google project has a provider-enforced budget/hard stop and enough remaining headroom to cover the authorized amount, including earlier holds or uncertain usage. Nupa’s Worker-side budget is only an internal estimate, so it cannot replace this provider-side check.
+- **Physical-device session:** a real phone or computer with a working microphone and speaker, with the owner available to speak a few short English/French prompts. This is needed to measure actual speech-end-to-audio delay, interruption, pauses, noise and quiet speech. Headless browser mocks cannot produce that evidence.
+
+If these are unavailable, keep P2’s real-provider/device gates blocked; the local implementation and simulator evidence remain valid but do not close them.
+
 ### Host and browser matrix
 
 | Environment | Detection / result | Evidence boundary |
