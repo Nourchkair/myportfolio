@@ -124,9 +124,11 @@ check('Nupa case study covers architecture, presentation, contact, spending and 
   /architecture/i.test(caseStudyText)&&/navigation|presentation/i.test(caseStudyText)&&
   /contact/i.test(caseStudyText)&&/spending|budget|dépenses/i.test(caseStudyText)&&
   /evidence|preuves/i.test(caseStudyText)&&/limits|limites/i.test(caseStudyText));
-check('Nupa case study explicitly avoids measured outcomes and live deployment claims',
-  NUPA_CASE_STUDY.en.sourceNote.includes('No measured visitor outcome or live deployment is claimed')&&
-  NUPA_CASE_STUDY.fr.sourceNote.includes('Aucun résultat de visite mesuré ni déploiement en direct')&&
+check('Nupa case study records owner-confirmed deployment and avoids measured or current-live claims',
+  NUPA_CASE_STUDY.ownerApproved===true&&
+  /developed and deployed/i.test(caseStudyText)&&/développé et déployé/i.test(caseStudyText)&&
+  /current availability|disponibilité actuelle/i.test(caseStudyText)&&
+  /No measured visitor outcome|Aucun résultat de visite mesuré/i.test(`${NUPA_CASE_STUDY.en.sourceNote} ${NUPA_CASE_STUDY.fr.sourceNote}`)&&
   !/\$\s?\d|\d+(?:\.\d+)?\s?%/.test(caseStudyText));
 check('Nupa case study source references exist',NUPA_CASE_STUDY.sourceRefs.length>=6&&NUPA_CASE_STUDY.sourceRefs.every(exists));
 

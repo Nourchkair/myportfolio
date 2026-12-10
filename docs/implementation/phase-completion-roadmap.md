@@ -12,7 +12,7 @@
 | **P1 — Current state** | **COMPLETE** | No remaining P1 gate recorded. Preserve its dated evidence as a baseline, not a claim about later production state. |
 | **P2 — Conversation reliability** | **IN PROGRESS; real-provider/device acceptance blocked** | Reproduce/assess the original issue where feasible; complete controlled provider comparison, required normal/fault sample, latency and failure reporting, and physical audio acceptance. |
 | **P3 — Presentation/context** | **IN PROGRESS; source/local coverage present** | Close the held-out intent thresholds, full-scope/skip/resume and continuity acceptance; real speech progression remains dependent on P2 authorization and device evidence. |
-| **P4 — Professional content/evidence** | **IMPLEMENTED / OWNER EVIDENCE PENDING** | Owner confirmation of metrics, contribution boundaries, Nupa deployment wording, case-study approval and any authorized artifacts. |
+| **P4 — Professional content/evidence** | **COMPLETE** | Owner confirmed the metrics and contribution boundaries, approved the case study and illustrative covers, and confirmed the “developed and deployed” Nupa wording. |
 | **P5 — Visitor experience** | **IN PROGRESS; implementation present** | Finish end-to-end recap actions and continuity, cross-device deep links, and applicable accessibility acceptance. P4's approved content should feed final visitor copy. |
 | **P6 — Contact/operations** | **IN PROGRESS; isolated gates pass** | Close owner/legal/OAuth readiness decisions. No live service activation is implied by local tests. |
 | **P7 — Technical refinement** | **IN PROGRESS; source/local work present** | Obtain a hosted CI result, verify headers in an authorized preview, complete historical-artifact review and manual/device accessibility checks. |
@@ -39,19 +39,11 @@ Before scheduling gated tests, collect decisions and evidence:
 
 These are prerequisites, not approval to use credentials or mutate external systems.
 
-### 2. Finish P4 owner confirmations
+### 2. P4 is complete; use its approved facts in P5
 
-P4 implementation is now present: source labels, a public-safe Nupa case study, centralized facts/evidence records, corpus chunks and validation. The remaining P4 work is owner confirmation, not new invention:
+P4 now has owner-approved metrics, contribution boundaries, a public-safe Nupa case study, illustrative-cover approval and source-labeled project evidence. The case study records the owner-confirmed “developed and deployed” restricted-beta wording without claiming current availability or measured outcomes. Keep those labels intact; any future screenshot/demo addition needs separate authorization and an evidence update.
 
-1. Confirm or correct the four career metrics and the five project contribution/scope statements.
-2. Confirm whether Nupa was deployed; approve consistent public and résumé wording.
-3. Confirm the AI Customer Communications release boundary (release preparation versus shipped).
-4. Approve the Nupa case study or mark specific sections for revision.
-5. Authorize any authentic sanitized screenshots/demos/outputs, or confirm covers remain illustrative.
-
-**Exit:** G4.1, G4.2 and G4.4 have owner evidence; G4.3's local retrieval result remains source-scoped. If evidence is unavailable, record the specific blocker rather than marking the tasks complete.
-
-If a safe P2 provider window becomes available, completing P2 before P3's voice-dependent acceptance remains the other priority. P5 final content acceptance can then use the approved P4 facts.
+**Next:** P5 final content and journey acceptance can use the approved P4 facts. If a safe P2 provider window becomes available, completing P2 before P3’s voice-dependent acceptance remains the other priority.
 
 ### 3. Close P2, then P3
 
@@ -108,4 +100,4 @@ For each phase:
 5. Provider, hosted, device, live-edge and production evidence are distinguished from local/mock/headless tests.
 6. The phase is committed locally; push, merge, external writes and deployment occur only with their separate authorization.
 
-**Immediate owner actions:** confirm the P4 facts/evidence/case-study items above and provide a verified P2 provider window/device session if P2 is to close next. In either order, P8 and P9 remain downstream gates; neither is complete today.
+**Immediate owner action:** provide a verified P2 provider window and physical-device/audio session if P2 is to close next. P4 is complete; P8 and P9 remain downstream gates and neither is complete today.
