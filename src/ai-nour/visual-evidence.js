@@ -20,10 +20,8 @@ export function planPortfolioEvidence(message, context, validate) {
   const section = (id) => context.route === ({ me: '/me', brain: '/me/brain', projects: '/projects', journey: '/journey', contact: '/contact' })[id]
     ? { mode: 'conversation' } : resolved('navigation', 'openSection', { section: id });
   if (/\b(walk me through (?:(?:the|your) )?(?:whole )?portfolio|give me (?:a )?(?:portfolio )?tour|show me around(?: your)? portfolio|tour of (?:the )?portfolio|tell me the story of your career|fais(?:-moi)? visiter|presentez-moi votre parcours|raconte(?:z)?(?:-moi)? votre parcours|tour d.horizon)\b/.test(query)) {
-    const scope = /\b(journey|career|parcours|carriere)\b/.test(query) ? 'journey'
-      : /\b(brain|thinking|mindset|reflexion|approche)\b/.test(query) ? 'brain'
-        : /\b(projects?|projets?|work|travaux)\b/.test(query) ? 'projects' : 'all';
-    return resolved('presentation', 'presentPortfolio', { scope });
+    // There is one presentation mode: the full, personalized portfolio tour.
+    return resolved('presentation', 'presentPortfolio', { scope: 'all' });
   }
   if (context.projectId && context.projectView === 'overview' && !context.interaction?.selection &&
       /\b(how (?:does|did) (?:this|that|the) project work|show (?:me )?(?:this|the) workflow|comment fonctionne ce projet|montrez(?:-moi)? le flux)\b/.test(query)) {

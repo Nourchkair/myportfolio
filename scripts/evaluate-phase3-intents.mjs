@@ -65,11 +65,11 @@ const noMoveCases = [
 
 const presentationCases = [
   { id: 'en-whole-portfolio', input: 'Walk me through the whole portfolio.', scope: 'all' },
-  { id: 'en-project-tour', input: 'Give me a tour of the projects.', scope: 'projects' },
-  { id: 'en-career-story', input: 'Tell me the story of your career.', scope: 'journey' },
+  { id: 'en-project-tour', input: 'Give me a tour of the projects.', scope: 'all' },
+  { id: 'en-career-story', input: 'Tell me the story of your career.', scope: 'all' },
   { id: 'en-around', input: 'Show me around your portfolio.', scope: 'all' },
-  { id: 'fr-career', input: 'Fais-moi visiter son parcours de carrière.', scope: 'journey' },
-  { id: 'fr-presentation', input: 'Présentez-moi votre parcours.', scope: 'journey' }
+  { id: 'fr-career', input: 'Fais-moi visiter son parcours de carrière.', scope: 'all' },
+  { id: 'fr-presentation', input: 'Présentez-moi votre parcours.', scope: 'all' }
 ];
 
 const fitCases = [

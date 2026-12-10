@@ -39,7 +39,7 @@ The case-study route is now backed by the Phase 4 owner-approved content. It lab
 | Nupa case-study deep link | Aside and browser at `#/case-study/nour-os-nupa`; [case-study capture](../../dist/audit/phase5/nupa-case-study-desktop.jpg) | Deep link opens the separate visitor page after choosing independent browsing and focuses its heading; current copy labels the owner-confirmed restricted-beta deployment and avoids current-live-session or measured-outcome claims. |
 | Legacy and canonical routes | Root route matrix; extended desktop browser; mobile portfolio browser | `/professional` remains Journey; `/professional-overview`, the case-study path and legacy aliases resolve; desktop and mobile Quick View/case-study routes pass. Physical-device coverage remains outside this evidence. |
 | Recap content and session boundaries | `npm --prefix ai-nour test`; focused presentation/continuity test files | Verifies explicit-interest-only personalization, covered versus recommended content, first-party links, résumé access, four-hour TTL, safe-link allowlist, no transcript/profile persistence, malformed/expired record handling, and storage failure behavior. |
-| Build and regression suites | `npm test`; `npm --prefix ai-nour test`; focused presentation/continuity tests; extended desktop and mobile browser suites; `git diff --check` | Root: **388/388** checks. Worker: **293/293** tests. Focused Phase 3/P5 tests: **29/29**. Desktop and mobile browser checks pass. |
+| Build and regression suites | `npm test`; `npm --prefix ai-nour test`; focused presentation/continuity tests; extended desktop and mobile browser suites; `git diff --check` | Root: **388/388** checks. Worker: **294/294** tests. Focused Phase 3/P5 tests pass. Desktop and mobile browser checks pass. |
 
 The screenshot captures are local, ignored artifacts under `dist/audit/phase5/`; they are not committed. Browser checks used local static assets only. No provider request, voice session, private-beta key, contact submission, calendar/CRM/email write, or other external mutation was performed.
 
@@ -48,8 +48,8 @@ The screenshot captures are local, ignored artifacts under `dist/audit/phase5/`;
 - The completed French tour recap now has a browser-verified **copy** action and a **download** action. The copied/downloaded text includes the personalized heading, covered-project links and Contact link; the download filename is date-stamped and the file is user-triggered.
 - A live text tour was advanced, reloaded, and restored through the saved continuity prompt. The route and presentation step matched the pre-reload cursor; audio/microphone state was not restored (by design).
 - Desktop browser checks cover legacy aliases (`/about`, `/about-me`, `/professional`, `/about/professional`, `/overview`, `/case-study/nupa`) plus the canonical Quick View and case-study routes. Mobile browser checks cover Quick View and case-study deep links without page overflow.
-- The presentation chooser exposes a duration estimate; voice-exhaustion presentation continuation remains part of the owner-run Phase 2 voice test.
-- Evidence: extended `test-nupa-desktop` passed; mobile portfolio passed across 5 profiles; mobile workflows passed 30 project/profile cases; root validation **388/388**; Worker **293/293**; axe **0 violations**, with 112 contrast checks `incomplete`.
+- The presentation chooser now exposes **one full 37-step portfolio tour**, an optional emphasis select, a duration estimate, and no standalone scopes. The dock shows step progress and **Skip section**; voice-exhaustion presentation continuation remains part of the owner-run Phase 2 voice test.
+- Evidence: extended `test-nupa-desktop` passed; mobile portfolio passed across 5 profiles; mobile workflows passed 30 project/profile cases; root validation **388/388**; Worker **294/294**; axe **0 violations**, with 112 contrast checks `incomplete`.
 
 ## Gate outcomes
 

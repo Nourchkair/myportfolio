@@ -1,6 +1,6 @@
 import { localizedJourney, localizedProjects } from '../i18n/content.js';
 import { LINKEDIN_URL } from '../data/profile.js';
-import { presentationCheckIn, presentationOpening, presentationSummary } from './presentation-copy.js';
+import { presentationCheckIn, presentationOpening, presentationSummary } from './presentation-copy.js?v=5';
 import { presentationProjectUse } from './project-fit.js?v=3';
 
 const flatten = (value) => (Array.isArray(value) ? value : [value]).filter(Boolean).join(' ');
@@ -20,19 +20,19 @@ export function createPortfolioPresentation({ locale = 'en', scope = 'all', inte
   });
 
   if (['all', 'intro', 'career', 'me'].includes(scope)) {
-    add({ id: 'me:intro', subject: locale === 'fr' ? 'Le parcours de Nour' : 'Nour’s background',
+    add({ id: 'me:intro', section: 'profile', subject: locale === 'fr' ? 'Le parcours de Nour' : 'Nour’s background',
       targetId: 'section:me', navigation: { type: 'navigate', section: 'me', route: '/me', waitForTarget: 'section:me' }, facts: facts('intro') });
   }
   if (['all', 'intro', 'brain'].includes(scope)) {
-    add({ id: 'brain:thinking', subject: locale === 'fr' ? 'Comment Nour réfléchit' : 'How Nour thinks',
+    add({ id: 'brain:thinking', section: 'profile', subject: locale === 'fr' ? 'Comment Nour réfléchit' : 'How Nour thinks',
       targetId: 'brain-panel:think', navigation: { type: 'navigate', section: 'brain', route: '/me/brain', waitForTarget: 'brain-panel:think' }, facts: facts('thinking') });
-    add({ id: 'brain:work', subject: locale === 'fr' ? 'Comment Nour travaille' : 'How Nour works',
+    add({ id: 'brain:work', section: 'profile', subject: locale === 'fr' ? 'Comment Nour travaille' : 'How Nour works',
       targetId: 'brain-panel:work', facts: facts('work') });
-    add({ id: 'brain:direction', subject: locale === 'fr' ? 'Les objectifs de Nour' : 'Nour’s professional direction',
+    add({ id: 'brain:direction', section: 'profile', subject: locale === 'fr' ? 'Les objectifs de Nour' : 'Nour’s professional direction',
       targetId: 'brain-panel:direction', facts: facts('direction') });
   }
   if (['all', 'intro', 'career', 'journey'].includes(scope)) {
-    for (const chapter of chapters) add({ id: `journey:${chapter.id}`,
+    for (const chapter of chapters) add({ id: `journey:${chapter.id}`, section: 'journey',
       subject: chapter.id === 'direction' ? (locale === 'fr' ? 'Les objectifs de Nour' : 'Where Nour is heading')
         : chapter.id === 'education' ? (locale === 'fr' ? 'La formation de Nour' : 'Nour’s education') : chapter.title,
       targetId: `journey-chapter:${chapter.id}`,
@@ -40,35 +40,41 @@ export function createPortfolioPresentation({ locale = 'en', scope = 'all', inte
       facts: facts(chapter.id) });
   }
   if (['all', 'intro', 'projects'].includes(scope)) {
-    add({ id: 'selected-work', subject: locale === 'fr' ? 'Projets choisis' : 'Selected work',
+    add({ id: 'selected-work', section: 'projects', subject: locale === 'fr' ? 'Projets choisis' : 'Selected work',
       targetId: 'section:projects', navigation: { type: 'navigate', section: 'projects', route: '/projects', waitForTarget: 'section:projects' },
       facts: facts('selected') });
   }
   if (scope === 'all' || scope === 'projects' || scope.startsWith('project:')) {
     for (const project of projects.filter(({ id }) => !scope.startsWith('project:') || scope === `project:${id}`)) {
-      const base = { projectId: project.id, open: { type: 'openProject', projectId: project.id, route: `/projects/${project.id}`,
+      const section = `project:${project.id}`;
+      const base = { projectId: project.id, section, open: { type: 'openProject', projectId: project.id, route: `/projects/${project.id}`,
         waitForTarget: `project:${project.id}` } };
-      add({ projectId: project.id, id: `project:${project.id}:what`, subject: project.title, targetId: `project-overview:${project.id}:what`,
+      add({ projectId: project.id, section, id: `project:${project.id}:what`, subject: project.title, targetId: `project-overview:${project.id}:what`,
         navigation: base.open, facts: [project.description, project.overview?.whatItIs].flat(),
-        workflow: project.flow && { projectId: project.id, id: `project:${project.id}:flow`, subject: project.flow.title,
+        workflow: project.flow && { projectId: project.id, section, id: `project:${project.id}:flow`, subject: project.flow.title,
           targetId: `flow:${project.id}`, workflowOverview: true, facts: project.flow.intro,
           navigation: { type: 'openProjectFlow', projectId: project.id, route: `/projects/${project.id}/flow`, waitForTarget: `flow:${project.id}` } }
       });
-      add({ projectId: project.id, id: `project:${project.id}:challenges`, subject: locale === 'fr' ? 'Le défi d’affaires' : 'The business challenge',
+      add({ projectId: project.id, section, id: `project:${project.id}:challenges`, subject: locale === 'fr' ? 'Le défi d’affaires' : 'The business challenge',
         targetId: `project-overview:${project.id}:challenges`, facts: project.overview?.challenges });
-      add({ projectId: project.id, id: `project:${project.id}:contribution`, subject: locale === 'fr' ? 'La contribution de Nour' : 'Nour’s contribution',
+      add({ projectId: project.id, section, id: `project:${project.id}:contribution`, subject: locale === 'fr' ? 'La contribution de Nour' : 'Nour’s contribution',
         targetId: `project-contribution:${project.id}`, facts: facts(project.id) });
-      add({ projectId: project.id, id: `project:${project.id}:value`, subject: locale === 'fr' ? 'La valeur commerciale' : 'The business value',
+      add({ projectId: project.id, section, id: `project:${project.id}:value`, subject: locale === 'fr' ? 'La valeur commerciale' : 'The business value',
         targetId: `project-overview:${project.id}:value`, facts: project.overview?.value });
       if (scope.startsWith('project:')) {
         for (const node of project.flow?.nodes || []) {
           const targetId = `flow-node:${project.id}:${node.id}`;
-          add({ projectId: project.id, id: targetId, subject: node.title, targetId,
+          add({ projectId: project.id, section, id: targetId, subject: node.title, targetId,
             navigation: { type: 'openProjectFlow', projectId: project.id, nodeId: node.id, waitForTarget: targetId },
             facts: node.explanation || node.visible });
         }
       }
     }
+  }
+  if (scope === 'all') {
+    add({ id: 'contact', section: 'contact', subject: locale === 'fr' ? 'Contacter Nour' : 'Contact Nour',
+      targetId: 'section:contact', navigation: { type: 'navigate', section: 'contact', route: '/contact', waitForTarget: 'section:contact' },
+      facts: facts('contact') });
   }
   if (scope === 'intro') {
     const candidates = prioritizePresentationSteps(steps.slice(1), interest);
@@ -78,6 +84,17 @@ export function createPortfolioPresentation({ locale = 'en', scope = 'all', inte
     return [...new Set(base.filter(Boolean))];
   }
   return steps;
+}
+
+// The public presentation is always the full portfolio. Focus changes order
+// and emphasis inside each section, never coverage.
+export function fullPortfolioPresentation(steps, { focus = '', caseStudyIds = [], excludedProjectIds = [] } = {}) {
+  const expanded = reorderRemainingProjects(expandWorkflows(steps), caseStudyIds, 0, excludedProjectIds);
+  const profile = expanded.filter(({ section }) => section === 'profile');
+  const journey = prioritizePresentationSteps(expanded.filter(({ section }) => section === 'journey'), focus);
+  const projects = expanded.filter(({ section }) => section === 'projects' || section?.startsWith('project:'));
+  const contact = expanded.filter(({ section }) => section === 'contact');
+  return [...profile, ...journey, ...projects, ...contact];
 }
 
 export function prioritizePresentationSteps(steps, interest) {
@@ -234,6 +251,7 @@ export function presentationControlFor(message) {
   if (/^(stop (?:the )?(?:presentation|tour|presenting)|arrete[rz]? (?:la presentation|la visite))$/.test(text)) return 'end';
   if (/^(pause(?: (?:the )?(?:presentation|tour))?|mets? (?:la presentation )?en pause)$/.test(text)) return 'pause';
   if (/^(resume(?: (?:the )?(?:presentation|tour))?|continue|reprends?(?: la presentation)?|continuez)$/.test(text)) return 'resume';
+  if (/^(skip|next) (?:to )?(?:the )?(?:next )?section|^(?:section suivante|passe[rz]? a la section suivante)$/.test(text)) return 'next-section';
   if (/^(next(?: (?:section|step))?|skip|suivant|passe a la suite)$/.test(text)) return 'next';
   if (/^(previous(?: (?:section|step))?|precedent|etape precedente)$/.test(text)) return 'previous';
   return null;

@@ -45,7 +45,8 @@ function normalizeTour(tour) {
     index,
     caseStudyIds: boundedStrings(tour.caseStudyIds, 5, 50),
     excludedProjectIds: boundedStrings(tour.excludedProjectIds, 5, 50),
-    interestTags: tags
+    interestTags: tags,
+    focus: typeof tour.focus === 'string' ? tour.focus.slice(0, 120) : ''
   };
 }
 

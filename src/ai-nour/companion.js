@@ -16,18 +16,18 @@ import { narrationSegment, navigationSegment } from './narration-segments.js?v=3
 import { matchNarration, narrationQuotes } from './narration-cues.js';
 import { ResponseFence } from './response-fence.js?v=1';
 import { readChatStream } from './chat-stream.js?v=1';
-import { planPortfolioEvidence } from './visual-evidence.js?v=4';
+import { planPortfolioEvidence } from './visual-evidence.js?v=5';
 import { createReceptionistController } from './receptionist-ui.js?v=3';
 import { classifyReceptionistIntent, isReceptionistDismissal } from './receptionist-ux.js?v=1';
 import { createCompanionState, createInterfaceContext, createVoiceState } from './companion-state.js?v=1';
 import { base64FromInt16, base64ToInt16, MIC_TARGET_RATE, parseAudioFormat, resampleTo16k } from './live-audio-codec.js?v=1';
 import { usageDelta as computeUsageDelta, usageTotals } from './live-usage.js?v=1';
-import { createPortfolioPresentation, portfolioStepPrompt, presentationControlFor, prioritizePresentationSteps,
-  personalizePresentation, portfolioRecap, projectConnection, portfolioPresentationForScope } from './portfolio-presentation.js?v=11';
+import { createPortfolioPresentation, fullPortfolioPresentation, portfolioStepPrompt, presentationControlFor, prioritizePresentationSteps,
+  personalizePresentation, portfolioRecap, projectConnection, portfolioPresentationForScope } from './portfolio-presentation.js?v=12';
 import { presentationProjectPreferences } from './project-fit.js?v=3';
 import { estimatePresentationDuration } from './presentation-estimates.js?v=1';
-import { clearPresentationContinuity, PRESENTATION_INTEREST_TAGS, readPresentationContinuity, writePresentationContinuity } from './presentation-continuity.js?v=1';
-import { presentationAudience, presentationCheckIn, presentationContactChoice, presentationNextSteps, presentationOpening } from './presentation-copy.js?v=4';
+import { clearPresentationContinuity, PRESENTATION_INTEREST_TAGS, readPresentationContinuity, writePresentationContinuity } from './presentation-continuity.js?v=2';
+import { presentationAudience, presentationCheckIn, presentationContactChoice, presentationNextSteps, presentationOpening } from './presentation-copy.js?v=5';
 import { setSiteLocale } from '../i18n/site-locale.js?v=6';
 import { executePortfolioAction } from './portfolio-actions.js';
 import { SECTION_ROUTES } from '../app/routes.js';
@@ -64,6 +64,14 @@ const LIVE_RECEPTIONIST_TOOLS = new Set([
 const RECEPTIONIST_ACTION_TYPES = new Set([
   'receptionistFlow', 'receptionistAvailability', 'receptionistSlotSelection', 'receptionistDismiss'
 ]);
+const PRESENTATION_FOCUS = Object.freeze({
+  balanced: Object.freeze({ text: '', tags: [], audience: null }),
+  hiring: Object.freeze({ text: 'hiring role fit', tags: ['hiring', 'career'], audience: 'hiring' }),
+  consulting: Object.freeze({ text: 'consulting business strategy', tags: ['consulting', 'commercial strategy'], audience: 'business' }),
+  ai: Object.freeze({ text: 'internal knowledge applied AI automation', tags: ['applied AI', 'business systems'], audience: null }),
+  projects: Object.freeze({ text: 'project technical workflows', tags: ['business systems'], audience: null }),
+  sales: Object.freeze({ text: 'sales commercial experience', tags: ['sales', 'commercial strategy'], audience: null })
+});
 
 function readConsent() {
   try {
@@ -224,7 +232,7 @@ function mountCss() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=55', import.meta.url).href;
+  link.href = new URL('./companion.css?v=56', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
@@ -243,6 +251,9 @@ function dockMarkup() {
         <button class="ainour-pill-action" type="button" data-ainour="presentation-resume" aria-label="Resume presentation" title="Resume presentation" hidden>
           <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3.8v8.4L12 8z"/></svg>
           <span class="ainour-continue-label" hidden></span>
+        </button>
+        <button class="ainour-pill-action" type="button" data-ainour="presentation-next-section" aria-label="Skip section" title="Skip section" hidden>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 4v8M8 4v8M12.5 4v8"/><path d="m4 8 4-4 4 4"/></svg>
         </button>
         <button class="ainour-pill-action ainour-pill-end" type="button" data-ainour="end-live" aria-label="End live session" title="End live session" hidden>
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>
@@ -334,15 +345,15 @@ function tourMarkup() {
       </div>
       <h2 class="ainour-consent-welcome" id="ainourTourTitle">Explore with Nupa.</h2>
       <p class="ainour-consent-lede" id="ainourTourLede">Let Nupa guide you through Nour’s portfolio.</p>
-      <label id="ainourPresentationScopeLabel" for="ainourPresentationScope" hidden>
-        <span>Presentation topic</span>
-        <select id="ainourPresentationScope">
-          <option value="intro">Quick introduction</option>
-          <option value="career">About &amp; Journey</option>
-          <option value="current">This project</option>
-          <option value="personalized">Personalized</option>
-          <option value="highlights">Portfolio highlights</option>
-          <option value="all">Complete portfolio</option>
+      <label id="ainourPresentationFocusLabel" for="ainourPresentationFocus" hidden>
+        <span>Emphasis (optional)</span>
+        <select id="ainourPresentationFocus">
+          <option value="balanced">Balanced tour</option>
+          <option value="hiring">Hiring / role fit</option>
+          <option value="consulting">Consulting / business</option>
+          <option value="ai">Applied AI / automation</option>
+          <option value="projects">Projects and workflows</option>
+          <option value="sales">Sales and commercial</option>
         </select>
       </label>
       <p id="ainourPresentationEstimate" class="ainour-consent-disclosure" aria-live="polite" hidden></p>
@@ -401,6 +412,7 @@ function mount() {
     dockNotice: pill.querySelector('#ainourDockNotice'),
     pillPause: pill.querySelector('[data-ainour="presentation-pause"]'),
     pillResume: pill.querySelector('[data-ainour="presentation-resume"]'),
+    pillNextSection: pill.querySelector('[data-ainour="presentation-next-section"]'),
     pillEnd: pill.querySelector('[data-ainour="end-live"]'),
     pillLabel: pill.querySelector('#ainourPillLabel'),
     statusIcon: pill.querySelector('.ainour-status-icon'),
@@ -431,8 +443,8 @@ function mount() {
     tourText: tour.querySelector('#ainourTourText'),
     tourDismiss: tour.querySelector('#ainourTourDismiss'),
     tourError: tour.querySelector('#ainourTourError'),
-    presentationScopeLabel: tour.querySelector('#ainourPresentationScopeLabel'),
-    presentationScope: tour.querySelector('#ainourPresentationScope'),
+    presentationFocusLabel: tour.querySelector('#ainourPresentationFocusLabel'),
+    presentationFocus: tour.querySelector('#ainourPresentationFocus'),
     presentationEstimate: tour.querySelector('#ainourPresentationEstimate'),
     micCopy: pill.querySelector('#ainourMicCopy'),
     voiceError: panel.querySelector('#ainourVoiceError'),
@@ -462,6 +474,8 @@ function mount() {
       else closePanel();
     } else if (action === 'presentation-pause' || action === 'presentation-resume') {
       void handlePresentationControl(action === 'presentation-pause' ? 'pause' : 'resume');
+    } else if (action === 'presentation-next-section') {
+      void handlePresentationControl('next-section');
     } else if (action === 'end-live') {
       if (voiceIsActive() || voice.recoveryTimer) void endLiveSession();
       else void handlePresentationControl('end');
@@ -548,7 +562,7 @@ function mount() {
   els.tourStart.addEventListener('click', () => {
     void (state.presentationEntry ? startChosenPresentation('voice') : startVoiceTour());
   });
-  els.presentationScope.addEventListener('change', updatePresentationEstimate);
+  els.presentationFocus.addEventListener('change', updatePresentationEstimate);
   els.tourText.addEventListener('click', () => {
     if (state.presentationEntry) { void startChosenPresentation('text'); return; }
     hideTourPanel();
@@ -824,7 +838,7 @@ function updatePill() {
     : voice.userSpeaking ? (fr ? 'Vous parlez' : 'You’re speaking')
     : voice.portfolioTour?.checkInReady && !pausedTour ? (fr ? 'À l’écoute de votre réponse' : 'Listening for your answer')
     : (fr ? 'À l’écoute' : 'Listening');
-  const label = !active && !voice.stopping && exhausted ? (fr ? 'Temps de voix écoulé' : 'Voice time used') :
+  let label = !active && !voice.stopping && exhausted ? (fr ? 'Temps de voix écoulé' : 'Voice time used') :
     (voice.stopping ? (fr ? 'Fermeture…' : 'Ending…') :
       voice.presentationResume ? (fr ? 'Reprise en attente…' : 'Resume pending…') : {
     connecting: fr ? 'Connexion…' : 'Connecting…',
@@ -835,6 +849,9 @@ function updatePill() {
     error: fr ? 'Voix indisponible' : 'Voice unavailable'
   }[phase]) || (state.busy ? (fr ? 'Préparation de la réponse…' : 'Preparing a reply…')
     : pausedTour ? (fr ? 'Visite en pause' : 'Tour paused') : '');
+  const presentationProgress = state.presentation.active && state.presentation.totalSteps
+    ? `${state.presentation.stepIndex}/${state.presentation.totalSteps}` : '';
+  if (presentationProgress) label = label ? `${label} · ${presentationProgress}` : (fr ? `Présentation ${presentationProgress}` : `Presentation ${presentationProgress}`);
   state.conversation = expanded ? 'expanded' : 'minimized';
   els.pill.dataset.state = phase;
   els.pill.dataset.compose = state.busy ? 'generating' : typing ? 'typing' : 'idle';
@@ -932,6 +949,12 @@ function updatePill() {
     els.pillResume.setAttribute('aria-label', text);
     els.pillResume.title = text;
   }
+  if (els.pillNextSection) {
+    els.pillNextSection.hidden = !presentation;
+    const text = fr ? 'Passer à la section suivante' : 'Skip section';
+    els.pillNextSection.setAttribute('aria-label', text);
+    els.pillNextSection.title = text;
+  }
   if (els.pillEnd) {
     els.pillEnd.hidden = !liveDock && !presentation;
     els.pillEnd.disabled = voice.stopping;
@@ -987,13 +1010,20 @@ function updateLegalCopy() {
   const presentationEntry = Boolean(state.presentationEntry);
   if (els.tourKicker) els.tourKicker.textContent = presentationEntry ? 'Nupa' : fr ? 'Visite vocale' : 'Voice tour';
   if (els.tourTitle) els.tourTitle.textContent = presentationEntry ? (fr ? 'Présentation' : 'Presentation') : fr ? 'Explorez avec Nupa.' : 'Explore with Nupa.';
-  if (els.presentationScopeLabel) {
-    els.presentationScopeLabel.hidden = !presentationEntry;
-    els.presentationScopeLabel.querySelector('span').textContent = fr ? 'Sujet de la présentation' : 'Presentation topic';
+  if (els.presentationFocusLabel) {
+    els.presentationFocusLabel.hidden = !presentationEntry;
+    els.presentationFocusLabel.querySelector('span').textContent = fr ? 'Élément à mettre en avant (facultatif)' : 'Emphasis (optional)';
     const choices = fr
-      ? ['Introduction rapide', 'À propos et Parcours', 'Ce projet', 'Personnalisée', 'Aperçu du portfolio', 'Portfolio complet']
-      : ['Quick introduction', 'About & Journey', 'This project', 'Personalized', 'Portfolio highlights', 'Complete portfolio'];
-    [...els.presentationScope.options].forEach((option, index) => { option.textContent = choices[index]; });
+      ? ['Visite équilibrée', 'Recrutement / adéquation', 'Conseil / affaires', 'IA appliquée / automatisation', 'Projets et processus', 'Vente et expérience commerciale']
+      : ['Balanced tour', 'Hiring / role fit', 'Consulting / business', 'Applied AI / automation', 'Projects and workflows', 'Sales and commercial'];
+    [...els.presentationFocus.options].forEach((option, index) => { option.textContent = choices[index]; });
+  }
+  if (presentationEntry) {
+    els.tourKicker.textContent = fr ? 'Visite complète' : 'Full portfolio tour';
+    els.tourTitle.textContent = fr ? 'Tout le portfolio, adapté à votre intérêt.' : 'The whole portfolio, adapted to your interest.';
+    els.tourLede.textContent = fr
+      ? 'Nupa couvre toutes les sections — profil, parcours, projets et contact — dans un ordre adapté à votre contexte.'
+      : 'Nupa covers every section — profile, journey, projects and Contact — in an order adapted to your context.';
   }
   if (els.presentationEstimate) els.presentationEstimate.hidden = !presentationEntry;
   if (presentationEntry) updatePresentationEstimate();
@@ -2455,7 +2485,7 @@ function showTourPanel() {
   els.tour.hidden = false;
   els.tourError.textContent = '';
   updatePill();
-  setTimeout(() => (state.presentationEntry ? els.presentationScope : els.tourStart)?.focus({ preventScroll: true }), 40);
+  setTimeout(() => (state.presentationEntry ? els.presentationFocus : els.tourStart)?.focus({ preventScroll: true }), 40);
 }
 
 function hideTourPanel() {
@@ -2471,26 +2501,23 @@ async function openPresentationChooser(entry = state.presentationEntry) {
     state.meta = meta;
     voice.allowance = meta.voiceAllowance || voice.allowance;
   } catch {}
-  const project = window.NourOS?.getStatus()?.context.project;
-  const current = els.presentationScope.querySelector('[value="current"]');
-  current.hidden = current.disabled = !project?.open;
-  els.presentationScope.value = project?.open ? 'current' : 'intro';
+  if (!els.presentationFocus.querySelector(`[value="${els.presentationFocus.value}"]`)) {
+    els.presentationFocus.value = 'balanced';
+  }
   updatePresentationEstimate();
   showTourPanel();
 }
 
 function updatePresentationEstimate() {
-  if (!els.presentationEstimate || !els.presentationScope || !state.presentationEntry) return;
-  const project = window.NourOS?.getStatus()?.context.project;
-  const selected = els.presentationScope.value;
-  const scope = selected === 'current' && project?.open ? `project:${project.id}` : selected;
-  const sourceScope = ['highlights', 'personalized'].includes(scope) ? 'all' : scope;
-  const sourceSteps = createPortfolioPresentation({ locale: state.locale, scope: sourceScope });
+  if (!els.presentationEstimate || !els.presentationFocus || !state.presentationEntry) return;
+  const focus = PRESENTATION_FOCUS[els.presentationFocus.value] || PRESENTATION_FOCUS.balanced;
+  const sourceSteps = createPortfolioPresentation({ locale: state.locale, scope: 'all' });
   const recentInterest = state.messages.filter(({ role }) => role === 'user').slice(-3).reverse()
     .map(({ content }) => content).join(' ');
-  const preferences = presentationProjectPreferences(recentInterest);
-  const steps = portfolioPresentationForScope(sourceSteps, scope, {
-    interest: recentInterest, caseStudyIds: preferences.projectIds, excludedProjectIds: preferences.excludedProjectIds
+  const combinedInterest = `${focus.text} ${recentInterest}`.trim();
+  const preferences = presentationProjectPreferences(combinedInterest);
+  const steps = fullPortfolioPresentation(sourceSteps, {
+    focus: combinedInterest, caseStudyIds: preferences.projectIds, excludedProjectIds: preferences.excludedProjectIds
   });
   const { minSeconds, maxSeconds } = estimatePresentationDuration(steps);
   const formatMinutes = (seconds) => Math.max(1, Math.ceil(seconds / 60));
@@ -2514,16 +2541,17 @@ function updatePresentationEstimate() {
 }
 
 async function startChosenPresentation(delivery) {
-  const selected = els.presentationScope.value;
-  const project = window.NourOS?.getStatus()?.context.project;
-  const scope = selected === 'current' && project?.open ? `project:${project.id}` : selected;
+  const focusKey = els.presentationFocus.value;
+  const focus = PRESENTATION_FOCUS[focusKey] || PRESENTATION_FOCUS.balanced;
   const entry = state.presentationEntry;
   state.presentationEntry = null;
   hideTourPanel();
   const started = delivery === 'voice'
     ? await startVoice({ openPanel: false })
     : await init({ silent: true, consentIntent: 'presentation' });
-  if (!started || !await startPortfolioPresentation(scope, { delivery, immediate: true })) {
+  if (!started || !await startPortfolioPresentation('all', {
+    delivery, immediate: true, focus: focus.text, focusTags: focus.tags, focusAudience: focus.audience, focusKey
+  })) {
     state.presentationEntry = entry;
     showTourPanel();
     els.tourError.textContent = state.voiceError || (state.locale === 'fr'
@@ -3028,8 +3056,15 @@ async function handlePresentationControl(action, { guideVisuals = true } = {}) {
   const status = window.NourOS;
   if (!status) return;
   const tour = voice.portfolioTour;
-  if (tour && ['previous', 'next'].includes(action)) {
-    const index = tour.index + (action === 'next' ? 1 : -1);
+  if (tour && ['previous', 'next', 'next-section'].includes(action)) {
+    let index;
+    if (action === 'next-section') {
+      const section = tour.steps[tour.index]?.section;
+      index = tour.index + 1;
+      while (index < tour.steps.length && tour.steps[index]?.section === section) index += 1;
+    } else {
+      index = tour.index + (action === 'next' ? 1 : -1);
+    }
     if (index < 0) return;
     if (index >= tour.steps.length) {
       if (tour.delivery === 'text') {
@@ -3503,7 +3538,8 @@ function tourContinuitySnapshot(tour) {
     index: tour.index,
     caseStudyIds: tour.caseStudyIds || [],
     excludedProjectIds: [...(tour.excludedProjectIds || [])],
-    interestTags: [...(tour.interestTags || [])]
+    interestTags: [...(tour.interestTags || [])],
+    focus: tour.focus || ''
   };
 }
 
@@ -3588,6 +3624,7 @@ async function restorePortfolioTour() {
     excludedProjectIds: new Set(projectIds(snapshot.excludedProjectIds)),
     presented: new Set(snapshot.presentedIds.filter((id) => available.has(id))),
     interestTags: new Set(snapshot.interestTags),
+    focus: snapshot.focus || '',
     index,
     finishing: false,
     delivery: 'text',
@@ -3755,27 +3792,30 @@ function beginNarrationCues(projectId, nodeId = null, _stepIndex = 0, phase = ''
 }
 
 async function startPortfolioPresentation(scope = 'all', { toolInitiated = false, immediate = false, startNodeId,
-  delivery = voiceIsActive() ? 'voice' : 'text' } = {}) {
+  delivery = voiceIsActive() ? 'voice' : 'text', focus = '', focusTags = [], focusAudience = null, focusKey = 'balanced' } = {}) {
   state.presentationContactOffered = false;
   const epoch = aiActionEpoch;
   const locale = resolveConversationLocale({ message: voice.userText || '', previous: state.conversationLocale, server: state.locale });
   const recent = state.messages.filter(({ role }) => role === 'user').slice(-3).reverse().map(({ content }) => content);
   const currentMessage = voice.pendingTyped?.attempt.message || voice.userText;
-  const interest = currentMessage || [...recent].reverse().join(' ');
-  const interestTags = new Set([...recent, currentMessage].flatMap(explicitInterestTags));
+  const fullTour = !scope.startsWith('project:');
+  const effectiveScope = fullTour ? 'all' : scope;
+  const interest = [focus, currentMessage, ...[...recent].reverse()].filter(Boolean).join(' ');
+  const interestTags = new Set([...focusTags, ...[...recent, currentMessage].flatMap(explicitInterestTags)]);
   const walkthrough = /\b(step[- ]by[- ]step|node by node|étape par étape|nœud par nœud)\b/i.test(interest);
-  const sourceScope = ['highlights', 'personalized'].includes(scope) ? 'all' : scope;
-  const sourceSteps = createPortfolioPresentation({ locale, scope: sourceScope, interest });
-  const priority = ['all', 'projects', 'highlights', 'personalized'].includes(scope) && [currentMessage, ...recent].find((message) => {
+  const sourceSteps = createPortfolioPresentation({ locale, scope: effectiveScope, interest });
+  const priority = fullTour && [currentMessage, focus, ...recent].find((message) => {
     if (!message || classifyReceptionistIntent(message)) return false;
     const preferences = presentationProjectPreferences(message);
     return preferences.projectIds.length || preferences.excludedProjectIds.length;
   });
   const preferences = priority ? presentationProjectPreferences(priority) : { projectIds: [], excludedProjectIds: [] };
   const caseStudyIds = preferences.projectIds;
-  const steps = portfolioPresentationForScope(sourceSteps, scope, {
-    startNodeId, walkthrough, caseStudyIds, excludedProjectIds: preferences.excludedProjectIds, interest
-  });
+  const steps = fullTour
+    ? fullPortfolioPresentation(sourceSteps, { focus: interest, caseStudyIds, excludedProjectIds: preferences.excludedProjectIds })
+    : portfolioPresentationForScope(sourceSteps, effectiveScope, {
+      startNodeId, walkthrough, caseStudyIds, excludedProjectIds: preferences.excludedProjectIds, interest
+    });
   const status = window.NourOS;
   if (!steps.length || !status) return false;
   if (delivery === 'voice' && !voiceIsActive()) return false;
@@ -3783,10 +3823,10 @@ async function startPortfolioPresentation(scope = 'all', { toolInitiated = false
   cancelPresentationContinuation();
   discardPortfolioTour({ clearSaved: true });
   let resolveReady;
-  const tour = { scope, locale, steps, sourceSteps, caseStudyIds, priority: priority ? recapPriority(priority) : '',
+  const tour = { scope: effectiveScope, focus, focusKey, locale, steps, sourceSteps, caseStudyIds, priority: priority ? recapPriority(priority) : '',
     excludedProjectIds: new Set(preferences.excludedProjectIds),
     presented: new Set(), interestTags, index: 0, finishing: false, delivery, interested: hasPresentationInterest(interest) || interestTags.size > 0,
-    audience: presentationAudience(interest),
+    audience: focusAudience || presentationAudience(interest),
     needsOpeningPrompt: !toolInitiated, ready: new Promise((resolve) => { resolveReady = resolve; }), readyState: false };
   voice.portfolioTour = tour;
   voice.autoPresentation = delivery === 'voice';
@@ -3794,7 +3834,7 @@ async function startPortfolioPresentation(scope = 'all', { toolInitiated = false
   voice.autoStartedAt = Date.now();
   voice.continuationCount = 0;
   state.presentation = { active: true, projectId: null, nodeId: null, paused: false,
-    stepIndex: 1, totalSteps: steps.length, label: locale === 'fr' ? 'Visite du portfolio' : 'Portfolio tour', kind: 'portfolio' };
+    stepIndex: 1, totalSteps: steps.length, label: locale === 'fr' ? 'Visite complète du portfolio' : 'Full portfolio tour', kind: 'portfolio' };
   persistPortfolioTour(tour);
   try {
     const result = await status.applyPresentationAction?.({ type: 'presentationStart', totalSteps: steps.length, label: state.presentation.label });

@@ -14,10 +14,11 @@ test('prepared surfaces get one audible-boundary pointer only while rendered', (
     [{ type: 'pointToElement', targetId: 'journey-chapter:sales' }]);
 });
 
-test('the shared portfolio tour covers About, Brain, all Journey chapters and each of five projects in both locales', () => {
+test('the shared portfolio tour covers About, Brain, all Journey chapters, five projects and Contact in both locales', () => {
   const plans = new Map(['en', 'fr'].map((locale) => [locale, createPortfolioPresentation({ locale })]));
   for (const [locale, steps] of plans) {
-    assert.equal(steps.length, 31);
+    assert.equal(steps.length, 32);
+    assert.equal(steps.at(-1).id, 'contact');
     assert.deepEqual(createPortfolioPresentation({ locale, scope: 'me' }).map(({ id }) => id), ['me:intro']);
     assert.deepEqual(createPortfolioPresentation({ locale, scope: 'brain' }).map(({ id }) => id),
       ['brain:thinking', 'brain:work', 'brain:direction']);
@@ -32,7 +33,7 @@ test('the shared portfolio tour covers About, Brain, all Journey chapters and ea
       assert.ok(step.targetId);
       if (step.projectId && step.navigation) assert.equal(step.navigation.route, `/projects/${step.projectId}`);
       const numbered = portfolioStepPrompt(step, { locale, progress: index + 1, total: steps.length });
-      assert.ok(numbered.startsWith(`[Portfolio presentation segment ${index + 1}/31:`), `${locale} ${step.id} has ordered progress`);
+      assert.ok(numbered.startsWith(`[Portfolio presentation segment ${index + 1}/32:`), `${locale} ${step.id} has ordered progress`);
       assert.match(numbered, locale === 'fr' ? /Speak in French/ : /Speak in English/);
       const opening = portfolioStepPrompt(step, { locale, progress: 1, total: steps.length, opening: true });
       assert.match(opening, locale === 'fr' ? /French/ : /English/);

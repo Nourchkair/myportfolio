@@ -29,7 +29,9 @@ const summaries = {
   knowledge: ['Nour worked on the knowledge structure, onboarding, chat, playbooks and organizational memory.',
     'Nour a travaillé sur la structure des connaissances, l’accueil des utilisateurs, le clavardage, les guides et la mémoire organisationnelle.'],
   safiy: ['Nour worked on the knowledge and release layers of Safiy-Agent, building on the open-source Meeting Transcriber project.',
-    'Nour a travaillé sur les connaissances et la mise en service de Safiy-Agent, en s’appuyant sur le projet libre Meeting Transcriber.']
+    'Nour a travaillé sur les connaissances et la préparation du lancement de Safiy-Agent, en s’appuyant sur le projet libre Meeting Transcriber.'],
+  contact: ['Nour is open to career opportunities, consulting engagements and conversations across business, sales and technology. LinkedIn is the best channel for roles and consulting; the résumé is available from Contact.',
+    'Nour est ouvert aux occasions de carrière, aux mandats de conseil et aux échanges en affaires, en vente et en technologie. LinkedIn est le meilleur canal pour les rôles et le conseil; le CV est disponible dans la section Contact.']
 };
 
 export function presentationSummary(key, locale) {

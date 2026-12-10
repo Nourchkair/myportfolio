@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  createPortfolioPresentation, personalizePresentation, portfolioPresentationForScope, portfolioRecap, presentationControlFor,
-  prioritizePresentationSteps, projectConnection, shortPortfolioPresentation
+  createPortfolioPresentation, fullPortfolioPresentation, personalizePresentation, portfolioPresentationForScope, portfolioRecap,
+  presentationControlFor, prioritizePresentationSteps, projectConnection, shortPortfolioPresentation
 } from '../../src/ai-nour/portfolio-presentation.js';
 import { presentationProjectPreferences, rankPresentationProjects } from '../../src/ai-nour/project-fit.js';
 import { presentationAudience, presentationCheckIn, presentationContactChoice, presentationNextSteps } from '../../src/ai-nour/presentation-copy.js';
@@ -41,12 +41,14 @@ test('named scopes are complete, highlights are explicit, and check-ins leave ti
   for (const locale of ['en', 'fr']) {
     const source = createPortfolioPresentation({ locale });
     const complete = portfolioPresentationForScope(source, 'all');
-    assert.equal(complete.length, 36);
+    assert.equal(complete.length, 37);
+    assert.equal(complete.at(-1).id, 'contact');
+    assert.equal(complete.at(-1).section, 'contact');
     assert.deepEqual(complete.filter(({ id }) => id.startsWith('journey:')).map(({ id }) => id.split(':')[1]),
       ['entry', 'sales', 'commercial', 'education', 'technology', 'direction']);
     assert.deepEqual([...new Set(complete.filter(({ projectId }) => projectId).map(({ projectId }) => projectId))],
       ['acquisition', 'h2ops', 'communications', 'knowledge', 'safiy']);
-    assert.equal(createPortfolioPresentation({ locale, scope: 'personalized' }).length, 31);
+    assert.equal(createPortfolioPresentation({ locale, scope: 'personalized' }).length, 32);
     for (const projectId of ['acquisition', 'h2ops', 'communications', 'knowledge', 'safiy']) {
       assert.ok(complete.some(({ id }) => id === `project:${projectId}:flow`), `${locale} includes ${projectId} workflow`);
       assert.deepEqual(complete.filter(({ projectId: id }) => id === projectId).map(({ id }) => id),
@@ -184,6 +186,22 @@ test('the recap links only to presented work and the related case explains its d
     tour.presented.add(id);
   }
   assert.doesNotMatch(portfolioRecap(tour).content, /Not covered at your request: Dispatch|Remaining sections for Dispatch skipped/);
+});
+
+test('the full portfolio presentation keeps every section and personalizes order without omission', () => {
+  const source = createPortfolioPresentation();
+  const full = fullPortfolioPresentation(source, {
+    focus: 'applied AI automation', caseStudyIds: ['knowledge', 'safiy']
+  });
+  assert.equal(full.length, 37);
+  assert.deepEqual([...new Set(full.map(({ section }) => section))],
+    ['profile', 'journey', 'projects', 'project:knowledge', 'project:safiy', 'project:acquisition', 'project:h2ops', 'project:communications', 'contact']);
+  assert.equal(full[0].id, 'me:intro');
+  assert.equal(full.at(-1).id, 'contact');
+  assert.deepEqual([...new Set(full.filter(({ projectId }) => projectId).map(({ projectId }) => projectId))],
+    ['knowledge', 'safiy', 'acquisition', 'h2ops', 'communications']);
+  assert.equal(presentationControlFor('Skip to the next section.'), 'next-section');
+  assert.equal(presentationControlFor('Passez à la section suivante.'), 'next-section');
 });
 
 test('voice-duration estimates scale with the selected itinerary and handle empty plans', () => {

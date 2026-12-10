@@ -11,7 +11,7 @@
 |---|---|---|
 | **P1 — Current state** | **COMPLETE** | No remaining P1 gate recorded. Preserve its dated evidence as a baseline, not a claim about later production state. |
 | **P2 — Conversation reliability** | **IN PROGRESS; owner-run testing deferred** | Owner runs the local provider/device checklist with verified spend controls; record latency, failures, interruption/recovery and safety evidence. |
-| **P3 — Presentation/context** | **IN PROGRESS; local gates pass; voice deferred** | G3.1/G3.2 pass locally; G3.3/G3.4 close only after owner-run P2 voice/device acceptance. P3.04/P3.06 model/voice timing subcases remain deferred. |
+| **P3 — Presentation/context** | **IN PROGRESS; local gates pass; voice deferred** | One full 37-step tour with optional emphasis and skip-section now replaces the old scopes. G3.1/G3.2 pass locally; G3.3/G3.4 close only after owner-run P2 voice/device acceptance. |
 | **P4 — Professional content/evidence** | **COMPLETE** | Owner confirmed the metrics and contribution boundaries, approved the case study and illustrative covers, and confirmed the “developed and deployed” Nupa wording. |
 | **P5 — Visitor experience** | **COMPLETE — local browser scope** | Recap copy/download, active-tour reload/resume, desktop/mobile deep links and accessibility-source checks pass. Voice-exhaustion presentation continuation is deferred with P2. |
 | **P6 — Contact/operations** | **COMPLETE — owner-accepted source/isolated scope** | Restricted production capabilities remain off; OAuth/counsel/activation decisions are separate operational boundaries. |
@@ -49,13 +49,13 @@ P4 now has owner-approved metrics, contribution boundaries, a public-safe Nupa c
 
 **P2:** the owner has deferred this to a local test using [`phase-02-owner-test-checklist.md`](phase-02-owner-test-checklist.md). When run, use the verified provider window/controls, capture sample size, outcome/failure categories, endpoint configuration, speech-end-to-audible latency p50/p95/worst, and measured spend. Compare endpoint configurations without changing production flags. Do not treat local Worker latency as provider latency or Worker-side estimates as a provider-enforced spend cap. Until the results are recorded, P2 remains open.
 
-**P3:** local G3.1/G3.2 acceptance is complete with a 63-case held-out evaluation and all thresholds passing. Reconfirm the remaining voice-dependent G3.3/G3.4 evidence during the owner-run P2 session; no further deterministic/local P3 implementation is outstanding.
+**P3:** local G3.1/G3.2 acceptance is complete with a 63-case held-out evaluation and all thresholds passing. The public contract is now one full, personalized 37-step tour with optional emphasis and skip-section controls. Reconfirm the remaining voice-dependent G3.3/G3.4 evidence during the owner-run P2 session; no further deterministic/local P3 implementation is outstanding.
 
 **Exit:** all applicable G2 and G3 gates pass with correlated traces and an exact candidate SHA, or remain explicitly blocked with an owner action. Do not close voice-dependent gates based on headless mocks.
 
 ### 4. P5 is complete locally; retain its evidence
 
-P5 now verifies recap copy/download, recap reload, active text-tour reload/resume, desktop legacy aliases and mobile Quick View/case-study routes. P4-approved content is in use. Voice-exhaustion presentation continuation is the only deferred subcase and is covered by the owner-run P2 checklist. Any future accessibility/device finding should be logged under P7 rather than reopening P5 without a defect.
+P5 now verifies the one full-tour entry, optional emphasis, section skip/progress, recap copy/download, recap reload, active text-tour reload/resume, desktop legacy aliases and mobile Quick View/case-study routes. P4-approved content is in use. Voice-exhaustion presentation continuation is the only deferred subcase and is covered by the owner-run P2 checklist. Any future accessibility/device finding should be logged under P7 rather than reopening P5 without a defect.
 
 ### 5. P6 is complete; preserve activation boundaries
 

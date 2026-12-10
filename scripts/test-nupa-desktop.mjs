@@ -750,8 +750,11 @@ try {
   const pause = dock.locator('[data-ainour="presentation-pause"]');
   const resume = dock.locator('[data-ainour="presentation-resume"]');
   assert.equal(await page.locator('[data-presentation-control]').count(), 0);
+  assert.equal(await pause.evaluate((button) => button.nextElementSibling?.dataset.ainour), 'presentation-resume');
   assert.equal(await pause.evaluate((button) =>
-    button.nextElementSibling?.nextElementSibling?.dataset.ainour), 'end-live');
+    button.nextElementSibling?.nextElementSibling?.dataset.ainour), 'presentation-next-section');
+  assert.equal(await pause.evaluate((button) =>
+    button.nextElementSibling?.nextElementSibling?.nextElementSibling?.dataset.ainour), 'end-live');
   await pause.click();
   await dockState('presentation', 'paused');
   await visible(dock.getByText(/Tour paused/));
@@ -956,17 +959,18 @@ try {
   assert.match(await page.locator('[data-me-brain]').innerText(), /^Ma réflexion/i);
   if (process.env.NUPA_BROWSER_SMOKE !== '1') {
   await page.locator('#aboutView [data-nupa-presentation]').click();
-  const presentation = page.getByRole('dialog', { name: 'Présentation' });
+  const presentation = page.locator('#ainourTour');
   await visible(presentation);
   const durationEstimate = await presentation.locator('#ainourPresentationEstimate').innerText();
   assert.match(durationEstimate, /minutes?/i, 'The chooser should show a duration estimate');
-  await presentation.getByLabel('Sujet de la présentation').selectOption('career');
+  assert.match(await presentation.locator('#ainourTourTitle').innerText(), /portfolio/i,
+    'The chooser should advertise the full portfolio tour');
   await presentation.getByRole('button', { name: 'Utiliser le texte' }).click();
   await hidden(presentation);
   await visible(resume);
   await visible(thread.getByText(/présentation interactive du portfolio de Nour/i).last());
   await resume.click();
-  await wait(() => window.NourOS?.getStatus().route.startsWith('/journey/'));
+  await wait(() => window.NourOS?.getStatus().route === '/me/brain');
   await dock.getByRole('button', { name: 'Terminer la présentation' }).click();
   await hidden(resume);
   await visible(panel);
@@ -975,32 +979,24 @@ try {
   await page.evaluate(() => { location.hash = '#/me'; });
   await wait(() => window.NourOS?.getStatus().route === '/me');
   await page.locator('#aboutView [data-nupa-presentation]').click();
-  await presentation.getByLabel('Sujet de la présentation').selectOption('all');
+  await presentation.getByLabel('Élément à mettre en avant (facultatif)').selectOption('ai');
   await presentation.getByRole('button', { name: 'Utiliser le texte' }).click();
+  await visible(resume);
+  await wait(() => window.NourOS?.getStatus().route === '/me');
+  assert.match(await dock.locator('#ainourPillLabel').innerText(), /1\/37/,
+    'The dock should show presentation progress');
+  const skipSection = dock.getByRole('button', { name: 'Passer à la section suivante' });
+  await visible(skipSection);
+  await skipSection.click();
+  await wait(() => window.NourOS?.getStatus().route === '/journey/entry');
+  await skipSection.click();
+  await wait(() => window.NourOS?.getStatus().route === '/projects');
   await resume.click();
-  await visible(thread.getByText(/utile à explorer/).last());
-  await input.fill('L’automatisation des processus internes m’intéresse.');
-  await input.press('Enter');
-  await wait(() => window.NourOS?.getStatus().route === '/projects/knowledge').catch(async (error) => {
-    const state = await page.evaluate(() => ({
-      route: window.NourOS?.getStatus().route,
-      conversation: document.querySelector('#ainourPill')?.dataset.conversation,
-      messages: [...document.querySelectorAll('.ainour-msg')].slice(-4).map((message) => message.textContent)
-    }));
-    throw new Error(`${error.message}; interest journey state: ${JSON.stringify(state)}; ${errors.join(' | ')}`);
-  });
-  await visible(thread.getByText(/rejoint votre intérêt/).last());
+  await wait(() => window.NourOS?.getStatus().route === '/projects/knowledge');
   await resume.click();
   await visible(thread.getByText(/Le défi d’affaires/).last());
   await resume.click();
   await visible(thread.getByText(/La contribution de Nour/).last());
-  await resume.click();
-  await visible(thread.getByText(/La valeur commerciale/).last());
-  await resume.click();
-  await wait(() => window.NourOS?.getStatus().route === '/projects/knowledge/flow');
-  await resume.click();
-  await wait(() => window.NourOS?.getStatus().route === '/projects/safiy');
-  await visible(thread.getByText(/B\.R\.A\.I\.N\. vise à .*Safiy-Agent vise plutôt à/).last());
   await dock.getByRole('button', { name: 'Terminer la présentation' }).click();
   const recap = thread.locator('.ainour-msg').filter({ hasText: 'Récapitulatif personnalisé' }).last();
   await visible(recap).catch(async (error) => {
@@ -1053,7 +1049,6 @@ try {
   await page.evaluate(() => { location.hash = '#/me'; });
   await wait(() => window.NourOS?.getStatus().route === '/me');
   await page.locator('#aboutView [data-nupa-presentation]').click();
-  await presentation.getByLabel('Sujet de la présentation').selectOption('highlights');
   await presentation.getByRole('button', { name: 'Utiliser le texte' }).click();
   await visible(resume);
   await resume.click();
@@ -1104,12 +1099,13 @@ try {
   assert.ok(overviewClearance.length > 3);
   assert.ok(overviewClearance.every(({ gap }) => gap >= 0), JSON.stringify(overviewClearance));
   await page.locator('#project [data-nupa-presentation]').click();
+  await visible(presentation);
+  assert.match(await presentation.locator('#ainourTourTitle').innerText(), /portfolio/i);
   await presentation.getByRole('button', { name: 'Utiliser le texte' }).click();
   await visible(page.locator('.ai-text-highlight').first());
-  for (let step = 0; step < 4; step++) await resume.click();
-  await wait(() => window.NourOS?.getStatus().route === '/projects/h2ops/flow' &&
-    document.querySelector('#projectFlow')?.dataset.view === 'map' && document.querySelector('#projectFlow .ai-flow-trace'));
-  await visible(page.locator('.ai-pres-cursor:not([hidden]) .ai-pres-pointer'));
+  await visible(resume);
+  await wait(() => window.NourOS?.getStatus().route === '/me' &&
+    window.NourOS.getPresentationState()?.presentation?.active === true);
   await dock.getByRole('button', { name: 'Terminer la présentation' }).click();
   const verifiedDestinations = await page.evaluate(async () => {
     const { executePortfolioAction } = await import('/src/ai-nour/portfolio-actions.js');

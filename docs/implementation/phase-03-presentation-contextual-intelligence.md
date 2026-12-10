@@ -44,7 +44,7 @@ At `43914dce19820c71e418b179358de2f61749bd5c`:
 ## Planned implementation areas
 
 1. Preserve one shared action executor; complete the destination/view/target and visitor-revision failure matrix.
-2. Define honest scope contracts and a scope coverage matrix. Separate a truthful highlight itinerary from comprehensive Complete portfolio coverage.
+2. Define one honest full-portfolio tour contract: every section, personalized order/emphasis, no standalone scope shortcuts.
 3. Make presentation adaptation replace/reorder only the remaining itinerary while preserving completed steps and exclusions.
 4. Improve grounded multi-section professional explanations without fabricating facts or adding a model call to every turn.
 5. Extend interruption, manual-browse, skip/revisit, pause/resume, conclusion and text-fallback tests around the existing presentation controller.
@@ -52,21 +52,21 @@ At `43914dce19820c71e418b179358de2f61749bd5c`:
 
 ## Candidate implementation and local evidence
 
-The local implementation checkpoint `02df05d` changes the scope selector and controller as follows:
+### Current owner revision — 2026-12-10
 
-| Scope | Candidate itinerary | Local evidence |
+The presentation UI has **one mode: the full portfolio tour**. The old Quick introduction, About & Journey, This project, Personalized and Portfolio highlights entries are removed from the chooser. A single optional emphasis select (Balanced, Hiring, Consulting, Applied AI, Projects, Sales) changes order/emphasis only; it never removes a section.
+
+| Current tour contract | Itinerary | Evidence |
 |---|---|---|
-| Quick introduction | 4 steps | Concise English/French source, tested |
-| About & Journey | 7 steps: intro plus all 6 Journey chapters | Tested against localized source |
-| This project | 5 overview steps; step-by-step adds the workflow summary and every registered flow node | Both normal and complete node coverage tested |
-| Personalized | Up to 2 interest-ranked projects with profile context; falls back to the named 7-step highlights itinerary before a clear fit is available | Source-backed project facts; local scope tests |
-| Portfolio highlights | 7 steps | Explicitly distinct from Complete |
-| Projects | 26 steps: selected-work intro and 5 entries for each of all 5 projects | Bilingual five-project coverage tested |
-| Complete portfolio | 36 steps: profile/Brain/Journey and all 5 project overview, challenge, contribution, value and workflow segments | Bilingual source IDs, all six Journey chapters and project ordering tested |
+| Full portfolio tour | 37 expanded steps: profile/Brain, all six Journey chapters, Selected Work, all five project overview/challenge/contribution/value/workflow segments, and Contact | Bilingual source IDs, full-section assertions, focus ordering, browser skip-section/progress and 37-step continuity tests |
 
-Workflow overviews are placed after the related project overview facts so contribution/value cues do not point at a workflow route where their targets are hidden. Project challenge/value segments now include all localized source bullets (within the existing 1,500-character fact bound). Complete presentations retain all projects while reordering only the remaining project groups. Focused presentations can pivot to newly ranked work without replaying the visited prefix; explicit project exclusions remove upcoming segments, and recap wording distinguishes entirely uncovered projects from remaining sections skipped after partial coverage. No professional facts or evidence were added.
+The introduction is the opening step of this tour, not a standalone mode. Focus/interest reorders projects and Journey emphasis while preserving full coverage. Explicit project exclusions remain an explicit visitor opt-out. The dock shows step progress and a **Skip section** control; pause/resume, next/previous, end and text fallback remain available. Project-specific explanations remain contextual actions rather than public presentation scopes.
 
-The chooser now distinguishes Personalized, Portfolio highlights and Complete portfolio. It computes an approximate voice-duration range from segment count, a brief opening, check-ins and transition pauses, and refreshes the available-voice status from the read-only `/api/meta` route when opening the chooser. The reported availability can still change before voice starts. The existing voice-end resume path retains the current tour object and its cursor, priority, presented set and exclusions when switching to text; this is a local code-path observation, not integrated interruption/device acceptance.
+The historical checkpoint `02df05d` previously exposed seven scopes; that compatibility implementation remains internal for old continuity records and contextual project actions, but it is no longer the public presentation contract.
+
+Workflow overviews are placed after the related project overview facts so contribution/value cues do not point at a workflow route where their targets are hidden. Project challenge/value segments include all localized source bullets (within the existing 1,500-character fact bound). Full presentations retain all projects while reordering only the remaining project groups. The recap distinguishes entirely uncovered projects from remaining sections skipped after partial coverage. No professional facts or evidence were added.
+
+The chooser computes an approximate voice-duration range from the full itinerary, a brief opening, check-ins and transition pauses, and refreshes the available-voice status from the read-only `/api/meta` route when opening. The reported availability can still change before voice starts. The existing voice-end resume path retains the current tour object and its cursor, focus, priority, presented set and exclusions when switching to text; this is a local code-path observation, not integrated interruption/device acceptance.
 
 The shared action executor now has a 73-case deterministic matrix across registered section, Journey, project-card, project overview, workflow and workflow-node destinations, plus tests for wrong views, missing rendered targets and visitor cancellation. Existing bilingual visual-intent regression coverage includes 200 inputs generated from 20 seed pairs with punctuation variants; this is regression coverage, **not** the held-out evaluation required by G3.2.
 
@@ -75,7 +75,8 @@ The shared action executor now has a 73-case deterministic matrix across registe
 - `npm test`: **310/310** root build/validation checks passed.
 - `npm --prefix ai-nour test`: **270/270** Worker tests passed (including nested subtests).
 - Focused action, presentation, visual-intent and narration-segment tests: **21/21**.
-- Local desktop browser smoke: the static localhost preview rendered with no console errors; all six scope options and the polite live estimate node were present in the mounted DOM. The API override was pinned to an unused loopback port, no non-local request occurred, and consent was left untouched, so the chooser was not opened.
+- Local desktop browser smoke (historical 02df05d checkpoint): the static localhost preview rendered with no console errors; all six old scope options and the polite live estimate node were present in the mounted DOM.
+- Current owner revision (2026-12-10): the chooser exposes one **Full portfolio tour**, an optional emphasis select, and no standalone scope list. The 37-step tour, focus ordering, skip-section/progress, full-section coverage and recap continuity pass in the extended desktop mock.
 - No Gemini/provider request, browser/device voice session, acoustic acceptance or production action was performed.
 
 ## Evidence boundary
@@ -90,14 +91,14 @@ Phase 3’s local deterministic and browser evidence is now complete; only provi
 - The one fit miss is `en-internal-automation`: expected `knowledge` + `safiy`, actual `knowledge`. It is recorded rather than hidden; the category rate still exceeds the provisional 90% threshold.
 - A real gap was fixed for contribution questions: “What did Nour do on the dispatch project?” now moves to the project instead of staying conversational. The `what did/ has` substantive pattern and contribution targeting were extended.
 - The communications presentation summary now says **release preparation**, matching the Phase 4-approved project and résumé boundary.
-- Focused action/presentation/intent/continuity/retrieval tests passed **29/29**. Root validation passed **388/388**; Worker tests passed **293/293**.
-- Extended desktop mock coverage now verifies recap copy/download, active-tour reload/resume, duration estimate visibility, legacy aliases, and all registered destinations. Mobile portfolio checks verify Quick View and case-study routes; mobile workflows pass 30 project/profile cases. Axe remains 0 violations with 112 contrast findings marked `incomplete`.
+- Focused action/presentation/intent/continuity/retrieval tests pass. Root validation passes **388/388**; Worker tests pass **294/294**.
+- Extended desktop mock coverage verifies the one full tour, optional focus, skip-section/progress, recap copy/download, active-tour reload/resume, legacy aliases and all registered destinations. Mobile portfolio checks verify Quick View and case-study routes; mobile workflows pass 30 project/profile cases. Axe remains 0 violations with 112 contrast findings marked `incomplete`.
 
 ### Gate update
 
 - **G3.1 — PASS (local controlled tests):** shared-executor matrix, wrong-view/missing-target/cancellation cases, 67 browser destinations and explicit no-move cases pass.
 - **G3.2 — PASS (local held-out rules):** all provisional thresholds met on 63 new cases; the result remains deterministic/local, not a provider/model evaluation.
-- **G3.3 — PARTIAL / VOICE DEFERRED:** scope coverage, pivots, exclusions, skip/resume and text continuity pass locally. Real voice-to-text transition remains deferred with P2 owner testing.
+- **G3.3 — PARTIAL / VOICE DEFERRED:** one full 37-step tour covers every section; focus ordering, exclusions, skip-section, pause/resume and text continuity pass locally. Real voice-to-text transition remains deferred with P2 owner testing.
 - **G3.4 — DEFERRED with P2:** native speech limitations and real-provider progression cannot be established from mocks.
 
 ## Phase record
@@ -105,7 +106,7 @@ Phase 3’s local deterministic and browser evidence is now complete; only provi
 - Start date / baseline: 2026-12-09 / `43914dce19820c71e418b179358de2f61749bd5c`
 - Task status: P3.01–P3.03, P3.05 and the local parts of P3.04/P3.06 are complete; provider/device speech acceptance remains deferred. P3.06 duration estimates and text reload/resume are locally verified; provider allowance timing remains part of P2.
 - Gate outcomes: G3.1 and G3.2 pass at the documented local/held-out scope. G3.3 is partial with real voice-to-text deferred. G3.4 is deferred with P2. No voice-dependent gate is claimed from mocks alone.
-- Latest local commands: `npm run validate` (388/388); `npm --prefix ai-nour test` (293/293); focused Phase 3/presentation/continuity/retrieval tests (29/29); `npm run evaluate:phase3-intents` (63 cases, thresholds pass); extended desktop and mobile route/browser checks pass.
-- Candidate implementation checkpoint: `02df05d`; local P3/P5 acceptance checkpoint `66d8205dfc232da4dba5da1a8ee6890daa1180ef`. Not pushed.
+- Latest local commands: `npm run validate` (388/388); `npm --prefix ai-nour test` (294/294); focused Phase 3/presentation/continuity/retrieval tests pass; `npm run evaluate:phase3-intents` (63 cases, thresholds pass); extended desktop and mobile route/browser checks pass.
+- Candidate implementation checkpoint: `02df05d`; local P3/P5 acceptance checkpoint `66d8205`; one-tour revision is committed locally. Not pushed.
 - Phase 2 dependency: G2.1–G2.3 remain deferred to owner-run local testing; G3.3/G3.4 voice portions remain deferred with them.
 - Phase 4: complete with owner-approved facts/case study.

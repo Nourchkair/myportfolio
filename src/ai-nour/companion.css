@@ -807,7 +807,8 @@ a.ainour-action-chip:focus-visible { color: #fff; text-decoration: underline; }
 .ainour-dock-entry { order: 1; }
 .ainour-pill-action[data-ainour="mode-text"] { order: 3; }
 .ainour-pill-action:is([data-ainour="presentation-pause"], [data-ainour="presentation-resume"]) { order: 4; }
-.ainour-pill-action[data-ainour="end-live"] { order: 5; }
+.ainour-pill-action[data-ainour="presentation-next-section"] { order: 5; }
+.ainour-pill-action[data-ainour="end-live"] { order: 6; }
 
 /* On phones, keep the input pill simple and place live controls beside it. */
 @media (pointer: coarse), (max-width: 760px), (max-width: 1000px) and (max-height: 500px) {
@@ -893,7 +894,7 @@ a.ainour-action-chip:focus-visible { color: #fff; text-decoration: underline; }
     padding:0;
     font-size: 0;
   }
-  .ainour-pill .ainour-pill-action[data-ainour="end-live"] { order: 5; }
+  .ainour-pill .ainour-pill-action[data-ainour="end-live"] { order: 6; }
   .ainour-pill .ainour-pill-action[data-ainour="mode-voice"] { order: 2; }
   .ainour-pill .ainour-pill-action[data-ainour="mode-text"] { order: 3; }
   .ainour-pill .ainour-pill-end span { display:none; }
@@ -1420,12 +1421,12 @@ a.ainour-action-chip:focus-visible { color: #fff; text-decoration: underline; }
   }
 }
 
-#ainourPresentationScopeLabel:not([hidden]) {
+#ainourPresentationFocusLabel:not([hidden]) {
   display: grid;
   gap: 5px;
   margin-block: 10px;
 }
-#ainourPresentationScope {
+#ainourPresentationFocus {
   min-height: 42px;
   color-scheme: dark;
   background: #1e282f;
