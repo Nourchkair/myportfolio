@@ -239,7 +239,7 @@ function mountCss() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=58', import.meta.url).href;
+  link.href = new URL('./companion.css?v=59', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
@@ -2262,6 +2262,21 @@ function renderThread({ forceScroll = false } = {}) {
         }
         item.append(links);
       }
+      if (message.sourceLink?.route) {
+        const links = document.createElement('div');
+        links.className = 'ainour-actions';
+        const link = document.createElement('a');
+        link.className = 'ainour-action-chip ainour-source-link';
+        link.href = `#${message.sourceLink.route}`;
+        link.textContent = message.sourceLink.label
+          || (state.locale === 'fr' ? 'Ouvrir dans le portfolio' : 'Open in portfolio');
+        if (message.sourceLink.title) link.title = message.sourceLink.title;
+        link.addEventListener('click', (event) => {
+          if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) closePanel();
+        });
+        links.append(link);
+        item.append(links);
+      }
       if (message.actions?.length) {
         const actions = document.createElement('div');
         actions.className = 'ainour-actions';
@@ -2418,7 +2433,8 @@ async function loadSession({ consentIntent = 'panel' } = {}) {
     state.messages = (data.session.messages || []).map((message) => ({
       role: message.role,
       content: message.content,
-      actions: message.meta?.actions || []
+      actions: message.meta?.actions || [],
+      sourceLink: message.meta?.sourceLink || null
     }));
     restoreSavedRecap();
     const latestUser = data.session.messages?.findLast((message) => message.role === 'user');
@@ -3052,7 +3068,8 @@ async function sendMessage(event, options = {}) {
     if (!liveTyped && visual?.ok && visualIds?.length) {
       await window.NourOS?.applyPresentationAction?.({ type: 'followNarration', targetIds: visualIds, quotes: narrationQuotes(data.reply) });
     }
-    Object.assign(pendingReply, { pending: false, streaming: false, content: data.reply, actions: [] });
+    Object.assign(pendingReply, { pending: false, streaming: false, content: data.reply, actions: [],
+      sourceLink: data.sourceLink || null });
     if (visual?.ok) pendingReply.actions = data.actions;
     clearChatStatus();
     if (visual && !visual.ok && !visual.cancelled) showChatNotice(locale === 'fr'

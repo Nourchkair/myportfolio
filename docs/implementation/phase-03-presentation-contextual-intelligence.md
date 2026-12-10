@@ -87,6 +87,8 @@ The presentation layer now separates text attention from structural emphasis:
 
 The recap now offers **Send Nour a summary** with explicit review. It opens the first-party inquiry form with a bounded summary of covered topics and the visitor's stated interest; nothing is submitted until the visitor reviews and sends it. The tour modal states the action boundary directly: Nupa can navigate and highlight, and will not submit anything without the visitor.
 
+When a text answer is purely conversational and no visual action ran, the API returns a `sourceLink` to the top safe retrieved portfolio route. The answer renders an **Open in portfolio** button under the text. It is suppressed when an action already navigated or highlighted something, when the visitor is already on that route, or when no safe route was retrieved. This is the answer-only fallback in the shared answer → show → guide → present model.
+
 The historical checkpoint `02df05d` previously exposed seven scopes; that compatibility implementation remains internal for old continuity records and contextual project actions, but it is no longer the public presentation contract.
 
 Workflow overviews are placed after the related project overview facts so contribution/value cues do not point at a workflow route where their targets are hidden. Project challenge/value segments include all localized source bullets (within the existing 1,500-character fact bound). Full presentations retain all projects while reordering only the remaining project groups. The recap distinguishes entirely uncovered projects from remaining sections skipped after partial coverage. No professional facts or evidence were added.
@@ -116,8 +118,8 @@ Phase 3’s local deterministic and browser evidence is now complete; only provi
 - The one fit miss is `en-internal-automation`: expected `knowledge` + `safiy`, actual `knowledge`. It is recorded rather than hidden; the category rate still exceeds the provisional 90% threshold.
 - A real gap was fixed for contribution questions: “What did Nour do on the dispatch project?” now moves to the project instead of staying conversational. The `what did/ has` substantive pattern and contribution targeting were extended.
 - The communications presentation summary now says **release preparation**, matching the Phase 4-approved project and résumé boundary.
-- Focused action/presentation/intent/continuity/retrieval tests pass. Root validation passes **388/388**; Worker tests pass **300/300**.
-- Extended desktop mock coverage verifies the one full tour, optional focus, two-question text intake, six check-in definitions in unit tests, profile-boundary reply chips in the browser, in-place text fade with no cursor/dim/caption, one-line status/rail, recap copy/download/summary handover, active-tour reload/resume, legacy aliases and all registered destinations. Mobile portfolio checks verify Quick View and case-study routes; mobile workflows pass 30 project/profile cases. Axe remains 0 violations with 112 contrast findings marked `incomplete`.
+- Focused action/presentation/intent/continuity/retrieval tests pass. Root validation passes **388/388**; Worker tests pass **302/302**.
+- Extended desktop mock coverage verifies the one full tour, optional focus, two-question text intake, six check-in definitions in unit tests, profile-boundary reply chips in the browser, in-place text fade with no cursor/dim/caption, one-line status/rail, answer-only source links, recap copy/download/summary handover, active-tour reload/resume, legacy aliases and all registered destinations. Mobile portfolio checks verify Quick View and case-study routes; mobile workflows pass 30 project/profile cases. Axe remains 0 violations with 112 contrast findings marked `incomplete`.
 - The voice intake prompt path is wired to the Live session and is code-reviewed, but real spoken question/answer acceptance remains deferred with P2.
 
 ### Gate update
@@ -132,7 +134,7 @@ Phase 3’s local deterministic and browser evidence is now complete; only provi
 - Start date / baseline: 2026-12-09 / `43914dce19820c71e418b179358de2f61749bd5c`
 - Task status: P3.01–P3.03, P3.05 and the local parts of P3.04/P3.06 are complete; provider/device speech acceptance remains deferred. P3.06 duration estimates and text reload/resume are locally verified; provider allowance timing remains part of P2.
 - Gate outcomes: G3.1 and G3.2 pass at the documented local/held-out scope. G3.3 is partial with real voice-to-text deferred. G3.4 is deferred with P2. No voice-dependent gate is claimed from mocks alone.
-- Latest local commands: `npm run validate` (388/388); `npm --prefix ai-nour test` (300/300); focused Phase 3/presentation/continuity/retrieval tests pass; `npm run evaluate:phase3-intents` (63 cases, thresholds pass); extended desktop and mobile route/browser checks pass.
+- Latest local commands: `npm run validate` (388/388); `npm --prefix ai-nour test` (302/302); focused Phase 3/presentation/continuity/retrieval tests pass; `npm run evaluate:phase3-intents` (63 cases, thresholds pass); extended desktop and mobile route/browser checks pass.
 - Candidate implementation checkpoint: `02df05d`; local P3/P5 acceptance `66d8205`; one-tour revision `967482d163d370b46c2ab4c2d23e0f86a58bc6a1`; check-in/attention refinement `b3e670afc59f3046796bb080af06b37822f931e3`; UI refinement `c4ed612948fef8cf25ec7f860b84cad8200c6ed7`; intake/voice-cue refinement `2328f601c1000748b2ad56f60bc7263bdb8b54d0` (local, not pushed).
 - Phase 2 dependency: G2.1–G2.3 remain deferred to owner-run local testing; G3.3/G3.4 voice portions remain deferred with them.
 - Phase 4: complete with owner-approved facts/case study.

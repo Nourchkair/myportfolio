@@ -39,6 +39,23 @@ function plainText(value) {
     .trim();
 }
 
+const SOURCE_ROUTE = /^\/(?:home|me(?:\/brain)?|journey(?:\/[a-z0-9-]+)?|professional-overview|case-study\/nour-os-nupa|projects(?:\/[a-z0-9-]+(?:\/flow(?:\/[a-z0-9-]+)?)?)?|contact)$/;
+
+// When an answer is conversational rather than navigational, keep a small
+// first-party route so the client can offer "Open in portfolio" without
+// guessing the destination. No source is returned if an action already opened
+// or highlighted something.
+export function answerSource({ locale = 'en', actions = [], searchResults = [], currentRoute = '' } = {}) {
+  if (actions.length) return null;
+  const result = searchResults.find(({ route }) => typeof route === 'string' && SOURCE_ROUTE.test(route));
+  if (!result || result.route === currentRoute) return null;
+  return {
+    label: locale === 'fr' ? 'Ouvrir dans le portfolio' : 'Open in portfolio',
+    route: result.route,
+    title: String(result.title || '').slice(0, 120)
+  };
+}
+
 function aggregateUsage(total, usage) {
   if (!usage) return total;
   total.prompt += Number(usage.prompt || 0);
@@ -122,7 +139,8 @@ export async function handleChat({
       if (!saved.assistant) return null;
       if (saved.user?.content !== message) throw conflict('This message ID already belongs to another message');
       return { sessionId: session.id, locale: saved.assistant.locale, reply: saved.assistant.content,
-        actions: [], replayed: true, turnId, usage: saved.assistant.meta.usage, costUsdMicros: saved.assistant.meta.costUsdMicros,
+        actions: [], sourceLink: saved.assistant.meta.sourceLink || null, replayed: true, turnId,
+        usage: saved.assistant.meta.usage, costUsdMicros: saved.assistant.meta.costUsdMicros,
         budget: await cost.budget(now), rateLimit: { remaining: rate.remaining, resetAt: rate.resetAt } };
     };
     const saved = await replay();
@@ -239,6 +257,14 @@ RECEPTIONIST BOUNDARY: Keep ordinary portfolio questions as ordinary conversatio
     actions.push({ type: 'receptionistFlow', workflow: receptionistIntent });
   }
   const uniqueActions = guidance.noEffects ? [] : dedupeActions(actions.length ? actions : reply ? guidance.actions || [] : []);
+  const source = guidance.noEffects || !reply || /couldn['’]t find a reliable answer|n['’]ai pas trouvé de réponse fiable/i.test(reply)
+    ? null
+    : answerSource({
+      locale,
+      actions: uniqueActions,
+      searchResults: grounding.searchResults,
+      currentRoute: portfolioContext?.route || ''
+    });
   if (!reply && uniqueActions.length) {
     const presentation = uniqueActions.find((action) => action.type === 'presentationStart');
     const visual = uniqueActions.find((action) => action.type === 'highlightElement' || action.type === 'spotlightElement' || action.type === 'compareElements');
@@ -261,7 +287,7 @@ RECEPTIONIST BOUNDARY: Keep ordinary portfolio questions as ordinary conversatio
   check();
   if (Date.now() >= leaseAt + 115_000) throw conflict('The conversation turn expired');
   commitAttempted = true;
-  const meta = { actions: uniqueActions, model: response?.model || config.textModel, source: 'text', portfolioContext };
+  const meta = { actions: uniqueActions, sourceLink: source, model: response?.model || config.textModel, source: 'text', portfolioContext };
   if (!await db.appendTextTurn({ sessionId: session.id, turnId: turnId || crypto.randomUUID(), userText: message, assistantText: reply,
     locale, usage: totalUsage, meta: { ...meta, usage: totalUsage, costUsdMicros: totalCostMicros }, visitor, lease,
     now: Date.now(), expiresAt: Date.now() + config.limits.sessionTtlMs })) throw conflict('The conversation turn expired');
@@ -298,6 +324,7 @@ RECEPTIONIST BOUNDARY: Keep ordinary portfolio questions as ordinary conversatio
     locale,
     reply,
     actions: uniqueActions,
+    sourceLink: source,
     usage: totalUsage,
     costUsdMicros: totalCostMicros,
     summaryUpdated,

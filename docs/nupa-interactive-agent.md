@@ -106,7 +106,10 @@ priority, Nour’s contribution, and links to the presented case study and its
 workflow. **Send Nour a summary** opens the first-party inquiry form with a
 bounded recap for review; nothing is submitted without the visitor. Static text
 segments use the localized portfolio content; follow-up questions retain the
-ordinary conversation path. No extra provider or increased cap is required.
+ordinary conversation path. When a conversational text answer does not navigate
+or highlight anything, it carries an **Open in portfolio** link to the top safe
+retrieved route; the link is omitted when an action already ran or the visitor
+is already on that page. No extra provider or increased cap is required.
 
 ## Release controls
 

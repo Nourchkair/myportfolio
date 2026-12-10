@@ -802,6 +802,17 @@ body.ready .ainour-pill {
 .ainour-action-chip:before { content: "↗"; color: var(--accent, #ffd2a1); }
 a.ainour-action-chip:hover,
 a.ainour-action-chip:focus-visible { color: #fff; text-decoration: underline; }
+.ainour-source-link {
+  min-height: 34px;
+  margin-top: 8px;
+  padding: 7px 11px;
+  border-color: rgba(255,210,161,.42);
+  background: rgba(255,210,161,.12);
+  color: #fff;
+  font-size: 11px;
+  cursor: pointer;
+}
+.ainour-source-link:before { content: "↳"; }
 .ainour-reply-actions { flex-direction: row; flex-wrap: wrap; }
 .ainour-reply-chip {
   min-height: 34px;
