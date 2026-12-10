@@ -106,6 +106,6 @@ Phase 3’s local deterministic and browser evidence is now complete; only provi
 - Task status: P3.01–P3.03, P3.05 and the local parts of P3.04/P3.06 are complete; provider/device speech acceptance remains deferred. P3.06 duration estimates and text reload/resume are locally verified; provider allowance timing remains part of P2.
 - Gate outcomes: G3.1 and G3.2 pass at the documented local/held-out scope. G3.3 is partial with real voice-to-text deferred. G3.4 is deferred with P2. No voice-dependent gate is claimed from mocks alone.
 - Latest local commands: `npm run validate` (388/388); `npm --prefix ai-nour test` (293/293); focused Phase 3/presentation/continuity/retrieval tests (29/29); `npm run evaluate:phase3-intents` (63 cases, thresholds pass); extended desktop and mobile route/browser checks pass.
-- Candidate implementation checkpoint: `02df05d`; later local P3/P5 evidence is recorded in the tracker and the P5/P3 reports. Not pushed.
+- Candidate implementation checkpoint: `02df05d`; local P3/P5 acceptance checkpoint `66d8205dfc232da4dba5da1a8ee6890daa1180ef`. Not pushed.
 - Phase 2 dependency: G2.1–G2.3 remain deferred to owner-run local testing; G3.3/G3.4 voice portions remain deferred with them.
 - Phase 4: complete with owner-approved facts/case study.
