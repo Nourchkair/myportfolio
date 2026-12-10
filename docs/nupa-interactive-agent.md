@@ -12,6 +12,12 @@ and any `Origin` is also loopback. Deployed, LAN/device-test and production
 requests still require the configured key. `PROTOTYPE_ACCESS_KEY` remains
 optional at config load in development so a local Worker can start without it.
 
+Local `npm run dev` still needs `GEMINI_API_KEY` and `ADMIN_TOKEN` (or
+`ADMIN_ENABLED=false`) from the ignored `ai-nour/.dev.vars`, plus local D1
+migrations. If the Worker fails during startup, it now returns a CORS-enabled
+`503` with the missing configuration name in development instead of a
+misleading browser CORS error.
+
 ## Baseline and diagnostics
 
 - A source fixture ran the actual Live tool handler around a busy NourOS command.

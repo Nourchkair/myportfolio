@@ -122,7 +122,7 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 ### Phase completion record
 - Start date / baseline SHA: 2026-12-09 / `43914dce19820c71e418b179358de2f61749bd5c`
 - Local implementation checkpoint: `02df05d` on `feature/nupa-interactive-agent`; later P3/P5 evidence is recorded locally. Not pushed.
-- Test commands and outcomes: `npm run validate` — **388/388**; `npm --prefix ai-nour test` — **297/297**; focused action/presentation/intent/continuity/retrieval tests pass; `npm run evaluate:phase3-intents` — **63 cases, thresholds pass**; extended desktop and mobile route/browser checks pass. Evidence details: `docs/implementation/phase-03-presentation-contextual-intelligence.md`.
+- Test commands and outcomes: `npm run validate` — **388/388**; `npm --prefix ai-nour test` — **299/299**; focused action/presentation/intent/continuity/retrieval tests pass; `npm run evaluate:phase3-intents` — **63 cases, thresholds pass**; extended desktop and mobile route/browser checks pass. Evidence details: `docs/implementation/phase-03-presentation-contextual-intelligence.md`.
 - Gate results and limitations: G3.1/G3.2 pass at local controlled/held-out scope; G3.3 is partial with real voice-to-text deferred; G3.4 is deferred with P2. No voice-dependent gate is claimed from mocks.
 - Open issues / owner actions: I-005 remains IN PROGRESS for the owner-run provider/device voice acceptance; the deferred P2 checklist is the next action. No further P3 owner fact approval is needed because P4 is complete.
 - Decision: IN PROGRESS — local implementation and local gates complete; voice acceptance deferred with P2.
@@ -186,7 +186,7 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 ### Phase completion record
 - Start date / baseline SHA: 2026-12-09 / `e02e07ccbdba4a9e326eabfcda7f5ed3ac554436`
 - Completed date / candidate SHA / commits: 2026-12-09 / local implementation `dea547012dc5d76df84493d0ae3102dbf0815fff`; completion `66d8205dfc232da4dba5da1a8ee6890daa1180ef`; one-tour revision `967482d163d370b46c2ab4c2d23e0f86a58bc6a1`; check-in/attention refinement `b3e670afc59f3046796bb080af06b37822f931e3`; visible rail pause `1f7f65c`.
-- Test commands, outcomes and artifact links: `npm run validate` — **388/388**; `npm --prefix ai-nour test` — **297/297**; focused presentation/continuity tests pass; extended desktop recap copy/download, active-tour reload/resume, legacy aliases and mobile Quick View/case-study checks pass. See [`docs/implementation/phase-05-visitor-experience.md`](implementation/phase-05-visitor-experience.md).
+- Test commands, outcomes and artifact links: `npm run validate` — **388/388**; `npm --prefix ai-nour test` — **299/299**; focused presentation/continuity tests pass; extended desktop recap copy/download, active-tour reload/resume, legacy aliases and mobile Quick View/case-study checks pass. See [`docs/implementation/phase-05-visitor-experience.md`](implementation/phase-05-visitor-experience.md).
 - Gate results and limitations: G5.1–G5.4 pass at local browser scope. Voice-exhaustion presentation continuation remains deferred with owner-run P2 testing; no physical-device, screen-reader conformance, provider, or production claim.
 - Open issues / owner actions (IDs from registers): I-006 resolved for the documented local browser scope. P2 provider/device testing and P3 voice-dependent gates remain deferred.
 - Decision: **COMPLETE at documented local browser scope.**
