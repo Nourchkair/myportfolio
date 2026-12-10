@@ -2005,6 +2005,10 @@
     margin:12px 0 0;padding-top:10px;border-top:1px solid rgba(255,255,255,.1);
     font-size:8.4px;line-height:1.5;letter-spacing:.01em;color:rgba(255,255,255,.38)
   }
+  .pw-overview-evidence{
+    margin:14px 0 0;padding:10px 12px;border:1px solid rgba(255,210,161,.16);border-radius:10px;
+    background:rgba(255,210,161,.045);font-size:8.6px;line-height:1.55;color:rgba(255,235,215,.62)
+  }
   .pw-flow-link--context{stroke:rgba(255,210,161,.42)}
   .pw-flow-link--assist{stroke:rgba(182,211,225,.42)}
   .pw-flow-link--feedback{stroke:rgba(255,255,255,.22);stroke-dasharray:2 6}
@@ -2476,6 +2480,7 @@
   .pw-flow-tip b{font-size:14px}
   .pw-flow-tip p{font-size:12.4px;line-height:1.55;color:rgba(255,255,255,.8)}
   .pw-overview-provenance{font-size:9.4px;color:rgba(255,255,255,.56)}
+  .pw-overview-evidence{font-size:9.6px;line-height:1.6;color:rgba(255,235,215,.72)}
   .pw-flow-node b{font-size:13.4px}
   .pw-flow-node-desc{font-size:10.4px;line-height:1.45;color:rgba(255,255,255,.64)}
   .pw-flow-label{font-size:9.5px}

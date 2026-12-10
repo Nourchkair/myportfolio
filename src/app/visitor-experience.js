@@ -2,6 +2,7 @@ import {
   GITHUB_URL, LINKEDIN_URL,
   PROFILE_POSITIONING, PROFILE_POSITIONING_FR, PROFILE_PROOF, PROFILE_PROOF_FR
 } from '../data/profile.js';
+import { nupaCaseStudyCopy } from '../data/case-study.js';
 import { localizedJourney, localizedProjects } from '../i18n/content.js';
 
 const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
@@ -51,6 +52,7 @@ export function renderProfessionalQuickView(locale = 'en') {
     journey: 'Voir le parcours complet',
     caseStudy: 'Comment Nour OS et Nupa fonctionnent',
     outcomesNote: 'Les résultats sont présentés selon les sources du portfolio; consultez chaque étape pour le contexte.',
+    projectsNote: 'Les descriptions de projets s’appuient sur les sources du portfolio. Les énoncés de valeur décrivent des bénéfices opérationnels visés, et non des résultats clients mesurés.',
     noRoles: 'Expérience'
   } : {
     eyebrow: 'Professional Quick View',
@@ -71,6 +73,7 @@ export function renderProfessionalQuickView(locale = 'en') {
     journey: 'Explore the full experience',
     caseStudy: 'How Nour OS and Nupa work',
     outcomesNote: 'Results are presented from portfolio source material; open each chapter for context.',
+    projectsNote: 'Project descriptions are source-based. Value statements describe intended operating benefits, not measured client outcomes.',
     noRoles: 'Experience'
   };
   const achievementMarkup = achievementChapters.flatMap((chapter) =>
@@ -136,7 +139,10 @@ export function renderProfessionalQuickView(locale = 'en') {
         <ul class="visitor-brief-capabilities">${capabilities.map((item) => `<li>${escapeHTML(item)}</li>`).join('')}</ul>
       </section>
       <section class="visitor-brief-section" aria-labelledby="visitorBriefProjects">
-        <div class="visitor-brief-section-heading"><h2 id="visitorBriefProjects">${escapeHTML(copy.projects)}</h2></div>
+        <div class="visitor-brief-section-heading">
+          <h2 id="visitorBriefProjects">${escapeHTML(copy.projects)}</h2>
+          <p>${escapeHTML(copy.projectsNote)}</p>
+        </div>
         <div class="visitor-brief-project-grid">${projectMarkup}</div>
         <a class="visitor-brief-text-link" href="${routeLink('/case-study/nour-os-nupa')}">${escapeHTML(copy.caseStudy)} ↗</a>
       </section>
@@ -153,31 +159,7 @@ export function renderProfessionalQuickView(locale = 'en') {
 }
 export function renderNupaCaseStudy(locale = 'en') {
   const fr = locale === 'fr';
-  const copy = fr ? {
-    eyebrow: 'Étude de cas · Portfolio web',
-    title: 'Nour OS et Nupa',
-    lede: 'Un portfolio immersif qui reste navigable sans assistant. Nupa est une couche facultative pour poser des questions et explorer des présentations guidées.',
-    explore: 'Ouvrir l’aperçu professionnel',
-    acquisition: 'Voir le flux d’acquisition client',
-    contact: 'Contacter Nour',
-    sections: [
-      ['Une expérience web, pas une présentation obligatoire', 'Les cartes, les pages de parcours, les projets et les flux interactifs sont accessibles par navigation indépendante. Une présentation guidée complète l’expérience; elle ne remplace pas le site.'],
-      ['Nupa dans le même espace', 'L’assistant peut répondre à des questions sur le portfolio et utiliser la navigation partagée pour présenter les sections correspondantes. Le visiteur peut interrompre, parcourir les pages et revenir à la présentation.'],
-      ['Limites et disponibilité', 'Les conversations demandent un consentement distinct. La voix et les services connectés dépendent de la configuration et de l’accès au moment de la visite. Cette étude ne prétend pas qu’une session vocale en direct, un déploiement précis ou un résultat mesuré a été validé.']
-    ]
-  } : {
-    eyebrow: 'Case study · Website experience',
-    title: 'Nour OS & Nupa',
-    lede: 'An immersive portfolio that remains browsable without an assistant. Nupa is an optional layer for questions and guided presentations.',
-    explore: 'Open Professional Quick View',
-    acquisition: 'Explore the Customer Acquisition workflow',
-    contact: 'Contact Nour',
-    sections: [
-      ['A website, not a required presentation', 'The cards, professional journey, projects and interactive workflows are available through independent navigation. A guided presentation complements the experience; it does not replace the site.'],
-      ['Nupa in the same experience', 'The assistant can answer portfolio questions and use the shared navigation executor to present relevant sections. Visitors can interrupt, browse independently and return to a presentation.'],
-      ['Boundaries and availability', 'Conversations require separate consent. Voice and connected services depend on access and runtime configuration at the time of a visit. This case study does not claim a live voice session, a particular deployment state or measured visitor outcomes.']
-    ]
-  };
+  const copy = nupaCaseStudyCopy(locale);
   return `
     <article class="visitor-brief-content visitor-brief-content--case-study" aria-labelledby="visitorBriefTitle">
       <header class="visitor-brief-hero">
@@ -197,6 +179,7 @@ export function renderNupaCaseStudy(locale = 'en') {
             <p>${escapeHTML(body)}</p>
           </section>`).join('')}
       </div>
+      <p class="visitor-brief-source">${escapeHTML(copy.sourceNote)}</p>
       <footer class="visitor-brief-footer">
         <a class="visitor-brief-text-link" href="${routeLink('/home')}">${escapeHTML(fr ? 'Retour au portfolio' : 'Back to the portfolio')} ↗</a>
       </footer>

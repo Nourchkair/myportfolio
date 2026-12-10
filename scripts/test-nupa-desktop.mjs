@@ -1088,7 +1088,7 @@ try {
   await wait(() => window.NourOS?.getStatus().route === '/case-study/nour-os-nupa' &&
     document.querySelector('#visitorBrief')?.getAttribute('aria-hidden') === 'false');
   assert.match(await page.locator('#visitorBriefTitle').innerText(), /Nour OS et Nupa/);
-  assert.match(await page.locator('#visitorBriefContent').innerText(), /ne prétend pas qu’une session vocale en direct/);
+  assert.match(await page.locator('#visitorBriefContent').innerText(), /ni séance vocale en direct/);
   await page.locator('#visitorBriefContent a[href="#/professional-overview"]').click();
   await wait(() => window.NourOS?.getStatus().route === '/professional-overview' &&
     document.querySelector('#visitorBrief')?.getAttribute('aria-hidden') === 'false');

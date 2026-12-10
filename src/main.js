@@ -1,4 +1,4 @@
-import './app/immersive.js?v=91';
+import './app/immersive.js?v=93';
 
 const aiNourParams = new URLSearchParams(location.search);
 const aiNourMode = aiNourParams.get('ainour');

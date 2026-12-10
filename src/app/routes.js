@@ -1,5 +1,5 @@
-import { PROJECT_BY_ID } from '../data/projects.js?v=2';
-import { PROFESSIONAL_CHAPTERS } from '../data/journey.js?v=2';
+import { PROJECT_BY_ID } from '../data/projects.js?v=3';
+import { PROFESSIONAL_CHAPTERS } from '../data/journey.js?v=3';
 
 export const SECTION_ROUTES = Object.freeze({
   home: '/home',

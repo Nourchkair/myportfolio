@@ -126,7 +126,7 @@ await NourOS.openProjectFlow('safiy', 'context');
 - Project illustrations that may be useful as future evidence are preserved under `archive/assets/projects/`.
 - Active assets are limited to four scenes, five covers, two portraits and five foreground masks (16 files, about 2.1 MB). Archived assets are about 43 MB.
 
-Project visuals are illustrations or conceptual process views, not live product captures, and no measured business results are claimed.
+Project visuals are illustrations or conceptual process views, not live product captures, and no measured business results are claimed. Project overviews label intended business value and include source/evidence notes; the Nupa case study separates repository-verifiable architecture from live deployment or measured-outcome claims. Stable career metrics are centralized in `src/data/professional-facts.js`, and project evidence records live in `src/data/project-evidence.js`.
 
 ## Validation
 

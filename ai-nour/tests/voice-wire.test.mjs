@@ -108,6 +108,7 @@ test('the vendored direct SDK and gateway produce matching conversation frames o
   });
   socket.receive({ serverContent: { turnComplete: true }, usageMetadata: { promptTokenCount: 105, responseTokenCount: 25 } });
   await new Promise((resolve) => setImmediate(resolve));
+  relay.noteSpeechEnded();
   relay.notePlaybackScheduled();
   relay.notePlaybackRunning();
   const closed = relay.close();
@@ -120,18 +121,23 @@ test('the vendored direct SDK and gateway produce matching conversation frames o
   assert.equal(report.audioFrames, 2);
   assert.equal(report.audioBytes, 12);
   assert.equal(report.streamEnds, 1);
+  assert.equal(report.speechEnds, 1);
   assert.equal(report.outputFrames, 1);
   assert.equal(report.usageFrames, 1);
   assert.equal(report.stages.filter(({ stage }) => stage === 'audioReceived').length, 1);
   assert.equal(report.stages.filter(({ stage }) => stage === 'generationComplete').length, 2);
   assert.ok(report.audioSentMs <= report.streamEndMs && report.firstOutputMs <= report.audioScheduledMs);
+  assert.ok(report.speechEndedMs >= 0);
+  assert.ok(report.firstAudibleMs >= 0);
+  assert.equal(report.stages.filter(({ stage }) => stage === 'speechEnded').length, 1);
 });
 
 test('gateway diagnostic report retains only bounded numeric fields and its correlation ID', () => {
   assert.deepEqual(cleanGatewayBrowserTrace({
     traceId, audioFrames: 101.5, audioBytes: 1e9, streamEndMs: -1, firstOutputMs: 'untrusted',
-    audio: 'sensitive', token: 'sensitive', transcript: 'sensitive', closeReason: 'sensitive'
-  }), { traceId, audioFrames: 102, audioBytes: 100_000_000 });
+    speechEndedMs: 12.4, firstAudibleMs: 11.6, audio: 'sensitive', token: 'sensitive',
+    transcript: 'sensitive', closeReason: 'sensitive'
+  }), { traceId, audioFrames: 102, audioBytes: 100_000_000, speechEndedMs: 12, firstAudibleMs: 12 });
   assert.equal(cleanGatewayBrowserTrace({ traceId: 'not-a-valid-id' }), null);
 });
 

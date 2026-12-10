@@ -42,6 +42,7 @@ export function openVoiceGateway(apiBase, ticket, callbacks) {
       count('audioBytes', data.length * 3 / 4 - (data.endsWith('==') ? 2 : Number(data.endsWith('='))));
     }
     if (input?.audioStreamEnd) { mark('streamEndMs'); count('streamEnds'); }
+    if (message.speechEnded) { mark('speechEndedMs'); count('speechEnds'); noteStage('speechEnded'); }
     if (input?.activityStart) count('activityStarts');
     if (input?.activityEnd) count('activityEnds');
     if (message.clientContent) count(message.clientContent.turnComplete ? 'textTurns' : 'contextFrames');
@@ -54,6 +55,14 @@ export function openVoiceGateway(apiBase, ticket, callbacks) {
     notePlaybackScheduled: () => {
       if (!trace.stages?.some(({ stage, turn }) => stage === 'audioScheduled' && turn === observedTurn)) noteStage('audioScheduled');
       mark('audioScheduledMs');
+      // Relative time from the latest local speech-end boundary to the first
+      // scheduled playback chunk. This is diagnostic evidence only; it does not
+      // prove an audible onset without an acoustic measurement.
+      const endpoint = trace.speechEndedMs ?? trace.streamEndMs;
+      if (trace.firstAudibleMs == null && endpoint != null) {
+        const now = Math.round(performance.now() - startedAt);
+        if (now >= endpoint) trace.firstAudibleMs = now - endpoint;
+      }
     },
     notePlaybackRunning: () => mark('audioRunningMs'),
     notePlaybackError: () => count('audioFailures'),

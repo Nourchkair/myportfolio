@@ -1,5 +1,5 @@
-import { PROJECT_BY_ID } from '../data/projects.js?v=2';
-import { PROFESSIONAL_CHAPTERS } from '../data/journey.js?v=2';
+import { PROJECT_BY_ID } from '../data/projects.js?v=3';
+import { PROFESSIONAL_CHAPTERS } from '../data/journey.js?v=3';
 import { buildContextDelta } from './context-delta.js?v=1';
 import {
   CHAT_NOTICE_MS,
@@ -28,7 +28,7 @@ import { presentationProjectPreferences } from './project-fit.js?v=3';
 import { estimatePresentationDuration } from './presentation-estimates.js?v=1';
 import { clearPresentationContinuity, PRESENTATION_INTEREST_TAGS, readPresentationContinuity, writePresentationContinuity } from './presentation-continuity.js?v=1';
 import { presentationAudience, presentationCheckIn, presentationContactChoice, presentationNextSteps, presentationOpening } from './presentation-copy.js?v=3';
-import { setSiteLocale } from '../i18n/site-locale.js?v=5';
+import { setSiteLocale } from '../i18n/site-locale.js?v=6';
 import { executePortfolioAction } from './portfolio-actions.js';
 import { SECTION_ROUTES } from '../app/routes.js';
 

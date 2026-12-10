@@ -1,4 +1,4 @@
-import { PROJECTS as EN_PROJECTS } from '../data/projects.js?v=6';
+import { PROJECTS as EN_PROJECTS } from '../data/projects.js?v=7';
 import { PROFESSIONAL_CHAPTERS as EN_CHAPTERS, PROFESSIONAL_INTRO as EN_JOURNEY_INTRO, PROFESSIONAL_TAGLINE as EN_JOURNEY_TAGLINE } from '../data/journey.js';
 
 const PROJECTS_FR = {
@@ -154,11 +154,11 @@ const PROJECTS_FR = {
         'Une capacité de communication accrue sans hausse proportionnelle des effectifs.'
       ],
       contribution: {
-        lead: 'J’ai dirigé le projet de bout en bout, du problème de communication initial à la planification, la mise en œuvre, les essais et le lancement.',
+        lead: 'J’ai dirigé le projet de bout en bout, du problème de communication initial à la planification, la mise en œuvre, les essais et la préparation du lancement.',
         blocks: [
           { label: 'Problème', text: 'Des réponses lentes ou irrégulières faisaient perdre des demandes, tandis que les réservations devaient respecter la durée des services et les disponibilités du calendrier.' },
           { label: 'Mon rôle', text: 'J’ai défini les règles de tri des demandes et de prise de rendez-vous : comment recueillir, prioriser et acheminer les demandes, et quand une réponse vocale ou par SMS pouvait proposer ou modifier un horaire. J’ai développé et testé les parcours d’IA vocale et SMS, y compris la réservation, le report et l’annulation, puis préparé le système pour son lancement.' },
-          { label: 'Portée', text: 'Les exemples vocaux, SMS et de réactivation étaient des processus distincts au sein d’un même système de communication; j’ai pris en charge le projet de l’idée jusqu’au lancement.' }
+          { label: 'Portée', text: 'Les exemples vocaux, SMS et de réactivation étaient des processus distincts au sein d’un même système de communication; j’ai pris en charge le projet de l’idée jusqu’à la préparation du lancement.' }
         ]
       },
       cta: 'Comprendre le fonctionnement'

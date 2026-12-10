@@ -12,7 +12,7 @@
 | **P1 — Current state** | **COMPLETE** | No remaining P1 gate recorded. Preserve its dated evidence as a baseline, not a claim about later production state. |
 | **P2 — Conversation reliability** | **IN PROGRESS; real-provider/device acceptance blocked** | Reproduce/assess the original issue where feasible; complete controlled provider comparison, required normal/fault sample, latency and failure reporting, and physical audio acceptance. |
 | **P3 — Presentation/context** | **IN PROGRESS; source/local coverage present** | Close the held-out intent thresholds, full-scope/skip/resume and continuity acceptance; real speech progression remains dependent on P2 authorization and device evidence. |
-| **P4 — Professional content/evidence** | **NOT STARTED** | Audit and approve claims, contribution boundaries, maturity, outcomes, genuine artifacts, EN/FR consistency, résumé and case-study content. |
+| **P4 — Professional content/evidence** | **IMPLEMENTED / OWNER EVIDENCE PENDING** | Owner confirmation of metrics, contribution boundaries, Nupa deployment wording, case-study approval and any authorized artifacts. |
 | **P5 — Visitor experience** | **IN PROGRESS; implementation present** | Finish end-to-end recap actions and continuity, cross-device deep links, and applicable accessibility acceptance. P4's approved content should feed final visitor copy. |
 | **P6 — Contact/operations** | **IN PROGRESS; isolated gates pass** | Close owner/legal/OAuth readiness decisions. No live service activation is implied by local tests. |
 | **P7 — Technical refinement** | **IN PROGRESS; source/local work present** | Obtain a hosted CI result, verify headers in an authorized preview, complete historical-artifact review and manual/device accessibility checks. |
@@ -39,19 +39,19 @@ Before scheduling gated tests, collect decisions and evidence:
 
 These are prerequisites, not approval to use credentials or mutate external systems.
 
-### 2. Recommended next implementation: start P4, if separately authorized
+### 2. Finish P4 owner confirmations
 
-P4 is the unstarted content-implementation phase (P9 is also unstarted but is downstream release preparation), and its approved content is a dependency for final P5 acceptance. It can begin with a source/evidence inventory without provider access. Before changing public content:
+P4 implementation is now present: source labels, a public-safe Nupa case study, centralized facts/evidence records, corpus chunks and validation. The remaining P4 work is owner confirmation, not new invention:
 
-1. Inventory each of the five projects against P4.03: problem, solution, Nour's contribution, team scope, maturity, intended versus measured value, outcomes and limitations.
-2. Trace each public claim to a source or mark it for owner confirmation; inventory authentic, sanitized screenshots/demos/outputs and their permissions.
-3. Decide and document the Nupa case-study placement and approval. The existing route is not, by itself, a P4 owner-approved case study.
-4. Reconcile English/French sources, résumé facts, links and the knowledge corpus; add validation for any demonstrated conflicts or stale derived content.
-5. Record owner requests and evidence boundaries. Do not fabricate missing proof.
+1. Confirm or correct the four career metrics and the five project contribution/scope statements.
+2. Confirm whether Nupa was deployed; approve consistent public and résumé wording.
+3. Confirm the AI Customer Communications release boundary (release preparation versus shipped).
+4. Approve the Nupa case study or mark specific sections for revision.
+5. Authorize any authentic sanitized screenshots/demos/outputs, or confirm covers remain illustrative.
 
-**Exit:** G4.1–G4.4 have evidence and owner approvals where required; every public claim and artifact is traceable and accurately labeled. If evidence is unavailable, record a specific blocker rather than marking the task complete.
+**Exit:** G4.1, G4.2 and G4.4 have owner evidence; G4.3's local retrieval result remains source-scoped. If evidence is unavailable, record the specific blocker rather than marking the tasks complete.
 
-Because the master requires phase-specific authorization, this roadmap does not itself start P4. If a safe P2 provider window becomes available first, completing P2 before P3's voice-dependent acceptance is also a valid priority.
+If a safe P2 provider window becomes available, completing P2 before P3's voice-dependent acceptance remains the other priority. P5 final content acceptance can then use the approved P4 facts.
 
 ### 3. Close P2, then P3
 
@@ -108,4 +108,4 @@ For each phase:
 5. Provider, hosted, device, live-edge and production evidence are distinguished from local/mock/headless tests.
 6. The phase is committed locally; push, merge, external writes and deployment occur only with their separate authorization.
 
-**Immediate decision:** authorize P4's evidence/content audit as the next safe implementation phase if no verified P2 provider window is available. Otherwise, complete the P2 provider/device acceptance first, then P3. In either case, P8 and P9 remain downstream gates; neither is complete today.
+**Immediate owner actions:** confirm the P4 facts/evidence/case-study items above and provide a verified P2 provider window/device session if P2 is to close next. In either order, P8 and P9 remain downstream gates; neither is complete today.

@@ -7,6 +7,9 @@ import { SCENES } from '../src/data/environments.js';
 import { parseRoute, normalizePath, routeForSection } from '../src/app/routes.js';
 import { localizedProjects, localizedJourney } from '../src/i18n/content.js';
 import { renderNupaCaseStudy, renderProfessionalQuickView } from '../src/app/visitor-experience.js';
+import { PROJECT_EVIDENCE } from '../src/data/project-evidence.js';
+import { NUPA_CASE_STUDY } from '../src/data/case-study.js';
+import { CAREER_FACTS, PROFILE_PROOF, PROFILE_PROOF_FR } from '../src/data/professional-facts.js';
 import { createStore, initialState } from '../src/app/store.js';
 import { createCommandApi, API_VERSION } from '../src/app/commands.js';
 import { loadConfig } from '../ai-nour/src/config.js';
@@ -70,6 +73,71 @@ for(const project of PROJECTS){
   }
   check(`${project.id} cover exists`,exists(project.cover.split('?')[0]),project.cover);
 }
+
+/* ---------- professional evidence and claim boundaries ---------- */
+for(const project of PROJECTS){
+  const evidence=PROJECT_EVIDENCE[project.id];
+  check(`${project.id} has an evidence record`,!!evidence,project.id);
+  if(!evidence) continue;
+  check(`${project.id} evidence status is source-described`,evidence.status==='source-described',evidence.status);
+  check(`${project.id} does not claim measured outcomes`,evidence.outcomesMeasured===false);
+  check(`${project.id} has no unauthorized artifact`,Array.isArray(evidence.artifacts)&&evidence.artifacts.length===0);
+  check(`${project.id} evidence note is bilingual and distinct`,
+    typeof evidence.note.en==='string'&&evidence.note.en.length>80&&
+    typeof evidence.note.fr==='string'&&evidence.note.fr.length>80&&
+    evidence.note.en!==evidence.note.fr);
+  check(`${project.id} evidence sources exist`,evidence.sourceRefs.length>0&&evidence.sourceRefs.every(exists));
+  check(`${project.id} value list contains no measured metric`,
+    project.overview.value.every(item=>!/\$\s?\d|\d+(?:\.\d+)?\s?%/.test(item)));
+}
+check('the evidence catalog covers exactly the five public projects',
+  Object.keys(PROJECT_EVIDENCE).length===5&&PROJECTS.every(project=>PROJECT_EVIDENCE[project.id]));
+check('project evidence is rendered in the overview value panel',
+  /projectEvidenceFor/.test(read('src/app/immersive.js'))&&
+  /pw-overview-evidence/.test(read('src/app/immersive.js'))&&
+  /pw-overview-evidence/.test(read('src/styles/app.css')));
+check('the project value heading distinguishes intended value from measured results',
+  read('src/i18n/site-locale.js').includes("'project.overview.value': 'Intended business value'")&&
+  read('src/i18n/site-locale.js').includes("'project.overview.value': 'Valeur d’affaires visée'"));
+
+check('public career facts are centralized for the résumé and site surfaces',
+  PROFILE_PROOF.includes(CAREER_FACTS.individualSales.value)&&
+  PROFILE_PROOF.includes(CAREER_FACTS.associatesCoached.value)&&
+  PROFILE_PROOF_FR.includes(CAREER_FACTS.individualSales.frValue)&&
+  PROFESSIONAL_CHAPTERS.flatMap(chapter=>chapter.milestones||[]).some(({value})=>value===CAREER_FACTS.teamSalesGrowth.value)&&
+  PROFESSIONAL_CHAPTERS.flatMap(chapter=>chapter.milestones||[]).some(({value})=>value===CAREER_FACTS.qualifiedLeads.value));
+check('résumé remains available and is a non-empty PDF',
+  exists('assets/Nour_Chkair-Resume.pdf')&&
+  fs.readFileSync(path.join(root,'assets/Nour_Chkair-Resume.pdf')).subarray(0,5).toString()==='%PDF-'&&
+  fs.statSync(path.join(root,'assets/Nour_Chkair-Resume.pdf')).size>10_000);
+
+check('Nupa case study stays a separate section rather than a sixth project',
+  NUPA_CASE_STUDY.decision==='separate-section'&&PROJECTS.length===5&&
+  NUPA_CASE_STUDY.route==='/case-study/nour-os-nupa');
+check('Nupa case study has the required public-safe sections in both languages',
+  NUPA_CASE_STUDY.en.sections.length>=6&&NUPA_CASE_STUDY.en.sections.length===NUPA_CASE_STUDY.fr.sections.length&&
+  NUPA_CASE_STUDY.en.sections.every(([heading,body])=>heading.length>10&&body.length>80)&&
+  NUPA_CASE_STUDY.fr.sections.every(([heading,body])=>heading.length>10&&body.length>80));
+const caseStudyText=[...NUPA_CASE_STUDY.en.sections,...NUPA_CASE_STUDY.fr.sections]
+  .map(([heading,body])=>`${heading} ${body}`).join(' ');
+check('Nupa case study covers architecture, presentation, contact, spending and evidence limits',
+  /architecture/i.test(caseStudyText)&&/navigation|presentation/i.test(caseStudyText)&&
+  /contact/i.test(caseStudyText)&&/spending|budget|dépenses/i.test(caseStudyText)&&
+  /evidence|preuves/i.test(caseStudyText)&&/limits|limites/i.test(caseStudyText));
+check('Nupa case study explicitly avoids measured outcomes and live deployment claims',
+  NUPA_CASE_STUDY.en.sourceNote.includes('No measured visitor outcome or live deployment is claimed')&&
+  NUPA_CASE_STUDY.fr.sourceNote.includes('Aucun résultat de visite mesuré ni déploiement en direct')&&
+  !/\$\s?\d|\d+(?:\.\d+)?\s?%/.test(caseStudyText));
+check('Nupa case study source references exist',NUPA_CASE_STUDY.sourceRefs.length>=6&&NUPA_CASE_STUDY.sourceRefs.every(exists));
+
+const corpus=JSON.parse(read('ai-nour/src/knowledge/corpus.json'));
+const corpusIds=new Set(corpus.chunks.map(({id})=>id));
+check('knowledge corpus includes evidence chunks for all five projects',
+  PROJECTS.every(project=>corpusIds.has(`${project.id}:evidence`)));
+check('knowledge corpus includes the Nupa architecture and boundary sections',
+  NUPA_CASE_STUDY.en.sections.every((_,index)=>corpusIds.has(`case-study:nupa:${index}`)));
+check('knowledge corpus and entities share a content hash',
+  corpus.contentHash===JSON.parse(read('ai-nour/src/knowledge/entities.json')).contentHash);
 
 check('six journey chapters',PROFESSIONAL_CHAPTERS.length===6,`found ${PROFESSIONAL_CHAPTERS.length}`);
 check('journey ids unique',new Set(PROFESSIONAL_CHAPTERS.map(c=>c.id)).size===PROFESSIONAL_CHAPTERS.length);
@@ -139,8 +207,8 @@ for(const locale of ['en','fr']){
   check(`${locale} Quick View routes resolve through the canonical route table`,
     routeLinks.length>=10&&routeLinks.every(route=>parseRoute(route)));
   check(`${locale} Nupa case study links to first-party journeys and accurately states boundaries`,
-    caseStudy.includes('visitorBriefCase0')&&
-    caseStudy.includes(locale==='fr'?'ne prétend pas':'does not claim')&&
+    caseStudy.includes('visitorBriefCase0')&&caseStudy.includes('visitorBriefCase5')&&
+    /No measured visitor outcome|Aucun résultat de visite mesuré/.test(caseStudy)&&
     caseLinks.length===4&&caseLinks.every(route=>parseRoute(route)));
 }
 check('visitor entry offers independent browsing and Quick View before optional Nupa',

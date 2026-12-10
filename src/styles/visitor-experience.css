@@ -84,6 +84,7 @@
 .visitor-brief-case-sections{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .visitor-brief-case-sections>.visitor-brief-section{padding:22px}
 .visitor-brief-case-sections h2{font-size:17px}
+.visitor-brief-source{margin:18px 0 0;color:var(--muted);font-size:10px;line-height:1.6}
 body.visitor-brief-open .legal-foot{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 
 @media(max-width:760px){

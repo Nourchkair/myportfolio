@@ -1,5 +1,6 @@
-import { localizedProjects, localizedJourney } from '../i18n/content.js?v=7';
-import { getSiteLocale, siteText as t } from '../i18n/site-locale.js?v=5';
+import { localizedProjects, localizedJourney } from '../i18n/content.js?v=8';
+import { getSiteLocale, siteText as t } from '../i18n/site-locale.js?v=6';
+import { projectEvidenceFor } from '../data/project-evidence.js?v=1';
 import {
   PROFILE_POSITIONING, PROFILE_POSITIONING_FR,
   PROFILE_PROOF, PROFILE_PROOF_FR,
@@ -7,12 +8,12 @@ import {
   ABOUT_ME_WORK, ABOUT_ME_WORK_FR, ABOUT_ME_DIRECTION, ABOUT_ME_DIRECTION_FR,
   SELECTED_WORK_TITLE, SELECTED_WORK_TITLE_FR, SELECTED_WORK_DESCRIPTION,
   SELECTED_WORK_DESCRIPTION_FR
-} from '../data/profile.js?v=4';
+} from '../data/profile.js?v=5';
 import { parseRoute, normalizePath } from './routes.js?v=3';
 import { createStore, initialState } from './store.js';
 import { installCommandApi } from './commands.js?v=3';
 import { createPresentationController } from './presentation.js?v=35';
-import { renderNupaCaseStudy, renderProfessionalQuickView } from './visitor-experience.js?v=1';
+import { renderNupaCaseStudy, renderProfessionalQuickView } from './visitor-experience.js?v=2';
 
 const SITE_LOCALE=getSiteLocale();
 const PROJECTS=localizedProjects(SITE_LOCALE);
@@ -1473,10 +1474,12 @@ function projectContributionHTML(o){
 }
 function projectOverviewValueHTML(p){
   const o=p.overview;
+  const evidence=projectEvidenceFor(p.id,SITE_LOCALE);
   return `<section class="pw-window pw-overview-window pw-overview-value" aria-labelledby="pwOverviewValueTitle">
     <div class="pw-overview-body" tabindex="0">
       <h2 id="pwOverviewValueTitle">${t('project.overview.value',SITE_LOCALE)}</h2>
       <ul class="pw-overview-list pw-overview-list--value">${o.value.map(item=>`<li>${escHTML(item)}</li>`).join('')}</ul>
+      ${evidence?`<p class="pw-overview-evidence">${escHTML(evidence.note)}</p>`:''}
       ${projectContributionHTML(o)}
     </div>
     <div class="pw-overview-foot" role="group" aria-label="${t('project.overview.actions',SITE_LOCALE)}">

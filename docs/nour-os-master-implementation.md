@@ -2,7 +2,7 @@
 **Version:** 1.1 | **Initialized:** 2026-12-09 | **Last updated:** 2026-12-09 | **Owner:** Nour Chkair
 **Canonical file:** `docs/nour-os-master-implementation.md`.
 **Branch baseline:** `origin/feature/nupa-interactive-agent` — `32969827ea197a4154bf7f207b4644d626d53fd7` (verified 2026-12-09; P1 findings in `docs/implementation/phase-01-current-state.md`).
-**Current program status:** P1 is COMPLETE; P2, P3, P5, P6, and P7 are IN PROGRESS; P4 is not started; P8 local/mock validation is complete but release acceptance is BLOCKED; P9 is not started. Existing implementations are distinguished from phase acceptance.
+**Current program status:** P1 is COMPLETE; P2, P3, P4, P5, P6, and P7 are IN PROGRESS; P8 local/mock validation is complete but release acceptance is BLOCKED; P9 is not started. P4 implementation and local validation are complete, with owner evidence/approval pending. Existing implementations are distinguished from phase acceptance.
 ## Operating rules
 - This document is the authoritative scope/status record. Phase prompts authorize one phase at a time; they do not silently change this master. Keep stable IDs.
 - At phase start, read the latest tracker and branch. Update status to IN PROGRESS, record baseline SHA/date, dependencies and exact scope. Implement, test, fix, record evidence and commit.
@@ -17,7 +17,7 @@
 | P1 | Current-state verification | None | COMPLETE | `docs/implementation/phase-01-current-state.md`; checkpoint `ac0df8f22c0a4d86a82abf6451c16bd3729dfbfc`; baseline `32969827ea197a4154bf7f207b4644d626d53fd7` |
 | P2 | Conversational reliability | P1 | IN PROGRESS | Baseline `17ac0c1c80f92eec309710b81273abda00b85f9d`; checkpoints `fa57ef2`, `8e92151`, `456f203`, `43914dc`; current mock/provider safeguards and owner authorization reconciled in `docs/implementation/phase-02-conversational-reliability.md`; provider/device acceptance remains blocked |
 | P3 | Presentation and contextual intelligence | P1; P2 for voice-dependent acceptance | IN PROGRESS | Baseline `43914dce19820c71e418b179358de2f61749bd5c`; local implementation checkpoint `02df05d`; acceptance gates remain open in `docs/implementation/phase-03-presentation-contextual-intelligence.md` |
-| P4 | Professional content and evidence | P1; coordinate interfaces with P3 | TBD / Not started | TBD |
+| P4 | Professional content and evidence | P1; coordinate interfaces with P3 | IN PROGRESS — implementation/local validation complete; owner evidence/approval pending | [`Phase 4 report`](implementation/phase-04-professional-content-evidence.md); evidence/case-study data + validation; checkpoint pending |
 | P5 | Complete visitor experience | P3, P4 (independent design work can start earlier) | IN PROGRESS | Local checkpoint `dea5470`; acceptance record and evidence in [`docs/implementation/phase-05-visitor-experience.md`](implementation/phase-05-visitor-experience.md); G5.3–G5.4 remain open |
 | P6 | Contact and operational workflows | P1; coordinate with P5 | IN PROGRESS | Baseline `1cb752f8a0c49047de2308ae1f19f813225e4e5f`; local implementation checkpoint `b437e28` (not pushed); current phase record [`docs/implementation/phase-06-contact-operations.md`](implementation/phase-06-contact-operations.md) |
 | P7 | Technical refinement | P1; integrate after affected P2–P6 interfaces stabilize | IN PROGRESS | Implementation checkpoint `ec8c6e7`; evidence checkpoint `b5f9abf` (both local, not pushed); [`docs/implementation/phase-07-technical-refinement.md`](implementation/phase-07-technical-refinement.md) |
@@ -75,9 +75,9 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 |---|---|---|---|
 | P2.01 | Reproduce the question-then-silence symptom; correlate browser capture, endpoint, gateway, provider, tools and playback. | BLOCKED | Original production symptom remains unreproduced. The historical `1011` close is a Gemini quota event, not evidence of the missed-response cause. Effective production Live/gateway is off; real-provider access is still blocked on the non-production key and verifiable spend boundary. |
 | P2.02 | Compare automatic endpointing and legacy behavior; investigate PCM after end signals, generationComplete vs turnComplete and missing boundaries. | SOURCE / MOCK VALIDATED; provider comparison pending | Wire tests cover automatic vs legacy ordering, PCM resuming after `audioStreamEnd`, legacy local endpoint evidence, and `generationComplete` without `turnComplete`. Official docs describe `audioStreamEnd` as a cache flush, not turn completion. No controlled real-provider comparison; production endpoint settings unchanged. |
-| P2.03 | Verify deadlines, ordered turn ownership, fences, tool completion, persistence, cancellation and reconnection; resolve confirmed stalls. | LOCAL REGRESSION VALIDATED; provider/device matrix pending | Worker 267/267, targeted voice 15/15 and isolated mock API 23/23 pass; desktop/mobile mock suites pass. Duplicate unowned completion/usage is guarded. Provider/device timing and the 120-turn suite remain open. |
+| P2.03 | Verify deadlines, ordered turn ownership, fences, tool completion, persistence, cancellation and reconnection; resolve confirmed stalls. | LOCAL REGRESSION VALIDATED; provider/device matrix pending | Worker tests, targeted voice tests and isolated mock API pass; new deterministic matrix covers 120 automatic and 120 legacy simulated turns, timeout classification and one bounded recovery. Duplicate unowned completion/usage is guarded. Provider/device timing and the real-provider 120-turn suite remain open. |
 | P2.04 | Implement bounded recovery only where original input and non-duplication are established; otherwise show an accurate failure/text path. | MOCK VALIDATED | Legacy `audioStreamEnd` now supplies local endpoint evidence to the existing bounded recovery path. Tests require finalized input and explicit `NEED_MORE_INPUT`; ambiguous timeout/disconnect still does not replay. This does not establish the historical incident's cause. |
-| P2.05 | Measure speech-end to audible onset, interruption to silence, completion and failures; test EN/FR, quiet speech, pauses, noise and multi-turn sessions. | BLOCKED | Aside/Safari/Chromium and mobile-emulation checks are recorded as browser/mock evidence only. No provider audio or physical microphone/audible-latency measurement exists. |
+| P2.05 | Measure speech-end to audible onset, interruption to silence, completion and failures; test EN/FR, quiet speech, pauses, noise and multi-turn sessions. | BLOCKED — instrumentation ready | Browser diagnostics now retain `speechEndedMs` and `firstAudibleMs` for authorized runs; no provider audio or physical microphone/audible-latency measurement exists. |
 | P2.06 | Validate candidate configuration in authorized isolated real-provider/device tests; document production flag recommendation without enabling it. | BLOCKED | Window and US$2 aggregate cap are authorized. Owner reports approved non-production key provenance and hard-stop confirmation, but a read-only Console check showed the selected `ai-nour` project has no linked billing account and did not identify the test key's project or verify spend headroom/hard stop. No provider request was made. Physical-device acceptance is deferred until provider automation; production Live/gateway remains unavailable. |
 
 ### Completion gates
@@ -131,40 +131,41 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 ## P4 — Professional content and evidence
 **Objective:** Make the portfolio credible, accurate and grounded in demonstrable individual contributions.
 **Dependencies:** P1; coordinate interfaces with P3
-**Status:** TBD / Not started
-**Starting evidence / findings:** Five projects are intentionally selected and have overview, contribution and workflow source fields. Current evidence/maturity and public-safe Nupa case-study decisions remain unaudited.
+**Status:** IMPLEMENTED / OWNER EVIDENCE PENDING — source and local validation complete; public authorization and fact confirmation remain open
+**Start date / baseline SHA:** 2026-12-09 / `941cf17568820e919a74e1af3b3d598dda821468`
+**Starting evidence / findings:** Five projects have overview, contribution and workflow source fields but no unified evidence labels or owner-approved artifact inventory. The existing Nupa route was a narrow visitor page, not a reviewed case study. Phase 4 adds source-bound evidence notes, a public-safe case study, centralized career facts and validation; it does not invent missing evidence.
 ### Task register
 | ID | Requirement | Status | Evidence / notes |
 |---|---|---|---|
-| P4.01 | Evaluate a Nour OS/Nupa case study as a sixth project or separate section; preserve deliberate five-project structure unless justified. | TBD / Not started | Phase 5 adds a separate visitor-experience route, not a sixth project or a P4 taxonomy decision. The five-project structure remains unchanged; no P4 content review or approval occurred. |
-| P4.02 | Write public-safe case study of purpose, architecture, context, presentation, contact, spending and authorization safeguards; expose only approved facts. | TBD / Not started | Phase 5 adds a narrow, source-fact-only `/case-study/nour-os-nupa` visitor page. It is not a P4-reviewed or owner-approved case study; no new content audit, deployment claim, or evidence approval was performed. |
-| P4.03 | Audit all five projects: business problem, solution, value, personal contribution, maturity, demonstrated functionality, outcomes and limitations. | IMPLEMENTED / Validation pending | Source has overview/value/contribution fields for five projects; evidence, maturity, measured outcomes, and individual/team boundaries need an owner-grounded audit. |
-| P4.04 | Integrate actual sanitized screenshots, demos, outputs or links where authorized; retain aesthetic covers and interactive workflows. | TBD / Not started | Existing covers and conceptual interactive flows are not by themselves authentic product-output evidence; no new evidence was integrated. |
-| P4.05 | Centralize stable professional facts, project/evidence IDs and EN/FR content; derive grounding, presentation summaries and project-fit metadata where practical. | IMPLEMENTED / Validation pending | Data/i18n sources feed presentation and the 108-chunk knowledge corpus; no unified evidence-ID catalog or source-conflict audit exists. |
-| P4.06 | Add validation for conflicts, translations, broken links, stale corpus, unsupported claims and target references; verify résumé consistency; flag facts needing owner confirmation. | IMPLEMENTED / Validation pending | Existing site/legal/content/route validators cover selected structure and locale checks; full cross-source claim/link/corpus/résumé validation is not established. |
+| P4.01 | Evaluate a Nour OS/Nupa case study as a sixth project or separate section; preserve deliberate five-project structure unless justified. | COMPLETE — decision recorded | Keep five projects and the separate `/case-study/nour-os-nupa` section. Nupa is a system/site case study, not a client project; adding it as a sixth project would blur the selected-work taxonomy. |
+| P4.02 | Write public-safe case study of purpose, architecture, context, presentation, contact, spending and authorization safeguards; expose only approved facts. | IMPLEMENTED / owner approval pending | `src/data/case-study.js` has six bilingual sections covering independent browsing, architecture/boundaries, navigation/presentation, Contact/first-party confirmation, spending/authorization and evidence limits. It avoids live-session, deployment, adoption and measured-outcome claims. |
+| P4.03 | Audit all five projects: business problem, solution, value, personal contribution, maturity, demonstrated functionality, outcomes and limitations. | IMPLEMENTED / owner confirmation pending | `src/data/project-evidence.js` records source status, contribution scope, measured-outcome status and empty artifact lists. Public overviews label “Intended business value” and render a source/evidence note. Audit table and owner confirmations are in the Phase 4 report. |
+| P4.04 | Integrate actual sanitized screenshots, demos, outputs or links where authorized; retain aesthetic covers and interactive workflows. | BLOCKED — no authorized artifacts | No authentic product capture or artifact permission was supplied. Active covers and conceptual workflows remain illustrative and are labeled as such. Do not substitute archived or invented artifacts. |
+| P4.05 | Centralize stable professional facts, project/evidence IDs and EN/FR content; derive grounding, presentation summaries and project-fit metadata where practical. | IMPLEMENTED | `src/data/professional-facts.js` centralizes four displayed career metrics; profile/Journey consume them. `project-evidence.js` supplies evidence labels; `case-study.js` supplies the case study. Knowledge build now emits 119 chunks, including five evidence and six case-study chunks. |
+| P4.06 | Add validation for conflicts, translations, broken links, stale corpus, unsupported claims and target references; verify résumé consistency; flag facts needing owner confirmation. | IMPLEMENTED — findings tracked | Root validation is **387/387**, including evidence records, bilingual notes, source-file existence, intended-value labeling, no project outcome metrics, case-study topic/source coverage, no measured/deployment claims, corpus chunk presence and hash agreement. Retrieval tests cover evidence/case-study chunks. The résumé audit found one deployment-wording conflict and owner-reported metrics; see the Phase 4 report. |
 
 ### Completion gates
-- [ ] G4.1: All public evidence is authentic, authorized and accurately labeled; no fabricated metrics, screenshots, testimonials or deployment claims.
-- [ ] G4.2: Each project distinguishes Nour’s work from team/system scope and intended from measured value.
-- [ ] G4.3: Nupa retrieves and displays relevant approved evidence and explains its own public architecture.
-- [ ] G4.4: EN/FR sources and derived content agree; unresolved fact/evidence requests are tracked, not guessed.
+- [ ] G4.1: All public evidence is authentic, authorized and accurately labeled; no fabricated metrics, screenshots, testimonials or deployment claims. **PARTIAL** — source labels and claim boundaries are implemented; owner approval, metric confirmation and artifact authorization remain open.
+- [ ] G4.2: Each project distinguishes Nour’s work from team/system scope and intended from measured value. **PARTIAL** — contribution/scope blocks and intended-value labels are implemented; owner confirmation remains open.
+- [x] G4.3: Nupa retrieves and displays relevant approved evidence and explains its own public architecture. **LOCAL PASS** — evidence and case-study chunks rank first in deterministic probes; live model quality is not evaluated.
+- [ ] G4.4: EN/FR sources and derived content agree; unresolved fact/evidence requests are tracked, not guessed. **PARTIAL** — parity checks pass; résumé/deployment wording and metric confirmations are recorded as owner actions.
 
-**Required evidence:** Evidence inventory; content source map; case study; fact/translation validation; owner evidence requests if needed.
+**Required evidence:** [`docs/implementation/phase-04-professional-content-evidence.md`](implementation/phase-04-professional-content-evidence.md); evidence inventory; content source map; public-safe case study; fact/translation validation; owner evidence requests.
 ### Phase completion record
-- Start date / baseline SHA: TBD
-- Completed date / candidate SHA / commits: TBD
-- Test commands, outcomes and artifact links: TBD
-- Gate results and limitations: TBD
-- Open issues / owner actions (IDs from registers): TBD
-- Decision: TBD (complete / blocked / validation pending)
-- Next phase readiness: TBD
+- Start date / baseline SHA: 2026-12-09 / `941cf17568820e919a74e1af3b3d598dda821468`
+- Completed date / candidate SHA / commits: Not complete; local implementation checkpoint pending.
+- Test commands, outcomes and artifact links: `npm run validate` **387/387**; knowledge build **119 chunks**; retrieval **55 queries, top-3 1.0000, MRR 0.9152, 0 misses**; evidence/case-study retrieval probes pass. See the Phase 4 report.
+- Gate results and limitations: G4.3 passes locally; G4.1, G4.2 and G4.4 remain owner-dependent. No artifact or measured outcome was invented; no provider, external write, push, merge or deployment occurred.
+- Open issues / owner actions (IDs from registers): I-003; confirm the four career metrics, five contribution/scope statements, Nupa deployment wording, AI Customer Communications release boundary, case-study approval and any authorized artifacts.
+- Decision: **IMPLEMENTED / OWNER EVIDENCE PENDING** — do not mark Phase 4 complete until owner confirmation and artifact decisions are recorded.
+- Next phase readiness: P5 final content acceptance can use the P4-approved facts after owner confirmation; no automatic Phase 5 sign-off.
 
 ## P5 — Complete visitor experience
 **Objective:** Make independent browsing, conversation and presentations feel cohesive, fast and useful.
 **Dependencies:** P3, P4 (independent design work can start earlier)
 **Status:** IN PROGRESS
 **Start date / baseline SHA:** 2026-12-09 / `e02e07ccbdba4a9e326eabfcda7f5ed3ac554436`
-**Starting evidence / findings:** Optional Nupa entry, immersive navigation, and active tour recap exist. `appendPortfolioRecap()` pushes to in-memory `state.messages`; reload persistence is not demonstrated. P2/P3 open acceptance gates do not block this safe local visitor-experience work. P4 remains not started.
+**Starting evidence / findings:** Optional Nupa entry, immersive navigation, and active tour recap exist. `appendPortfolioRecap()` pushes to in-memory `state.messages`; reload persistence is not demonstrated. P2/P3 open acceptance gates do not block this safe local visitor-experience work. P4 implementation is present but its public facts/evidence remain owner-confirmation dependent.
 ### Task register
 | ID | Requirement | Status | Evidence / notes |
 |---|---|---|---|
@@ -189,7 +190,7 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 - Gate results and limitations: G5.1–G5.2 passed at local browser scope; G5.3–G5.4 remain open. Aside verified first visit, desktop/mobile Quick View heading focus and close, French rendering with the Quick View route preserved/reopened, 390×844 no-overflow, and desktop case-study heading focus/deep link. No visitor study, physical device, screen-reader audit, real-provider/voice interaction, active-tour reload, or recap copy/download browser action was performed.
 - Open issues / owner actions (IDs from registers): I-006 remains IN PROGRESS until recap actions/continuity and the full cross-device deep-link matrix receive end-to-end acceptance. P2/P3 external gates remain open; P4 remains not started.
 - Decision: IN PROGRESS; P5 implementation is recorded, not all gates are met.
-- Next phase readiness: P6 not started and not authorized by this checkpoint. Do not start P6, merge, or deploy; obtain a separate phase prompt and finish the open P5 acceptance work.
+- Next phase readiness: P6 has a separate in-progress implementation checkpoint; P5 acceptance remains open and does not authorize merge or deployment.
 
 ## P6 — Contact and operational workflows
 **Objective:** Complete the trustworthy inquiry and appointment experience, independently of AI availability.

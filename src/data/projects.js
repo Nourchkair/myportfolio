@@ -545,7 +545,7 @@ export const PROJECTS = [
         "Increased communication capacity without proportional staffing increases."
       ],
       "contribution": {
-        "lead": "I led the project end-to-end, from the initial communication problem through planning, implementation, testing and release.",
+        "lead": "I led the project end-to-end, from the initial communication problem through planning, implementation, testing and release preparation.",
         "blocks": [
           {
             "label": "Problem",
@@ -557,7 +557,7 @@ export const PROJECTS = [
           },
           {
             "label": "Scope",
-            "text": "The voice, SMS and reactivation examples were separate workflows within one communication system; I owned the project from idea through shipping."
+            "text": "The voice, SMS and reactivation examples were separate workflows within one communication system; I owned the project from idea through release preparation."
           }
         ]
       },

@@ -30,6 +30,12 @@ test('French and paraphrase queries retrieve expected chunks', () => {
   assert.ok(search('Quels projets couvrent acquisition de clients et opérations de service ?', { limit: 3 }).some((result) => result.id === 'profile:selected-work'));
 });
 
+test('evidence and case-study boundaries are retrievable', () => {
+  assert.equal(search('What evidence supports the Customer Acquisition project?', { limit: 3 })[0]?.id, 'acquisition:evidence');
+  assert.equal(search('How does Nupa protect spending and authorization?', { limit: 3 })[0]?.id, 'case-study:nupa:4');
+  assert.equal(search('How is Nour OS and Nupa built?', { limit: 3 })[0]?.id, 'case-study:nupa:1');
+});
+
 test('published knowledge overrides are searchable alongside the corpus', () => {
   const results = search('What is the phase four synthetic fact?', {
     limit: 3,

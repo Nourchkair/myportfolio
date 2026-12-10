@@ -12,6 +12,8 @@ import {
   SELECTED_WORK_TITLE_FR, SELECTED_WORK_DESCRIPTION, SELECTED_WORK_DESCRIPTION_FR
 } from '../../src/data/profile.js';
 import { SITE } from '../../src/data/site.js';
+import { PROJECT_EVIDENCE } from '../../src/data/project-evidence.js';
+import { NUPA_CASE_STUDY } from '../../src/data/case-study.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const outDir = path.resolve(here, '../src/knowledge');
@@ -88,6 +90,19 @@ for (const project of PROJECTS) {
       route: `/projects/${project.id}`,
       tags: ['project', project.id, 'contribution', 'role'],
       keywords: ['role', 'contribution', 'ce que nour a fait', ...(projectFrench[project.id] || [])]
+    });
+  }
+  const evidence = PROJECT_EVIDENCE[project.id];
+  if (evidence) {
+    add({
+      id: `${project.id}:evidence`,
+      type: 'project',
+      title: `${project.title} — evidence and scope`,
+      text: [evidence.note.en, evidence.note.fr, `Evidence status: ${evidence.status}.`,
+        evidence.outcomesMeasured ? '' : 'No measured outcome is claimed.'].join(' '),
+      route: `/projects/${project.id}`,
+      tags: ['project', project.id, 'evidence', 'scope', 'contribution', 'limitations'],
+      keywords: ['evidence', 'preuve', 'source', 'portée', 'limites', 'contribution', ...(projectFrench[project.id] || [])]
     });
   }
   if (project.flow?.intro) {
@@ -220,6 +235,19 @@ add({
   tags: ['profile', 'journey', 'career', 'intro'],
   keywords: ['parcours', 'carriere', 'introduction']
 });
+for (const [index, [heading, body]] of NUPA_CASE_STUDY.en.sections.entries()) {
+  const [frHeading, frBody] = NUPA_CASE_STUDY.fr.sections[index] || [];
+  add({
+    id: `case-study:nupa:${index}`,
+    type: 'project',
+    title: `Nupa case study — ${heading}`,
+    text: [heading, body, frHeading, frBody].filter(Boolean).join(' '),
+    route: NUPA_CASE_STUDY.route,
+    tags: ['case study', 'nupa', 'nour os', 'architecture', 'portfolio', 'evidence', 'etude de cas'],
+    keywords: ['nupa', 'nour os', 'architecture', 'portfolio', 'case study', 'etude de cas', 'securite', 'budget', 'contact']
+  });
+}
+
 add({
   id: 'site:contact',
   type: 'contact',

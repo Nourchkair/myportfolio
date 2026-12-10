@@ -80,11 +80,29 @@ Do not run `cat`, `printenv`, or a command that echoes the value. If the file al
 - For legacy clients, the gateway now records `audioStreamEnd` as local speech-end evidence and makes it available to the already bounded recovery path. This changes evidence handling only; recovery still requires a finalized question, a provider `NEED_MORE_INPUT` boundary, reported usage, and the existing one-attempt/non-duplication safeguards.
 - An unowned repeated provider completion no longer settles usage or advances turn sequence again. Other lifecycle events in the same frame remain processable.
 - Gateway diagnostics now record `generationComplete` and provider interruption. Browser diagnostics label `audioReceived` only when a model part actually contains audio, not for text-only model content.
-- Wire/fault tests cover automatic versus legacy endpoint signaling, PCM resuming after `audioStreamEnd`, legacy recovery evidence, `generationComplete` without `turnComplete`, repeated completion/usage, and audio-specific diagnostics.
+- Wire/fault tests cover automatic versus legacy endpoint signaling, PCM resuming after `audioStreamEnd`, legacy recovery evidence, `generationComplete` without `turnComplete`, repeated completion/usage, and audio-specific diagnostics. The later addendum adds a 240-turn simulated matrix and `speechEndedMs`/`firstAudibleMs` timing fields; those remain local diagnostic evidence.
 - `ai-nour/scripts/test-consent.mjs` accepts an optional isolated persistence path. This allowed the P2 consent run to avoid the pre-existing `.wrangler/consent-test-state`; that existing state was preserved.
 - Current-window validation-harness fixes (checkpoint `43914dc`): `recovery-test.mjs` no longer has an always-true context assertion; `test-api.mjs` uses ephemeral mock-only auth values, isolated D1, a free-port preflight and random-admin-token startup handshake, and verifies duplicate chat replay behavior. Wrangler's default dotenv and process-environment imports are disabled. The isolated API run passed 23/23. Real-provider smoke scripts are loopback-only, require explicit local auth, refuse to overwrite evidence, and settle live reservations; they were not run against a provider.
 
 These changes address local evidence handling and diagnostics. They do not identify or establish the cause of the historical production symptom.
+
+## 2026-12-09 local matrix and timing-diagnostic addendum
+
+This addendum adds local deterministic coverage and measurement plumbing. It does not change the provider/device boundary above.
+
+- The browser gateway now records `speechEndedMs` for the additive `speechEnded` wire and derives `firstAudibleMs` from the latest local speech-end boundary to the first scheduled playback chunk. A `speechEnded` diagnostic stage is retained in the bounded timeline. These are diagnostic timings, not an acoustic or audible-latency measurement.
+- `ai-nour/tests/voice-turn-matrix.test.mjs` runs **120 normal turns with automatic endpointing**, **120 compatibility turns with legacy `audioStreamEnd`**, a question-then-silence timeout case, and one explicit `NEED_MORE_INPUT` recovery followed by 20 normal turns. Each normal turn completes once, leaves no response watch pending, and does not trigger recovery. This is a deterministic gateway simulation; it is not a real-provider run.
+- `ai-nour/tests/voice-wire.test.mjs` asserts the new timing fields and stage are retained within the bounded numeric diagnostic allowlist.
+- `ai-nour/tests/retrieval.test.mjs` was expanded separately for Phase 4 evidence/case-study retrieval.
+
+| Check | Result | Boundary |
+|---|---|---|
+| `npm --prefix ai-nour test` | **293/293 passed** | Full isolated Worker suite after the matrix and diagnostic additions. Mocks/fixtures only. |
+| `node --test tests/voice-turn-matrix.test.mjs` | **4/4 passed** | 120 automatic + 120 legacy simulated turns, timeout and one-recovery cases. No provider socket, microphone or audible audio. |
+| Focused voice tests (`voice-wire`, `voice-turn-evidence`, matrix) | **15/15 passed** | Local gateway/wire fixtures. |
+| Root validation after Phase 4 additions | **387/387 passed** | Includes P4 content/evidence checks; not a P2 provider result. |
+
+The matrix strengthens local regression evidence for P2.01/P2.03 and makes P2.05 measurable during an authorized provider/device session. It does not satisfy G2.1, G2.2, G2.3 or P2.06 without those external results.
 
 ## Validation evidence
 

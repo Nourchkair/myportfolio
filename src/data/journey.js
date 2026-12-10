@@ -1,3 +1,5 @@
+import { CAREER_FACTS } from './professional-facts.js';
+
 export const PROFESSIONAL_TAGLINE = "From reading customers to reading the systems behind them.";
 
 export const PROFESSIONAL_INTRO = [
@@ -64,12 +66,12 @@ export const PROFESSIONAL_CHAPTERS = [
     "milestonesTitle": "Leadership impact",
     "milestones": [
       {
-        "value": "10+",
-        "label": "associates trained"
+        "value": CAREER_FACTS.associatesCoached.value,
+        "label": CAREER_FACTS.associatesCoached.enLabel
       },
       {
-        "value": "15%",
-        "label": "team sales improvement"
+        "value": CAREER_FACTS.teamSalesGrowth.value,
+        "label": CAREER_FACTS.teamSalesGrowth.enLabel
       }
     ],
     "detailsTitle": "Coaching scope",
@@ -114,12 +116,12 @@ export const PROFESSIONAL_CHAPTERS = [
     "milestonesTitle": "Commercial results",
     "milestones": [
       {
-        "value": "$400K+",
-        "label": "individual sales at Browns"
+        "value": CAREER_FACTS.individualSales.value,
+        "label": CAREER_FACTS.individualSales.enLabel
       },
       {
-        "value": "Highest",
-        "label": "qualified leads in a two-week period"
+        "value": CAREER_FACTS.qualifiedLeads.value,
+        "label": CAREER_FACTS.qualifiedLeads.enLabel
       }
     ],
     "detailsTitle": "Commercial focus",

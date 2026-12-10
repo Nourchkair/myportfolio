@@ -1,3 +1,5 @@
+export { PROFILE_PROOF, PROFILE_PROOF_FR } from './professional-facts.js';
+
 export const PROFILE_POSITIONING = "I turn customer insight into commercial strategy, then use applied AI to put it into practice.";
 export const PROFILE_POSITIONING_FR = "Je transforme les besoins des clients en stratégie commerciale, puis je m’appuie sur l’IA appliquée pour la mettre en pratique.";
 export const LINKEDIN_URL = 'https://ca.linkedin.com/in/nour-chkair';
@@ -5,9 +7,6 @@ export const GITHUB_URL = 'https://github.com/Nourchkair';
 
 export const PROFILE_INTERSECTION = "My work sits where sales, business strategy and applied AI meet.";
 export const PROFILE_INTERSECTION_FR = "Mon travail se situe à la croisée de la vente, de la stratégie d’entreprise et de l’IA appliquée.";
-
-export const PROFILE_PROOF = "$400K+ in individual sales · 10+ associates coached";
-export const PROFILE_PROOF_FR = "Plus de 400 k$ en ventes individuelles · plus de 10 collègues accompagnés";
 
 export const ABOUT_ME_INTRO = [
   "I'm based in Ottawa and study political science and economics while working across sales, business systems and applied AI.",

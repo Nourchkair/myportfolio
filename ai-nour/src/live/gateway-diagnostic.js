@@ -2,7 +2,8 @@
 // relative times, and a server-issued correlation ID; never accept payloads.
 const BROWSER_TRACE_FIELDS = [
   'socketOpenMs', 'setupMs', 'micGraphMs', 'micFirstFrameMs', 'audioSentMs', 'audioFrames', 'audioBytes',
-  'streamEndMs', 'streamEnds', 'activityStarts', 'activityEnds', 'contextFrames', 'textTurns', 'toolReplies',
+  'streamEndMs', 'streamEnds', 'speechEndedMs', 'speechEnds', 'firstAudibleMs',
+  'activityStarts', 'activityEnds', 'contextFrames', 'textTurns', 'toolReplies',
   'providerFrames', 'providerVadFrames', 'inputTranscriptFrames', 'outputTranscriptFrames',
   'firstOutputMs', 'outputFrames', 'turnCompletes', 'usageFrames', 'audioScheduledMs',
   'audioRunningMs', 'audioFailures', 'closeCode', 'closeMs',
@@ -10,7 +11,7 @@ const BROWSER_TRACE_FIELDS = [
   'toolStarts', 'toolFinishes', 'verifiedActions', 'failedActions', 'playbackDrains'
 ];
 const BROWSER_STAGES = new Set([
-  'speechStarts', 'speechEnds', 'failedSends', 'suppressedOutput', 'interruptions',
+  'speechStarts', 'speechEnded', 'speechEnds', 'failedSends', 'suppressedOutput', 'interruptions',
   'toolStarts', 'toolFinishes', 'verifiedActions', 'failedActions', 'playbackDrains',
   'audioReceived', 'audioScheduled', 'generationComplete', 'turnComplete'
 ]);

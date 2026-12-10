@@ -22,7 +22,10 @@ src/data/*.js
 | --- | --- |
 | `src/data/projects.js` | Exactly five public projects, their overviews and process flows. |
 | `src/data/journey.js` | Six career chapters, roles, milestones and direction. |
-| `src/data/profile.js` | About copy used by Me. |
+| `src/data/profile.js` | About copy used by Me; re-exports the canonical profile proof facts. |
+| `src/data/professional-facts.js` | Canonical career metrics shared by the profile, Journey and résumé references. |
+| `src/data/project-evidence.js` | Per-project source/evidence labels and contribution/outcome boundaries. |
+| `src/data/case-study.js` | Bilingual public-safe Nupa case-study copy and source references. |
 | `src/data/environments.js` | Four scenes used by the immersive background. |
 | `src/data/site.js` | Site title, description, links and contact copy. |
 | `src/i18n/content.js`, `src/i18n/site-locale.js` | Bilingual portfolio content and shared document-locale behavior. |

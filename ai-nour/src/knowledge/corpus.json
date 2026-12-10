@@ -2,7 +2,7 @@
   "generatedAt": "2026-12-07T06:52:33.450Z",
   "source": "src/data/{projects,journey,profile,site}.js",
   "version": 1,
-  "contentHash": "be94058c3f3fa1c0",
+  "contentHash": "dd72afa1fec9a22b",
   "chunks": [
     {
       "id": "acquisition:identity",
@@ -113,6 +113,34 @@
         "role",
         "contribution",
         "ce que nour a fait",
+        "acquisition client",
+        "prospection",
+        "ventes",
+        "automatisation",
+        "revenus"
+      ]
+    },
+    {
+      "id": "acquisition:evidence",
+      "type": "project",
+      "title": "Customer Acquisition — evidence and scope",
+      "text": "Evidence note: Source-based description of the acquisition workflow and Nour’s stated contribution. Value statements describe intended operating benefits, not measured client results. The card image is illustrative. Note sur les sources : description du processus d’acquisition et du rôle déclaré de Nour, fondée sur les sources du portfolio. Les énoncés de valeur décrivent des bénéfices opérationnels visés, et non des résultats clients mesurés. L’image de couverture est illustrative. Evidence status: source-described. No measured outcome is claimed.",
+      "route": "/projects/acquisition",
+      "tags": [
+        "project",
+        "acquisition",
+        "evidence",
+        "scope",
+        "contribution",
+        "limitations"
+      ],
+      "keywords": [
+        "evidence",
+        "preuve",
+        "source",
+        "portée",
+        "limites",
+        "contribution",
         "acquisition client",
         "prospection",
         "ventes",
@@ -459,6 +487,34 @@
         "role",
         "contribution",
         "ce que nour a fait",
+        "dispatch",
+        "repartition",
+        "entrepreneurs",
+        "livraison",
+        "contrats"
+      ]
+    },
+    {
+      "id": "h2ops:evidence",
+      "type": "project",
+      "title": "Dispatch — evidence and scope",
+      "text": "Evidence note: Source-based description of the dispatch intake and coordination workflow. Coverage, contractor activation and offer/confirmation are presented as part of the wider process, not as a verified live integration. No measured dispatch outcome is claimed. Note sur les sources : description du formulaire de répartition et du processus de coordination, fondée sur les sources du portfolio. La couverture, l’activation des sous-traitants et les confirmations font partie du processus élargi; il ne s’agit pas d’une intégration en direct vérifiée. Aucun résultat de répartition mesuré n’est revendiqué. Evidence status: source-described. No measured outcome is claimed.",
+      "route": "/projects/h2ops",
+      "tags": [
+        "project",
+        "h2ops",
+        "evidence",
+        "scope",
+        "contribution",
+        "limitations"
+      ],
+      "keywords": [
+        "evidence",
+        "preuve",
+        "source",
+        "portée",
+        "limites",
+        "contribution",
         "dispatch",
         "repartition",
         "entrepreneurs",
@@ -839,7 +895,7 @@
       "id": "communications:contribution",
       "type": "project",
       "title": "AI Customer Communications — contribution",
-      "text": "I led the project end-to-end, from the initial communication problem through planning, implementation, testing and release. Problem: Slow or inconsistent responses were losing inquiries, while booking commitments needed to respect service duration and calendar availability. What I did: Defined the inquiry triage and appointment rules: how inquiries were captured, prioritized and routed, and when a voice or SMS response could offer or change a time. Built and tested the AI voice and SMS workflows, including booking, rescheduling and cancellation paths, then prepared the system for release. Scope: The voice, SMS and reactivation examples were separate workflows within one communication system; I owned the project from idea through shipping.",
+      "text": "I led the project end-to-end, from the initial communication problem through planning, implementation, testing and release preparation. Problem: Slow or inconsistent responses were losing inquiries, while booking commitments needed to respect service duration and calendar availability. What I did: Defined the inquiry triage and appointment rules: how inquiries were captured, prioritized and routed, and when a voice or SMS response could offer or change a time. Built and tested the AI voice and SMS workflows, including booking, rescheduling and cancellation paths, then prepared the system for release. Scope: The voice, SMS and reactivation examples were separate workflows within one communication system; I owned the project from idea through release preparation.",
       "route": "/projects/communications",
       "tags": [
         "project",
@@ -851,6 +907,34 @@
         "role",
         "contribution",
         "ce que nour a fait",
+        "communications clients",
+        "voix",
+        "sms",
+        "service client",
+        "automatisation"
+      ]
+    },
+    {
+      "id": "communications:evidence",
+      "type": "project",
+      "title": "AI Customer Communications — evidence and scope",
+      "text": "Evidence note: Source-based description of the voice, SMS and appointment workflows and Nour’s stated project ownership. The voice and SMS examples are separate workflows, not a verified single live system. No call recording, deployment claim or measured response outcome is shown. Note sur les sources : description des processus vocaux, SMS et de prise de rendez-vous, ainsi que du rôle de Nour tel que déclaré. Les exemples vocaux et SMS sont des processus distincts, et non un système en direct unique et vérifié. Aucun enregistrement d’appel, déploiement ni résultat de réponse mesuré n’est présenté. Evidence status: source-described. No measured outcome is claimed.",
+      "route": "/projects/communications",
+      "tags": [
+        "project",
+        "communications",
+        "evidence",
+        "scope",
+        "contribution",
+        "limitations"
+      ],
+      "keywords": [
+        "evidence",
+        "preuve",
+        "source",
+        "portée",
+        "limites",
+        "contribution",
         "communications clients",
         "voix",
         "sms",
@@ -1205,6 +1289,34 @@
       ]
     },
     {
+      "id": "knowledge:evidence",
+      "type": "project",
+      "title": "B.R.A.I.N. — evidence and scope",
+      "text": "Evidence note: Source-based description of the operating-library structure and the assistant experience. The library and retrieval prototype are complementary; no automatic synchronization or measured adoption result is claimed. Note sur les sources : description de la structure de la bibliothèque opérationnelle et de l’expérience de l’assistant, fondée sur les sources du portfolio. La bibliothèque et le prototype de récupération sont complémentaires; aucune synchronisation automatique ni résultat d’adoption mesuré n’est revendiqué. Evidence status: source-described. No measured outcome is claimed.",
+      "route": "/projects/knowledge",
+      "tags": [
+        "project",
+        "knowledge",
+        "evidence",
+        "scope",
+        "contribution",
+        "limitations"
+      ],
+      "keywords": [
+        "evidence",
+        "preuve",
+        "source",
+        "portée",
+        "limites",
+        "contribution",
+        "brain",
+        "connaissances",
+        "memoire",
+        "bibliotheque",
+        "recherche"
+      ]
+    },
+    {
       "id": "knowledge:flow:intro",
       "type": "flow",
       "title": "B.R.A.I.N. — process overview",
@@ -1519,6 +1631,34 @@
         "role",
         "contribution",
         "ce que nour a fait",
+        "assistant contextuel",
+        "conversations",
+        "connaissances",
+        "reunions",
+        "assistant ia"
+      ]
+    },
+    {
+      "id": "safiy:evidence",
+      "type": "project",
+      "title": "Safiy-Agent — evidence and scope",
+      "text": "Evidence note: Source-based description of the local-first assistant and its open-source Meeting Transcriber provenance. The page does not claim a current production deployment, live customer adoption or measured productivity results. Note sur les sources : description de l’assistant local d’abord et de sa provenance liée au projet libre Meeting Transcriber, fondée sur les sources du portfolio. La page ne revendique ni un déploiement en production actuel, ni une adoption client en direct, ni des résultats de productivité mesurés. Evidence status: source-described. No measured outcome is claimed.",
+      "route": "/projects/safiy",
+      "tags": [
+        "project",
+        "safiy",
+        "evidence",
+        "scope",
+        "contribution",
+        "limitations"
+      ],
+      "keywords": [
+        "evidence",
+        "preuve",
+        "source",
+        "portée",
+        "limites",
+        "contribution",
         "assistant contextuel",
         "conversations",
         "connaissances",
@@ -2418,6 +2558,168 @@
         "parcours",
         "carriere",
         "introduction"
+      ]
+    },
+    {
+      "id": "case-study:nupa:0",
+      "type": "project",
+      "title": "Nupa case study — A website, not a required presentation",
+      "text": "A website, not a required presentation The cards, professional journey, projects and interactive workflows are available through independent navigation. A guided presentation complements the experience; it does not replace the site. Une expérience web, pas une présentation obligatoire Les cartes, le parcours professionnel, les projets et les processus interactifs sont accessibles par navigation indépendante. Une présentation guidée complète l’expérience; elle ne remplace pas le site.",
+      "route": "/case-study/nour-os-nupa",
+      "tags": [
+        "case study",
+        "nupa",
+        "nour os",
+        "architecture",
+        "portfolio",
+        "evidence",
+        "etude de cas"
+      ],
+      "keywords": [
+        "nupa",
+        "nour os",
+        "architecture",
+        "portfolio",
+        "case study",
+        "etude de cas",
+        "securite",
+        "budget",
+        "contact"
+      ]
+    },
+    {
+      "id": "case-study:nupa:1",
+      "type": "project",
+      "title": "Nupa case study — Architecture and boundaries",
+      "text": "Architecture and boundaries The portfolio is a static, data-driven site built with native ES modules. Nupa is a separate optional Cloudflare Worker with D1 storage, Gemini text and Live paths, and independently gated Google Workspace and Resend integrations. Checked-in source configuration is not evidence that a capability is live or enabled at a particular time. Architecture et limites Le portfolio est un site statique et piloté par les données, construit avec des modules ES natifs. Nupa est un Worker Cloudflare facultatif distinct, avec stockage D1, chemins de texte et Live Gemini, ainsi que des intégrations Google Workspace et Resend contrôlées séparément. La configuration présente dans le code ne prouve pas qu’une capacité est active ou accessible à un moment donné.",
+      "route": "/case-study/nour-os-nupa",
+      "tags": [
+        "case study",
+        "nupa",
+        "nour os",
+        "architecture",
+        "portfolio",
+        "evidence",
+        "etude de cas"
+      ],
+      "keywords": [
+        "nupa",
+        "nour os",
+        "architecture",
+        "portfolio",
+        "case study",
+        "etude de cas",
+        "securite",
+        "budget",
+        "contact"
+      ]
+    },
+    {
+      "id": "case-study:nupa:2",
+      "type": "project",
+      "title": "Nupa case study — Navigation and presentations",
+      "text": "Navigation and presentations A shared action executor verifies the route, view and visible target before reporting success. Presentation scopes range from a short introduction to a complete multi-project tour, and visitors can browse independently or interrupt a session. This description does not claim that every live session or network transition completes without interruption. Navigation et présentations Un exécuteur d’actions partagé vérifie la route, la vue et la cible visible avant de confirmer un résultat. Les portées de présentation vont d’une courte introduction à une visite complète de plusieurs projets; le visiteur peut naviguer librement ou interrompre une séance. Cette description ne prétend pas que chaque séance en direct ou chaque transition réseau se termine sans interruption.",
+      "route": "/case-study/nour-os-nupa",
+      "tags": [
+        "case study",
+        "nupa",
+        "nour os",
+        "architecture",
+        "portfolio",
+        "evidence",
+        "etude de cas"
+      ],
+      "keywords": [
+        "nupa",
+        "nour os",
+        "architecture",
+        "portfolio",
+        "case study",
+        "etude de cas",
+        "securite",
+        "budget",
+        "contact"
+      ]
+    },
+    {
+      "id": "case-study:nupa:3",
+      "type": "project",
+      "title": "Nupa case study — Contact and first-party confirmation",
+      "text": "Contact and first-party confirmation The Contact experience can work independently of Nupa. Conversation processing and Contact processing use separate consent paths, and mutation paths require verified authority and explicit first-party confirmation. Connected calendar, CRM and email actions remain gated by their own configuration and approvals. Contact et confirmation par le visiteur L’expérience Contact peut fonctionner indépendamment de Nupa. Le traitement des conversations et celui des demandes Contact utilisent des consentements distincts, et les mutations exigent une autorité vérifiée ainsi qu’une confirmation explicite du visiteur. Les actions liées au calendrier, au CRM et aux courriels restent contrôlées par leur configuration et leurs approbations.",
+      "route": "/case-study/nour-os-nupa",
+      "tags": [
+        "case study",
+        "nupa",
+        "nour os",
+        "architecture",
+        "portfolio",
+        "evidence",
+        "etude de cas"
+      ],
+      "keywords": [
+        "nupa",
+        "nour os",
+        "architecture",
+        "portfolio",
+        "case study",
+        "etude de cas",
+        "securite",
+        "budget",
+        "contact"
+      ]
+    },
+    {
+      "id": "case-study:nupa:4",
+      "type": "project",
+      "title": "Nupa case study — Spending and authorization controls",
+      "text": "Spending and authorization controls The Worker contains budget reservations, session and concurrency limits, leases and admin controls intended to bound usage and protect mutations. Usage values are internal estimates, not provider invoices. This case study does not assert a current spend total, provider balance or production configuration. Dépenses et contrôles d’autorisation Le Worker contient des réservations budgétaires, des limites de séance et de concurrence, des baux et des contrôles administratifs destinés à encadrer l’usage et à protéger les mutations. Les valeurs d’usage sont des estimations internes, et non des factures du fournisseur. Cette étude de cas ne revendique ni total de dépenses actuel, ni solde fournisseur, ni configuration de production.",
+      "route": "/case-study/nour-os-nupa",
+      "tags": [
+        "case study",
+        "nupa",
+        "nour os",
+        "architecture",
+        "portfolio",
+        "evidence",
+        "etude de cas"
+      ],
+      "keywords": [
+        "nupa",
+        "nour os",
+        "architecture",
+        "portfolio",
+        "case study",
+        "etude de cas",
+        "securite",
+        "budget",
+        "contact"
+      ]
+    },
+    {
+      "id": "case-study:nupa:5",
+      "type": "project",
+      "title": "Nupa case study — Evidence status and limits",
+      "text": "Evidence status and limits This is a source-verified description of the implementation, not a measured performance case study. It does not claim a live voice session, a particular deployment state, customer adoption or measured visitor outcomes. Project visuals are illustrative or conceptual, and the repository evidence remains the source of record. Statut des preuves et limites Il s’agit d’une description de la mise en œuvre vérifiée par les sources, et non d’une étude de performance mesurée. Elle ne revendique ni séance vocale en direct, ni état de déploiement précis, ni adoption client, ni résultats de visite mesurés. Les visuels de projets sont illustratifs ou conceptuels, et les preuves du dépôt demeurent la source de référence.",
+      "route": "/case-study/nour-os-nupa",
+      "tags": [
+        "case study",
+        "nupa",
+        "nour os",
+        "architecture",
+        "portfolio",
+        "evidence",
+        "etude de cas"
+      ],
+      "keywords": [
+        "nupa",
+        "nour os",
+        "architecture",
+        "portfolio",
+        "case study",
+        "etude de cas",
+        "securite",
+        "budget",
+        "contact"
       ]
     },
     {
