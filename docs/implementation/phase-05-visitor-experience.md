@@ -6,7 +6,7 @@
 
 **Baseline:** `e02e07ccbdba4a9e326eabfcda7f5ed3ac554436`
 **Implementation checkpoint:** `dea547012dc5d76df84493d0ae3102dbf0815fff` (local; not pushed)
-**Completion checkpoint:** `66d8205dfc232da4dba5da1a8ee6890daa1180ef`; one-tour revision `967482d163d370b46c2ab4c2d23e0f86a58bc6a1`; check-in/attention refinement `b3e670afc59f3046796bb080af06b37822f931e3`; UI refinement `c4ed612948fef8cf25ec7f860b84cad8200c6ed7`; intake/voice-cue refinement `2328f601c1000748b2ad56f60bc7263bdb8b54d0`; answer-only source-link refinement `6a30075` (local; not pushed)
+**Completion checkpoint:** `66d8205dfc232da4dba5da1a8ee6890daa1180ef`; one-tour revision `967482d163d370b46c2ab4c2d23e0f86a58bc6a1`; check-in/attention refinement `b3e670afc59f3046796bb080af06b37822f931e3`; UI refinement `c4ed612948fef8cf25ec7f860b84cad8200c6ed7`; intake/voice-cue refinement `2328f601c1000748b2ad56f60bc7263bdb8b54d0`; answer-only source-link refinement `6a30075`; home/tour panel unification `a3bc4a5` (local; not pushed)
 
 **Status:** COMPLETE — local visitor experience; voice-exhaustion presentation subcase deferred with owner-run Phase 2 testing
 **Scope:** P5.01–P5.06 only. No Phase 6 work, merge, or deployment.
