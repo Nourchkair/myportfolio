@@ -243,16 +243,14 @@ function mountCss() {
 
 function dockMarkup() {
   return `
-    <span id="ainourPillLabel" class="ainour-dock-status" role="status" hidden></span>
-    <div class="ainour-tour-controls" id="ainourTourControls" hidden>
-      <ol class="ainour-tour-rail" id="ainourTourRail" aria-hidden="true">
-        <li data-tour-stage="profile">Profile</li>
-        <li data-tour-stage="journey">Journey</li>
-        <li data-tour-stage="projects">Projects</li>
-        <li data-tour-stage="contact">Contact</li>
+    <div class="ainour-tour-bar" id="ainourTourBar" hidden>
+      <span id="ainourPillLabel" class="ainour-dock-status" role="status" hidden></span>
+      <ol class="ainour-tour-rail" id="ainourTourRail" aria-hidden="true" hidden>
+        <li data-tour-stage="profile"><span class="ainour-tour-name">Profile</span></li>
+        <li data-tour-stage="journey"><span class="ainour-tour-name">Journey</span></li>
+        <li data-tour-stage="projects"><span class="ainour-tour-name">Projects</span></li>
+        <li data-tour-stage="contact"><span class="ainour-tour-name">Contact</span></li>
       </ol>
-      <button class="ainour-tour-pause" type="button" data-ainour="presentation-pause-chip"
-          aria-label="Pause presentation" title="Pause presentation" hidden>Pause</button>
     </div>
     <div class="ainour-dock-row">
       <div class="ainour-voice-controls" id="ainourVoiceControls">
@@ -265,9 +263,6 @@ function dockMarkup() {
         <button class="ainour-pill-action" type="button" data-ainour="presentation-resume" aria-label="Resume presentation" title="Resume presentation" hidden>
           <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3.8v8.4L12 8z"/></svg>
           <span class="ainour-continue-label" hidden></span>
-        </button>
-        <button class="ainour-pill-action" type="button" data-ainour="presentation-next-section" aria-label="Skip section" title="Skip section" hidden>
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 4v8M8 4v8M12.5 4v8"/><path d="m4 8 4-4 4 4"/></svg>
         </button>
         <button class="ainour-pill-action ainour-pill-end" type="button" data-ainour="end-live" aria-label="End live session" title="End live session" hidden>
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>
@@ -426,12 +421,10 @@ function mount() {
     dockNotice: pill.querySelector('#ainourDockNotice'),
     pillPause: pill.querySelector('[data-ainour="presentation-pause"]'),
     pillResume: pill.querySelector('[data-ainour="presentation-resume"]'),
-    pillNextSection: pill.querySelector('[data-ainour="presentation-next-section"]'),
     pillEnd: pill.querySelector('[data-ainour="end-live"]'),
     pillLabel: pill.querySelector('#ainourPillLabel'),
-    tourControls: pill.querySelector('#ainourTourControls'),
+    tourBar: pill.querySelector('#ainourTourBar'),
     tourRail: pill.querySelector('#ainourTourRail'),
-    tourPause: pill.querySelector('.ainour-tour-pause'),
     statusIcon: pill.querySelector('.ainour-status-icon'),
     panel,
     contextLabel: panel.querySelector('#ainourContextLabel'),
@@ -489,10 +482,8 @@ function mount() {
     if (action === 'mode-text') {
       if (els.panel.hidden) void openPanel({ focus: false });
       else closePanel();
-    } else if (action === 'presentation-pause' || action === 'presentation-resume' || action === 'presentation-pause-chip') {
+    } else if (action === 'presentation-pause' || action === 'presentation-resume') {
       void handlePresentationControl(action === 'presentation-resume' ? 'resume' : 'pause');
-    } else if (action === 'presentation-next-section') {
-      void handlePresentationControl('next-section');
     } else if (action === 'end-live') {
       if (voiceIsActive() || voice.recoveryTimer) void endLiveSession();
       else void handlePresentationControl('end');
@@ -875,9 +866,6 @@ function updatePill() {
     error: fr ? 'Voix indisponible' : 'Voice unavailable'
   }[phase]) || (state.busy ? (fr ? 'Préparation de la réponse…' : 'Preparing a reply…')
     : pausedTour ? (fr ? 'Visite en pause' : 'Tour paused') : '');
-  const presentationProgress = state.presentation.active && state.presentation.totalSteps
-    ? `${state.presentation.stepIndex}/${state.presentation.totalSteps}` : '';
-  if (presentationProgress) label = label ? `${label} · ${presentationProgress}` : (fr ? `Présentation ${presentationProgress}` : `Presentation ${presentationProgress}`);
   state.conversation = expanded ? 'expanded' : 'minimized';
   els.pill.dataset.state = phase;
   els.pill.dataset.compose = state.busy ? 'generating' : typing ? 'typing' : 'idle';
@@ -916,31 +904,23 @@ function updatePill() {
   }
   els.pillLabel.hidden = !label;
   if (els.pillLabel.textContent !== label) els.pillLabel.textContent = label;
-  if (els.tourControls) els.tourControls.hidden = !state.presentation.active;
-  if (els.tourPause) {
-    const showTourPause = state.presentation.active && !voice.stopping && state.voice !== 'connecting' &&
-      tour?.delivery !== 'text' && !state.presentation.paused && !heldCheckIn;
-    els.tourPause.hidden = !showTourPause;
-    const pauseText = fr ? 'Pause' : 'Pause';
-    if (els.tourPause.textContent !== pauseText) els.tourPause.textContent = pauseText;
-    const pauseLabel = fr ? 'Mettre la présentation en pause' : 'Pause presentation';
-    els.tourPause.setAttribute('aria-label', pauseLabel);
-    els.tourPause.title = pauseLabel;
-  }
   if (els.tourRail) {
     const activeStage = state.presentation.active ? tourStageFor(tour, state.presentation.stepIndex - 1) : '';
     const stages = ['profile', 'journey', 'projects', 'contact'];
     const current = stages.indexOf(activeStage);
     const stageLabels = fr ? ['Profil', 'Parcours', 'Projets', 'Contact']
       : ['Profile', 'Journey', 'Projects', 'Contact'];
-    els.tourRail.hidden = !state.presentation.active;
+    const railVisible = state.presentation.active;
+    els.tourRail.hidden = !railVisible;
     els.tourRail.title = fr
       ? 'Dites à Nupa d’approfondir, d’accélérer ou de mettre l’accent sur un rôle, un projet ou une compétence.'
       : 'Tell Nupa to go deeper, move faster, or focus on a role, project, or skill.';
     [...els.tourRail.children].forEach((item, index) => {
-      if (item.textContent !== stageLabels[index]) item.textContent = stageLabels[index];
+      const name = item.querySelector('.ainour-tour-name');
+      if (name && name.textContent !== stageLabels[index]) name.textContent = stageLabels[index];
       item.dataset.state = index < current ? 'done' : index === current ? 'active' : 'todo';
     });
+    if (els.tourBar) els.tourBar.hidden = els.pillLabel.hidden && !railVisible;
   }
   if (els.statusIcon) {
     els.statusIcon.title = serviceAvailable
@@ -1000,12 +980,6 @@ function updatePill() {
     label.textContent = heldCheckIn ? text : '';
     els.pillResume.setAttribute('aria-label', text);
     els.pillResume.title = text;
-  }
-  if (els.pillNextSection) {
-    els.pillNextSection.hidden = !presentation;
-    const text = fr ? 'Passer à la section suivante' : 'Skip section';
-    els.pillNextSection.setAttribute('aria-label', text);
-    els.pillNextSection.title = text;
   }
   if (els.pillEnd) {
     els.pillEnd.hidden = !liveDock && !presentation;
@@ -3137,16 +3111,9 @@ async function handlePresentationControl(action, { guideVisuals = true } = {}) {
   const status = window.NourOS;
   if (!status) return;
   const tour = voice.portfolioTour;
-  if (tour && ['previous', 'next', 'next-section'].includes(action)) {
+  if (tour && ['previous', 'next'].includes(action)) {
     clearCheckInReplies();
-    let index;
-    if (action === 'next-section') {
-      const section = tour.steps[tour.index]?.section;
-      index = tour.index + 1;
-      while (index < tour.steps.length && tour.steps[index]?.section === section) index += 1;
-    } else {
-      index = tour.index + (action === 'next' ? 1 : -1);
-    }
+    const index = tour.index + (action === 'next' ? 1 : -1);
     if (index < 0) return;
     if (index >= tour.steps.length) {
       if (tour.delivery === 'text') {

@@ -268,9 +268,8 @@ export function presentationControlFor(message) {
   if (/^(stop (?:the )?(?:presentation|tour|presenting)|arrete[rz]? (?:la presentation|la visite))$/.test(text)) return 'end';
   if (/^(pause(?: (?:the )?(?:presentation|tour))?|mets? (?:la presentation )?en pause)$/.test(text)) return 'pause';
   if (/^(resume(?: (?:the )?(?:presentation|tour))?|continue|reprends?(?: la presentation)?|continuez)$/.test(text)) return 'resume';
-  if (/^(skip|next) (?:to )?(?:the )?(?:next )?section|^(?:section suivante|passe[rz]? a la section suivante)$/.test(text)) return 'next-section';
-  if (/^(next(?: (?:section|step))?|skip|suivant|passe a la suite)$/.test(text)) return 'next';
-  if (/^(previous(?: (?:section|step))?|precedent|etape precedente)$/.test(text)) return 'previous';
+  if (/^(next(?: step)?|suivant|passe a la suite)$/.test(text)) return 'next';
+  if (/^(previous(?: step)?|precedent|etape precedente)$/.test(text)) return 'previous';
   return null;
 }
 

@@ -58,9 +58,9 @@ The presentation UI has **one mode: the full portfolio tour**. The old Quick int
 
 | Current tour contract | Itinerary | Evidence |
 |---|---|---|
-| Full portfolio tour | 37 expanded steps: profile/Brain, all six Journey chapters, Selected Work, all five project overview/challenge/contribution/value/workflow segments, and Contact | Bilingual source IDs, full-section assertions, focus ordering, browser skip-section/progress and 37-step continuity tests |
+| Full portfolio tour | 37 expanded steps: profile/Brain, all six Journey chapters, Selected Work, all five project overview/challenge/contribution/value/workflow segments, and Contact | Bilingual source IDs, full-section assertions, focus ordering, rail/check-in and 37-step continuity tests |
 
-The introduction is the opening step of this tour, not a standalone mode. Focus/interest reorders projects and Journey emphasis while preserving full coverage. Explicit project exclusions remain an explicit visitor opt-out. The dock shows a **four-stage section rail** (Profile → Journey → Projects → Contact), step progress and a **Skip section** control; pause/resume, next/previous, end and text fallback remain available. Project-specific explanations remain contextual actions rather than public presentation scopes.
+The introduction is the opening step of this tour, not a standalone mode. Focus/interest reorders projects and Journey emphasis while preserving full coverage. Explicit project exclusions remain an explicit visitor opt-out. The dock shows a **four-stage section rail** (Profile → Journey → Projects → Contact) on the same line as the speaking/listening status. No step count, Pause chip or Skip-section control is displayed; pause/resume, next/previous, end and text fallback remain available in the control row. Project-specific explanations remain contextual actions rather than public presentation scopes.
 
 ### Check-ins and page attention — 2026-12-10 refinement
 
@@ -73,11 +73,11 @@ The old index-based cadence (a question after every fourth step) is removed. It 
 
 Every question offers three or four short replies in text mode, stays answerable in the visitor's own words in both text and voice, never repeats, and is asked even when the visitor selected an emphasis. Between check-ins the tour adapts silently from explicit statements, clicks, text selection, questions and manual navigation. The opening states the persistent hint: the visitor can ask Nupa anytime to focus on a role, project or skill. In text mode, a check-in answer is acknowledged by Nupa and the tour advances automatically; a plain question still pauses the tour for a normal answer. In voice, a passive check-in advances after a short wait unless the visitor explores, scrolls, selects text or starts typing — then it waits for an answer or **Continue tour**.
 
-The presentation layer now adds three page-level cues borrowed from the strongest parts of Trapezium's interaction model without copying its sales funnel:
+The presentation layer now separates text attention from structural emphasis:
 
-- A soft four-panel dim/spotlight around the current verified target or quoted passage. It never blocks pointer events and clears on pause, section change or end.
-- A short **Nupa** caption near the spotlighted page element naming the current segment; the full explanation remains in the transcript.
-- A visible speaking/listening status chip, a **Pause** chip and the four-stage rail in the dock, so the agent's state and the tour's position are readable without opening the chat.
+- Text narration fades a warm highlight in place. It does not move the AI cursor over the passage and adds no dim, contour, caption or floating key-phrase bubble; the rest of the page stays readable.
+- Section, panel, button and workflow cues keep the soft four-panel spotlight dim, contour, cursor and short **Nupa** caption.
+- The dock uses one line: speaking/listening status on the left and the four-stage rail on the right. No step count, Pause chip or Skip-section control is shown; the pause icon and End remain in the control row.
 
 The recap now offers **Send Nour a summary** with explicit review. It opens the first-party inquiry form with a bounded summary of covered topics and the visitor's stated interest; nothing is submitted until the visitor reviews and sends it. The tour modal states the action boundary directly: Nupa can navigate and highlight, and will not submit anything without the visitor.
 
@@ -95,7 +95,7 @@ The shared action executor now has a 73-case deterministic matrix across registe
 - `npm --prefix ai-nour test`: **270/270** Worker tests passed (including nested subtests).
 - Focused action, presentation, visual-intent and narration-segment tests: **21/21**.
 - Local desktop browser smoke (historical 02df05d checkpoint): the static localhost preview rendered with no console errors; all six old scope options and the polite live estimate node were present in the mounted DOM.
-- Current owner revision (2026-12-10): the chooser exposes one **Full portfolio tour**, an optional emphasis select, and no standalone scope list. The 37-step tour, focus ordering, skip-section/progress, four boundary check-ins with reply chips, spotlight dim/caption, section rail, recap copy/download/summary handover, full-section coverage and recap continuity pass in the extended desktop mock.
+- Current owner revision (2026-12-10): the chooser exposes one **Full portfolio tour**, an optional emphasis select, and no standalone scope list. The 37-step tour, focus ordering, four boundary check-ins with reply chips, text fade without cursor/dim/caption, section rail, recap copy/download/summary handover, full-section coverage and recap continuity pass in the extended desktop mock.
 - No Gemini/provider request, browser/device voice session, acoustic acceptance or production action was performed.
 
 ## Evidence boundary
@@ -111,13 +111,13 @@ Phase 3’s local deterministic and browser evidence is now complete; only provi
 - A real gap was fixed for contribution questions: “What did Nour do on the dispatch project?” now moves to the project instead of staying conversational. The `what did/ has` substantive pattern and contribution targeting were extended.
 - The communications presentation summary now says **release preparation**, matching the Phase 4-approved project and résumé boundary.
 - Focused action/presentation/intent/continuity/retrieval tests pass. Root validation passes **388/388**; Worker tests pass **299/299**.
-- Extended desktop mock coverage verifies the one full tour, optional focus, four boundary check-ins and reply chips, spotlight dim/caption, section rail, skip-section/progress, recap copy/download/summary handover, active-tour reload/resume, legacy aliases and all registered destinations. Mobile portfolio checks verify Quick View and case-study routes; mobile workflows pass 30 project/profile cases. Axe remains 0 violations with 112 contrast findings marked `incomplete`.
+- Extended desktop mock coverage verifies the one full tour, optional focus, four boundary check-ins and reply chips, in-place text fade with no cursor/dim/caption, one-line status/rail, recap copy/download/summary handover, active-tour reload/resume, legacy aliases and all registered destinations. Mobile portfolio checks verify Quick View and case-study routes; mobile workflows pass 30 project/profile cases. Axe remains 0 violations with 112 contrast findings marked `incomplete`.
 
 ### Gate update
 
 - **G3.1 — PASS (local controlled tests):** shared-executor matrix, wrong-view/missing-target/cancellation cases, 67 browser destinations and explicit no-move cases pass.
 - **G3.2 — PASS (local held-out rules):** all provisional thresholds met on 63 new cases; the result remains deterministic/local, not a provider/model evaluation.
-- **G3.3 — PARTIAL / VOICE DEFERRED:** one full 37-step tour covers every section; four section-boundary check-ins, focus ordering, exclusions, skip-section, pause/resume, spotlight/caption and text continuity pass locally. Real voice-to-text transition remains deferred with P2 owner testing.
+- **G3.3 — PARTIAL / VOICE DEFERRED:** one full 37-step tour covers every section; four section-boundary check-ins, focus ordering, exclusions, pause/resume, in-place text fade, element spotlight and text continuity pass locally. Real voice-to-text transition remains deferred with P2 owner testing.
 - **G3.4 — DEFERRED with P2:** native speech limitations and real-provider progression cannot be established from mocks.
 
 ## Phase record

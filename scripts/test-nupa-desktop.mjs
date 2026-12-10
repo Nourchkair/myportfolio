@@ -48,7 +48,6 @@ try {
     window.testMicTracks = [];
     window.scheduledVoice = 0;
     window.voiceAudioSchedule = [];
-    window.presentationCueLog = [];
     const MicWorklet = window.AudioWorkletNode;
     if (MicWorklet) {
       window.AudioWorkletNode = class extends MicWorklet {
@@ -350,13 +349,6 @@ try {
     'Stale French local-storage values must not override the English default');
   await page.locator('[data-explore="independent"]').click();
   await page.waitForFunction(() => typeof window.NourOS?.getPresentationState === 'function');
-  await page.evaluate(() => {
-    window.presentationCuePoll = setInterval(() => {
-      const targetId = window.NourOS?.getPresentationState?.()?.effects?.cursor;
-      if (!targetId || window.presentationCueLog.at(-1)?.targetId === targetId) return;
-      window.presentationCueLog.push({ targetId, at: performance.now(), audio: window.voiceAudioSchedule.at(-1) || null });
-    }, 4);
-  });
   await visible(input).catch((error) => {
     throw new Error(`${error.message}; browser diagnostics: ${errors.join(' | ')}`);
   });
@@ -690,29 +682,10 @@ try {
     modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: Buffer.alloc(96_000).toString('base64') } }] },
     turnComplete: true
   } });
-  await page.waitForFunction(() => window.presentationCueLog.some(({ targetId }) => targetId === 'section:me')).catch(async (error) => {
-    const state = await page.evaluate(() => ({
-      cueLog: window.presentationCueLog,
-      audioSchedule: window.voiceAudioSchedule,
-      audioContext: window.testOutputContext ? { state: window.testOutputContext.state, currentTime: window.testOutputContext.currentTime } : null,
-      route: window.NourOS?.getStatus().route,
-      presentation: window.NourOS?.getStatus().presentation
-    }));
-    throw new Error(`Opening cue did not reach the scheduled audio boundary: ${JSON.stringify(state)}; ${error.message}`);
-  });
-  const openingCue = await page.evaluate(() => window.presentationCueLog.find(({ targetId }) => targetId === 'section:me'));
   assert.equal(await page.evaluate(() => window.voiceAudioSchedule.length), scheduledBeforeNarration + 1);
-  assert.ok(openingCue.audio, 'Opening visual cue was not associated with a scheduled audio segment');
-  assert.ok(openingCue.at >= openingCue.audio.scheduledAt - 40,
-    `Opening visual cue preceded the scheduled audio boundary: ${JSON.stringify(openingCue)}`);
-  assert.ok(openingCue.at <= openingCue.audio.scheduledAt + 500,
-    `Opening visual cue missed its scheduled audio boundary: ${JSON.stringify(openingCue)}`);
   await visible(page.locator('.ai-text-highlight').first());
-  const initialPointer = await page.locator('.ai-pres-cursor[data-mode="text"]').evaluate((cursor) => cursor.style.transform);
-  await page.waitForFunction((previous) => {
-    const cursor = document.querySelector('.ai-pres-cursor[data-mode="text"]');
-    return cursor && cursor.style.transform !== previous;
-  }, initialPointer);
+  assert.equal(await page.locator('.ai-pres-cursor:not([hidden]) .ai-pres-pointer').count(), 0,
+    'Text narration should not move the AI cursor');
   await page.waitForFunction(() => {
     const match = [...document.querySelectorAll('#aboutMeContent p')]
       .flatMap((p) => [...p.childNodes]).find((node) => node.textContent.includes('sales, business systems and applied AI'));
@@ -749,17 +722,16 @@ try {
   await page.mouse.wheel(0, 20);
   assert.equal(await page.locator('.ai-pres-layer').evaluate((layer) => getComputedStyle(layer).pointerEvents), 'none');
   await visible(page.locator('.ai-text-highlight').first());
-  await visible(page.locator('.ai-pres-cursor:not([hidden]) .ai-pres-pointer'));
+  await page.waitForTimeout(80);
+  assert.equal(await page.locator('.ai-pres-cursor:not([hidden]) .ai-pres-pointer').count(), 0,
+    'Text highlights should fade in place without moving the AI cursor');
   await dockState('presentation', 'running');
   const pause = dock.locator('[data-ainour="presentation-pause"]');
   const resume = dock.locator('[data-ainour="presentation-resume"]');
-  await visible(dock.locator('[data-ainour="presentation-pause-chip"]'));
   assert.equal(await page.locator('[data-presentation-control]').count(), 0);
   assert.equal(await pause.evaluate((button) => button.nextElementSibling?.dataset.ainour), 'presentation-resume');
   assert.equal(await pause.evaluate((button) =>
-    button.nextElementSibling?.nextElementSibling?.dataset.ainour), 'presentation-next-section');
-  assert.equal(await pause.evaluate((button) =>
-    button.nextElementSibling?.nextElementSibling?.nextElementSibling?.dataset.ainour), 'end-live');
+    button.nextElementSibling?.nextElementSibling?.dataset.ainour), 'end-live');
   await pause.click();
   await dockState('presentation', 'paused');
   await visible(dock.getByText(/Tour paused/));
@@ -996,17 +968,37 @@ try {
   await presentation.getByRole('button', { name: 'Utiliser le texte' }).click();
   await visible(resume);
   await wait(() => window.NourOS?.getStatus().route === '/me');
-  assert.match(await dock.locator('#ainourPillLabel').innerText(), /1\/37/,
-    'The dock should show presentation progress');
+  assert.doesNotMatch(await dock.locator('#ainourPillLabel').innerText(), /\d+\s*\/\s*\d+/,
+    'The dock should not display a step count');
   await visible(dock.locator('#ainourTourRail'));
   assert.equal(await dock.locator('#ainourTourRail li').count(), 4);
   assert.match(await dock.locator('#ainourTourRail li[data-state="active"]').innerText(), /profil/i);
-  const skipSection = dock.getByRole('button', { name: 'Passer à la section suivante' });
-  await visible(skipSection);
-  await skipSection.click();
+  const advanceTextTourTo = async (target) => {
+    for (let attempt = 0; attempt < 37; attempt += 1) {
+      const current = await page.evaluate(() => window.NourOS.getPresentationState().presentation.stepIndex);
+      if (current >= target) return;
+      await resume.click();
+      try {
+        await page.waitForFunction((step) => window.NourOS.getPresentationState().presentation.stepIndex > step, current);
+      } catch (error) {
+        const state = await page.evaluate(() => ({
+          presentation: window.NourOS.getPresentationState().presentation,
+          route: window.NourOS.getStatus().route,
+          controls: [...document.querySelectorAll('#ainourPill button')].map((button) => ({
+            action: button.dataset.ainour,
+            hidden: button.hidden,
+            label: button.getAttribute('aria-label')
+          }))
+        }));
+        throw new Error(`${error.message}; target ${target}; ${JSON.stringify(state)}; ${errors.join(' | ')}`);
+      }
+    }
+    throw new Error(`Presentation did not reach step ${target}`);
+  };
+  await advanceTextTourTo(5);
   await wait(() => window.NourOS?.getStatus().route === '/journey/entry');
   assert.match(await dock.locator('#ainourTourRail li[data-state="active"]').innerText(), /parcours/i);
-  await skipSection.click();
+  await advanceTextTourTo(11);
   await wait(() => window.NourOS?.getStatus().route === '/projects');
   assert.match(await dock.locator('#ainourTourRail li[data-state="active"]').innerText(), /projets/i);
   await resume.click();
@@ -1121,11 +1113,11 @@ try {
   assert.match(await presentation.locator('#ainourTourTitle').innerText(), /portfolio/i);
   await presentation.getByRole('button', { name: 'Utiliser le texte' }).click();
   await visible(page.locator('.ai-text-highlight').first());
-  await visible(page.locator('.ai-pres-caption'));
-  await visible(page.locator('.ai-pres-dim'));
-  assert.match(await page.locator('.ai-pres-caption-text').innerText(), /parcours|profil|réfléchit|travaille|objectifs/i,
-    'The page caption should name the current portfolio segment');
-  await capture('05-text-spotlight-caption');
+  await hidden(page.locator('.ai-pres-caption'));
+  await hidden(page.locator('.ai-pres-dim'));
+  assert.equal(await page.locator('.ai-pres-cursor:not([hidden]) .ai-pres-pointer').count(), 0,
+    'Text highlights should not draw a cursor');
+  await capture('05-text-fade-highlight');
   await visible(resume);
   await wait(() => window.NourOS?.getStatus().route === '/me' &&
     window.NourOS.getPresentationState()?.presentation?.active === true);
@@ -1149,8 +1141,9 @@ try {
   await capture('06-text-checkin');
   await thread.getByRole('button', { name: 'Un poste à pourvoir' }).click();
   await wait(() => window.NourOS.getPresentationState()?.presentation?.stepIndex >= 5);
-  await visible(page.locator('.ai-pres-caption'));
-  await visible(page.locator('.ai-pres-dim'));
+  await visible(page.locator('.ai-text-highlight').first());
+  await hidden(page.locator('.ai-pres-caption'));
+  await hidden(page.locator('.ai-pres-dim'));
   await dock.getByRole('button', { name: 'Terminer la présentation' }).click();
   const verifiedDestinations = await page.evaluate(async () => {
     const { executePortfolioAction } = await import('/src/ai-nour/portfolio-actions.js');

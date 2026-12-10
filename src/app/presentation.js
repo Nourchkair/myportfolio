@@ -19,7 +19,6 @@ let cursorSweepFrame = 0;
 let cursorOrigin = null;
 let cursorLocation = null;
 let narrationRange = null;
-let keyPhraseTimer = 0;
 let workflowCueTimers = [];
 let hoverId = null;
 let compareIds = [];
@@ -675,7 +674,6 @@ function clearTextHighlights() {
   textHighlights = [];
   cursorRange = null;
   narrationRange = null;
-  hideKeyPhrase();
   stopCursorSweep();
 }
 
@@ -852,50 +850,33 @@ function stopCursorSweep() {
   cursorOrigin = null;
 }
 
-function followTextRange(id, range, label = '') {
-  setCursor(id, label, null, range);
+function revealTextRange(range) {
+  // Text narration never moves the AI pointer. The highlight fades in at the
+  // exact passage, with no dim, contour, floating phrase bubble or caption.
+  clearHighlights();
+  clearSpotlight();
+  showCaption('');
+  setCursor(null);
+  narrationRange = range;
+  textHighlights.push({ range, elements: [] });
+  sync();
 }
 
-function clearNarrationRange({ keepPointer = false } = {}) {
+function clearNarrationRange() {
   if (!narrationRange) return;
   textHighlights = textHighlights.filter((entry) => {
     if (entry.range !== narrationRange) return true;
     entry.elements.forEach((mark) => mark.remove());
     return false;
   });
-  if (!keepPointer && cursorRange === narrationRange) setCursor(null);
   narrationRange = null;
-  hideKeyPhrase();
 }
 
-function hideKeyPhrase() {
-  clearTimeout(keyPhraseTimer);
-  if (dom?.keyPhrase) dom.keyPhrase.hidden = true;
-}
-
-function positionKeyPhrase() {
-  if (!dom?.keyPhrase || dom.keyPhrase.hidden || !narrationRange) return;
-  const rect = visibleTextRects(narrationRange)[0];
-  if (!rect) { hideKeyPhrase(); return; }
-  const phrase = dom.keyPhrase;
-  phrase.style.left = `${clamp(rect.left, 12, innerWidth - phrase.offsetWidth - 12)}px`;
-  phrase.style.top = `${Math.max(8, rect.top - phrase.offsetHeight - 9)}px`;
-}
-
-function emphasizeNarration(id, range) {
+function emphasizeNarration(range) {
   if (narrationRange?.startContainer === range.startContainer && narrationRange.startOffset === range.startOffset &&
       narrationRange.endContainer === range.endContainer && narrationRange.endOffset === range.endOffset) return;
-  clearNarrationRange({ keepPointer: true });
-  narrationRange = range;
-  textHighlights.push({ range, elements: [] });
-  followTextRange(id, range);
-  const text = range.toString().trim();
-  if (text.length >= 8 && text.length <= 85) {
-    dom.keyPhrase.textContent = text;
-    dom.keyPhrase.hidden = false;
-    positionKeyPhrase();
-    keyPhraseTimer = setTimeout(hideKeyPhrase, 2100);
-  }
+  clearNarrationRange();
+  revealTextRange(range);
 }
 
 function firstReadableRange(element) {
@@ -919,7 +900,6 @@ function firstReadableRange(element) {
 
 async function followNarration(action) {
   const epoch = effectEpoch;
-  showCaption(action.caption || '');
   const targets = buildTargets();
   const elements = action.targetIds.map((id) => {
     const element = targets.find((target) => target.id === effectiveId(id))?.element?.();
@@ -935,15 +915,20 @@ async function followNarration(action) {
         if (epoch !== effectEpoch) return { ok: false, cancelled: true };
       }
       if (!visibleTextRects(range).length) continue;
-      emphasizeNarration(id, range);
+      emphasizeNarration(range);
       return { ok: true, quote, targetId: id };
     }
   }
   if (action.type === 'guideNarration' && elements.length) {
     const { id, element } = elements[0];
     const range = firstReadableRange(element);
-    if (range) emphasizeNarration(id, range);
-    else setCursor(id);
+    if (range) emphasizeNarration(range);
+    else {
+      clearHighlights();
+      clearSpotlight();
+      setCursor(id);
+      showCaption(action.caption || '');
+    }
     return { ok: true, targetId: id };
   }
   return { ok: false, error: 'QUOTE_NOT_VISIBLE' };
@@ -975,7 +960,11 @@ async function applyHighlight(action) {
     const targetElement = action.quote ? resolveElement(effectiveId(ids[0])) : null;
     const textApplied = targetElement ? applyTextHighlight(targetElement, action.quote) : null;
     if (textApplied) {
-      followTextRange(ids[0], textApplied.range, action.label || '');
+      clearSpotlight();
+      showCaption('');
+      setCursor(null);
+    } else {
+      showCaption(action.caption || action.label || '');
     }
     const applied = textApplied ? [ids[0]] : highlightTargets(ids, action.style);
     await nextFrame();
@@ -1007,6 +996,7 @@ async function applySpotlight(action) {
   spotlightId = action.targetId;
   spotlightElement = element;
   element.classList.add('ai-spotlight-target');
+  showCaption(action.caption || action.label || '');
   setCursor(action.targetId);
   sync();
   return { ok: true, targetId: action.targetId };
@@ -1041,40 +1031,6 @@ function positionTooltip(element) {
   dom.tooltip.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
 }
 
-function textHighlightRect() {
-  const rects = [];
-  for (const entry of textHighlights) {
-    for (const element of entry.elements) {
-      if (!targetIsVisible(element)) continue;
-      const rect = element.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) rects.push(rect);
-    }
-  }
-  if (!rects.length) return null;
-  const left = Math.min(...rects.map((rect) => rect.left));
-  const top = Math.min(...rects.map((rect) => rect.top));
-  const right = Math.max(...rects.map((rect) => rect.right));
-  const bottom = Math.max(...rects.map((rect) => rect.bottom));
-  return { left, top, right, bottom, width: right - left, height: bottom - top };
-}
-
-function narrationBlockRect() {
-  const rects = [];
-  for (const entry of textHighlights) {
-    const block = entry.range?.startContainer?.parentElement
-      ?.closest('p, li, h1, h2, h3, h4, blockquote, figcaption');
-    if (!block || !targetIsVisible(block)) continue;
-    const rect = block.getBoundingClientRect();
-    if (rect.width * rect.height < innerWidth * innerHeight * 0.6) rects.push(rect);
-  }
-  if (!rects.length) return null;
-  const left = Math.min(...rects.map((rect) => rect.left));
-  const top = Math.min(...rects.map((rect) => rect.top));
-  const right = Math.max(...rects.map((rect) => rect.right));
-  const bottom = Math.max(...rects.map((rect) => rect.bottom));
-  return { left, top, right, bottom, width: right - left, height: bottom - top };
-}
-
 function focusedRect() {
   const rects = [];
   const push = (element) => {
@@ -1082,19 +1038,10 @@ function focusedRect() {
     const rect = element.getBoundingClientRect();
     if (rect.width > 0 && rect.height > 0) rects.push(rect);
   };
-  const textRect = textHighlightRect();
-  if (textRect) {
-    rects.push(textRect);
-    // Keep the quoted passage readable inside its paragraph instead of
-    // dimming everything except a single phrase.
-    const blockRect = narrationBlockRect();
-    if (blockRect) rects.push(blockRect);
-  } else {
-    if (spotlightElement) push(spotlightElement);
-    if (!rects.length) for (const element of highlights.values()) push(element);
-    if (!rects.length) document.querySelectorAll('.pw-flow-node.ai-highlight, .pw-flow-node.ai-flow-trace').forEach(push);
-    if (!rects.length && cursorId) push(resolveElement(effectiveId(cursorId)));
-  }
+  if (spotlightElement) push(spotlightElement);
+  if (!rects.length) for (const element of highlights.values()) push(element);
+  if (!rects.length) document.querySelectorAll('.pw-flow-node.ai-highlight, .pw-flow-node.ai-flow-trace').forEach(push);
+  if (!rects.length && cursorId) push(resolveElement(effectiveId(cursorId)));
   if (!rects.length) return null;
   const left = Math.min(...rects.map((rect) => rect.left));
   const top = Math.min(...rects.map((rect) => rect.top));
@@ -1112,7 +1059,7 @@ function syncCaption() {
   dom.caption.hidden = !captionText;
   if (dom.captionText && dom.captionText.textContent !== captionText) dom.captionText.textContent = captionText;
   if (!captionText) return;
-  const rect = textHighlightRect() || focusedRect();
+  const rect = focusedRect();
   const cap = dom.caption.getBoundingClientRect();
   const left = clamp(rect ? rect.left + rect.width / 2 - cap.width / 2 : innerWidth / 2 - cap.width / 2,
     10, Math.max(10, innerWidth - cap.width - 10));
@@ -1379,7 +1326,7 @@ async function applyTraceConnection(action) {
 
 async function applyTraceWorkflow(action) {
   const epoch = effectEpoch;
-  if (action.caption) showCaption(action.caption);
+  showCaption(action.caption || '');
   const project = projectById(action.projectId);
   if (!project?.flow) return { ok: false, error: 'UNKNOWN_PROJECT' };
   if (action.overview) {
@@ -1584,7 +1531,6 @@ function sync() {
     }
   }
   setCursorPosition(cursorId ? resolveElement(effectiveId(cursorId)) : null);
-  positionKeyPhrase();
   syncDim();
   syncCaption();
   if (tooltipId) {
@@ -1611,7 +1557,6 @@ function ensureDom() {
     </div>
     <svg class="ai-pres-connectors" aria-hidden="true"></svg>
     <div class="ai-pres-cursor" aria-hidden="true" hidden><span class="ai-pres-pointer" aria-hidden="true"></span><span class="ai-pres-cursor-ring"></span><span class="ai-pres-cursor-dot"></span><span class="ai-pres-cursor-label">Nupa</span></div>
-    <div class="ai-pres-key-phrase" aria-hidden="true" hidden></div>
     <div class="ai-pres-caption" role="status" aria-live="polite" hidden><span class="ai-pres-caption-kicker">Nupa</span><span class="ai-pres-caption-text"></span></div>
     <div class="ai-pres-tooltip" role="status" aria-live="polite" hidden></div>`;
   document.body.appendChild(layer);
@@ -1627,7 +1572,6 @@ function ensureDom() {
     dimRing: layer.querySelector('.ai-pres-dim-ring'),
     connectors: layer.querySelector('.ai-pres-connectors'),
     cursor: layer.querySelector('.ai-pres-cursor'),
-    keyPhrase: layer.querySelector('.ai-pres-key-phrase'),
     caption: layer.querySelector('.ai-pres-caption'),
     captionText: layer.querySelector('.ai-pres-caption-text'),
     tooltip: layer.querySelector('.ai-pres-tooltip')

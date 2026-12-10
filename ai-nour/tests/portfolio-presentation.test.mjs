@@ -224,8 +224,9 @@ test('the full portfolio presentation keeps every section and personalizes order
   assert.equal(full.at(-1).id, 'contact');
   assert.deepEqual([...new Set(full.filter(({ projectId }) => projectId).map(({ projectId }) => projectId))],
     ['knowledge', 'safiy', 'acquisition', 'h2ops', 'communications']);
-  assert.equal(presentationControlFor('Skip to the next section.'), 'next-section');
-  assert.equal(presentationControlFor('Passez à la section suivante.'), 'next-section');
+  assert.equal(presentationControlFor('Skip to the next section.'), null);
+  assert.equal(presentationControlFor('Passez à la section suivante.'), null);
+  assert.equal(presentationControlFor('Next step.'), 'next');
 });
 
 test('voice-duration estimates scale with the selected itinerary and handle empty plans', () => {
