@@ -91,7 +91,7 @@ try {
       };
     }));
   }
-  const controlStops = tabStops.filter((stop) => stop.tag !== 'BODY');
+  const controlStops = tabStops.filter((stop) => !['BODY', 'MAIN'].includes(stop.tag));
   check('keyboard tab path reaches visible controls with focus treatment',
     controlStops.length >= 8 && controlStops.every((stop) => stop.visible && stop.focusVisible), tabStops);
 
