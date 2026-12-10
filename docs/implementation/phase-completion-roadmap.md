@@ -10,7 +10,7 @@
 | Phase | Current evidence-based status | What remains before phase sign-off |
 |---|---|---|
 | **P1 — Current state** | **COMPLETE** | No remaining P1 gate recorded. Preserve its dated evidence as a baseline, not a claim about later production state. |
-| **P2 — Conversation reliability** | **IN PROGRESS; real-provider/device acceptance blocked** | Reproduce/assess the original issue where feasible; complete controlled provider comparison, required normal/fault sample, latency and failure reporting, and physical audio acceptance. |
+| **P2 — Conversation reliability** | **IN PROGRESS; owner-run testing deferred** | Owner runs the local provider/device checklist with verified spend controls; record latency, failures, interruption/recovery and safety evidence. |
 | **P3 — Presentation/context** | **IN PROGRESS; source/local coverage present** | Close the held-out intent thresholds, full-scope/skip/resume and continuity acceptance; real speech progression remains dependent on P2 authorization and device evidence. |
 | **P4 — Professional content/evidence** | **COMPLETE** | Owner confirmed the metrics and contribution boundaries, approved the case study and illustrative covers, and confirmed the “developed and deployed” Nupa wording. |
 | **P5 — Visitor experience** | **IN PROGRESS; implementation present** | Finish end-to-end recap actions and continuity, cross-device deep links, and applicable accessibility acceptance. P4's approved content should feed final visitor copy. |
@@ -47,7 +47,7 @@ P4 now has owner-approved metrics, contribution boundaries, a public-safe Nupa c
 
 ### 3. Close P2, then P3
 
-**P2:** only after the step 1 controls are verified, run the authorized, isolated provider plan. The master calls for 120 controlled normal provider turns plus separate fault/interruption and extended unscripted cases. Capture sample size, outcome/failure categories, endpoint configuration, speech-end-to-audible latency p50/p95/worst, and measured spend. Compare endpoint configurations without changing production flags. Schedule physical audio-device acceptance separately. Do not treat local Worker latency as provider latency or Worker-side estimates as a provider-enforced spend cap.
+**P2:** the owner has deferred this to a local test using [`phase-02-owner-test-checklist.md`](phase-02-owner-test-checklist.md). When run, use the verified provider window/controls, capture sample size, outcome/failure categories, endpoint configuration, speech-end-to-audible latency p50/p95/worst, and measured spend. Compare endpoint configurations without changing production flags. Do not treat local Worker latency as provider latency or Worker-side estimates as a provider-enforced spend cap. Until the results are recorded, P2 remains open.
 
 **P3:** complete deterministic held-out bilingual evaluation against G3.2 (initiative, unnecessary movement and explicit no-move outcomes); retain the existing 18/18 Phase 8 result as a small local rules sample, not model acceptance. Reconfirm all advertised presentation scopes, exclusions, pivots, skip/cancel/resume, visual destinations and accurate recap coverage. Exercise voice progression only after P2's controls and device plan are in place.
 
@@ -100,4 +100,4 @@ For each phase:
 5. Provider, hosted, device, live-edge and production evidence are distinguished from local/mock/headless tests.
 6. The phase is committed locally; push, merge, external writes and deployment occur only with their separate authorization.
 
-**Immediate owner action:** provide a verified P2 provider window and physical-device/audio session if P2 is to close next. P4 is complete; P8 and P9 remain downstream gates and neither is complete today.
+**Immediate owner action:** run the P2 local checklist when ready and record the results. P4 is complete; P8 and P9 remain downstream gates and neither is complete today. P5 is the recommended next implementation phase while P2 testing is deferred.

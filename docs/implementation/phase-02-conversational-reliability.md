@@ -4,7 +4,7 @@
 **Branch:** `feature/nupa-interactive-agent`
 **Starting baseline:** `17ac0c1c80f92eec309710b81273abda00b85f9d`
 **Implementation/evidence checkpoints:** `fa57ef2eed4bc4d7ea4a8cf56dd434685b5e2434`, `8e92151`, `456f203`, `43914dc`, `4deb5c6706883f8ebabc5498569f20a78c55eb82`
-**Status:** IN PROGRESS — local source/mock validation recorded; real-provider and physical-device gates remain open.
+**Status:** IN PROGRESS — local source/mock validation recorded; real-provider/device acceptance deferred to owner-run local testing.
 
 ## Scope and disposition
 
@@ -23,6 +23,12 @@ Authorization is recorded, but provider execution remains blocked:
 - No Gemini/provider request was made. The provider-side headroom, usage/reservations, and hard-stop state remain unknown. Worker-side budgets are reservations/estimates, not a provider-enforced ceiling. **Do not make a provider call unless the test key's project, remaining headroom, and enforceable hard stop are all verified first.** Include all previous test usage, active holds, and uncertain usage when calculating remaining allowance; stop if any amount cannot be bounded.
 - The authorized window does not authorize production access, a production credential, or changing production settings. If the prerequisites are not met by 2:35 p.m. EST, make no provider calls; obtain a new explicit window before rescheduling.
 - Independent provider automation must precede any physical-device session. The owner offered one consolidated manual microphone/audio session if automation leaves a device-only gap.
+
+### Owner-run acceptance deferred
+
+On 2026-12-09 the owner chose to run the real-provider/device acceptance personally when the project is deployed locally later. This defers P2.05/P2.06 and the provider/device portions of G2.1–G2.3; it does not close them. No provider call was made, and the existing local/mock evidence remains source-scoped.
+
+The owner-facing procedure and pass criteria are in [`phase-02-owner-test-checklist.md`](phase-02-owner-test-checklist.md). Record the observed results there or in a new evidence section; do not paste keys or full transcripts.
 
 ### Plain-language prerequisites for the remaining acceptance
 
@@ -168,4 +174,4 @@ P2.01 remains blocked because the original symptom is unreproduced. P2.05 and P2
 
 ## Decision and next action
 
-**Decision: keep P2 IN PROGRESS.** The owner supplied the US$2.00 aggregate cap and 2026-12-09 11:35 a.m.–2:35 p.m. America/Toronto window. The subsequent read-only Console check did not verify the test key's project or any provider-enforced spend boundary/headroom; no provider call was made. Do not change production endpointing, enable production gateway access, merge, deploy, or start Phase 3. Keep real-provider, acoustic-latency, 120-turn, and physical-device audio gates open. Any later provider test requires a new explicit window if this one expires.
+**Decision: keep P2 IN PROGRESS / owner testing deferred.** The owner supplied the US$2.00 aggregate cap and 2026-12-09 11:35 a.m.–2:35 p.m. America/Toronto window. The subsequent read-only Console check did not verify the test key's project or any provider-enforced spend boundary/headroom; no provider call was made. The owner will run the real-provider/device checklist locally later. Do not change production endpointing, enable production gateway access, merge, deploy, or start Phase 3. Keep real-provider, acoustic-latency, 120-turn, and physical-device audio gates open. Any later provider test requires a new explicit authorization window if the previous one has expired.
