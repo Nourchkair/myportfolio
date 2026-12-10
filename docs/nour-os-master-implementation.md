@@ -1,8 +1,8 @@
 # Nour OS & Nupa — Master implementation tracker
-**Version:** 1.0 | **Initialized:** 2026-12-09 | **Owner:** Nour Chkair
+**Version:** 1.1 | **Initialized:** 2026-12-09 | **Last updated:** 2026-12-09 | **Owner:** Nour Chkair
 **Canonical file:** `docs/nour-os-master-implementation.md`.
 **Branch baseline:** `origin/feature/nupa-interactive-agent` — `32969827ea197a4154bf7f207b4644d626d53fd7` (verified 2026-12-09; P1 findings in `docs/implementation/phase-01-current-state.md`).
-**Current program status:** P1 is COMPLETE; P2, P3, P5, P6, and P7 are IN PROGRESS; P4 and P8–P9 have not started. Existing implementations are distinguished from phase acceptance.
+**Current program status:** P1 is COMPLETE; P2, P3, P5, P6, and P7 are IN PROGRESS; P4 is not started; P8 local/mock validation is complete but release acceptance is BLOCKED; P9 is not started. Existing implementations are distinguished from phase acceptance.
 ## Operating rules
 - This document is the authoritative scope/status record. Phase prompts authorize one phase at a time; they do not silently change this master. Keep stable IDs.
 - At phase start, read the latest tracker and branch. Update status to IN PROGRESS, record baseline SHA/date, dependencies and exact scope. Implement, test, fix, record evidence and commit.
@@ -21,8 +21,10 @@
 | P5 | Complete visitor experience | P3, P4 (independent design work can start earlier) | IN PROGRESS | Local checkpoint `dea5470`; acceptance record and evidence in [`docs/implementation/phase-05-visitor-experience.md`](implementation/phase-05-visitor-experience.md); G5.3–G5.4 remain open |
 | P6 | Contact and operational workflows | P1; coordinate with P5 | IN PROGRESS | Baseline `1cb752f8a0c49047de2308ae1f19f813225e4e5f`; local implementation checkpoint `b437e28` (not pushed); current phase record [`docs/implementation/phase-06-contact-operations.md`](implementation/phase-06-contact-operations.md) |
 | P7 | Technical refinement | P1; integrate after affected P2–P6 interfaces stabilize | IN PROGRESS | Implementation checkpoint `ec8c6e7`; evidence checkpoint `b5f9abf` (both local, not pushed); [`docs/implementation/phase-07-technical-refinement.md`](implementation/phase-07-technical-refinement.md) |
-| P8 | Comprehensive validation | P2–P7 | TBD / Not started | TBD |
+| P8 | Comprehensive validation | P2–P7 | BLOCKED — local/mock validation complete; release gates open | [`Phase 8 report`](implementation/phase-08-comprehensive-validation.md) |
 | P9 | Release preparation | P8; required owner approvals | TBD / Not started | TBD |
+
+**Completion plan:** See [`docs/implementation/phase-completion-roadmap.md`](implementation/phase-completion-roadmap.md) for the recommended sequence, owner prerequisites, phase exit criteria, and release boundary.
 
 ## Reviewed baseline and references
 The prior review is a starting point only. P1 rechecked the feature branch and current production configuration; see the Phase 1 evidence report.
@@ -274,7 +276,7 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 - [x] G8.3: PASS — mock, headless, provider, physical-device and production evidence are distinguished.
 - [x] G8.4: PASS — scoped local/mock idempotency, security, consent, lease and budget checks pass; no external writes were performed.
 
-**Required evidence:** [`docs/implementation/phase-08-comprehensive-validation.md`](implementation/phase-08-comprehensive-validation.md); exact source-candidate SHA; local ignored artifacts under `dist/audit/phase8/`; defects and retests; release-gate report.
+**Required evidence:** [`docs/implementation/phase-08-comprehensive-validation.md`](implementation/phase-08-comprehensive-validation.md); exact source-candidate SHA; local ignored artifacts under `dist/audit/phase8/`; defects and retests; release-gate report. Follow-up sequence: [`docs/implementation/phase-completion-roadmap.md`](implementation/phase-completion-roadmap.md).
 ### Phase completion record
 - Start date / baseline SHA: 2026-12-09 / `fa6a55dca668e57ea8e756931e9ab602bdaa0f0c`
 - Completed date / source candidate SHA / code checkpoint: 2026-12-09 / `941cf17568820e919a74e1af3b3d598dda821468` (`fix: adapt complete tours to visitor interests`, local).
