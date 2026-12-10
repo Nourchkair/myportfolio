@@ -17,7 +17,7 @@
 | P1 | Current-state verification | None | COMPLETE | `docs/implementation/phase-01-current-state.md`; checkpoint `ac0df8f22c0a4d86a82abf6451c16bd3729dfbfc`; baseline `32969827ea197a4154bf7f207b4644d626d53fd7` |
 | P2 | Conversational reliability | P1 | IN PROGRESS | Baseline `17ac0c1c80f92eec309710b81273abda00b85f9d`; checkpoints `fa57ef2`, `8e92151`, `456f203`, `43914dc`; current mock/provider safeguards and owner authorization reconciled in `docs/implementation/phase-02-conversational-reliability.md`; provider/device acceptance remains blocked |
 | P3 | Presentation and contextual intelligence | P1; P2 for voice-dependent acceptance | IN PROGRESS | Baseline `43914dce19820c71e418b179358de2f61749bd5c`; local implementation checkpoint `02df05d`; acceptance gates remain open in `docs/implementation/phase-03-presentation-contextual-intelligence.md` |
-| P4 | Professional content and evidence | P1; coordinate interfaces with P3 | IN PROGRESS — implementation/local validation complete; owner evidence/approval pending | [`Phase 4 report`](implementation/phase-04-professional-content-evidence.md); evidence/case-study data + validation; checkpoint pending |
+| P4 | Professional content and evidence | P1; coordinate interfaces with P3 | IN PROGRESS — implementation/local validation complete; owner evidence/approval pending | [`Phase 4 report`](implementation/phase-04-professional-content-evidence.md); evidence/case-study data + validation; checkpoint `4deb5c6` |
 | P5 | Complete visitor experience | P3, P4 (independent design work can start earlier) | IN PROGRESS | Local checkpoint `dea5470`; acceptance record and evidence in [`docs/implementation/phase-05-visitor-experience.md`](implementation/phase-05-visitor-experience.md); G5.3–G5.4 remain open |
 | P6 | Contact and operational workflows | P1; coordinate with P5 | IN PROGRESS | Baseline `1cb752f8a0c49047de2308ae1f19f813225e4e5f`; local implementation checkpoint `b437e28` (not pushed); current phase record [`docs/implementation/phase-06-contact-operations.md`](implementation/phase-06-contact-operations.md) |
 | P7 | Technical refinement | P1; integrate after affected P2–P6 interfaces stabilize | IN PROGRESS | Implementation checkpoint `ec8c6e7`; evidence checkpoint `b5f9abf` (both local, not pushed); [`docs/implementation/phase-07-technical-refinement.md`](implementation/phase-07-technical-refinement.md) |
@@ -89,7 +89,7 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 **Required evidence:** Correlated traces; endpoint comparison; latency/failure table; regression and real-provider logs.
 ### Phase completion record
 - Start date / baseline SHA: 2026-12-09 / `17ac0c1c80f92eec309710b81273abda00b85f9d`
-- Completed date / candidate SHA / commits: Not complete; committed checkpoints `fa57ef2`, `8e92151`, `456f203`, and `43914dc`. Phase 2 remains open.
+- Completed date / candidate SHA / commits: Not complete; committed checkpoints `fa57ef2`, `8e92151`, `456f203`, `43914dc`, and `4deb5c6` (local 240-turn matrix and timing diagnostics). Phase 2 remains open.
 - Test commands, outcomes and artifact links: See `docs/implementation/phase-02-conversational-reliability.md`; current-window artifacts are under ignored `dist/audit/phase2-window-20261209/`.
 - Gate results and limitations: G2.1 partial local/mock evidence only; G2.2 and G2.3 open; G2.4 passed at local/mock scope. No real-provider calls, audible latency, 120-turn result, or physical-device audio evidence. Authorized cap includes all outstanding reservations and uncertain usage; Worker estimates alone do not enforce it.
 - Open issues / owner actions (IDs from registers): I-001 obtain/install an approved non-production key and verify provider-side spend headroom/hard stop; I-009 resolved for mock API testing.
@@ -153,7 +153,7 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 **Required evidence:** [`docs/implementation/phase-04-professional-content-evidence.md`](implementation/phase-04-professional-content-evidence.md); evidence inventory; content source map; public-safe case study; fact/translation validation; owner evidence requests.
 ### Phase completion record
 - Start date / baseline SHA: 2026-12-09 / `941cf17568820e919a74e1af3b3d598dda821468`
-- Completed date / candidate SHA / commits: Not complete; local implementation checkpoint pending.
+- Completed date / candidate SHA / commits: Not complete; local implementation checkpoint `4deb5c6706883f8ebabc5498569f20a78c55eb82`.
 - Test commands, outcomes and artifact links: `npm run validate` **387/387**; knowledge build **119 chunks**; retrieval **55 queries, top-3 1.0000, MRR 0.9152, 0 misses**; evidence/case-study retrieval probes pass. See the Phase 4 report.
 - Gate results and limitations: G4.3 passes locally; G4.1, G4.2 and G4.4 remain owner-dependent. No artifact or measured outcome was invented; no provider, external write, push, merge or deployment occurred.
 - Open issues / owner actions (IDs from registers): I-003; confirm the four career metrics, five contribution/scope statements, Nupa deployment wording, AI Customer Communications release boundary, case-study approval and any authorized artifacts.

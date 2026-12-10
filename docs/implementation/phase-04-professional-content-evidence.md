@@ -3,6 +3,7 @@
 - **Date:** 2026-12-09
 - **Branch:** `feature/nupa-interactive-agent`
 - **Starting baseline:** `941cf17568820e919a74e1af3b3d598dda821468`
+- **Implementation checkpoint:** `4deb5c6706883f8ebabc5498569f20a78c55eb82` (local, not pushed)
 - **Status:** IMPLEMENTED / OWNER EVIDENCE PENDING — source and local validation complete; public authorization and fact confirmation remain open
 - **Scope:** P4.01–P4.06. No invented facts, screenshots, outcomes or deployment claims. No provider, external write, push, merge or deployment.
 
