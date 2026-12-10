@@ -156,7 +156,7 @@ The browser runs mock Worker/API and WebSocket traffic; no paid provider or prod
 
 ## Nupa (formerly AI Nour)
 
-The browser companion remains in `src/ai-nour/` and calls the trusted Worker API at `https://api.nourchkair.com`. The Worker uses Gemini and Cloudflare D1 and contains separately gated Google Workspace, CRM and Resend paths. The microphone is requested only after a visitor chooses voice; current feature flags, authorization and operational status remain authoritative. Local development can use `?ainour=dev`.
+The browser companion remains in `src/ai-nour/` and calls the trusted Worker API at `https://api.nourchkair.com`. The Worker uses Gemini and Cloudflare D1 and contains separately gated Google Workspace, CRM and Resend paths. The microphone is requested only after a visitor chooses voice; current feature flags, authorization and operational status remain authoritative. Local development can use `?ainour=dev`; loopback requests no longer require the private-beta key, while non-loopback and device-test access still require the configured key.
 
 Do not copy `.dev.vars*` files or production credentials into CI. The isolated Worker tests use fixtures and mocks; provider, Google OAuth, live CRM/Sheets and Resend scripts are not CI checks. See [`docs/implementation/phase-06-contact-operations.md`](docs/implementation/phase-06-contact-operations.md), [`ai-nour/docs/admin-security.md`](ai-nour/docs/admin-security.md) and [`ai-nour/docs/oauth-production-readiness.md`](ai-nour/docs/oauth-production-readiness.md) for dated evidence and operational boundaries.
 

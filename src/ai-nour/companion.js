@@ -38,6 +38,9 @@ const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 const DEV = params.get('ainour') === 'dev' && LOCAL;
 const DEVICE_TEST = params.get('ainour-device-test') === '1';
 const PUBLIC_ACCESS = !LOCAL;
+// Local portfolio development runs without the private-beta key. Only the
+// isolated device-test harness keeps the key because it can expose a LAN API.
+const REQUIRE_ACCESS_KEY = DEVICE_TEST;
 const API_BASE = resolveApiBase({
   search: location.search,
   local: LOCAL,
@@ -156,8 +159,8 @@ async function api(path, { onDelta, ...options } = {}) {
   let body = {};
   try { body = text ? JSON.parse(text) : {}; } catch {}
   if (response.status === 401) {
-    if (PUBLIC_ACCESS) {
-      throw new Error(body?.error?.message || 'Session credential refused');
+    if (PUBLIC_ACCESS || !REQUIRE_ACCESS_KEY) {
+      throw new Error(body?.error?.message || (PUBLIC_ACCESS ? 'Session credential refused' : 'Local API refused the request'));
     }
     state.key = '';
     sessionStorage.removeItem(STORE.key);
@@ -660,8 +663,8 @@ function mount() {
       updatePill();
     }).catch(() => {});
   } else if (!PUBLIC_ACCESS) {
-    if (state.key) init();
-    else showGate();
+    if (REQUIRE_ACCESS_KEY && !state.key) showGate();
+    else void init();
   }
 
   let resumePanelAfterLocaleChange = false;
@@ -1541,7 +1544,7 @@ async function openPanel({ focus = false } = {}) {
     animateDock(from);
     renderThread({ forceScroll: true });
   }
-  if (!PUBLIC_ACCESS && !state.key) showGate();
+  if (REQUIRE_ACCESS_KEY && !state.key) showGate();
   else if (!state.ready) await init();
   if (state.ready && !els.panel.hidden) {
     showBody();
@@ -2477,7 +2480,7 @@ async function initializeSession({ silent = false, consentIntent = silent ? 'exp
     showConsent('panel');
     return false;
   }
-  if (!PUBLIC_ACCESS && !state.key) {
+  if (REQUIRE_ACCESS_KEY && !state.key) {
     showGate();
     return false;
   }
@@ -2627,7 +2630,7 @@ async function startChosenPresentation(delivery) {
 async function prepareExploreTour() {
   state.consentIntent = 'panel';
   state.exploreIntroStarted = true;
-  if (!PUBLIC_ACCESS && !state.key) {
+  if (REQUIRE_ACCESS_KEY && !state.key) {
     await openPanel();
     return;
   }

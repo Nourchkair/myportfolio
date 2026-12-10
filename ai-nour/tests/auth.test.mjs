@@ -36,6 +36,21 @@ test('public access requires no key while admin auth remains enforced', async ()
   await assert.rejects(() => requirePrototypeKey(new Request('http://local/api', { headers: { 'x-prototype-key': 'anything' } }), { ...config, publicAccess: false }), /prototype access key/);
 });
 
+test('local development accepts keyless loopback requests but not deployed or foreign origins', async () => {
+  const local = { appEnv: 'development', prototypeAccessKey: '', betaAccessRequired: false, publicAccess: false };
+  await assert.doesNotReject(() => requirePrototypeKey(new Request('http://127.0.0.1:8789/api/meta'), local));
+  await assert.doesNotReject(() => requirePrototypeKey(new Request('http://localhost:8789/api/meta', {
+    headers: { origin: 'http://localhost:8768' }
+  }), local));
+  await assert.rejects(() => requirePrototypeKey(new Request('http://127.0.0.1:8789/api/meta', {
+    headers: { origin: 'https://nourchkair.com' }
+  }), local), /access key/);
+  await assert.rejects(() => requirePrototypeKey(new Request('https://api.nourchkair.com/api/meta'), local), /access key/);
+  await assert.rejects(() => requirePrototypeKey(new Request('http://127.0.0.1:8789/api/meta'), {
+    ...local, appEnv: 'production', prototypeAccessKey: 'secret'
+  }), /access key/);
+});
+
 test('private-beta keys are hashed, server-validated and revocable', async () => {
   const key = `ainour_beta_${'a'.repeat(64)}`;
   const hash = await sha256Hex(key);

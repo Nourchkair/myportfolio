@@ -3,6 +3,15 @@
 Baseline: `fab7000`. The public production incident has not been independently
 reproduced. Keep provider/device evidence separate from local tests.
 
+## Local development access
+
+Loopback `?ainour=dev` no longer asks for the private-beta access key. The
+browser omits the key on local portfolio development, and the Worker accepts
+keyless requests only when `APP_ENV=development`, the request URL is loopback,
+and any `Origin` is also loopback. Deployed, LAN/device-test and production
+requests still require the configured key. `PROTOTYPE_ACCESS_KEY` remains
+optional at config load in development so a local Worker can start without it.
+
 ## Baseline and diagnostics
 
 - A source fixture ran the actual Live tool handler around a busy NourOS command.

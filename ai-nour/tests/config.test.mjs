@@ -39,6 +39,13 @@ test('daily Live-token limit treats zero as unlimited', () => {
   assert.equal(config.limits.maxLiveTokensPerDay, 0);
 });
 
+test('development may start without a prototype access key; test and production may not', () => {
+  const base = { ADMIN_TOKEN: 'test-admin', GEMINI_API_KEY: 'test-gemini' };
+  assert.doesNotThrow(() => loadConfig({ ...base, APP_ENV: 'development' }));
+  assert.throws(() => loadConfig({ ...base, APP_ENV: 'test' }), /PROTOTYPE_ACCESS_KEY/);
+  assert.throws(() => loadConfig({ ...base, APP_ENV: 'production' }), /PROTOTYPE_ACCESS_KEY/);
+});
+
 test('Calendar attendee invitations default off and OAuth mode defaults to External Testing', () => {
   const config = loadConfig({
     APP_ENV: 'test', PROTOTYPE_ACCESS_KEY: 'test-key', ADMIN_TOKEN: 'test-admin', GEMINI_API_KEY: 'test-gemini'

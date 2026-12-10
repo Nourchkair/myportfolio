@@ -14,7 +14,7 @@ npm run db:migrate:local
 npm run dev
 ```
 
-Open <http://127.0.0.1:8789>, enter the `PROTOTYPE_ACCESS_KEY` from the local `.dev.vars`, and start chatting.
+Open <http://127.0.0.1:8789> and start chatting. Loopback development no longer asks for the private-beta key; the key is still required for non-loopback, device-test, preview and production access.
 
 The Worker reads `ai-nour/.dev.vars`. In this worktree it points at the repository-root `.dev.vars`; keep it mode `600` and never commit it.
 
@@ -24,7 +24,7 @@ The Worker reads `ai-nour/.dev.vars`. In this worktree it points at the reposito
 http://127.0.0.1:8771/?ainour=dev&ainour-api=http://127.0.0.1:8792
 ```
 
-Mock Worker key: `phase2-test-key`. Real Worker: `ainour-api=http://127.0.0.1:8789` and the key from `.dev.vars`.
+Mock Worker key: `phase2-test-key`. Real Worker: `ainour-api=http://127.0.0.1:8789`; loopback companion calls need no key.
 
 ### Production
 
@@ -73,6 +73,8 @@ npm run google:synthetic # authorized synthetic Google write test
 The lifecycle test uses mock email delivery plus a real synthetic Google Calendar event with a unique Meet link and one consenting `@example.invalid` attendee; it cancels the event. No real email is sent. Real-model scripts require the Worker at `http://127.0.0.1:8789` and credentials from `.dev.vars`.
 
 ## Required local keys
+
+`PROTOTYPE_ACCESS_KEY` is optional for loopback development and required for non-loopback or device-test access.
 
 ```text
 PROTOTYPE_ACCESS_KEY

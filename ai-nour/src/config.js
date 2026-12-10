@@ -206,7 +206,11 @@ export function loadConfig(env = {}) {
   };
 
   const missing = [];
-  if (!config.prototypeAccessKey && !config.betaAccessRequired && !config.publicAccess) missing.push('PROTOTYPE_ACCESS_KEY');
+  // Local development may run without the private-beta key; the API still
+  // rejects non-loopback requests unless a key or public access is configured.
+  if (!config.prototypeAccessKey && !config.betaAccessRequired && !config.publicAccess && appEnv !== 'development') {
+    missing.push('PROTOTYPE_ACCESS_KEY');
+  }
   if (config.adminEnabled && !config.adminToken) missing.push('ADMIN_TOKEN');
   if (config.textProvider === 'gemini' && !config.gemini.apiKey) missing.push('GEMINI_API_KEY');
   if (config.liveProvider === 'gemini' && !config.gemini.apiKey) missing.push('GEMINI_API_KEY');

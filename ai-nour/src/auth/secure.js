@@ -34,8 +34,36 @@ export async function requireOwnerHash(request) {
   return sha256Hex(token);
 }
 
+function isLoopbackHostname(hostname) {
+  return hostname === 'localhost' || hostname === '127.0.0.1' ||
+    hostname === '::1' || hostname === '[::1]';
+}
+
+// Local `wrangler dev` use does not require the private-beta key. The exemption
+// is deliberately narrow: development mode, a loopback request URL and either
+// no Origin or a loopback Origin. A deployed or LAN-accessed Worker still
+// requires the configured key.
+function isKeylessLocalRequest(request, config) {
+  if (config.appEnv !== 'development') return false;
+  let host;
+  try {
+    host = new URL(request.url).hostname;
+  } catch {
+    return false;
+  }
+  if (!isLoopbackHostname(host)) return false;
+  const origin = request.headers.get('origin');
+  if (!origin) return true;
+  try {
+    return isLoopbackHostname(new URL(origin).hostname);
+  } catch {
+    return false;
+  }
+}
+
 export async function requirePrototypeKey(request, config, db) {
   if (config.publicAccess) return null;
+  if (isKeylessLocalRequest(request, config)) return null;
   const supplied = request.headers.get('x-prototype-key') || '';
   if (!supplied) throw unauthorized('A valid private-beta access key is required');
   if (config.betaAccessRequired) {
