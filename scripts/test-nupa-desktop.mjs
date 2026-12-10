@@ -598,8 +598,15 @@ try {
   await capture('04-voice-receptionist-verified-slots');
   await page.locator('#ainourReceptionist').getByRole('button', { name: 'Continue' }).click();
   await visible(page.locator('#ainourReceptionist input[name="fullName"]'));
+  assert.equal(await page.locator('#ainourReceptionist input[name="email"]').count(), 0,
+    'Guided booking should ask for one field at a time');
+  await capture('04a-voice-receptionist-guided-name');
   await page.locator('#ainourReceptionist input[name="fullName"]').fill('Booked Synthetic Visitor');
+  await page.locator('#ainourReceptionist').getByRole('button', { name: 'Continue' }).click();
+  await visible(page.locator('#ainourReceptionist input[name="email"]'));
   await page.locator('#ainourReceptionist input[name="email"]').fill('booked@example.invalid');
+  await page.locator('#ainourReceptionist').getByRole('button', { name: 'Continue' }).click();
+  await visible(page.locator('#ainourReceptionist input[name="organization"]'));
   await page.locator('#ainourReceptionist input[name="organization"]').fill('Mock Booking Studio');
   await page.locator('#ainourReceptionist').getByRole('button', { name: 'Confirm booking' }).click();
   await visible(page.getByText('Your meeting is confirmed.'));

@@ -5,19 +5,19 @@ import {
   CHAT_NOTICE_MS,
   availabilityLabel,
   chatErrorStatus,
-  resolveConversationLocale
-} from './chat-feedback.js?v=2';
+  detectMessageLocale
+} from './chat-feedback.js?v=3';
 import { isPrepaymentDepleted, isQuotaCloseReason } from './live-errors.js?v=1';
 import { resolveApiBase } from './api-destination.js?v=1';
 import { classifyTokenPressure, pruneUsageSamples, rollingInputTokens, tokenLimitsFromResponse } from './token-monitor.js?v=2';
-import { SpeechGate } from './speech-gate.js?v=1';
+import { SpeechGate } from './speech-gate.js?v=2';
 import { boundedVoiceOperation, transientVoiceFailure, VOICE_TIMEOUTS } from './voice-lifecycle.js?v=1';
 import { narrationSegment, navigationSegment } from './narration-segments.js?v=3';
 import { matchNarration, narrationQuotes } from './narration-cues.js';
 import { ResponseFence } from './response-fence.js?v=1';
 import { readChatStream } from './chat-stream.js?v=1';
 import { planPortfolioEvidence } from './visual-evidence.js?v=5';
-import { createReceptionistController } from './receptionist-ui.js?v=3';
+import { createReceptionistController } from './receptionist-ui.js?v=4';
 import { classifyReceptionistIntent, isReceptionistDismissal } from './receptionist-ux.js?v=1';
 import { createCompanionState, createInterfaceContext, createVoiceState } from './companion-state.js?v=1';
 import { base64FromInt16, base64ToInt16, MIC_TARGET_RATE, parseAudioFormat, resampleTo16k } from './live-audio-codec.js?v=1';
@@ -239,7 +239,7 @@ function mountCss() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=61', import.meta.url).href;
+  link.href = new URL('./companion.css?v=62', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
@@ -538,6 +538,8 @@ function mount() {
     event.preventDefault();
     event.stopPropagation();
     state.locale = setSiteLocale(state.locale === 'fr' ? 'en' : 'fr');
+    state.conversationLocale = state.locale;
+    state.localeEvidence = null;
     try {
       localStorage.setItem(STORE.locale, state.locale);
     } catch {}
@@ -1161,6 +1163,43 @@ function conversationLocale() {
   return state.locale === 'fr' ? 'fr' : 'en';
 }
 
+function requestedConversationLocale(message) {
+  const text = String(message || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '');
+  if (/\b(?:en|in|speak|parle[rz]?|continue[rz]? en|switch to)\s+(?:francais|french)\b/.test(text)) return 'fr';
+  if (/\b(?:en|in|speak|parle[rz]?|continue[rz]? in|switch to)\s+(?:anglais|english)\b/.test(text)) return 'en';
+  return null;
+}
+
+function conversationLocaleFor(message = '') {
+  const requested = requestedConversationLocale(message);
+  if (requested) {
+    state.localeLock = requested;
+    state.conversationLocale = requested;
+    state.localeEvidence = null;
+    return requested;
+  }
+  const current = conversationLocale();
+  if (state.localeLock === 'fr' || state.localeLock === 'en') return state.localeLock;
+  const detected = detectMessageLocale(message);
+  if (!detected || detected === current) {
+    state.localeEvidence = null;
+    return current;
+  }
+  const text = String(message || '');
+  const conclusive = /^\s*(?:bonjour|bonsoir|salut|merci|hello|hi|hey|thanks)\b/i.test(text)
+    || text.trim().split(/\s+/).filter(Boolean).length >= 4 || /[.!?]/.test(text);
+  if (!conclusive) {
+    const evidence = state.localeEvidence;
+    state.localeEvidence = evidence?.locale === detected
+      ? { locale: detected, count: evidence.count + 1 }
+      : { locale: detected, count: 1 };
+    if (state.localeEvidence.count < 2) return current;
+  }
+  state.localeEvidence = null;
+  state.conversationLocale = detected;
+  return detected;
+}
+
 function formatVoiceReset(ms, locale = state.locale) {
   const when = new Date(Number(ms) || nextUtcMidnight());
   try {
@@ -1363,8 +1402,8 @@ function voiceErrorMessage(error) {
         : `The daily voice session limit has been reached. Try again after ${reset} your time.`;
     }
     return fr
-      ? 'La capacité vocale est temporairement pleine. Une seule session active est permise par visiteur; un jeton de fournisseur retenu ou un autre visiteur peut encore compter dans la capacité. Le clavardage texte reste disponible; réessayez après l’expiration du jeton retenu.'
-      : 'Voice capacity is temporarily full. One active session per visitor is allowed; a retained provider token or another visitor may still count toward capacity. Text chat remains available; try again after the retained token expires.';
+      ? 'La voix est toujours occupée. Réessayez dans une minute ou continuez par écrit.'
+      : 'Voice is still busy. Try again in a minute or continue in text.';
   }
   if (code === 'VOICE_START_RATE_LIMITED') {
     const delay = voiceRetryDelay(details);
@@ -2033,12 +2072,38 @@ function canSendLive() {
     (voice.session.isWritable?.() ?? true));
 }
 
+const VOICE_REPLY_WATCHDOG_MS = 9000;
+
+function clearVoiceReplyWatch() {
+  if (voice.replyWatchdog) clearTimeout(voice.replyWatchdog);
+  voice.replyWatchdog = null;
+}
+
+function watchVoiceReply() {
+  clearVoiceReplyWatch();
+  if (!voice.active || !voice.awaitingReply) return;
+  voice.replyWatchdog = setTimeout(() => {
+    voice.replyWatchdog = null;
+    if (!voice.active || !voice.awaitingReply || voice.responseInFlight || voice.sources.length) return;
+    // In a noisy room the provider can treat background sound as a turn and
+    // never produce an answer. Release the waiting state instead of leaving the
+    // visitor stuck on "preparing a reply".
+    voice.awaitingReply = false;
+    if (state.voice === 'processing' || state.voice === 'connecting') setState('listening');
+    showChatNotice(conversationLocale() === 'fr'
+      ? 'Je n’ai pas bien saisi. Vous pouvez répéter ou écrire votre question.'
+      : 'I didn’t catch that. You can repeat it or type your question.');
+    updatePill();
+  }, VOICE_REPLY_WATCHDOG_MS);
+}
+
 function sendLive(method, payload) {
   if (!canSendLive() || typeof voice.session?.[method] !== 'function') return false;
   try {
     voice.session[method](payload);
     if ((payload.turnComplete === true && !payload.resumeId && !payload.typedId) || payload.audioStreamEnd === true) {
       voice.awaitingReply = true;
+      watchVoiceReply();
       updatePill();
     }
     return true;
@@ -2435,11 +2500,9 @@ async function loadSession({ consentIntent = 'panel' } = {}) {
     }));
     restoreSavedRecap();
     const latestUser = data.session.messages?.findLast((message) => message.role === 'user');
-    state.conversationLocale = latestUser ? resolveConversationLocale({
-      message: latestUser?.content || '',
-      server: latestUser.locale || data.session.locale,
-      previous: state.locale
-    }) : null;
+    state.conversationLocale = latestUser
+      ? detectMessageLocale(latestUser.content) || (state.locale === 'fr' ? 'fr' : 'en')
+      : null;
     clearChatNotice();
     renderThread();
     state.sessionConsentRequired = false;
@@ -2923,7 +2986,7 @@ async function sendMessage(event, options = {}) {
   const message = String(options.message ?? draft).trim();
   if (!message) return;
   const showUser = options.showUser !== false;
-  const locale = showUser ? resolveConversationLocale({ message, previous: conversationLocale() }) : state.locale;
+  const locale = showUser ? conversationLocaleFor(message) : state.locale;
   if (showUser && isReceptionistDismissal(message)) receptionistUi?.dismiss();
   if (showUser && (voice.starting || voice.stopping || voice.recoveryTimer)) {
     showChatNotice(friendlyAiMessage({ code: 'VOICE_TURN_BUSY' }, locale));
@@ -3560,6 +3623,8 @@ async function resetSession() {
     state.continuity = null;
     state.sessionId = null;
     state.presentationContactOffered = false;
+    state.localeLock = null;
+    state.localeEvidence = null;
     state.sessionConsentRequired = false;
     state.messages = [];
     state.conversationLocale = null;
@@ -3646,6 +3711,7 @@ function acknowledgePlayedSegment(id) {
 function cancelVoiceOutput(reason, waitForBoundary = Boolean(voice.responseInFlight || voice.awaitingReply)) {
   voice.responseFence?.cancel(waitForBoundary);
   voice.awaitingReply = false;
+  clearVoiceReplyWatch();
   aiActionEpoch++;
   clearVisualTimers();
   cancelPresentationContinuation();
@@ -4132,7 +4198,7 @@ async function startPortfolioPresentation(scope = 'all', { toolInitiated = false
   intakeSummary = '' } = {}) {
   state.presentationContactOffered = false;
   const epoch = aiActionEpoch;
-  const locale = resolveConversationLocale({ message: voice.userText || '', previous: state.conversationLocale, server: state.locale });
+  const locale = conversationLocaleFor(voice.userText || '');
   const recent = state.messages.filter(({ role }) => role === 'user').slice(-3).reverse().map(({ content }) => content);
   const currentMessage = voice.pendingTyped?.attempt.message || voice.userText;
   const fullTour = !scope.startsWith('project:');
@@ -4314,7 +4380,7 @@ function segmentGuide(step) {
   if (step.workflowOverview) {
     return { type: 'traceWorkflow', projectId: step.projectId, mode: 'all', preserveViewport: true, overview: true, caption };
   }
-  return { type: 'guideNarration', targetIds: [step.targetId], quotes: narrationQuotes(step.facts), caption };
+  return { type: 'guideNarration', targetIds: [step.targetId], quotes: narrationQuotes(step.facts), reveal: true, caption };
 }
 
 async function advancePortfolioPresentation() {
@@ -4514,6 +4580,7 @@ function onPresentationResumeStatus({ resumeId, resumeStatus }) {
     cancelPresentationContinuation();
     voice.autonomousTurn = true;
     voice.awaitingReply = true;
+    watchVoiceReply();
     updatePill();
   }
 }
@@ -4675,6 +4742,7 @@ function finishConfirmedSpeech(source, decision = {}) {
   }
   if (voice.active && !voice.sources.length) {
     voice.awaitingReply = true;
+    watchVoiceReply();
     updatePill();
   }
   liveDiagnostic('local_speech_end', {
@@ -4841,6 +4909,18 @@ async function createMicWorklet(context) {
 
 function connectMicSource(source) {
   if (!source) return;
+  const highpass = voice.inputContext?.createBiquadFilter?.();
+  if (highpass) {
+    highpass.type = 'highpass';
+    highpass.frequency.value = 90;
+    highpass.Q.value = 0.707;
+    source.connect(highpass);
+    highpass.connect(voice.analyser);
+    if (voice.micNode) highpass.connect(voice.micNode);
+    else if (voice.micFilters[0]) highpass.connect(voice.micFilters[0]);
+    voice.micHighpass = highpass;
+    return;
+  }
   source.connect(voice.analyser);
   if (voice.micNode) source.connect(voice.micNode);
   else if (voice.micFilters[0]) source.connect(voice.micFilters[0]);
@@ -5274,7 +5354,7 @@ function startVoice(options) {
   return pendingVoiceStart = starting;
 }
 
-async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, recovery = false, muted = false } = {}) {
+async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, recovery = false, muted = false, capacityRetry = 0 } = {}) {
   if (voice.stopping || state.resetting || state.busy || state.submitting) return false;
   if (voiceIsActive()) {
     if (shouldOpenPanel) openPanel();
@@ -5483,9 +5563,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, 
             }
             voice.userText += message.serverContent.inputTranscription.text;
             appendVoiceTranscript('user', message.serverContent.inputTranscription.text);
-            const detectedLocale = resolveConversationLocale({
-              message: voice.userText, previous: state.conversationLocale, server: state.locale
-            });
+            const detectedLocale = conversationLocaleFor(voice.userText);
             if (detectedLocale !== state.conversationLocale) {
               state.conversationLocale = detectedLocale;
               receptionistUi?.refresh();
@@ -5504,6 +5582,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, 
               if (generation !== voice.generation || responseEpoch !== voice.responseFence.epoch) break;
               voice.responseInFlightAudio = true;
               voice.awaitingReply = false;
+              clearVoiceReplyWatch();
               voice.outputObserved = true;
               if (gateway) {
                 try { playAudio(part.inlineData.data, part.inlineData.mimeType); }
@@ -5531,6 +5610,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, 
             voice.responseInFlightAudio = false;
             voice.pendingTools.clear();
             voice.awaitingReply = false;
+            clearVoiceReplyWatch();
             const visitorText = voice.userText;
             const presentedTour = voice.portfolioTour;
             if (presentedTour && !presentedTour.finishing && !suppressed && playedAudio && voice.autonomousTurn) {
@@ -5620,6 +5700,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, 
               voice.pendingTyped.accepted = true;
               voice.pendingTyped.attempt.liveAccepted = true;
               voice.awaitingReply = true;
+              watchVoiceReply();
               updatePill();
             } else {
               if (status.typedStatus === 'completed' && status.playbackReceipt) acknowledgePlayedSegment(status.playbackReceipt);
@@ -5701,6 +5782,16 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, 
       state.sessionConsentRequired = true;
       showConsent();
       return false;
+    }
+    if (error?.code === 'LIVE_SESSION_LIMIT' && !error.details?.resetsAt && capacityRetry < 6) {
+      const delay = [2500, 5000, 9000, 15000, 20000, 25000][capacityRetry];
+      setState('reconnecting');
+      showChatNotice(conversationLocale() === 'fr'
+        ? 'La session vocale précédente se termine. Nouvelle tentative dans quelques secondes…'
+        : 'The previous voice session is finishing. Retrying in a few seconds…');
+      updatePill();
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      return connectVoice({ openPanel: shouldOpenPanel, tour, recovery, muted, capacityRetry: capacityRetry + 1 });
     }
     setState('error');
     if (error?.code === 'VOICE_ALLOWANCE_EXHAUSTED') {
@@ -5862,6 +5953,8 @@ async function stopVoice() {
   voice.wasHidden = false;
   voice.speechGate?.reset();
   voice.speechGate = null;
+  clearVoiceReplyWatch();
+  voice.micHighpass = null;
   voice.micSettings = null;
   voice.audioStreamEndSent = false;
   voice.lastInterruptionAt = 0;

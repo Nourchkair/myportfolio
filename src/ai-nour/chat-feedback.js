@@ -54,11 +54,17 @@ function score(words, strong, regular) {
  * already established by the conversation.
  */
 export function detectMessageLocale(text) {
-  const words = tokens(text);
+  const value = String(text || '');
+  // Inverted punctuation, Spanish/German diacritics and non-Latin scripts are
+  // strong evidence that a noisy fragment is not French or English. Ignoring
+  // them prevents shared tokens such as "que" or "a" from flipping the
+  // conversation language.
+  if (/[¿¡ñß]|[\u0400-\u04ff]|[\u0600-\u06ff]|[\u4e00-\u9fff]/u.test(value)) return null;
+  const words = tokens(value);
   if (!words.size || [...words].every((word) => word.length === 1)) return null;
   const french = score(words, FRENCH_STRONG, FRENCH_WORDS);
   const english = score(words, ENGLISH_STRONG, ENGLISH_WORDS);
-  const accented = /[àâçéèêëîïôùûüÿœ]/i.test(String(text || ''));
+  const accented = /[àâçéèêëîïôùûüÿœ]/i.test(value);
   if (french > english && (french >= 2 || (accented && french >= 1))) return 'fr';
   if (english > french && english >= 2) return 'en';
   return null;

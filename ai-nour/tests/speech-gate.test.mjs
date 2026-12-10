@@ -46,16 +46,16 @@ test('two-block click (40 ms) does not confirm speech', () => {
   assert.equal(decisions.some((item) => item.event === 'confirmed'), false);
 });
 
-test('modulated speech confirms after about 80 ms', () => {
+test('modulated speech confirms after about 120 ms', () => {
   const gate = makeGate();
   const decisions = [];
-  [600, 900, 650, 850].forEach((level, index) => {
+  [600, 900, 650, 850, 700, 950].forEach((level, index) => {
     decisions.push(gate.observe({ level, at: 100 + index * BLOCK, blockMs: BLOCK }));
   });
   const confirmed = decisions.find((item) => item.event === 'confirmed');
   assert.ok(confirmed, 'expected confirmation');
   assert.equal(confirmed.source, 'local');
-  assert.ok(confirmed.latencyMs >= 60 && confirmed.latencyMs <= 100, `latency ${confirmed.latencyMs}`);
+  assert.ok(confirmed.latencyMs >= 90 && confirmed.latencyMs <= 140, `latency ${confirmed.latencyMs}`);
 });
 
 test('steady background noise is rejected and raises the floor', () => {
@@ -81,9 +81,9 @@ test('quiet speech can confirm through provider activity', () => {
   assert.match(confirmed.source, /provider/);
 });
 
-test('loud modulated visitor speech confirms during playback after about 200 ms', () => {
+test('loud modulated visitor speech confirms during playback after about 320 ms', () => {
   const gate = makeGate();
-  const levels = [700, 1100, 750, 1000, 700, 1100, 750, 1000, 700, 1100, 750, 1000];
+  const levels = Array.from({ length: 18 }, (_, index) => [700, 1100, 750, 1000][index % 4]);
   const decisions = [];
   levels.forEach((level, index) => {
     decisions.push(gate.observe({ level, at: 100 + index * BLOCK, playbackActive: true, echoCancellation: true, blockMs: BLOCK }));
@@ -91,7 +91,7 @@ test('loud modulated visitor speech confirms during playback after about 200 ms'
   const confirmed = decisions.find((item) => item.event === 'confirmed');
   assert.ok(confirmed, 'expected playback confirmation');
   assert.equal(confirmed.source, 'local_playback');
-  assert.ok(confirmed.latencyMs >= 180 && confirmed.latencyMs <= 260, `latency ${confirmed.latencyMs}`);
+  assert.ok(confirmed.latencyMs >= 300 && confirmed.latencyMs <= 380, `latency ${confirmed.latencyMs}`);
 });
 
 test('steady background during playback does not confirm', () => {
@@ -133,19 +133,19 @@ test('provider interruption confirms a local candidate', () => {
 
 test('duplicate provider interruption after local confirmation is flagged', () => {
   const gate = makeGate();
-  [600, 900, 650, 850].forEach((level, index) => {
+  [600, 900, 650, 850, 700, 950].forEach((level, index) => {
     gate.observe({ level, at: 100 + index * BLOCK, blockMs: BLOCK });
   });
   assert.equal(gate.state, 'confirmed');
   const duplicate = gate.providerInterrupted(200);
   assert.equal(duplicate.event, null);
   assert.equal(duplicate.duplicate, true);
-  assert.equal(gate.lastInterruptionAt, 160);
+  assert.equal(gate.lastInterruptionAt, 200);
 });
 
 test('confirmed speech ends after the silence hangover', () => {
   const gate = makeGate();
-  [600, 900, 650, 850].forEach((level, index) => {
+  [600, 900, 650, 850, 700, 950].forEach((level, index) => {
     gate.observe({ level, at: 100 + index * BLOCK, blockMs: BLOCK });
   });
   assert.equal(gate.state, 'confirmed');

@@ -17,6 +17,27 @@ const VALID_STAGES = new Set([
 ]);
 const INQUIRY_TYPES = ['general', 'consulting', 'recruitment', 'partnership', 'media', 'other'];
 const PREFILL_FIELDS = ['fullName', 'email', 'organization', 'summary'];
+const BOOKING_STEPS = ['fullName', 'email', 'organization'];
+const BOOKING_FIELD_COPY = {
+  fullName: {
+    en: 'What name should the meeting be under?',
+    fr: 'À quel nom le rendez-vous doit-il être réservé ?',
+    hintEn: 'Check the exact spelling, especially if you said it aloud.',
+    hintFr: 'Vérifiez l’orthographe exacte, surtout si vous l’avez dit à voix haute.'
+  },
+  email: {
+    en: 'Which email should receive the meeting details?',
+    fr: 'Quel courriel doit recevoir les détails du rendez-vous ?',
+    hintEn: 'Check every character. Speech recognition can mishear email addresses.',
+    hintFr: 'Vérifiez chaque caractère. La reconnaissance vocale peut mal entendre les adresses courriel.'
+  },
+  organization: {
+    en: 'Which company or organization are you with? This one is optional.',
+    fr: 'Pour quelle entreprise ou organisation travaillez-vous ? Cette étape est facultative.',
+    hintEn: 'You can skip this step.',
+    hintFr: 'Vous pouvez passer cette étape.'
+  }
+};
 
 function hasExtractedInquiryDetails(value) {
   return Boolean(value && PREFILL_FIELDS.some((key) => typeof value[key] === 'string' && value[key].trim()));
@@ -31,6 +52,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
   let recovery = null;
   let busy = false;
   let expiryTimer = null;
+  let focusGuidedField = false;
 
   const locale = () => getLocale?.() === 'fr' ? 'fr' : 'en';
   const fr = () => locale() === 'fr';
@@ -224,12 +246,17 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     if (!task) return;
 
     let title = workflowTitle();
+    if (task.stage === 'booking-form') normalizeBookingStep();
+    const bookingCopy = task.stage === 'booking-form' ? BOOKING_FIELD_COPY[task.guidedField] : null;
     let description = task.stage === 'inquiry-form'
       ? task.inquiryPrefilled
         ? say('Please review your details before sending.', 'Veuillez vérifier vos coordonnées avant l’envoi.')
         : say('Complete the form, then select Send inquiry.', 'Remplissez le formulaire, puis sélectionnez Envoyer la demande.')
       : task.stage === 'booking-form'
-        ? say('Review your meeting time and contact details, then confirm your booking.', 'Vérifiez l’heure et vos coordonnées, puis confirmez le rendez-vous.')
+        ? say(
+          `Step ${BOOKING_STEPS.indexOf(task.guidedField) + 1} of ${BOOKING_STEPS.length}. ${bookingCopy.en}`,
+          `Étape ${BOOKING_STEPS.indexOf(task.guidedField) + 1} sur ${BOOKING_STEPS.length}. ${bookingCopy.fr}`
+        )
         : say('Review the change before continuing.', 'Vérifiez la modification avant de continuer.');
     if (task.stage === 'review' || task.stage === 'resume-review') {
       title = say('Review this change', 'Vérifier la modification');
@@ -348,27 +375,121 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     section.appendChild(form);
   }
 
+  function bookingValues() {
+    return { ...(task?.prefill || {}), ...(task?.bookingDetails || {}) };
+  }
+
+  function normalizeBookingStep() {
+    if (!task || task.stage !== 'booking-form') return;
+    if (BOOKING_STEPS.includes(task.guidedField)) return;
+    const values = bookingValues();
+    task.guidedField = BOOKING_STEPS.find((name) => !String(values[name] || '').trim())
+      || BOOKING_STEPS[BOOKING_STEPS.length - 1];
+  }
+
+  function bookingStepIndex() {
+    const index = BOOKING_STEPS.indexOf(task?.guidedField);
+    return index < 0 ? 0 : index;
+  }
+
+  function mergeBookingDetails(patch) {
+    if (!task) return;
+    const base = bookingValues();
+    task.bookingDetails = { ...base, ...patch };
+    task.prefill = { ...(task.prefill || {}), ...patch };
+  }
+
+  function renderBookingResults(section, values, currentIndex) {
+    const completed = BOOKING_STEPS.slice(0, currentIndex).filter((name) => String(values[name] || '').trim());
+    if (!completed.length) return;
+    const list = document.createElement('dl');
+    list.className = 'ainour-receptionist-details';
+    for (const name of completed) {
+      const row = document.createElement('div');
+      row.className = 'ainour-receptionist-detail';
+      const term = document.createElement('dt');
+      const copy = document.createElement('dd');
+      term.textContent = bookingFieldLabel(name);
+      const value = document.createElement('span');
+      value.textContent = String(values[name] || '').trim();
+      const change = document.createElement('button');
+      change.type = 'button';
+      change.className = 'ainour-receptionist-change';
+      change.dataset.receptionist = 'booking-edit';
+      change.dataset.field = name;
+      change.textContent = say('Change', 'Modifier');
+      change.setAttribute('aria-label', say(`Change ${bookingFieldLabel(name).toLowerCase()}`, `Modifier ${bookingFieldLabel(name).toLowerCase()}`));
+      copy.append(value, change);
+      row.append(term, copy);
+      list.appendChild(row);
+    }
+    section.appendChild(list);
+  }
+
+  function bookingFieldLabel(name) {
+    if (name === 'fullName') return say('Full name', 'Nom complet');
+    if (name === 'email') return say('Email address', 'Adresse courriel');
+    return say('Company or organization (optional)', 'Entreprise ou organisme (facultatif)');
+  }
+
   function renderBookingForm(section) {
-    const values = task.bookingDetails || task.prefill || {};
     const selected = task.selectedSlot;
     if (!selected) {
       task.stage = 'slots';
       renderSlots(section);
       return;
     }
+    normalizeBookingStep();
+    const values = bookingValues();
+    const index = bookingStepIndex();
+    const fieldName = BOOKING_STEPS[index];
+    const copy = BOOKING_FIELD_COPY[fieldName];
+
     const list = document.createElement('dl');
     list.className = 'ainour-receptionist-details';
     addDetail(list, say('Meeting time', 'Heure du rendez-vous'), `${formatReceptionistTime(selected.startUtc, locale(), selected.timezone)} (${selected.timezone})`);
     addDetail(list, say('Length', 'Durée'), `${task.availability?.durationMinutes || 20} ${say('minutes', 'minutes')}`);
     section.appendChild(list);
 
+    const progress = document.createElement('div');
+    progress.className = 'ainour-receptionist-steps';
+    progress.setAttribute('role', 'group');
+    progress.setAttribute('aria-label', say('Booking progress', 'Progression de la réservation'));
+    const progressCopy = document.createElement('span');
+    progressCopy.textContent = say(`Step ${index + 1} of ${BOOKING_STEPS.length}`, `Étape ${index + 1} sur ${BOOKING_STEPS.length}`);
+    const dots = document.createElement('span');
+    dots.className = 'ainour-receptionist-step-dots';
+    dots.setAttribute('aria-hidden', 'true');
+    for (let step = 0; step < BOOKING_STEPS.length; step += 1) {
+      const dot = document.createElement('i');
+      if (step < index) dot.className = 'done';
+      else if (step === index) dot.className = 'current';
+      dots.appendChild(dot);
+    }
+    progress.append(progressCopy, dots);
+    section.appendChild(progress);
+    renderBookingResults(section, values, index);
+
     const form = document.createElement('form');
     form.className = 'ainour-receptionist-form';
     form.dataset.receptionistForm = 'booking';
-    if (task.inquiryPrefilled) addDisclosure(form, say('Please review your details before confirming.', 'Veuillez vérifier vos coordonnées avant de confirmer.'));
-    form.appendChild(field(say('Full name', 'Nom complet'), 'fullName', values.fullName, { required: true, maxLength: 120, autocomplete: 'name' }));
-    form.appendChild(field(say('Email address', 'Adresse courriel'), 'email', values.email, { type: 'email', required: true, maxLength: 254, autocomplete: 'email' }));
-    form.appendChild(field(say('Company or organization (optional)', 'Entreprise ou organisme (facultatif)'), 'organization', values.organization, { maxLength: 160, autocomplete: 'organization' }));
+    form.dataset.guidedStep = fieldName;
+    if (fieldName === 'fullName') {
+      form.appendChild(field(bookingFieldLabel(fieldName), 'fullName', values.fullName, {
+        required: true, maxLength: 120, autocomplete: 'name',
+        hint: say(copy.hintEn, copy.hintFr)
+      }));
+    } else if (fieldName === 'email') {
+      form.appendChild(field(bookingFieldLabel(fieldName), 'email', values.email, {
+        type: 'email', required: true, maxLength: 254, autocomplete: 'email',
+        hint: say(copy.hintEn, copy.hintFr)
+      }));
+    } else {
+      form.appendChild(field(bookingFieldLabel(fieldName), 'organization', values.organization, {
+        maxLength: 160, autocomplete: 'organization',
+        hint: say(copy.hintEn, copy.hintFr)
+      }));
+    }
     if (contactMode) addContactProcessingNotice(form, 'booking');
     else addDisclosure(form, say(
       'Confirming saves your details with this meeting so it can be arranged and managed. If enabled, you may receive email about this meeting only. No marketing or unrelated follow-up.',
@@ -376,14 +497,27 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     ));
     const actions = document.createElement('div');
     actions.className = 'ainour-receptionist-actions';
+    if (index > 0) actions.appendChild(button(say('Back', 'Retour'), 'booking-back'));
+    if (fieldName === 'organization') actions.appendChild(button(say('Skip', 'Passer'), 'booking-next'));
+    const last = index === BOOKING_STEPS.length - 1;
     const submit = document.createElement('button');
-    submit.type = 'submit';
+    submit.type = last ? 'submit' : 'button';
     submit.className = 'ainour-receptionist-button primary';
-    submit.textContent = say('Confirm booking', 'Confirmer le rendez-vous');
-    submit.disabled = busy;
+    if (last) {
+      submit.textContent = say('Confirm booking', 'Confirmer le rendez-vous');
+      submit.disabled = busy;
+    } else {
+      submit.textContent = say('Continue', 'Continuer');
+      submit.dataset.receptionist = 'booking-next';
+      submit.disabled = busy;
+    }
     actions.append(submit, button(say('Change time', 'Changer l’heure'), 'back-to-slots'), button(say('Not now', 'Pas maintenant'), 'dismiss'));
     form.appendChild(actions);
     section.appendChild(form);
+    if (focusGuidedField) {
+      focusGuidedField = false;
+      requestAnimationFrame(() => form.querySelector('input')?.focus({ preventScroll: true }));
+    }
   }
 
   function renderSlots(section, { inline = false } = {}) {
@@ -773,10 +907,15 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
 
   function bookingFormDetails(form) {
     const data = new FormData(form);
+    const patch = {};
+    if (data.has('fullName')) patch.fullName = String(data.get('fullName') || '').trim();
+    if (data.has('email')) patch.email = String(data.get('email') || '').trim();
+    if (data.has('organization')) patch.organization = String(data.get('organization') || '').trim() || null;
+    mergeBookingDetails({ ...patch, organization: patch.organization ?? bookingValues().organization ?? null });
     return {
-      fullName: String(data.get('fullName') || '').trim(),
-      email: String(data.get('email') || '').trim(),
-      organization: String(data.get('organization') || '').trim() || null,
+      fullName: bookingValues().fullName || '',
+      email: bookingValues().email || '',
+      organization: bookingValues().organization || null,
       locale: locale(),
       startUtc: task.selectedSlot.startUtc,
       endUtc: task.selectedSlot.endUtc
@@ -791,10 +930,20 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     task.inquiryDetails = details;
   }
 
+  function captureBookingInputs(form) {
+    if (!task || !form) return;
+    const data = new FormData(form);
+    const patch = {};
+    for (const name of BOOKING_STEPS) {
+      if (data.has(name)) patch[name] = String(data.get(name) || '').trim();
+    }
+    mergeBookingDetails(patch);
+  }
+
   function captureBookingDraft() {
     if (!task || task.stage !== 'booking-form') return;
     const form = rootElement.querySelector('form[data-receptionist-form="booking"]');
-    if (form) task.bookingDetails = bookingFormDetails(form);
+    if (form) captureBookingInputs(form);
   }
 
   async function submitForm(event) {
@@ -811,6 +960,18 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       return;
     }
     if (form.dataset.receptionistForm === 'booking') {
+      normalizeBookingStep();
+      const index = bookingStepIndex();
+      if (index < BOOKING_STEPS.length - 1) {
+        const input = form.querySelector('input');
+        if (input && !input.reportValidity()) return;
+        captureBookingInputs(form);
+        task.guidedField = BOOKING_STEPS[index + 1];
+        saveTask();
+        focusGuidedField = true;
+        render();
+        return;
+      }
       const details = bookingFormDetails(form);
       task.bookingDetails = details;
       task.details = details;
@@ -1208,14 +1369,56 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
         task.action = null;
         task.details = null;
         task.stage = 'booking-form';
+        task.guidedField = null;
         setStatus('');
         saveTask();
+        focusGuidedField = true;
         render();
-        rootElement.querySelector('input[name="fullName"]')?.focus({ preventScroll: true });
         return;
       }
       const details = { appointmentId: task.appointment.id, revision: task.appointment.revision, startUtc: selected.startUtc, endUtc: selected.endUtc };
       await prepareConfirmation('reschedule', details);
+      return;
+    }
+    if (action === 'booking-next') {
+      const form = rootElement.querySelector('form[data-receptionist-form="booking"]');
+      const input = form?.querySelector('input');
+      if (!form || !input || !input.reportValidity()) return;
+      captureBookingInputs(form);
+      const index = bookingStepIndex();
+      const next = BOOKING_STEPS[index + 1];
+      if (next) {
+        task.guidedField = next;
+        saveTask();
+        focusGuidedField = true;
+        render();
+      } else if (typeof form.requestSubmit === 'function') {
+        form.requestSubmit();
+      }
+      return;
+    }
+    if (action === 'booking-back') {
+      const form = rootElement.querySelector('form[data-receptionist-form="booking"]');
+      if (form) captureBookingInputs(form);
+      const index = bookingStepIndex();
+      if (index > 0) {
+        task.guidedField = BOOKING_STEPS[index - 1];
+        saveTask();
+        focusGuidedField = true;
+        render();
+      }
+      return;
+    }
+    if (action === 'booking-edit') {
+      const form = rootElement.querySelector('form[data-receptionist-form="booking"]');
+      if (form) captureBookingInputs(form);
+      const fieldName = buttonElement?.dataset.field;
+      if (BOOKING_STEPS.includes(fieldName)) {
+        task.guidedField = fieldName;
+        saveTask();
+        focusGuidedField = true;
+        render();
+      }
       return;
     }
     if (action === 'back-to-slots') {
@@ -1280,6 +1483,12 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     task.details = null;
     task.requestKey = idFactory();
     task.stage = task.workflow === 'booking' ? (task.selectedSlot ? 'booking-form' : 'slots') : 'inquiry-form';
+    if (task.workflow === 'booking' && task.stage === 'booking-form' && patch[task.guidedField]) {
+      const currentIndex = BOOKING_STEPS.indexOf(task.guidedField);
+      const next = BOOKING_STEPS.slice(currentIndex + 1)
+        .find((name) => !String((task.bookingDetails || {})[name] || '').trim());
+      if (next) task.guidedField = next;
+    }
     saveTask();
     render();
     return true;
@@ -1322,6 +1531,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       inquiryPrefilled: hasExtractedInquiryDetails(inferred) || hasExtractedInquiryDetails(options.prefill),
       inquiryDetails: null,
       bookingDetails: null,
+      guidedField: null,
       inquiryId: null,
       recoveryFlow: false,
       appointment: null,

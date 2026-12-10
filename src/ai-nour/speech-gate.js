@@ -18,20 +18,20 @@ export const SPEECH_GATE_DEFAULTS = Object.freeze({
   maxNoiseFloor: 1600,
   calibrationAlpha: 0.12,
   idleAlpha: 0.02,
-  startMs: 80,
-  playbackStartMs: 200,
-  playbackThresholdMultiplier: 1.25,
-  noEchoThresholdMultiplier: 2,
-  playbackStrongRatio: 1.6,
-  endMs: 420,
+  startMs: 120,
+  playbackStartMs: 320,
+  playbackThresholdMultiplier: 1.5,
+  noEchoThresholdMultiplier: 2.4,
+  playbackStrongRatio: 1.4,
+  endMs: 500,
   endRatio: 0.62,
-  candidateGapMs: 140,
+  candidateGapMs: 180,
   candidateBelowMs: 60,
   providerGraceMs: 1500,
   providerEnergyRatio: 1.1,
-  minCv: 0.08,
-  noiseRejectMs: 240,
-  duplicateWindowMs: 900
+  minCv: 0.1,
+  noiseRejectMs: 300,
+  duplicateWindowMs: 1200
 });
 
 function clamp(value, min, max) {

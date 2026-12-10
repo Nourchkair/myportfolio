@@ -893,6 +893,13 @@ function firstReadableRange(element) {
 
 async function followNarration(action) {
   const epoch = effectEpoch;
+  if (action.reveal) {
+    for (const id of action.targetIds) {
+      const shown = await ensureVisible(id);
+      if (epoch !== effectEpoch) return { ok: false, cancelled: true };
+      if (shown) break;
+    }
+  }
   const targets = buildTargets();
   const elements = action.targetIds.map((id) => {
     const element = targets.find((target) => target.id === effectiveId(id))?.element?.();

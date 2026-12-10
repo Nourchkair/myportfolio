@@ -25,7 +25,18 @@ export function gatewaySetup(config, setup, handle) {
       contextWindowCompression: setup.contextWindowCompression,
       sessionResumption: handle ? { handle } : {},
       inputAudioTranscription: {},
-      outputAudioTranscription: {}
+      outputAudioTranscription: {},
+      ...(config.voiceGateway?.automaticEndpointing ? {
+        realtimeInputConfig: {
+          automaticActivityDetection: {
+            disabled: false,
+            startOfSpeechSensitivity: 'START_SENSITIVITY_LOW',
+            endOfSpeechSensitivity: 'END_SENSITIVITY_HIGH',
+            prefixPaddingMs: 120,
+            silenceDurationMs: 550
+          }
+        }
+      } : {})
     }
   };
 }

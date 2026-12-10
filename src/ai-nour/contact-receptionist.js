@@ -1,5 +1,5 @@
 import { resolveApiBase } from './api-destination.js?v=1';
-import { createReceptionistController } from './receptionist-ui.js?v=3';
+import { createReceptionistController } from './receptionist-ui.js?v=4';
 import { getSiteLocale } from '../i18n/site-locale.js?v=6';
 
 const OWNER_KEY = 'ainour:contact-owner';
@@ -20,7 +20,7 @@ function mountStylesheet() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=48', import.meta.url).href;
+  link.href = new URL('./companion.css?v=49', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
