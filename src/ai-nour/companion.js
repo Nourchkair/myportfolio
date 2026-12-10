@@ -16,7 +16,7 @@ import { narrationSegment, navigationSegment } from './narration-segments.js?v=3
 import { matchNarration, narrationQuotes } from './narration-cues.js';
 import { ResponseFence } from './response-fence.js?v=1';
 import { readChatStream } from './chat-stream.js?v=1';
-import { planPortfolioEvidence } from './visual-evidence.js?v=3';
+import { planPortfolioEvidence } from './visual-evidence.js?v=4';
 import { createReceptionistController } from './receptionist-ui.js?v=3';
 import { classifyReceptionistIntent, isReceptionistDismissal } from './receptionist-ux.js?v=1';
 import { createCompanionState, createInterfaceContext, createVoiceState } from './companion-state.js?v=1';
@@ -27,7 +27,7 @@ import { createPortfolioPresentation, portfolioStepPrompt, presentationControlFo
 import { presentationProjectPreferences } from './project-fit.js?v=3';
 import { estimatePresentationDuration } from './presentation-estimates.js?v=1';
 import { clearPresentationContinuity, PRESENTATION_INTEREST_TAGS, readPresentationContinuity, writePresentationContinuity } from './presentation-continuity.js?v=1';
-import { presentationAudience, presentationCheckIn, presentationContactChoice, presentationNextSteps, presentationOpening } from './presentation-copy.js?v=3';
+import { presentationAudience, presentationCheckIn, presentationContactChoice, presentationNextSteps, presentationOpening } from './presentation-copy.js?v=4';
 import { setSiteLocale } from '../i18n/site-locale.js?v=6';
 import { executePortfolioAction } from './portfolio-actions.js';
 import { SECTION_ROUTES } from '../app/routes.js';

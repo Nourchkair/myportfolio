@@ -10,6 +10,7 @@ import { renderNupaCaseStudy, renderProfessionalQuickView } from '../src/app/vis
 import { PROJECT_EVIDENCE } from '../src/data/project-evidence.js';
 import { NUPA_CASE_STUDY } from '../src/data/case-study.js';
 import { CAREER_FACTS, PROFILE_PROOF, PROFILE_PROOF_FR } from '../src/data/professional-facts.js';
+import { presentationSummary } from '../src/ai-nour/presentation-copy.js';
 import { createStore, initialState } from '../src/app/store.js';
 import { createCommandApi, API_VERSION } from '../src/app/commands.js';
 import { loadConfig } from '../ai-nour/src/config.js';
@@ -106,6 +107,10 @@ check('public career facts are centralized for the résumé and site surfaces',
   PROFILE_PROOF_FR.includes(CAREER_FACTS.individualSales.frValue)&&
   PROFESSIONAL_CHAPTERS.flatMap(chapter=>chapter.milestones||[]).some(({value})=>value===CAREER_FACTS.teamSalesGrowth.value)&&
   PROFESSIONAL_CHAPTERS.flatMap(chapter=>chapter.milestones||[]).some(({value})=>value===CAREER_FACTS.qualifiedLeads.value));
+check('presentation summaries preserve the approved release boundary',
+  /release preparation/.test(presentationSummary('communications','en'))&&
+  !/testing and release\./.test(presentationSummary('communications','en'))&&
+  /préparation du lancement/.test(presentationSummary('communications','fr')));
 check('résumé remains available and is a non-empty PDF',
   exists('assets/Nour_Chkair-Resume.pdf')&&
   fs.readFileSync(path.join(root,'assets/Nour_Chkair-Resume.pdf')).subarray(0,5).toString()==='%PDF-'&&

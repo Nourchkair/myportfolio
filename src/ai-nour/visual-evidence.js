@@ -35,7 +35,7 @@ export function planPortfolioEvidence(message, context, validate) {
     if (targetId && visible(targetId)) return resolved('emphasis', 'pointToElement', { targetId });
   }
   const projects = topics.filter(([, alias]) => alias.test(query));
-  const substantive = /\b(how|why|interesting|works?|explain|walkthrough|walk me through|show|tell me about|what is|deep dive|comment|pourquoi|interessant|interessante|fonctionne|explique\w*|demonstr\w*|parle\w*(?:-moi)? de)\b/.test(query);
+  const substantive = /\b(how|why|interesting|works?|explain|walkthrough|walk me through|show|tell me about|what is|what (?:did|has)|deep dive|comment|pourquoi|interessant|interessante|fonctionne|explique\w*|demonstr\w*|parle\w*(?:-moi)? de)\b/.test(query);
   if (projects.length === 1 && substantive) {
     const [projectId] = projects[0];
     if (/\b(walkthrough|walk me through|step by step|end to end|etape par etape|de bout en bout)\b/.test(query)) {
@@ -45,7 +45,8 @@ export function planPortfolioEvidence(message, context, validate) {
       if (context.projectId === projectId && context.projectView === 'flow') return { mode: 'conversation' };
       return resolved('navigation', 'openProjectFlow', { projectId });
     }
-    const targetId = /\b(contribution|contributed|apport|role)\b/.test(query) ? `project-contribution:${projectId}` : `project-overview:${projectId}:challenges`;
+    const asksContribution = /\b(contribution|contributed|apport|role|what (?:did|has) (?:he|nour) (?:do|done)|qu.a (?:fait|realise))\b/.test(query);
+    const targetId = asksContribution ? `project-contribution:${projectId}` : `project-overview:${projectId}:challenges`;
     if (visible(targetId)) return resolved('emphasis', 'highlightElement', { targetId, style: 'glow' });
     if (context.projectId === projectId) return { mode: 'conversation' };
     return resolved('navigation', 'openProject', { projectId });

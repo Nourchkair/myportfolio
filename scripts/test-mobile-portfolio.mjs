@@ -933,6 +933,28 @@ async function main() {
     assert.equal(await page.locator('[data-flow-view-toggle="steps"]').innerText(), 'Étapes');
     assert.ok(await page.locator('#projectFlow').innerText().then(text => text.includes('Fonctionnement de l’acquisition')));
 
+    await routeTo('/professional-overview');
+    await page.waitForFunction(() => document.querySelector('#visitorBrief')?.getAttribute('aria-hidden') === 'false');
+    assert.match(await page.locator('#visitorBriefTitle').innerText(), /Nour Chkair/);
+    const quickViewGeometry = await page.evaluate(() => {
+      const content = document.querySelector('#visitorBriefContent');
+      return {
+        documentWidth: document.documentElement.scrollWidth,
+        viewportWidth: innerWidth,
+        contentWidth: content?.clientWidth || 0,
+        contentScrollWidth: content?.scrollWidth || 0
+      };
+    });
+    assert.ok(quickViewGeometry.documentWidth <= quickViewGeometry.viewportWidth,
+      `Mobile Quick View overflowed the page: ${JSON.stringify(quickViewGeometry)}`);
+    await page.locator('#visitorBriefContent a[href="#/case-study/nour-os-nupa"]').tap();
+    await page.waitForFunction(() => window.NourOS?.getStatus().route === '/case-study/nour-os-nupa' &&
+      document.querySelector('#visitorBrief')?.getAttribute('aria-hidden') === 'false');
+    assert.match(await page.locator('#visitorBriefTitle').innerText(), /Nour OS et Nupa/);
+    await page.locator('#visitorBriefClose').tap();
+    await page.waitForFunction(() => document.querySelector('#visitorBrief')?.getAttribute('aria-hidden') === 'true');
+    await routeTo('/projects/acquisition/flow');
+
     report.pageErrors = [...new Set(report.pageErrors)];
     report.cspViolations = await page.evaluate(() => window.__nourCspViolations || []);
     report.unexpectedRequests = [...new Set(report.unexpectedRequests)];

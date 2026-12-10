@@ -1,6 +1,6 @@
 # Phase 3 — presentation and contextual intelligence
 
-**Status:** IN PROGRESS — implementation checkpoint committed locally; model-realism and voice/device evidence remain dependent on Phase 2 gates.
+**Status:** IN PROGRESS — local deterministic/browser acceptance passed; real-provider/device voice acceptance deferred with Phase 2 owner testing.
 **Recorded:** 2026-12-09
 **Branch:** `feature/nupa-interactive-agent`
 **Starting baseline:** `43914dce19820c71e418b179358de2f61749bd5c`
@@ -82,12 +82,30 @@ The shared action executor now has a 73-case deterministic matrix across registe
 
 Deterministic tests, mocked model responses, local browser execution and route fixtures are reported separately. None prove native Gemini intent, generated speech claims, audible timing or physical-device behavior. No provider call or device acceptance is part of the Phase 3 baseline.
 
+## 2026-12-09 local acceptance addendum
+
+Phase 3’s local deterministic and browser evidence is now complete; only provider/device voice evidence remains deferred with Phase 2.
+
+- `npm run evaluate:phase3-intents` ran **63 held-out cases**: 62 passed, 1 failed. Category results: implicit initiative **21/21 (100%)**, unnecessary movement **15/15 (100%)**, explicit no-move **7/7 (100%)**, presentation starts **6/6**, professional-fit **13/14 (92.86%)**. All provisional G3.2 thresholds passed. This is deterministic local rule evaluation, not LLM/provider quality.
+- The one fit miss is `en-internal-automation`: expected `knowledge` + `safiy`, actual `knowledge`. It is recorded rather than hidden; the category rate still exceeds the provisional 90% threshold.
+- A real gap was fixed for contribution questions: “What did Nour do on the dispatch project?” now moves to the project instead of staying conversational. The `what did/ has` substantive pattern and contribution targeting were extended.
+- The communications presentation summary now says **release preparation**, matching the Phase 4-approved project and résumé boundary.
+- Focused action/presentation/intent/continuity/retrieval tests passed **29/29**. Root validation passed **388/388**; Worker tests passed **293/293**.
+- Extended desktop mock coverage now verifies recap copy/download, active-tour reload/resume, duration estimate visibility, legacy aliases, and all registered destinations. Mobile portfolio checks verify Quick View and case-study routes; mobile workflows pass 30 project/profile cases. Axe remains 0 violations with 112 contrast findings marked `incomplete`.
+
+### Gate update
+
+- **G3.1 — PASS (local controlled tests):** shared-executor matrix, wrong-view/missing-target/cancellation cases, 67 browser destinations and explicit no-move cases pass.
+- **G3.2 — PASS (local held-out rules):** all provisional thresholds met on 63 new cases; the result remains deterministic/local, not a provider/model evaluation.
+- **G3.3 — PARTIAL / VOICE DEFERRED:** scope coverage, pivots, exclusions, skip/resume and text continuity pass locally. Real voice-to-text transition remains deferred with P2 owner testing.
+- **G3.4 — DEFERRED with P2:** native speech limitations and real-provider progression cannot be established from mocks.
+
 ## Phase record
 
 - Start date / baseline: 2026-12-09 / `43914dce19820c71e418b179358de2f61749bd5c`
-- Task status: P3.01–P3.03 implementation changes are present; P3.04–P3.05 remain source-backed but acceptance-pending; P3.06 chooser estimates and in-memory continuation path are implemented, with integrated validation pending.
-- Gate outcomes: G3.1 and G3.3 remain open pending integrated browser/visitor interruption and resume evidence; the landing-page smoke did not exercise the consented chooser or tour. G3.2 remains open pending the held-out evaluation; G3.4 remains open pending authorized native speech evidence. Passing deterministic tests does not close these gates.
-- Latest local commands: `npm test` (310/310); `npm --prefix ai-nour test` (270/270 total including nested tests); focused Phase 3/intent/narration tests (21/21).
-- Candidate commit: `02df05d` on the feature branch; not pushed. Phase acceptance remains open.
-- Phase 2 dependency: G2.1–G2.3 remain open; no Phase 3 voice-dependent gate will be claimed complete from mocks alone.
-- Phase 4: not started.
+- Task status: P3.01–P3.03, P3.05 and the local parts of P3.04/P3.06 are complete; provider/device speech acceptance remains deferred. P3.06 duration estimates and text reload/resume are locally verified; provider allowance timing remains part of P2.
+- Gate outcomes: G3.1 and G3.2 pass at the documented local/held-out scope. G3.3 is partial with real voice-to-text deferred. G3.4 is deferred with P2. No voice-dependent gate is claimed from mocks alone.
+- Latest local commands: `npm run validate` (388/388); `npm --prefix ai-nour test` (293/293); focused Phase 3/presentation/continuity/retrieval tests (29/29); `npm run evaluate:phase3-intents` (63 cases, thresholds pass); extended desktop and mobile route/browser checks pass.
+- Candidate implementation checkpoint: `02df05d`; later local P3/P5 evidence is recorded in the tracker and the P5/P3 reports. Not pushed.
+- Phase 2 dependency: G2.1–G2.3 remain deferred to owner-run local testing; G3.3/G3.4 voice portions remain deferred with them.
+- Phase 4: complete with owner-approved facts/case study.

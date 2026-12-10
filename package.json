@@ -9,6 +9,7 @@
     "test": "node scripts/build.mjs && node scripts/validate.mjs",
     "test:browser-smoke": "node scripts/run-browser-smoke.mjs",
     "test:a11y-smoke": "node scripts/audit-mobile-accessibility.mjs",
+    "evaluate:phase3-intents": "node scripts/evaluate-phase3-intents.mjs",
     "device-test:server": "node scripts/device-test-server.mjs",
     "test:device-test-proxy": "node scripts/test-device-test-proxy.mjs",
     "deploy": "node scripts/assert-main-deploy.mjs && npm run build && node scripts/assert-main-deploy.mjs && npx --yes wrangler pages deploy dist --project-name=nourchkair --branch=main",

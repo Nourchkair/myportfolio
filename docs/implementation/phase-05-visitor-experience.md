@@ -7,7 +7,7 @@
 **Baseline:** `e02e07ccbdba4a9e326eabfcda7f5ed3ac554436`
 **Implementation checkpoint:** `dea547012dc5d76df84493d0ae3102dbf0815fff` (local; not pushed)
 
-**Status:** IN PROGRESS — implementation recorded; G5.3–G5.4 remain open
+**Status:** COMPLETE — local visitor experience; voice-exhaustion presentation subcase deferred with owner-run Phase 2 testing
 **Scope:** P5.01–P5.06 only. No Phase 6 work, merge, or deployment.
 
 ## Outcome
@@ -36,11 +36,19 @@ The case-study route is now backed by the Phase 4 owner-approved content. It lab
 | Keyboard close and focus | Aside keyboard run | Escape closes the modal, returns to `#/home`, and restores focus to `mainContent`; hidden intro is inert. |
 | French Quick View and route continuity | Aside language-toggle run on the cache-busted bundle | EN→FR reload preserves `#/professional-overview`, reopens the Quick View in French, and focuses its heading. |
 | Nupa case-study deep link | Aside and browser at `#/case-study/nour-os-nupa`; [case-study capture](../../dist/audit/phase5/nupa-case-study-desktop.jpg) | Deep link opens the separate visitor page after choosing independent browsing and focuses its heading; current copy labels the owner-confirmed restricted-beta deployment and avoids current-live-session or measured-outcome claims. |
-| Legacy and canonical routes | `npm test` route matrix | `/professional` remains Journey; `/professional-overview` and the case-study path resolve canonically; existing project/workflow routes remain validated. Full manual deep-link matrix on both viewport sizes remains open. |
+| Legacy and canonical routes | Root route matrix; extended desktop browser; mobile portfolio browser | `/professional` remains Journey; `/professional-overview`, the case-study path and legacy aliases resolve; desktop and mobile Quick View/case-study routes pass. Physical-device coverage remains outside this evidence. |
 | Recap content and session boundaries | `npm --prefix ai-nour test`; focused presentation/continuity test files | Verifies explicit-interest-only personalization, covered versus recommended content, first-party links, résumé access, four-hour TTL, safe-link allowlist, no transcript/profile persistence, malformed/expired record handling, and storage failure behavior. |
-| Build and regression suites | `npm test`; `npm --prefix ai-nour test`; `node --check` on changed JavaScript; `git diff --check` | Root: **325/325** checks. Worker: **274/274** tests. Syntax and whitespace checks pass. |
+| Build and regression suites | `npm test`; `npm --prefix ai-nour test`; focused presentation/continuity tests; extended desktop and mobile browser suites; `git diff --check` | Root: **388/388** checks. Worker: **293/293** tests. Focused Phase 3/P5 tests: **29/29**. Desktop and mobile browser checks pass. |
 
 The screenshot captures are local, ignored artifacts under `dist/audit/phase5/`; they are not committed. Browser checks used local static assets only. No provider request, voice session, private-beta key, contact submission, calendar/CRM/email write, or other external mutation was performed.
+
+## 2026-12-09 completion addendum
+
+- The completed French tour recap now has a browser-verified **copy** action and a **download** action. The copied/downloaded text includes the personalized heading, covered-project links and Contact link; the download filename is date-stamped and the file is user-triggered.
+- A live text tour was advanced, reloaded, and restored through the saved continuity prompt. The route and presentation step matched the pre-reload cursor; audio/microphone state was not restored (by design).
+- Desktop browser checks cover legacy aliases (`/about`, `/about-me`, `/professional`, `/about/professional`, `/overview`, `/case-study/nupa`) plus the canonical Quick View and case-study routes. Mobile browser checks cover Quick View and case-study deep links without page overflow.
+- The presentation chooser exposes a duration estimate; voice-exhaustion presentation continuation remains part of the owner-run Phase 2 voice test.
+- Evidence: extended `test-nupa-desktop` passed; mobile portfolio passed across 5 profiles; mobile workflows passed 30 project/profile cases; root validation **388/388**; Worker **293/293**; axe **0 violations**, with 112 contrast checks `incomplete`.
 
 ## Gate outcomes
 
@@ -48,12 +56,12 @@ The screenshot captures are local, ignored artifacts under `dist/audit/phase5/`;
 |---|---|---|
 | G5.1 — Quick professional value without AI, consent, or mandatory tour | **PASS (local browser scope)** | First-visit positioning/proof and independent/Quick View choices are present. No visitor study or formal 20–30 second timed-value study was run. |
 | G5.2 — Responsive, accessible, canonical Quick View | **PASS (local browser scope)** | EN/FR renderer tests; desktop content inspection; EN→FR route-preserving reload/reopen; 390×844 no-overflow emulation; modal semantics, heading focus, Escape, return focus, and inert dismissed intro. No physical-device or screen-reader conformance claim. |
-| G5.3 — Grounded recap and user-controlled copy/download | **OPEN** | Unit tests verify factual boundaries and code exposes buttons only on recap messages. Still needed: a completed-tour browser journey, click-to-copy/download verification, and reload/resume of that actual recap. Nupa access/provider acceptance was intentionally not bypassed. |
-| G5.4 — Cross-device transitions/deep links without external writes or profiling | **OPEN (partial evidence)** | Desktop Quick View/case-study, mobile Quick View, and route fixtures pass. Still needed: full deep-link and transition matrix at desktop/mobile sizes and end-to-end continuity. No mutation was initiated during QA. |
+| G5.3 — Grounded recap and user-controlled copy/download | **PASS — local browser** | Completed-tour recap copy and download verified in French; content includes covered links/Contact; reload restores the recap; continuity restores an active text tour. Voice-exhaustion presentation continuation is deferred with P2. |
+| G5.4 — Cross-device transitions/deep links without external writes or profiling | **PASS — local browser** | Desktop canonical/legacy aliases, Quick View/case-study, 67 destination actions, mobile Quick View/case-study and no-overflow checks pass. No external mutation or new profiling was initiated. |
 
 ## Open constraints and next actions
 
-- Keep **P5 IN PROGRESS** until G5.3–G5.4 receive evidence; I-006 remains open.
-- P4 is complete with owner-approved facts and case study; future P5 content should use those approved labels and not add unsupported artifacts.
+- P5 is complete at the documented local browser scope; G5.3–G5.4 pass. I-006 is resolved for this scope, with voice-exhaustion presentation continuation explicitly deferred with P2.
+- P4 is complete with owner-approved facts and case study; future P5 content must use those approved labels and not add unsupported artifacts.
 - Phase 2 provider/device testing is deferred to the owner-run local checklist; Phase 3 voice-dependent acceptance remains deferred with it. No real-provider, voice, physical-device, held-out-evaluation, or production acceptance is implied.
 - P6 has an in-progress isolated checkpoint; do not merge or deploy without separate authorization.

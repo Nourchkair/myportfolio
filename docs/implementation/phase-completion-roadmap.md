@@ -11,9 +11,9 @@
 |---|---|---|
 | **P1 — Current state** | **COMPLETE** | No remaining P1 gate recorded. Preserve its dated evidence as a baseline, not a claim about later production state. |
 | **P2 — Conversation reliability** | **IN PROGRESS; owner-run testing deferred** | Owner runs the local provider/device checklist with verified spend controls; record latency, failures, interruption/recovery and safety evidence. |
-| **P3 — Presentation/context** | **IN PROGRESS; source/local coverage present** | Close the held-out intent thresholds, full-scope/skip/resume and continuity acceptance; real speech progression remains dependent on P2 authorization and device evidence. |
+| **P3 — Presentation/context** | **IN PROGRESS; local gates pass; voice deferred** | G3.1/G3.2 pass locally; G3.3/G3.4 close only after owner-run P2 voice/device acceptance. P3.04/P3.06 model/voice timing subcases remain deferred. |
 | **P4 — Professional content/evidence** | **COMPLETE** | Owner confirmed the metrics and contribution boundaries, approved the case study and illustrative covers, and confirmed the “developed and deployed” Nupa wording. |
-| **P5 — Visitor experience** | **IN PROGRESS; implementation present** | Finish end-to-end recap actions and continuity, cross-device deep links, and applicable accessibility acceptance. P4's approved content should feed final visitor copy. |
+| **P5 — Visitor experience** | **COMPLETE — local browser scope** | Recap copy/download, active-tour reload/resume, desktop/mobile deep links and accessibility-source checks pass. Voice-exhaustion presentation continuation is deferred with P2. |
 | **P6 — Contact/operations** | **IN PROGRESS; isolated gates pass** | Close owner/legal/OAuth readiness decisions. No live service activation is implied by local tests. |
 | **P7 — Technical refinement** | **IN PROGRESS; source/local work present** | Obtain a hosted CI result, verify headers in an authorized preview, complete historical-artifact review and manual/device accessibility checks. |
 | **P8 — Comprehensive validation** | **BLOCKED; local/mock validation complete** | Re-run the complete matrix on the final integrated candidate after P2–P7 acceptance; close G8.1 and any other release-critical limitations. |
@@ -49,20 +49,13 @@ P4 now has owner-approved metrics, contribution boundaries, a public-safe Nupa c
 
 **P2:** the owner has deferred this to a local test using [`phase-02-owner-test-checklist.md`](phase-02-owner-test-checklist.md). When run, use the verified provider window/controls, capture sample size, outcome/failure categories, endpoint configuration, speech-end-to-audible latency p50/p95/worst, and measured spend. Compare endpoint configurations without changing production flags. Do not treat local Worker latency as provider latency or Worker-side estimates as a provider-enforced spend cap. Until the results are recorded, P2 remains open.
 
-**P3:** complete deterministic held-out bilingual evaluation against G3.2 (initiative, unnecessary movement and explicit no-move outcomes); retain the existing 18/18 Phase 8 result as a small local rules sample, not model acceptance. Reconfirm all advertised presentation scopes, exclusions, pivots, skip/cancel/resume, visual destinations and accurate recap coverage. Exercise voice progression only after P2's controls and device plan are in place.
+**P3:** local G3.1/G3.2 acceptance is complete with a 63-case held-out evaluation and all thresholds passing. Reconfirm the remaining voice-dependent G3.3/G3.4 evidence during the owner-run P2 session; no further deterministic/local P3 implementation is outstanding.
 
 **Exit:** all applicable G2 and G3 gates pass with correlated traces and an exact candidate SHA, or remain explicitly blocked with an owner action. Do not close voice-dependent gates based on headless mocks.
 
-### 4. Finish P5 using P4-approved content
+### 4. P5 is complete locally; retain its evidence
 
-Build on the existing Quick View, recap, copy/download, continuity storage and deep-link implementation:
-
-- Complete a browser journey for recap copy and local download; verify claims, interests and covered/recommended distinctions.
-- Test completed-recap restoration and active-tour interruption/reload/resume separately; test voice exhaustion and text continuation where authorized.
-- Exercise the overview, experience, project, workflow and case-study links on supported desktop and mobile layouts.
-- Complete the keyboard/focus, manual contrast, zoom and assistive-technology checks that can be performed with the available environment.
-
-**Exit:** all G5.1–G5.4 evidence is recorded; no invented recap claims, profiling, accidental writes or misleading unavailable capabilities.
+P5 now verifies recap copy/download, recap reload, active text-tour reload/resume, desktop legacy aliases and mobile Quick View/case-study routes. P4-approved content is in use. Voice-exhaustion presentation continuation is the only deferred subcase and is covered by the owner-run P2 checklist. Any future accessibility/device finding should be logged under P7 rather than reopening P5 without a defect.
 
 ### 5. Close P6 owner-dependent readiness
 
@@ -100,4 +93,4 @@ For each phase:
 5. Provider, hosted, device, live-edge and production evidence are distinguished from local/mock/headless tests.
 6. The phase is committed locally; push, merge, external writes and deployment occur only with their separate authorization.
 
-**Immediate owner action:** run the P2 local checklist when ready and record the results. P4 is complete; P8 and P9 remain downstream gates and neither is complete today. P5 is the recommended next implementation phase while P2 testing is deferred.
+**Immediate owner action:** run the P2 local checklist when ready and record the results; that also closes the deferred P3 voice gates and the P5 voice-exhaustion subcase. P4 and P5 are complete locally. Next implementation focus is P6/P7 evidence, then P8 on the integrated candidate; P9 remains gated.

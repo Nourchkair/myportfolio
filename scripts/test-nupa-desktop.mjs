@@ -958,6 +958,8 @@ try {
   await page.locator('#aboutView [data-nupa-presentation]').click();
   const presentation = page.getByRole('dialog', { name: 'Présentation' });
   await visible(presentation);
+  const durationEstimate = await presentation.locator('#ainourPresentationEstimate').innerText();
+  assert.match(durationEstimate, /minutes?/i, 'The chooser should show a duration estimate');
   await presentation.getByLabel('Sujet de la présentation').selectOption('career');
   await presentation.getByRole('button', { name: 'Utiliser le texte' }).click();
   await hidden(presentation);
@@ -1013,6 +1015,27 @@ try {
   assert.match(await recap.textContent(), /Intérêts explicitement nommés : IA appliquée, systèmes d’affaires\./);
   assert.match(await recap.textContent(), /Nour a travaillé sur la structure des connaissances/);
   assert.ok(await recap.locator('a[href="#/projects/knowledge"]').isVisible());
+  await page.evaluate(() => {
+    window.__recapCopied = '';
+    const clipboard = { writeText: async (text) => { window.__recapCopied = text; } };
+    try { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: clipboard }); }
+    catch { navigator.clipboard.writeText = clipboard.writeText; }
+  });
+  await recap.getByRole('button', { name: 'Copier le récapitulatif' }).click();
+  await wait(() => typeof window.__recapCopied === 'string' && window.__recapCopied.length > 0);
+  const copiedRecap = await page.evaluate(() => window.__recapCopied);
+  assert.match(copiedRecap, /Récapitulatif personnalisé/);
+  assert.match(copiedRecap, /#\/projects\/knowledge/);
+  assert.match(copiedRecap, /#\/contact/);
+  const recapDownload = page.waitForEvent('download');
+  await recap.getByRole('button', { name: 'Télécharger le récapitulatif' }).click();
+  const download = await recapDownload;
+  assert.match(download.suggestedFilename(), /^nour-chkair-visit-recap-\d{4}-\d{2}-\d{2}\.txt$/);
+  const downloaded = [];
+  for await (const chunk of await download.createReadStream()) downloaded.push(chunk);
+  const downloadedRecap = Buffer.concat(downloaded).toString('utf8');
+  assert.match(downloadedRecap, /Récapitulatif personnalisé/);
+  assert.match(downloadedRecap, /#\/projects\/knowledge/);
   await page.reload();
   await page.locator('[data-explore="independent"]').click();
   await toggle.click();
@@ -1024,6 +1047,36 @@ try {
   await restoredRecap.locator('a[href="#/projects/knowledge/flow"]').click();
   await wait(() => window.NourOS?.getStatus().route === '/projects/knowledge/flow');
   await hidden(panel);
+
+  // Active text tour continuity: advance a tour, reload, and resume the same
+  // cursor in text without restoring audio or microphone state.
+  await page.evaluate(() => { location.hash = '#/me'; });
+  await wait(() => window.NourOS?.getStatus().route === '/me');
+  await page.locator('#aboutView [data-nupa-presentation]').click();
+  await presentation.getByLabel('Sujet de la présentation').selectOption('highlights');
+  await presentation.getByRole('button', { name: 'Utiliser le texte' }).click();
+  await visible(resume);
+  await resume.click();
+  await wait(() => window.NourOS?.getPresentationState()?.presentation?.active === true &&
+    window.NourOS.getPresentationState().presentation.stepIndex >= 2);
+  const routeBeforeContinuityReload = await page.evaluate(() => window.NourOS.getStatus().route);
+  const stepBeforeContinuityReload = await page.evaluate(() =>
+    window.NourOS.getPresentationState().presentation.stepIndex);
+  await page.reload();
+  await page.locator('[data-explore="independent"]').click();
+  await toggle.click();
+  await visible(panel);
+  const restoreTour = panel.locator('[data-ainour="restore-tour"]');
+  await visible(restoreTour);
+  await restoreTour.click();
+  await wait(() => window.NourOS?.getPresentationState()?.presentation?.active === true);
+  await visible(resume);
+  assert.equal(await page.evaluate(() => window.NourOS.getStatus().route), routeBeforeContinuityReload);
+  assert.equal(await page.evaluate(() => window.NourOS.getPresentationState().presentation.stepIndex),
+    stepBeforeContinuityReload);
+  await dock.getByRole('button', { name: 'Terminer la présentation' }).click();
+  await hidden(resume);
+
   await page.clock.install();
   await page.evaluate(() => { location.hash = '#/me'; });
   await wait(() => window.NourOS?.getStatus().route === '/me');
@@ -1092,6 +1145,18 @@ try {
   await page.locator('#visitorBriefContent a[href="#/professional-overview"]').click();
   await wait(() => window.NourOS?.getStatus().route === '/professional-overview' &&
     document.querySelector('#visitorBrief')?.getAttribute('aria-hidden') === 'false');
+  for (const [alias, canonical] of [
+    ['/about', '/me'], ['/about-me', '/me'], ['/professional', '/journey'],
+    ['/about/professional', '/journey'], ['/overview', '/professional-overview'],
+    ['/case-study/nupa', '/case-study/nour-os-nupa']
+  ]) {
+    await page.evaluate((hash) => { location.hash = `#${hash}`; }, alias);
+    await page.waitForFunction((route) => window.NourOS?.getStatus().route === route, canonical);
+    assert.equal(await page.evaluate(() => window.NourOS.getStatus().section),
+      canonical === '/me' ? 'me' : canonical === '/journey' ? 'journey'
+        : canonical === '/professional-overview' ? 'quickView' : 'caseStudy',
+      `legacy alias ${alias} resolves to its supported view`);
+  }
   await page.goto(`${portfolio}/terms/index.html`);
   await wait(() => document.documentElement.lang === 'fr' && getComputedStyle(document.querySelector('#francais')).display !== 'none');
   assert.equal(await page.title(), 'Conditions d’utilisation — Nour Chkair / Nupa');
