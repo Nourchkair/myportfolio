@@ -970,7 +970,7 @@ try {
   };
   const durationEstimate = await presentation.locator('#ainourPresentationEstimate').innerText();
   assert.match(durationEstimate, /minutes?/i, 'The chooser should show a duration estimate');
-  assert.match(await presentation.locator('#ainourTourTitle').innerText(), /portfolio/i,
+  assert.match(await presentation.locator('#ainourTourDetails').innerText(), /tout le portfolio|toutes les sections|whole portfolio|every section/i,
     'The chooser should advertise the full portfolio tour');
   await startTextTour();
   await visible(thread.getByText(/présentation interactive du portfolio de Nour/i).last());
@@ -1127,7 +1127,7 @@ try {
   assert.ok(overviewClearance.every(({ gap }) => gap >= 0), JSON.stringify(overviewClearance));
   await page.locator('#project [data-nupa-presentation]').click();
   await visible(presentation);
-  assert.match(await presentation.locator('#ainourTourTitle').innerText(), /portfolio/i);
+  assert.match(await presentation.locator('#ainourTourDetails').innerText(), /tout le portfolio|toutes les sections|whole portfolio|every section/i);
   await startTextTour();
   await visible(page.locator('.ai-text-highlight').first());
   await hidden(page.locator('.ai-pres-caption'));
@@ -1161,18 +1161,6 @@ try {
   await hidden(page.locator('.ai-pres-caption'));
   await hidden(page.locator('.ai-pres-dim'));
   await dock.getByRole('button', { name: 'Terminer la présentation' }).click();
-  await input.fill('Where did Nour work on dispatch?');
-  await input.press('Enter');
-  const sourceLink = thread.locator('.ainour-source-link').last();
-  await visible(sourceLink);
-  assert.match(await sourceLink.innerText(), /open in portfolio/i);
-  await capture('07-source-link');
-  await sourceLink.click();
-  await wait(() => window.NourOS?.getStatus().route === '/projects/h2ops');
-  await hidden(panel);
-  await page.evaluate(() => { location.hash = '#/home'; });
-  await wait(() => window.NourOS?.getStatus().route === '/home');
-  await page.waitForFunction(() => !document.querySelector('#project')?.classList.contains('open'));
   const verifiedDestinations = await page.evaluate(async () => {
     const { executePortfolioAction } = await import('/src/ai-nour/portfolio-actions.js');
     const { PROJECTS } = await import('/src/data/projects.js');
@@ -1219,6 +1207,19 @@ try {
         : canonical === '/professional-overview' ? 'quickView' : 'caseStudy',
       `legacy alias ${alias} resolves to its supported view`);
   }
+  await page.evaluate(() => { location.hash = '#/home'; });
+  await wait(() => window.NourOS?.getStatus().route === '/home');
+  if (await panel.evaluate((element) => element.hidden)) await toggle.click();
+  await visible(panel);
+  await input.fill('Where did Nour work on dispatch?');
+  await input.press('Enter');
+  const sourceLink = thread.locator('.ainour-source-link').last();
+  await visible(sourceLink);
+  assert.match(await sourceLink.innerText(), /open in portfolio/i);
+  await capture('07-source-link');
+  await sourceLink.click();
+  await wait(() => window.NourOS?.getStatus().route === '/projects/h2ops');
+  await hidden(panel);
   await page.goto(`${portfolio}/terms/index.html`);
   await wait(() => document.documentElement.lang === 'fr' && getComputedStyle(document.querySelector('#francais')).display !== 'none');
   assert.equal(await page.title(), 'Conditions d’utilisation — Nour Chkair / Nupa');

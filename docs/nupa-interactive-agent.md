@@ -72,11 +72,12 @@ rate of unsupported native speech claims still require real-provider testing.
 ## Presentation
 
 Primary navigation on desktop and mobile opens one chooser with a **full
-portfolio tour** and an optional emphasis selector. Text and Live use the same
-renderer and cursor. The tour covers the introduction, profile/Brain, all six
-Journey chapters, all five projects (overview, challenge, contribution, value
-and workflow) and Contact, and adapts order and emphasis without dropping a
-section. Pause/resume sits beside the shared End button in the text bar. Starting
+portfolio tour** and an optional emphasis selector. The home **Explore with
+Nupa** entry opens this same full-tour chooser; **Explore independently** remains
+the non-AI path. Text and Live use the same renderer and cursor. The tour covers
+the introduction, profile/Brain, all six Journey chapters, all five projects
+(overview, challenge, contribution, value and workflow) and Contact, and adapts
+order and emphasis without dropping a section. Pause/resume sits beside the shared End button in the text bar. Starting
 the chooser shows a brief preparing state and plays a quiet three-note ready
 chime, then asks two context questions before the tour. The speaking/listening
 status and a four-stage rail (Profile, Journey, Projects, Contact) share one

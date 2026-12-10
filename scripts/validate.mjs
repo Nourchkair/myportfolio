@@ -218,10 +218,10 @@ for(const locale of ['en','fr']){
     /No measured visitor outcome|Aucun résultat de visite mesuré/.test(caseStudy)&&
     caseLinks.length===4&&caseLinks.every(route=>parseRoute(route)));
 }
-check('visitor entry offers independent browsing and Quick View before optional Nupa',
+check('visitor entry offers independent browsing and Explore with Nupa before optional Nupa',
   /data-explore="independent"/.test(read('index.html'))&&
-  /data-explore="quick-view"/.test(read('index.html'))&&
-  /data-explore="ai" hidden/.test(read('index.html')));
+  !/data-explore="quick-view"/.test(read('index.html'))&&
+  /data-explore="ai"/.test(read('index.html')));
 check('first-visit choices are exposed to assistive technology until entry completes',
   /class="enter-screen" id="enterScreen">/.test(read('index.html'))&&
   /screen\.inert=true;\s*screen\.setAttribute\('aria-hidden','true'\)/.test(read('src/app/immersive.js')));

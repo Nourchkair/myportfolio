@@ -125,13 +125,21 @@ check('French consent is localized as one affirmative action', consentFr.locale 
 await beta.locator('#ainourConsent [data-site-language-toggle]').click();
 await beta.waitForTimeout(150);
 await beta.locator('#ainourConsentBtn').click();
-await beta.waitForSelector('#ainourGate:not([hidden])', { timeout: 15000 });
+await beta.waitForSelector('#ainourTour:not([hidden])', { timeout: 15000 });
 const accepted = await beta.evaluate(() => ({
   consent: JSON.parse(localStorage.getItem('ainour:consent') || '{}'),
-  gateVisible: !document.querySelector('#ainourGate').hidden,
-  consentHidden: document.querySelector('#ainourConsent').hidden
+  tourVisible: !document.querySelector('#ainourTour').hidden,
+  consentHidden: document.querySelector('#ainourConsent').hidden,
+  tourTitle: document.querySelector('#ainourTourTitle')?.innerText.trim(),
+  tourDetails: document.querySelector('#ainourTourDetails')?.innerText.trim(),
+  emphasisVisible: !document.querySelector('#ainourPresentationFocusLabel')?.hidden,
+  estimateVisible: !document.querySelector('#ainourPresentationEstimate')?.hidden,
+  primary: document.querySelector('#ainourTourStart')?.innerText.trim()
 }));
-check('one affirmative action records fresh v2.1 age, Terms and Privacy acceptance', accepted.consent.version === '2026-12-08-v2.1' && accepted.consent.age18 === true && accepted.consent.terms === true && accepted.consent.privacy === true && accepted.consent.acceptedAction === 'lets_explore' && accepted.gateVisible === true && accepted.consentHidden === true, accepted);
+check('one affirmative action records fresh v2.1 age, Terms and Privacy acceptance and opens the unified tour panel',
+  accepted.consent.version === '2026-12-08-v2.1' && accepted.consent.age18 === true && accepted.consent.terms === true && accepted.consent.privacy === true && accepted.consent.acceptedAction === 'lets_explore' && accepted.tourVisible === true && accepted.consentHidden === true &&
+  /Explore with Nupa/i.test(accepted.tourTitle) && /whole portfolio/i.test(accepted.tourDetails) && accepted.emphasisVisible === true && accepted.estimateVisible === true && /Start voice tour/i.test(accepted.primary),
+  accepted);
 
 const indie = await openTab(`${base}/?ainour=dev&ainour-api=${encodeURIComponent(api)}&v=${Date.now()}`);
 await indie.setViewportSize({ width: 1440, height: 900 });

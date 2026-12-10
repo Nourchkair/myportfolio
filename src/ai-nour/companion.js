@@ -239,7 +239,7 @@ function mountCss() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=59', import.meta.url).href;
+  link.href = new URL('./companion.css?v=61', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
@@ -350,14 +350,15 @@ function consentMarkup() {
 
 function tourMarkup() {
   return `
-    <section class="ainour-consent-modal ainour-tour-modal" role="dialog" aria-modal="true" aria-labelledby="ainourTourTitle" aria-describedby="ainourTourCopy">
+    <section class="ainour-consent-modal ainour-tour-modal" role="dialog" aria-modal="true" aria-labelledby="ainourTourTitle" aria-describedby="ainourTourDetails ainourTourCopy">
       <div class="ainour-consent-head">
-        <p class="ainour-consent-kicker" id="ainourTourKicker">Voice tour</p>
+        <p class="ainour-consent-kicker" id="ainourTourKicker">Nupa · full portfolio tour</p>
         <button class="ainour-consent-language site-language-toggle" type="button" data-site-language-toggle>FR</button>
       </div>
       <h2 class="ainour-consent-welcome" id="ainourTourTitle">Explore with Nupa.</h2>
       <p class="ainour-consent-lede" id="ainourTourLede">Let Nupa guide you through Nour’s portfolio.</p>
-      <label id="ainourPresentationFocusLabel" for="ainourPresentationFocus" hidden>
+      <p class="ainour-consent-disclosure" id="ainourTourDetails">The whole portfolio, adapted to your interest. Nupa covers profile, journey, projects and Contact, and can navigate or highlight — but never submits anything without you.</p>
+      <label id="ainourPresentationFocusLabel" for="ainourPresentationFocus">
         <span>Emphasis (optional)</span>
         <select id="ainourPresentationFocus">
           <option value="balanced">Balanced tour</option>
@@ -368,7 +369,7 @@ function tourMarkup() {
           <option value="sales">Sales and commercial</option>
         </select>
       </label>
-      <p id="ainourPresentationEstimate" class="ainour-consent-disclosure" aria-live="polite" hidden></p>
+      <p id="ainourPresentationEstimate" class="ainour-consent-disclosure" aria-live="polite"></p>
       <p class="ainour-consent-disclosure" id="ainourTourCopy">Your microphone audio is sent to Google Gemini for real-time processing. Your browser will ask for microphone permission. You can stop at any time.</p>
       <button id="ainourTourStart" type="button" aria-describedby="ainourTourCopy">Start voice tour</button>
       <button id="ainourTourText" class="ainour-consent-dismiss" type="button">Use text instead</button>
@@ -451,6 +452,7 @@ function mount() {
     tourKicker: tour.querySelector('#ainourTourKicker'),
     tourTitle: tour.querySelector('#ainourTourTitle'),
     tourLede: tour.querySelector('#ainourTourLede'),
+    tourDetails: tour.querySelector('#ainourTourDetails'),
     tourCopy: tour.querySelector('#ainourTourCopy'),
     tourStart: tour.querySelector('#ainourTourStart'),
     tourText: tour.querySelector('#ainourTourText'),
@@ -571,13 +573,11 @@ function mount() {
     else await openPanel();
   });
   els.tourStart.addEventListener('click', () => {
-    void (state.presentationEntry ? startChosenPresentation('voice') : startVoiceTour());
+    void startChosenPresentation('voice');
   });
   els.presentationFocus.addEventListener('change', updatePresentationEstimate);
   els.tourText.addEventListener('click', () => {
-    if (state.presentationEntry) { void startChosenPresentation('text'); return; }
-    hideTourPanel();
-    void openPanel();
+    void startChosenPresentation('text');
   });
   els.tourDismiss.addEventListener('click', () => {
     hideTourPanel();
@@ -1037,37 +1037,34 @@ function updateLegalCopy() {
     els.consentBtn.textContent = fr ? 'Explorons' : "Let's explore";
     els.consentBtn.setAttribute('aria-label', els.consentBtn.textContent);
   }
-  const presentationEntry = Boolean(state.presentationEntry);
-  if (els.tourKicker) els.tourKicker.textContent = presentationEntry ? 'Nupa' : fr ? 'Visite vocale' : 'Voice tour';
-  if (els.tourTitle) els.tourTitle.textContent = presentationEntry ? (fr ? 'Présentation' : 'Presentation') : fr ? 'Explorez avec Nupa.' : 'Explore with Nupa.';
+  const fromExplore = Boolean(state.presentationEntry?.closest?.('#introChoices'));
+  if (els.tourKicker) els.tourKicker.textContent = fr ? 'Nupa · visite complète' : 'Nupa · full portfolio tour';
+  if (els.tourTitle) els.tourTitle.textContent = fr ? 'Explorez avec Nupa.' : 'Explore with Nupa.';
+  if (els.tourLede) els.tourLede.textContent = fr
+    ? 'Laissez Nupa vous guider à travers le portfolio de Nour.'
+    : 'Let Nupa guide you through Nour’s portfolio.';
+  if (els.tourDetails) els.tourDetails.textContent = fr
+    ? 'Tout le portfolio, adapté à votre intérêt. Nupa couvre le profil, le parcours, les projets et le contact, et peut naviguer ou mettre en évidence — sans jamais rien soumettre sans votre accord.'
+    : 'The whole portfolio, adapted to your interest. Nupa covers profile, journey, projects and Contact, and can navigate or highlight — but never submits anything without you.';
   if (els.presentationFocusLabel) {
-    els.presentationFocusLabel.hidden = !presentationEntry;
+    els.presentationFocusLabel.hidden = false;
     els.presentationFocusLabel.querySelector('span').textContent = fr ? 'Élément à mettre en avant (facultatif)' : 'Emphasis (optional)';
     const choices = fr
       ? ['Visite équilibrée', 'Recrutement / adéquation', 'Conseil / affaires', 'IA appliquée / automatisation', 'Projets et processus', 'Vente et expérience commerciale']
       : ['Balanced tour', 'Hiring / role fit', 'Consulting / business', 'Applied AI / automation', 'Projects and workflows', 'Sales and commercial'];
     [...els.presentationFocus.options].forEach((option, index) => { option.textContent = choices[index]; });
   }
-  if (presentationEntry) {
-    els.tourKicker.textContent = fr ? 'Visite complète' : 'Full portfolio tour';
-    els.tourTitle.textContent = fr ? 'Tout le portfolio, adapté à votre intérêt.' : 'The whole portfolio, adapted to your interest.';
-    els.tourLede.textContent = fr
-      ? 'Nupa couvre toutes les sections — profil, parcours, projets et contact — dans un ordre adapté à votre contexte. Il peut naviguer et mettre en évidence; il ne soumet rien sans votre accord.'
-      : 'Nupa covers every section — profile, journey, projects and Contact — in an order adapted to your context. It can navigate and highlight; it will not submit anything without you.';
-  } else if (els.tourLede) {
-    els.tourLede.textContent = fr
-      ? 'Laissez Nupa vous guider à travers le portfolio de Nour.'
-      : 'Let Nupa guide you through Nour’s portfolio.';
-  }
-  if (els.presentationEstimate) els.presentationEstimate.hidden = !presentationEntry;
-  if (presentationEntry) updatePresentationEstimate();
+  if (els.presentationEstimate) els.presentationEstimate.hidden = false;
+  updatePresentationEstimate();
   if (els.tourCopy) {
     els.tourCopy.textContent = fr
       ? 'L’audio de votre microphone est transmis à Google Gemini pour traitement en temps réel. Votre navigateur vous demandera l’autorisation d’utiliser le microphone. Vous pouvez arrêter en tout temps.'
       : 'Your microphone audio is sent to Google Gemini for real-time processing. Your browser will ask for microphone permission. You can stop at any time.';
   }
   if (els.tourStart) {
-    els.tourStart.textContent = presentationEntry ? (fr ? 'Présenter en voix' : 'Present with voice') : fr ? 'Démarrer la visite vocale' : 'Start voice tour';
+    els.tourStart.textContent = fromExplore
+      ? (fr ? 'Démarrer la visite vocale' : 'Start voice tour')
+      : (fr ? 'Présenter en voix' : 'Present with voice');
     els.tourStart.setAttribute('aria-label', els.tourStart.textContent);
   }
   if (els.tourText) els.tourText.textContent = fr ? 'Utiliser le texte' : 'Use text instead';
@@ -2526,12 +2523,13 @@ function notify(message) {
 }
 
 function openExplore() {
-  state.exploreRequested = true;
+  const entry = document.querySelector('#introChoices [data-explore="ai"]');
+  state.presentationEntry = entry || state.presentationEntry;
   if (!state.consent) {
-    showConsent('explore');
+    showConsent('presentation');
     return;
   }
-  void prepareExploreTour();
+  void openPresentationChooser(state.presentationEntry);
 }
 
 function showTourPanel() {
@@ -2568,7 +2566,7 @@ async function openPresentationChooser(entry = state.presentationEntry) {
 }
 
 function updatePresentationEstimate() {
-  if (!els.presentationEstimate || !els.presentationFocus || !state.presentationEntry) return;
+  if (!els.presentationEstimate || !els.presentationFocus) return;
   const focus = PRESENTATION_FOCUS[els.presentationFocus.value] || PRESENTATION_FOCUS.balanced;
   const sourceSteps = createPortfolioPresentation({ locale: state.locale, scope: 'all' });
   const recentInterest = state.messages.filter(({ role }) => role === 'user').slice(-3).reverse()
