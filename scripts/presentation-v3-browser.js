@@ -19,10 +19,13 @@ check('visible target registry exposes approved home targets', initialTargets.in
 const start = await p.evaluate(async () => window.NourOS.applyPresentationAction({ type: 'presentationStart', projectId: 'acquisition', stepIndex: 1, totalSteps: 9, label: 'Customer Acquisition' }));
 check('presentation state starts without a bottom bar', start.ok === true && await p.evaluate(() => window.NourOS.getPresentationState().presentation.active), { start });
 const presentationBranding = await p.evaluate(() => ({
-  cursor: document.querySelector('.ai-pres-cursor-label')?.innerText.trim(),
+  cursorPointer: Boolean(document.querySelector('.ai-pres-cursor .ai-pres-pointer')),
+  cursorExtras: document.querySelectorAll('.ai-pres-cursor-label, .ai-pres-cursor-ring, .ai-pres-cursor-dot').length,
   hasBottomBar: Boolean(document.querySelector('.ai-pres-bar'))
 }));
-check('presentation layer uses the Nupa cursor and no bottom bar', presentationBranding.cursor === 'Nupa' && presentationBranding.hasBottomBar === false, presentationBranding);
+check('presentation layer uses a single glowing cursor and no bottom bar',
+  presentationBranding.cursorPointer && presentationBranding.cursorExtras === 0 && presentationBranding.hasBottomBar === false,
+  presentationBranding);
 
 const deck = await p.evaluate(async () => {
   await window.NourOS.showProjectCard('acquisition');

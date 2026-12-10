@@ -1,6 +1,6 @@
 import { localizedJourney, localizedProjects } from '../i18n/content.js';
 import { LINKEDIN_URL } from '../data/profile.js';
-import { presentationCheckIn, presentationOpening, presentationSummary } from './presentation-copy.js?v=6';
+import { presentationCheckIn, presentationOpening, presentationSummary } from './presentation-copy.js?v=7';
 import { presentationProjectUse } from './project-fit.js?v=3';
 
 const flatten = (value) => (Array.isArray(value) ? value : [value]).filter(Boolean).join(' ');
@@ -97,25 +97,28 @@ export function fullPortfolioPresentation(steps, { focus = '', caseStudyIds = []
   return [...profile, ...journey, ...projects, ...contact];
 }
 
-// Four check-ins at section boundaries: profile → journey, journey → work,
-// first project → next project, and mid-projects → remaining work. The
-// contact step closes the tour with the existing handover question.
+// Six check-ins at section boundaries: after the profile, the Journey, the
+// Selected Work overview, the first project, the second project and the
+// fourth project. Questions cover clarity, depth and pace, not just topic.
 export function presentationCheckInFor(steps, index, locale, audience, focusKey = 'balanced') {
   const step = steps?.[index];
   const next = steps?.[index + 1];
   if (!step || !next || step.section === next.section) return null;
   const projectSections = [...new Set(steps.map(({ section }) => section)
     .filter((section) => section?.startsWith('project:')))];
-  const stage = step.section === 'profile' ? 'focus'
+  const stage = step.section === 'profile' ? 'profile'
     : step.section === 'journey' ? 'background'
-      : step.section === projectSections[0] ? 'depth'
-        : step.section === projectSections[2] ? 'pace' : '';
+      : step.section === 'projects' ? 'selected'
+        : step.section === projectSections[0] ? 'depth'
+          : step.section === projectSections[1] ? 'clarity'
+            : step.section === projectSections[3] ? 'pace' : '';
   if (!stage) return null;
   const copy = presentationCheckIn(stage, locale, audience, focusKey);
   return copy ? { stage, ...copy } : null;
 }
 
-export function prioritizePresentationSteps(steps, interest) {  const text = String(interest || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '');
+export function prioritizePresentationSteps(steps, interest) {
+  const text = String(interest || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '');
   const groups = [
     [/\b(sales|commercial\w*|vente\w*|prospection)\b/, /journey:sales|acquisition|:value$/],
     [/\b(architecture|technical|technique|implementation|workflow|integration\w*|flux)\b/, /^flow-node:|:what$|brain:work/],
@@ -273,17 +276,18 @@ export function presentationControlFor(message) {
   return null;
 }
 
-export function portfolioStepPrompt(step, { locale = 'en', progress = 1, total = 1, opening = false, resume = false, browsing = false, connection = '', checkIn = '', checkInReplies = [] } = {}) {
+export function portfolioStepPrompt(step, { locale = 'en', progress = 1, total = 1, opening = false, resume = false, browsing = false, connection = '', checkIn = '', checkInReplies = [], intakeSummary = '' } = {}) {
   if (!step) return '';
   const language = locale === 'fr' ? 'French' : 'English';
   const replyHint = checkIn && checkInReplies.length
     ? ` The visitor can answer in their own words${locale === 'fr' ? '; these short choices are also available: ' : '; short choices are also available: '}${checkInReplies.join(', ')}.` : '';
   return `[Portfolio presentation segment ${progress}/${total}: ${step.subject}]\n` +
-    `Speak in ${language}. Tell the visitor why one or two verified details matter in at most 40 words after any opening and before the check-in. Speak about Nour in the third person. Paraphrase; do not read the page, repeat earlier facts, or add claims. A quick light aside is welcome if it fits, but skip it rather than forcing a joke. ` +
+    `Speak in ${language}. Be direct, concise and clear. Tell the visitor why one or two verified details matter in at most 40 words after any opening and before the check-in. Speak about Nour in the third person. Paraphrase; do not read the page, repeat earlier facts, or add claims. Use a light, warm aside or a small human joke occasionally when it fits naturally; never force it, never joke at the visitor’s expense, and never let it replace a verified fact. ` +
+    `${intakeSummary ? `Visitor context from the opening questions: ${intakeSummary}. Use it to choose examples and emphasis, but keep every section. ` : ''}` +
     `${resume ? 'Resume the current segment from the unfinished point; do not repeat facts already delivered.'
       : opening ? `The first words of your reply must be this welcome. Then give one useful fact about the first subject: ${presentationOpening(locale)}`
         : 'Connect this segment naturally to the previous one.'} ` +
-    `${checkIn ? `End with one natural check-in like: ${checkIn} Then stop and listen.${replyHint}` : 'Do not add another question in this segment. '}` +
+    `${checkIn ? `End with one natural check-in like: ${checkIn} Then stop and listen.${replyHint} ` : 'Do not add another question in this segment. '}` +
     `${connection ? `In one short sentence, convey this connection to the visitor’s interest: ${connection}\n` : ''}` +
     `${step.id.endsWith(':contribution') ? 'Make clear what Nour personally contributed. Distinguish the intended outcome from any verified measurement; never imply a result was measured if no metric was supplied. ' : ''}` +
     `${step.workflowOverview ? 'Explain the overall path from input to outcome: mention the main transition or branch and why it matters. Do not describe individual nodes one by one. ' : ''}` +

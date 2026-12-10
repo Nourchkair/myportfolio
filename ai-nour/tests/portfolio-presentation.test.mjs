@@ -5,7 +5,7 @@ import {
   presentationCheckInFor, presentationControlFor, prioritizePresentationSteps, projectConnection, shortPortfolioPresentation
 } from '../../src/ai-nour/portfolio-presentation.js';
 import { presentationProjectPreferences, rankPresentationProjects } from '../../src/ai-nour/project-fit.js';
-import { presentationAudience, presentationCheckIn, presentationContactChoice, presentationNextSteps } from '../../src/ai-nour/presentation-copy.js';
+import { presentationAudience, presentationCheckIn, presentationContactChoice, presentationIntakeQuestion, presentationNextSteps } from '../../src/ai-nour/presentation-copy.js';
 import { narrationQuotes } from '../../src/ai-nour/narration-cues.js';
 import { estimatePresentationDuration } from '../../src/ai-nour/presentation-estimates.js';
 import { localizedProjects } from '../../src/i18n/content.js';
@@ -104,12 +104,12 @@ test('named scopes are complete, highlights are explicit, and check-ins leave ti
   assert.ok(narrationQuotes('He coached more than ten sales associates.').includes('more than ten associates'));
 });
 
-test('check-ins happen only at four section boundaries and offer answers about the visitor’s needs', () => {
+test('check-ins cover clarity, depth and pace at six section boundaries', () => {
   for (const locale of ['en', 'fr']) {
     const tour = fullPortfolioPresentation(createPortfolioPresentation({ locale }));
     const checkIns = tour.map((_, index) => presentationCheckInFor(tour, index, locale, null))
       .filter(Boolean);
-    assert.deepEqual(checkIns.map(({ stage }) => stage), ['focus', 'background', 'depth', 'pace']);
+    assert.deepEqual(checkIns.map(({ stage }) => stage), ['profile', 'background', 'selected', 'depth', 'clarity', 'pace']);
     assert.ok(checkIns.every(({ text }) => text.length > 40));
     assert.ok(checkIns.every(({ replies }) => replies.length >= 3));
     for (const { stage } of checkIns) {
@@ -117,11 +117,30 @@ test('check-ins happen only at four section boundaries and offer answers about t
       assert.notEqual(tour[at].section, tour[at + 1].section, `${locale} ${stage} sits at a section boundary`);
     }
   }
-  assert.equal(presentationCheckInFor(fullPortfolioPresentation(createPortfolioPresentation()), 10, 'en', null), null,
-    'no check-in interrupts the Selected work overview');
+  assert.equal(presentationCheckInFor(fullPortfolioPresentation(createPortfolioPresentation()), 12, 'en', null), null,
+    'no check-in interrupts a project overview');
   const focused = presentationCheckIn('focus', 'en', null, 'consulting');
   assert.match(focused.text, /fix first/);
   assert.match(presentationCheckIn('focus', 'fr', null, 'ai').text, /système d’IA/);
+});
+
+test('two opening intake questions adapt to the selected emphasis before the tour', () => {
+  for (const [focusKey, firstQuestion, secondQuestion] of [
+    ['balanced', /what brings you here/i, /most useful/i],
+    ['hiring', /own in the first few months/i, /success look like/i],
+    ['consulting', /fix first/i, /good outcome/i],
+    ['ai', /AI system change/i, /biggest constraint/i],
+    ['projects', /delivered/i, /decisions behind/i],
+    ['sales', /improve first/i, /good look like/i]
+  ]) {
+    const first = presentationIntakeQuestion(0, 'en', null, focusKey);
+    const second = presentationIntakeQuestion(1, 'en', null, focusKey);
+    assert.match(first.text, firstQuestion, focusKey);
+    assert.match(second.text, secondQuestion, focusKey);
+    assert.ok(first.replies.length >= 3 && second.replies.length >= 3);
+    assert.equal(presentationIntakeQuestion(2, 'en', null, focusKey), null);
+  }
+  assert.match(presentationIntakeQuestion(1, 'fr', null, 'hiring').text, /réussite/);
 });
 
 test('a check-in reorders upcoming complete-project groups without revisiting completed stops', () => {

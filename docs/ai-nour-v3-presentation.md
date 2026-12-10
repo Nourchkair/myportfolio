@@ -8,7 +8,7 @@ Status: **deployed publicly on 27 November 2026.** Worker `00fb071e-77f7-4192-a4
 
 | Layer | Responsibility |
 | --- | --- |
-| `src/app/presentation.js` | Target registry, highlight/spotlight system, virtual Nupa cursor, tooltips, workflow tracing, compare/zoom, presentation state, cancellation and layout synchronisation. |
+| `src/app/presentation.js` | Target registry, highlight/spotlight system, virtual cursor, tooltips, workflow tracing, compare/zoom, presentation state, cancellation and layout synchronisation. |
 | `src/app/commands.js` | Extends the existing `window.NourOS` command API with presentation targets, visual actions, readiness waits and cancellation. |
 | `src/app/immersive.js` | Bridges presentation actions to the real portfolio navigation and existing interaction logic (project flow, journey tabs, project cards). |
 | `ai-nour/src/tools/registry.js` | Allowlisted presentation tools, target validation, action construction and navigation/readiness metadata. |
@@ -60,7 +60,7 @@ Paragraph, capability, contribution-block, and journey-text ids use semantic slu
 - Single and multiple highlights; `outline`, `glow` and `emphasis` treatments.
 - Sequential highlighting with a cancellable step timer.
 - Spotlight with surrounding dimming and a target outline.
-- Virtual cursor labelled “Nupa”, with a ring/dot, smooth movement, target following and no pointer interception. The visitor’s actual cursor is never moved or replaced.
+- Virtual cursor: a single glowing arrow with no name label, ring or dot; it glides over about 850 ms with an ease-in-out path, follows targets and never intercepts clicks. The visitor’s actual cursor is never moved or replaced.
 - Existing interaction states are reused: workflow tooltips (`showFlowTip`), project opening, flow opening, journey chapter selection, project-card selection and project deck selection.
 - Workflow tracing uses the real SVG connection paths: highlighted nodes, highlighted connection, directional dash animation and a moving pulse dot.
 - Compare highlights two targets and draws a viewport connector.
@@ -141,7 +141,7 @@ Public default entry (`results/nupa-production-public-default.json`): **4/4** �
 - Reduced-motion behavior.
 - Mobile pill at 390px viewport: fits with no overflow.
 - Stable semantic paragraph/tag ids resolve and highlight.
-- Nupa pill/cursor branding.
+- Single glowing pointer cursor with no label, ring or dot.
 - French pill control labels.
 
 Earlier Nupa AI orchestration run (`results/nupa-v3-chat.json`, before the unified-pill change):

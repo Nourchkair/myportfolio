@@ -52,8 +52,8 @@ export function presentationAudience(message) {
 }
 
 // Check-ins happen at section boundaries. Each question asks about the
-// visitor's own context or the depth they need — never about portfolio
-// sections they have not seen yet. Four questions replace the old nine.
+// visitor's own context, what was just shown, or the depth they need — never
+// about portfolio sections they have not seen yet.
 export function presentationCheckIn(stage, locale, audience, focusKey = 'balanced') {
   const fr = locale === 'fr';
   const key = focusKey && focusKey !== 'balanced'
@@ -103,12 +103,26 @@ export function presentationCheckIn(stage, locale, audience, focusKey = 'balance
         : ['A role', 'A client problem', 'Just exploring']
     };
   }
+  if (stage === 'profile') return {
+    text: fr
+      ? 'Ce parcours est-il clair, ou voulez-vous que je précise un point?'
+      : 'Does that background make sense, or should I clarify one part?',
+    replies: fr ? ['C’est clair', 'Préciser un point', 'Continuer']
+      : ['It’s clear', 'Clarify one part', 'Keep going']
+  };
   if (stage === 'background') return {
     text: fr
       ? 'C’est le parcours. Dois-je approfondir la façon dont Nour réfléchit et travaille, ou passer aux preuves de projet?'
       : 'That’s the background. Should I go deeper on how Nour thinks and works, or move to the project evidence?',
     replies: fr ? ['Approfondir', 'Passer aux projets', 'Garder ce rythme']
       : ['Go deeper', 'Project evidence', 'Keep this pace']
+  };
+  if (stage === 'selected') return {
+    text: fr
+      ? 'Ces projets se tiennent-ils ensemble, ou dois-je expliquer pourquoi ceux-là?'
+      : 'Do these projects make sense together, or should I explain why these?',
+    replies: fr ? ['Ils se tiennent', 'Expliquer la sélection', 'Continuer']
+      : ['They make sense', 'Explain the selection', 'Keep going']
   };
   if (stage === 'depth') return {
     text: fr
@@ -117,14 +131,63 @@ export function presentationCheckIn(stage, locale, audience, focusKey = 'balance
     replies: fr ? ['Comment il a été construit', 'Le résultat suffit', 'Garder ce rythme']
       : ['How it was built', 'The outcome is enough', 'Keep this pace']
   };
+  if (stage === 'clarity') return {
+    text: fr
+      ? 'Ce flux était-il clair, ou dois-je le reprendre plus lentement?'
+      : 'Was that workflow clear, or should I walk through it more slowly?',
+    replies: fr ? ['C’est clair', 'Reprendre le flux', 'Simplifier']
+      : ['It’s clear', 'Walk it again', 'Simplify it']
+  };
   if (stage === 'pace') return {
     text: fr
-      ? 'Nous sommes au milieu des projets. Le niveau de détail vous convient-il, ou devrais-je accélérer vers le contact?'
-      : 'We’re partway through the projects. Is the level of detail right, or should I move faster to Contact?',
+      ? 'Nous approchons de la fin. Le niveau de détail vous convient-il, ou devrais-je accélérer vers le contact?'
+      : 'We’re near the end. Is the level of detail right, or should I move faster to Contact?',
     replies: fr ? ['Plus de détail', 'Accélérer', 'Garder ce rythme']
       : ['More detail', 'Move faster', 'Keep this pace']
   };
   return null;
+}
+
+// Two opening questions collect the visitor's context before the full tour.
+// They are asked even when an emphasis was selected; the emphasis only changes
+// the question wording and the initial ordering.
+export function presentationIntakeQuestion(stage, locale, audience, focusKey = 'balanced') {
+  if (stage === 0) return presentationCheckIn('focus', locale, audience, focusKey);
+  if (stage !== 1) return null;
+  const fr = locale === 'fr';
+  const key = focusKey && focusKey !== 'balanced'
+    ? focusKey
+    : audience === 'hiring' ? 'hiring' : audience === 'business' ? 'consulting' : 'balanced';
+  if (key === 'hiring') return {
+    text: fr ? 'À quoi ressemblerait une réussite dans les six premiers mois?' : 'What would success look like in the first six months?',
+    replies: fr ? ['Croissance des revenus', 'Meilleures opérations', 'Systèmes plus solides', 'Je ne sais pas encore']
+      : ['Revenue growth', 'Better operations', 'Stronger systems', 'Not sure yet']
+  };
+  if (key === 'consulting') return {
+    text: fr ? 'À quoi ressemblerait un bon résultat pour vous?' : 'What would a good outcome look like for you?',
+    replies: fr ? ['Plus de revenus', 'Moins de travail manuel', 'Décisions plus claires', 'Je ne sais pas encore']
+      : ['More revenue', 'Less manual work', 'Clearer decisions', 'Not sure yet']
+  };
+  if (key === 'ai') return {
+    text: fr ? 'Quelle est la contrainte principale aujourd’hui : les données, l’adoption ou le processus?' : 'What is the biggest constraint today: data, adoption, or the process itself?',
+    replies: fr ? ['Les données', 'L’adoption', 'Le processus', 'Je ne sais pas encore']
+      : ['Data', 'Adoption', 'The process', 'Not sure yet']
+  };
+  if (key === 'projects') return {
+    text: fr ? 'Qu’est-ce qui vous aiderait le plus : les décisions derrière le travail, ou le flux lui-même?' : 'Which would help more: the decisions behind the work, or the workflow itself?',
+    replies: fr ? ['Les décisions', 'Le flux', 'Les deux']
+      : ['Decisions', 'Workflow', 'Both']
+  };
+  if (key === 'sales') return {
+    text: fr ? 'Qu’est-ce que « bien » veut dire : plus de revenus, une meilleure équipe ou un meilleur processus?' : 'What does good look like: more revenue, a stronger team, or a better process?',
+    replies: fr ? ['Revenus', 'Équipe', 'Processus', 'Un mélange']
+      : ['Revenue', 'Team', 'Process', 'A mix']
+  };
+  return {
+    text: fr ? 'Qu’est-ce qui rendrait cette visite vraiment utile : les résultats, la façon dont Nour travaille, ou les décisions derrière les projets?' : 'What would make this most useful: the results, how Nour works, or the decisions behind the projects?',
+    replies: fr ? ['Les résultats', 'Sa façon de travailler', 'Les décisions', 'Un peu de chaque']
+      : ['Results', 'How he works', 'Project decisions', 'A bit of each']
+  };
 }
 
 export function presentationNextSteps(locale, interested) {

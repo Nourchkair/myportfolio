@@ -11,9 +11,6 @@ let textHighlights = [];
 let spotlightId = null;
 let spotlightElement = null;
 let cursorId = null;
-let cursorLabel = '';
-let cursorPoint = null;
-let cursorRange = null;
 let cursorSweep = null;
 let cursorSweepFrame = 0;
 let cursorOrigin = null;
@@ -631,25 +628,25 @@ function waitForTarget(id, timeout = 2200) {
   });
 }
 
-function setCursor(id, label = '', point = null, range = null) {
+function setCursor(id) {
   stopCursorSweep();
   cursorId = id ? effectiveId(id) : null;
-  cursorLabel = label || '';
-  cursorPoint = point;
-  cursorRange = range;
-  if (cursorId && !point && !isReducedMotion()) {
+  const target = cursorId ? resolveElement(cursorId) : null;
+  if (cursorId && target && !isReducedMotion() && !dom?.cursor.hidden && cursorLocation) {
     const start = performance.now();
     cursorSweep = 0;
-    cursorOrigin = dom?.cursor.hidden ? null : cursorLocation;
-    const target = range ? null : resolveElement(cursorId);
-    // Resolve a panel once per movement, rather than rebuilding the target
-    // index on every animation frame.
+    cursorOrigin = { ...cursorLocation };
+    // Resolve the element once per movement, then glide over 850 ms. A hidden
+    // cursor appears at its target instead of flying in from the last section.
     const tick = (now) => {
-      cursorSweep = Math.min(1, (now - start) / 950);
+      cursorSweep = Math.min(1, (now - start) / 850);
       setCursorPosition(target);
       if (cursorSweep < 1) cursorSweepFrame = requestAnimationFrame(tick);
     };
     cursorSweepFrame = requestAnimationFrame(tick);
+  } else {
+    cursorSweep = null;
+    cursorOrigin = null;
   }
   sync();
 }
@@ -672,7 +669,6 @@ function clearTextHighlights() {
     for (const element of entry.elements) element.remove();
   }
   textHighlights = [];
-  cursorRange = null;
   narrationRange = null;
   stopCursorSweep();
 }
@@ -751,9 +747,6 @@ function clearEffects() {
   clearZoom();
   clearFlowTraceClasses();
   cursorId = null;
-  cursorLabel = '';
-  cursorPoint = null;
-  cursorRange = null;
   cursorLocation = null;
   captionText = '';
   if (dom?.caption) dom.caption.hidden = true;
@@ -1167,44 +1160,20 @@ async function applyCollapse(action) {
 
 function setCursorPosition(element) {
   if (!dom?.cursor) return;
-  let x = null;
-  let y = null;
-  const scan = cursorSweep === null ? null : cursorOrigin ? Math.max(0, (cursorSweep - .3) / .7) : cursorSweep;
-  if (cursorRange) {
-    const rects = visibleTextRects(cursorRange);
-    const progress = scan === null ? 0.5 : scan * rects.length;
-    const line = Math.min(rects.length - 1, Math.floor(progress));
-    const rect = rects[line];
-    if (rect) {
-      x = rect.left + rect.width * (progress - line);
-      y = rect.top + rect.height * 0.82;
-    }
-  }
-  if (x === null && cursorPoint) {
-    x = cursorPoint.x;
-    y = cursorPoint.y;
-  }
-  if (x === null && cursorId && cursorLocation && !targetIsVisible(element)) {
-    // Scrolling can take the cited passage offscreen without leaving its page.
-    ({ x, y } = cursorLocation);
-  }
-  if (!element && x === null) {
+  if (!element) {
     dom.cursor.hidden = true;
     return;
   }
-  if (x === null) {
-    if (!targetIsVisible(element)) {
-      dom.cursor.hidden = true;
-      return;
-    }
-    const heading = element.matches('h1, h2, h3, h4') ? element : element.querySelector('h1, h2, h3, h4');
-    const rect = (heading && targetIsVisible(heading) ? heading : element).getBoundingClientRect();
-    x = scan === null ? rect.left + Math.min(12, rect.width / 2)
-      : rect.left + Math.min(12, rect.width * .12) + Math.min(rect.width * .55, 130) * scan;
-    y = rect.top + Math.min(18, rect.height / 2);
+  if (!targetIsVisible(element)) {
+    dom.cursor.hidden = true;
+    return;
   }
-  if (cursorOrigin && cursorSweep < .3) {
-    const glide = cursorSweep / .3;
+  const heading = element.matches('h1, h2, h3, h4') ? element : element.querySelector('h1, h2, h3, h4');
+  const rect = (heading && targetIsVisible(heading) ? heading : element).getBoundingClientRect();
+  let x = rect.left + Math.min(12, rect.width / 2);
+  let y = rect.top + Math.min(18, rect.height / 2);
+  if (cursorOrigin && cursorSweep !== null && cursorSweep < 1) {
+    const glide = cursorSweep * cursorSweep * (3 - 2 * cursorSweep);
     x = cursorOrigin.x + (x - cursorOrigin.x) * glide;
     y = cursorOrigin.y + (y - cursorOrigin.y) * glide;
   }
@@ -1226,11 +1195,6 @@ function setCursorPosition(element) {
   dom.cursor.hidden = false;
   cursorLocation = { x, y };
   dom.cursor.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
-  dom.cursor.dataset.label = cursorLabel || 'Nupa';
-  dom.cursor.dataset.mode = cursorRange ? 'text' : 'target';
-  dom.cursor.toggleAttribute('data-sweeping', cursorSweep !== null && cursorSweep < 1);
-  const label = dom.cursor.querySelector('.ai-pres-cursor-label');
-  if (label) label.textContent = cursorLabel || 'Nupa';
 }
 
 function drawCompareConnector() {
@@ -1501,7 +1465,8 @@ async function applyAction(action) {
       ? targetIsVisible(resolveElement(effectiveId(action.targetId)))
       : await ensureVisible(action.targetId);
     if (!visible) return { ok: false, error: 'TARGET_NOT_RENDERED' };
-    setCursor(action.targetId, action.label || '');
+    setCursor(action.targetId);
+    if (action.label) showCaption(action.label);
     return { ok: true, targetId: action.targetId };
   }
   if (action.type === 'scrollToElement') return applyScroll(action);
@@ -1556,7 +1521,7 @@ function ensureDom() {
       <span class="ai-pres-dim-ring"></span>
     </div>
     <svg class="ai-pres-connectors" aria-hidden="true"></svg>
-    <div class="ai-pres-cursor" aria-hidden="true" hidden><span class="ai-pres-pointer" aria-hidden="true"></span><span class="ai-pres-cursor-ring"></span><span class="ai-pres-cursor-dot"></span><span class="ai-pres-cursor-label">Nupa</span></div>
+    <div class="ai-pres-cursor" aria-hidden="true" hidden><span class="ai-pres-pointer" aria-hidden="true"></span></div>
     <div class="ai-pres-caption" role="status" aria-live="polite" hidden><span class="ai-pres-caption-kicker">Nupa</span><span class="ai-pres-caption-text"></span></div>
     <div class="ai-pres-tooltip" role="status" aria-live="polite" hidden></div>`;
   document.body.appendChild(layer);

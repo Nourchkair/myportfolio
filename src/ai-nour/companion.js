@@ -24,11 +24,11 @@ import { base64FromInt16, base64ToInt16, MIC_TARGET_RATE, parseAudioFormat, resa
 import { usageDelta as computeUsageDelta, usageTotals } from './live-usage.js?v=1';
 import { createPortfolioPresentation, fullPortfolioPresentation, portfolioStepPrompt, presentationCheckInFor,
   presentationControlFor, prioritizePresentationSteps, personalizePresentation, portfolioRecap, projectConnection,
-  portfolioPresentationForScope } from './portfolio-presentation.js?v=13';
+  portfolioPresentationForScope } from './portfolio-presentation.js?v=14';
 import { presentationProjectPreferences } from './project-fit.js?v=3';
 import { estimatePresentationDuration } from './presentation-estimates.js?v=1';
 import { clearPresentationContinuity, PRESENTATION_INTEREST_TAGS, readPresentationContinuity, writePresentationContinuity } from './presentation-continuity.js?v=3';
-import { presentationAudience, presentationContactChoice, presentationNextSteps, presentationOpening } from './presentation-copy.js?v=6';
+import { presentationAudience, presentationContactChoice, presentationIntakeQuestion, presentationNextSteps, presentationOpening } from './presentation-copy.js?v=7';
 import { setSiteLocale } from '../i18n/site-locale.js?v=6';
 import { executePortfolioAction } from './portfolio-actions.js';
 import { SECTION_ROUTES } from '../app/routes.js';
@@ -121,6 +121,9 @@ let lastRoute = null;
 let lastNavigationSource = 'visitor';
 let mounted = false;
 let receptionistUi = null;
+let presentationIntake = null;
+let presentationAudioContext = null;
+const voiceSetupWaiters = [];
 let drag = null;
 let liveContextTimer = null;
 let lastLiveContext = '';
@@ -236,7 +239,7 @@ function mountCss() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=57', import.meta.url).href;
+  link.href = new URL('./companion.css?v=58', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
@@ -866,8 +869,9 @@ function updatePill() {
     error: fr ? 'Voix indisponible' : 'Voice unavailable'
   }[phase]) || (state.busy ? (fr ? 'Préparation de la réponse…' : 'Preparing a reply…')
     : pausedTour ? (fr ? 'Visite en pause' : 'Tour paused') : '');
+  if (state.preparingPresentation) label = fr ? 'Préparation de votre visite…' : 'Preparing your tour…';
   state.conversation = expanded ? 'expanded' : 'minimized';
-  els.pill.dataset.state = phase;
+  els.pill.dataset.state = state.preparingPresentation ? 'processing' : phase;
   els.pill.dataset.compose = state.busy ? 'generating' : typing ? 'typing' : 'idle';
   els.pill.dataset.conversation = state.conversation;
   els.pill.dataset.feedback = state.notice || state.voiceError ? 'error' : 'none';
@@ -2579,19 +2583,254 @@ function updatePresentationEstimate() {
   els.presentationEstimate.lang = state.locale === 'fr' ? 'fr' : 'en';
 }
 
+function warmPresentationAudio() {
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+    presentationAudioContext ||= new AudioContextClass();
+    if (presentationAudioContext.state === 'suspended') void presentationAudioContext.resume();
+    return presentationAudioContext;
+  } catch {
+    return null;
+  }
+}
+
+function playReadyChime(context = presentationAudioContext) {
+  if (!context) return;
+  try {
+    if (context.state === 'suspended') void context.resume();
+    const now = context.currentTime + 0.03;
+    [523.25, 659.25, 783.99].forEach((frequency, index) => {
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      const start = now + index * 0.085;
+      oscillator.type = 'sine';
+      oscillator.frequency.value = frequency;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.035, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.3);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start(start);
+      oscillator.stop(start + 0.32);
+    });
+  } catch {}
+}
+
+const presentationSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function settleVoiceSetup(ready) {
+  voice.setupReady = ready;
+  for (const resolve of voiceSetupWaiters.splice(0)) resolve(ready);
+}
+
+function waitForVoiceSetup(timeoutMs = 12_000) {
+  if (!voiceIsActive()) return Promise.resolve(false);
+  if (voice.setupReady) return Promise.resolve(true);
+  return Promise.race([
+    new Promise((resolve) => voiceSetupWaiters.push(resolve)),
+    presentationSleep(timeoutMs).then(() => false)
+  ]);
+}
+
+function intakeStartCommand(message) {
+  return /^(?:start|begin|just start|skip|skip it|go ahead|continue|commence|commencez|vas-y|passe|démarre|démarrez|continuez?)[.!?\s]*$/i.test(String(message || '').trim());
+}
+
+function collectIntakeSignals(answer) {
+  if (!presentationIntake) return;
+  presentationIntake.audience = presentationAudience(answer) || presentationIntake.audience;
+  for (const tag of explicitInterestTags(answer)) presentationIntake.tags.add(tag);
+  const text = String(answer || '').toLowerCase();
+  const mappings = [
+    [/\b(?:revenue|sales|commercial|growth|revenus?|ventes?)\b/, 'sales'],
+    [/\b(?:operations?|opérations?|service operations)\b/, 'operations'],
+    [/\b(?:systems?|systèmes?|automation|automatisation|ai|ia|knowledge|connaissances)\b/, 'applied AI'],
+    [/\b(?:hiring|recruit|recrutement|role|poste)\b/, 'hiring'],
+    [/\b(?:consult|conseil|client problem|problème client)\b/, 'consulting'],
+    [/\b(?:team|équipe|leadership)\b/, 'leadership']
+  ];
+  for (const [pattern, tag] of mappings) {
+    if (pattern.test(text) && PRESENTATION_INTEREST_TAGS.includes(tag)) presentationIntake.tags.add(tag);
+  }
+}
+
+async function askPresentationIntakeQuestion() {
+  if (!presentationIntake) return false;
+  const question = presentationIntakeQuestion(
+    presentationIntake.stage, presentationIntake.locale, presentationIntake.audience, presentationIntake.focusKey
+  );
+  if (!question) return finishPresentationIntake();
+  if (presentationIntake.delivery === 'text') {
+    if (els.panel.hidden) await openPanel({ focus: false });
+    clearCheckInReplies();
+    const intro = presentationIntake.stage === 0
+      ? (presentationIntake.locale === 'fr'
+        ? 'Avant de commencer, deux questions rapides pour adapter la visite.'
+        : 'Before we start, two quick questions so I can tailor the tour.')
+      : '';
+    state.messages.push({
+      role: 'assistant',
+      content: [intro, question.text].filter(Boolean).join('\n\n'),
+      replies: question.replies
+    });
+    renderThread({ forceScroll: true });
+    updatePill();
+    return true;
+  }
+  const language = presentationIntake.locale === 'fr' ? 'French' : 'English';
+  const prompt = `[Nupa opening question ${presentationIntake.stage + 1}/2]\n` +
+    `Speak in ${language}. ${presentationIntake.stage === 0
+      ? 'Welcome the visitor in one short, warm sentence.'
+      : 'Briefly acknowledge their answer in one sentence.'} Ask exactly this question naturally: ${question.text} ` +
+    `Offer the short choices if useful: ${question.replies.join(', ')}. Be direct and concise. A light human aside is welcome when it fits naturally; never force it. ` +
+    `Do not present the portfolio, list sections, explain the interface, or say this is an AI demo. Stop and listen. No tools and no navigation.`;
+  voice.autonomousTurn = true;
+  if (!sendLive('sendClientContent', { turns: prompt, turnComplete: true })) {
+    const locale = presentationIntake.locale;
+    presentationIntake = null;
+    showVoiceError(locale === 'fr'
+      ? 'La question d’ouverture n’a pas pu être envoyée.' : 'The opening question could not be sent.');
+    return false;
+  }
+  return true;
+}
+
+async function beginPresentationIntake({ delivery, focus, focusTags = [], focusAudience = null, focusKey = 'balanced' }) {
+  presentationIntake = {
+    delivery,
+    focus,
+    focusTags: [...focusTags],
+    focusAudience,
+    focusKey,
+    locale: state.locale,
+    stage: 0,
+    answers: [],
+    tags: new Set(focusTags),
+    audience: focusAudience || null
+  };
+  return askPresentationIntakeQuestion();
+}
+
+async function finishPresentationIntake() {
+  const intake = presentationIntake;
+  if (!intake) return false;
+  presentationIntake = null;
+  clearCheckInReplies();
+  const answers = intake.answers.slice(0, 4);
+  const focus = [intake.focus, ...answers].filter(Boolean).join(' ');
+  const intakeSummary = answers.map((answer) => answer.slice(0, 120)).join(' · ').slice(0, 320);
+  const options = {
+    focus,
+    focusTags: [...intake.tags],
+    focusAudience: intake.audience || intake.focusAudience || null,
+    focusKey: intake.focusKey,
+    intakeSummary
+  };
+  if (intake.delivery === 'voice') {
+    await waitForPlaybackIdle(12_000);
+    const started = await startPortfolioPresentation('all', { ...options, delivery: 'voice', immediate: true });
+    if (!started) {
+      showVoiceError(state.locale === 'fr'
+        ? 'La visite n’a pas pu démarrer après les questions.' : 'The tour could not start after the opening questions.');
+    }
+    return started;
+  }
+  const started = await startPortfolioPresentation('all', { ...options, delivery: 'text' });
+  if (started) {
+    if (els.panel.hidden) await openPanel({ focus: false });
+    updatePill();
+  }
+  return started;
+}
+
+async function handleTextIntakeReply(message) {
+  if (!presentationIntake || presentationIntake.delivery !== 'text') return false;
+  if (isPresentationQuestion(message)) return false;
+  const text = String(message || '').trim();
+  if (!text) return false;
+  state.messages.push({ role: 'user', content: text });
+  if (intakeStartCommand(text)) {
+    await finishPresentationIntake();
+    return true;
+  }
+  presentationIntake.answers.push(text);
+  collectIntakeSignals(text);
+  if (presentationIntake.stage === 0) {
+    presentationIntake.stage = 1;
+    await askPresentationIntakeQuestion();
+  } else {
+    await finishPresentationIntake();
+  }
+  renderThread({ forceScroll: true });
+  return true;
+}
+
+async function handleVoiceIntakeTurn(message) {
+  if (!presentationIntake || presentationIntake.delivery !== 'voice') return false;
+  const text = String(message || '').trim();
+  if (!text) return false;
+  if (intakeStartCommand(text)) {
+    await finishPresentationIntake();
+    return true;
+  }
+  presentationIntake.answers.push(text);
+  collectIntakeSignals(text);
+  if (presentationIntake.stage === 0) {
+    presentationIntake.stage = 1;
+    await waitForPlaybackIdle(12_000);
+    if (!presentationIntake || !voiceIsActive()) return true;
+    await askPresentationIntakeQuestion();
+  } else {
+    await finishPresentationIntake();
+  }
+  return true;
+}
+
 async function startChosenPresentation(delivery) {
   const focusKey = els.presentationFocus.value;
   const focus = PRESENTATION_FOCUS[focusKey] || PRESENTATION_FOCUS.balanced;
   const entry = state.presentationEntry;
   state.presentationEntry = null;
+  const audio = warmPresentationAudio();
+  const loadingStarted = performance.now();
+  state.preparingPresentation = true;
+  updatePill();
   hideTourPanel();
   const started = delivery === 'voice'
     ? await startVoice({ openPanel: false })
     : await init({ silent: true, consentIntent: 'presentation' });
-  if (!started || !await startPortfolioPresentation('all', {
-    delivery, immediate: true, focus: focus.text, focusTags: focus.tags, focusAudience: focus.audience, focusKey
-  })) {
+  if (!started) {
+    state.preparingPresentation = false;
     state.presentationEntry = entry;
+    updatePill();
+    showTourPanel();
+    els.tourError.textContent = state.voiceError || (state.locale === 'fr'
+      ? 'La présentation n’a pas pu démarrer.' : 'The presentation could not start.');
+    return;
+  }
+  if (delivery === 'voice') await waitForVoiceSetup(12_000);
+  const minimumLoading = delivery === 'text' ? 650 : 0;
+  const remaining = minimumLoading - (performance.now() - loadingStarted);
+  if (remaining > 0) await presentationSleep(remaining);
+  try {
+    if (audio?.state === 'suspended') await audio.resume();
+    if (voice.outputContext?.state === 'running') playReadyChime(voice.outputContext);
+    else playReadyChime(audio);
+  } catch {}
+  await presentationSleep(320);
+  state.preparingPresentation = false;
+  updatePill();
+  const intakeStarted = await beginPresentationIntake({
+    delivery,
+    focus: focus.text,
+    focusTags: focus.tags,
+    focusAudience: focus.audience,
+    focusKey
+  });
+  if (!intakeStarted) {
+    state.presentationEntry = entry;
+    updatePill();
     showTourPanel();
     els.tourError.textContent = state.voiceError || (state.locale === 'fr'
       ? 'La présentation n’a pas pu démarrer.' : 'The presentation could not start.');
@@ -2677,6 +2916,15 @@ async function sendMessage(event, options = {}) {
     return;
   }
   state.conversationLocale = locale;
+  if (showUser && presentationIntake?.delivery === 'text') {
+    const handled = await handleTextIntakeReply(message);
+    if (handled) {
+      if (draft !== null && els.input.value === draft) els.input.value = '';
+      resizeComposer();
+      updatePill();
+      return;
+    }
+  }
   if (showUser && state.presentationContactOffered) {
     const offered = state.presentationContactOffered;
     state.presentationContactOffered = false;
@@ -3287,6 +3535,8 @@ async function resetSession() {
   state.resetting = true;
   updatePill();
   try {
+    presentationIntake = null;
+    state.preparingPresentation = false;
     receptionistUi?.dismiss();
     if (voiceIsActive()) await endLiveSession();
     else if (state.presentation.active) await handlePresentationControl('end');
@@ -3863,7 +4113,8 @@ function beginNarrationCues(projectId, nodeId = null, _stepIndex = 0, phase = ''
 }
 
 async function startPortfolioPresentation(scope = 'all', { toolInitiated = false, immediate = false, startNodeId,
-  delivery = voiceIsActive() ? 'voice' : 'text', focus = '', focusTags = [], focusAudience = null, focusKey = 'balanced' } = {}) {
+  delivery = voiceIsActive() ? 'voice' : 'text', focus = '', focusTags = [], focusAudience = null, focusKey = 'balanced',
+  intakeSummary = '' } = {}) {
   state.presentationContactOffered = false;
   const epoch = aiActionEpoch;
   const locale = resolveConversationLocale({ message: voice.userText || '', previous: state.conversationLocale, server: state.locale });
@@ -3895,7 +4146,7 @@ async function startPortfolioPresentation(scope = 'all', { toolInitiated = false
   discardPortfolioTour({ clearSaved: true });
   let resolveReady;
   const tour = { scope: effectiveScope, focus, focusKey, locale, steps, sourceSteps, caseStudyIds, priority: priority ? recapPriority(priority) : '',
-    excludedProjectIds: new Set(preferences.excludedProjectIds),
+    excludedProjectIds: new Set(preferences.excludedProjectIds), intakeSummary,
     presented: new Set(), interestTags, index: 0, finishing: false, delivery, interested: hasPresentationInterest(interest) || interestTags.size > 0,
     audience: focusAudience || presentationAudience(interest),
     needsOpeningPrompt: !toolInitiated, ready: new Promise((resolve) => { resolveReady = resolve; }), readyState: false };
@@ -4029,7 +4280,8 @@ function deliverPortfolioSegment(tour, opening = false) {
   const checkIn = presentationCheckInFor(tour.steps, tour.index, tour.locale, tour.audience, tour.focusKey);
   const sent = sendLive('sendClientContent', { turns: portfolioStepPrompt(tour.steps[tour.index], {
     locale: tour.locale, progress: tour.index + 1, total: tour.steps.length, opening, browsing: tour.browsing,
-    connection: projectConnection(tour, tour.steps[tour.index]), checkIn: checkIn?.text || '', checkInReplies: checkIn?.replies || []
+    connection: projectConnection(tour, tour.steps[tour.index]), checkIn: checkIn?.text || '', checkInReplies: checkIn?.replies || [],
+    intakeSummary: tour.intakeSummary || ''
   }), turnComplete: true });
   if (sent) {
     voice.spokenCue = null;
@@ -4218,7 +4470,8 @@ function sendPresentationResume(resume) {
       !state.presentation.active || state.presentation.paused) return;
   const tour = voice.portfolioTour;
   const nudge = tour ? portfolioStepPrompt(tour.steps[tour.index], {
-    locale: tour.locale, progress: tour.index + 1, total: tour.steps.length, resume: true, browsing: tour.browsing
+    locale: tour.locale, progress: tour.index + 1, total: tour.steps.length, resume: true, browsing: tour.browsing,
+    intakeSummary: tour.intakeSummary || ''
   }) : '[Presentation resume] Continue from the current context in one segment. Do not ask permission or repeat covered material.';
   if (tour && !tour.browsing) {
     const step = voice.portfolioTour.steps[voice.portfolioTour.index];
@@ -5096,6 +5349,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, 
   voice.tourPromptSent = false;
   voice.tourActive = tour;
   voice.tourVisitorSpoke = false;
+  settleVoiceSetup(false);
   voice.playbackStarted = false;
   voice.playbackLead = PLAYBACK_MIN_LEAD;
   voice.playbackUnderruns = 0;
@@ -5194,7 +5448,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, 
           if (generation !== voice.generation || !voice.active) return;
           if (!gateway) for (const id of message.toolCallCancellation?.ids || []) voice.pendingTools.delete(id);
           if (message.serverContent || message.toolCall || message.voiceActivity || message.voiceActivityDetectionSignal) touchVoiceActivity();
-          if (message.setupComplete) { setState('listening'); lastLiveContext = ''; sendLiveContextUpdate(true, { kind: 'initial' }); void sendTourPromptIfNeeded(); }
+          if (message.setupComplete) { settleVoiceSetup(true); setState('listening'); lastLiveContext = ''; sendLiveContextUpdate(true, { kind: 'initial' }); void sendTourPromptIfNeeded(); }
           const activity = normalizeVoiceActivity(message);
           if (activity) handleProviderVoiceActivity(activity);
           if (!gateway && message.serverContent?.interrupted) handleProviderInterrupted();
@@ -5272,6 +5526,10 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, 
             if (generation !== voice.generation) return;
             if (persisted) voice.turnId = randomId(12);
             if (voice.contextPending) { voice.contextPending = false; sendLiveContextUpdate(true, { kind: 'state' }); }
+            if (!suppressed && presentationIntake && visitorText && !voice.presentationResume) {
+              const handled = await handleVoiceIntakeTurn(visitorText);
+              if (handled) return;
+            }
             if (!suppressed && !voice.presentationResume) {
               const tour = voice.portfolioTour;
               if (tour && state.presentation.paused && visitorText) {
@@ -5415,6 +5673,7 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, 
     return true;
   } catch (error) {
     if (generation !== voice.generation) return false;
+    settleVoiceSetup(false);
     liveDiagnostic('init_failed', {
       phase: voice.startPhase || 'unknown',
       errorName: String(error?.name || '').slice(0, 64),
@@ -5546,6 +5805,9 @@ async function stopVoice() {
   voice.stopping = true;
   voice.active = false;
   voice.socketOpen = false;
+  settleVoiceSetup(false);
+  presentationIntake = null;
+  state.preparingPresentation = false;
   cancelVoiceRecovery();
   voice.starting = false;
   updatePill();

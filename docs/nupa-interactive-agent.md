@@ -76,24 +76,30 @@ portfolio tour** and an optional emphasis selector. Text and Live use the same
 renderer and cursor. The tour covers the introduction, profile/Brain, all six
 Journey chapters, all five projects (overview, challenge, contribution, value
 and workflow) and Contact, and adapts order and emphasis without dropping a
-section. Pause/resume sits beside the shared End button in the text bar. The
-speaking/listening status and a four-stage rail (Profile, Journey, Projects,
-Contact) share one line; there is no step count, Skip-section control or
-duplicate Pause chip. Text narration fades a warm highlight in place without a
-cursor, dim, contour or caption. Section, panel, button and workflow cues keep
-the soft spotlight, contour, cursor and short Nupa caption. Live opens with a
-welcome and asks four questions at section boundaries — after the profile, after
-the Journey, after the first project and after the third — so Nupa can decide
-what to deepen, what to move past and when to hand over. Each question offers
-short replies in text and can be answered naturally in either mode. Between
-check-ins the tour adapts silently to questions, clicks, text selection and
-stated interests. Passive voice check-ins advance after a short wait. If the
-visitor explores, scrolls, selects text, or starts typing, the check-in waits
-for an answer or **Continue tour**. Text cues use the scheduled audio playback
-clock but do not move the pointer. Pointer movement, scrolling and text
-selection leave the current cue intact. A destination change clears the old cue
-and anchors any element pointer to the visible page; spoken or typed questions
-can interrupt and use the current view.
+section. Pause/resume sits beside the shared End button in the text bar. Starting
+the chooser shows a brief preparing state and plays a quiet three-note ready
+chime, then asks two context questions before the tour. The speaking/listening
+status and a four-stage rail (Profile, Journey, Projects, Contact) share one
+line; there is no step count, Skip-section control or duplicate Pause chip. Text
+narration fades a warm highlight in place without a cursor, dim, contour or
+caption. Section, panel, button and workflow cues keep the soft spotlight,
+contour, short Nupa caption and a single glowing pointer with no name label,
+ring or dot; the pointer glides over about 850 ms instead of snapping. Live asks
+the same two opening questions, then six section-boundary check-ins — after the
+profile, the Journey, the Selected Work overview, the first project, the second
+project's workflow and near the end. They cover clarity, depth and pace, so Nupa
+can decide what to deepen, what to clarify, what to move past and when to hand
+over. Each question offers short replies in text and can be answered naturally
+in either mode. Narration stays direct, concise and clear, with an occasional
+light human aside when it fits; jokes are never forced or at the visitor's
+expense. Between check-ins the tour adapts silently to questions, clicks, text
+selection and stated interests. Passive voice check-ins advance after a short
+wait. If the visitor explores, scrolls, selects text, or starts typing, the
+check-in waits for an answer or **Continue tour**. Text cues use the scheduled
+audio playback clock but do not move the pointer. Pointer movement, scrolling
+and text selection leave the current cue intact. A destination change clears
+the old cue and anchors any element pointer to the visible page; spoken or typed
+questions can interrupt and use the current view.
 Project tours open the fitted workflow map for a short overview; step-by-step
 tours are available on request. The chat recap records the visitor’s stated
 priority, Nour’s contribution, and links to the presented case study and its

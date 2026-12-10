@@ -781,7 +781,7 @@ try {
   sendFrame({ serverContent: { turnComplete: true } });
   const checkInPrompt = await withTimeout(portfolioCheckInPrompt.promise, 'Portfolio tour did not reach its profile check-in');
   assert.match(checkInPrompt, /Then stop and listen/);
-  assert.match(checkInPrompt, /what brings you here/);
+  assert.match(checkInPrompt, /background make sense|clarify one part/);
   await page.locator('#aboutNavProjects').click();
   await wait(() => window.NourOS?.getStatus().route === '/projects');
   await wait(() => window.NourOS?.getPresentationState()?.effects?.cursor === 'section:projects');
@@ -946,13 +946,27 @@ try {
   await page.locator('#aboutView [data-nupa-presentation]').click();
   const presentation = page.locator('#ainourTour');
   await visible(presentation);
+  let intakeCaptured = false;
+  const startTextTour = async () => {
+    await presentation.getByRole('button', { name: 'Utiliser le texte' }).click();
+    await hidden(presentation);
+    for (let step = 0; step < 2; step += 1) {
+      const chip = thread.locator('.ainour-reply-chip').first();
+      await visible(chip);
+      if (!intakeCaptured) {
+        intakeCaptured = true;
+        await capture('00-text-intake');
+      }
+      await chip.click();
+      await page.waitForTimeout(140);
+    }
+    await visible(resume);
+  };
   const durationEstimate = await presentation.locator('#ainourPresentationEstimate').innerText();
   assert.match(durationEstimate, /minutes?/i, 'The chooser should show a duration estimate');
   assert.match(await presentation.locator('#ainourTourTitle').innerText(), /portfolio/i,
     'The chooser should advertise the full portfolio tour');
-  await presentation.getByRole('button', { name: 'Utiliser le texte' }).click();
-  await hidden(presentation);
-  await visible(resume);
+  await startTextTour();
   await visible(thread.getByText(/présentation interactive du portfolio de Nour/i).last());
   await resume.click();
   await wait(() => window.NourOS?.getStatus().route === '/me/brain');
@@ -965,8 +979,7 @@ try {
   await wait(() => window.NourOS?.getStatus().route === '/me');
   await page.locator('#aboutView [data-nupa-presentation]').click();
   await presentation.getByLabel('Élément à mettre en avant (facultatif)').selectOption('ai');
-  await presentation.getByRole('button', { name: 'Utiliser le texte' }).click();
-  await visible(resume);
+  await startTextTour();
   await wait(() => window.NourOS?.getStatus().route === '/me');
   assert.doesNotMatch(await dock.locator('#ainourPillLabel').innerText(), /\d+\s*\/\s*\d+/,
     'The dock should not display a step count');
@@ -1059,8 +1072,7 @@ try {
   await page.evaluate(() => { location.hash = '#/me'; });
   await wait(() => window.NourOS?.getStatus().route === '/me');
   await page.locator('#aboutView [data-nupa-presentation]').click();
-  await presentation.getByRole('button', { name: 'Utiliser le texte' }).click();
-  await visible(resume);
+  await startTextTour();
   await resume.click();
   await wait(() => window.NourOS?.getPresentationState()?.presentation?.active === true &&
     window.NourOS.getPresentationState().presentation.stepIndex >= 2);
@@ -1086,8 +1098,7 @@ try {
   await page.evaluate(() => { location.hash = '#/me'; });
   await wait(() => window.NourOS?.getStatus().route === '/me');
   await page.locator('#aboutView [data-nupa-presentation]').click();
-  await presentation.getByRole('button', { name: 'Utiliser le texte' }).click();
-  await visible(resume);
+  await startTextTour();
   await page.clock.fastForward(360_000);
   await dockState('presentation', 'running');
   const replies = thread.locator('.ainour-msg.assistant');
@@ -1111,7 +1122,7 @@ try {
   await page.locator('#project [data-nupa-presentation]').click();
   await visible(presentation);
   assert.match(await presentation.locator('#ainourTourTitle').innerText(), /portfolio/i);
-  await presentation.getByRole('button', { name: 'Utiliser le texte' }).click();
+  await startTextTour();
   await visible(page.locator('.ai-text-highlight').first());
   await hidden(page.locator('.ai-pres-caption'));
   await hidden(page.locator('.ai-pres-dim'));
@@ -1125,8 +1136,7 @@ try {
   await page.evaluate(() => { location.hash = '#/me'; });
   await wait(() => window.NourOS?.getStatus().route === '/me');
   await page.locator('#aboutView [data-nupa-presentation]').click();
-  await presentation.getByRole('button', { name: 'Utiliser le texte' }).click();
-  await visible(resume);
+  await startTextTour();
   await resume.click();
   await wait(() => window.NourOS.getPresentationState()?.presentation?.stepIndex >= 2);
   await resume.click();
@@ -1139,7 +1149,7 @@ try {
   await visible(checkInChips.first());
   assert.equal(await checkInChips.count(), 3, 'The profile boundary offers three short answers');
   await capture('06-text-checkin');
-  await thread.getByRole('button', { name: 'Un poste à pourvoir' }).click();
+  await thread.getByRole('button', { name: 'C’est clair' }).click();
   await wait(() => window.NourOS.getPresentationState()?.presentation?.stepIndex >= 5);
   await visible(page.locator('.ai-text-highlight').first());
   await hidden(page.locator('.ai-pres-caption'));

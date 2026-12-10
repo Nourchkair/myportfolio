@@ -12,7 +12,7 @@ import {
 import { parseRoute, normalizePath } from './routes.js?v=3';
 import { createStore, initialState } from './store.js';
 import { installCommandApi } from './commands.js?v=3';
-import { createPresentationController } from './presentation.js?v=36';
+import { createPresentationController } from './presentation.js?v=37';
 import { renderNupaCaseStudy, renderProfessionalQuickView } from './visitor-experience.js?v=2';
 
 const SITE_LOCALE=getSiteLocale();
