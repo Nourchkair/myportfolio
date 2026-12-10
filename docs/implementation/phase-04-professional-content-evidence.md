@@ -4,6 +4,7 @@
 - **Branch:** `feature/nupa-interactive-agent`
 - **Starting baseline:** `941cf17568820e919a74e1af3b3d598dda821468`
 - **Implementation checkpoint:** `4deb5c6706883f8ebabc5498569f20a78c55eb82` (local, not pushed)
+- **Owner-approval checkpoint:** `89d70f2e97e2158d51f7484aa7d564eb4a1b0d73` (local, not pushed)
 - **Status:** COMPLETE — owner-approved facts, contribution boundaries and case study; source and local validation passed
 - **Scope:** P4.01–P4.06. No invented facts or outcomes. The owner approved the existing illustrative covers, confirmed the career metrics and project contribution statements, and confirmed that Nupa was developed and deployed as a restricted private beta. No provider, external write, push, merge or deployment was performed by this phase.
 
