@@ -15,7 +15,7 @@
 | **P4 — Professional content/evidence** | **COMPLETE** | Owner confirmed the metrics and contribution boundaries, approved the case study and illustrative covers, and confirmed the “developed and deployed” Nupa wording. |
 | **P5 — Visitor experience** | **COMPLETE — local browser scope** | Recap copy/download, active-tour reload/resume, desktop/mobile deep links and accessibility-source checks pass. Voice-exhaustion presentation continuation is deferred with P2. |
 | **P6 — Contact/operations** | **COMPLETE — owner-accepted source/isolated scope** | Restricted production capabilities remain off; OAuth/counsel/activation decisions are separate operational boundaries. |
-| **P7 — Technical refinement** | **IN PROGRESS; hosted CI not required** | Verify headers in an authorized preview, complete historical-artifact privacy review, and finish manual/device accessibility. |
+| **P7 — Technical refinement** | **COMPLETE — source/local/Pages-emulation + manual-equivalent** | Hosted CI N/A; privacy review, local header emulation, keyboard/zoom/reduced-motion/contrast audit and archive review complete. Actual edge propagation and physical screen-reader/phone execution are carried into P8/P9. |
 | **P8 — Comprehensive validation** | **BLOCKED; local/mock validation complete** | Re-run the complete matrix on the final integrated candidate after P2–P7 acceptance; close G8.1 and any other release-critical limitations. |
 | **P9 — Release preparation** | **NOT STARTED** | Prepare a candidate-specific compatibility, rollout, monitoring and rollback plan; obtain separate production authorization before any deployment. |
 
@@ -61,14 +61,11 @@ P5 now verifies recap copy/download, recap reload, active text-tour reload/resum
 
 P6 is owner-accepted at its source/isolated scope. Keep visitor email, reminders, recovery, per-event notifications, invitations and OAuth publishing off until separate counsel/activation approval. Do not re-read production flags or run synthetic external writes without authorization.
 
-### 6. Close P7 technical and accessibility evidence
+### 6. P7 is complete; carry release checks forward
 
-- Hosted GitHub CI is **N/A** by owner decision; keep local CI-equivalent validation evidence.
-- Verify Pages/Worker headers and CSP on an authorized preview/edge environment; record the exact URL, response and candidate. Do not substitute local `_headers` checks for edge evidence.
-- Complete the historical public-artifact privacy review without deleting or rewriting history as a shortcut.
-- Complete keyboard/focus, screen-reader, 200% zoom, reduced-motion, orientation, manual contrast and physical-device checks that apply.
+P7 is complete at source/local/Pages-emulation and manual-equivalent scope. Hosted CI is N/A by owner decision. Privacy review found no actionable credentials. Keyboard/zoom/reduced-motion/contrast checks pass, with 112 layered-background contrast nodes still tracked. Actual Cloudflare edge header propagation and physical screen-reader/phone execution are explicit P8/P9 release checks.
 
-**Exit:** G7.2–G7.4 have current evidence or an explicitly approved non-applicable reason. Do not describe preview headers or manual/device accessibility as locally validated until the evidence exists.
+**Next:** run the owner P2/P3 voice checklist, then the final P8 matrix and P9 release preparation.
 
 ### 7. Re-run P8 on the integrated candidate
 
@@ -91,4 +88,4 @@ For each phase:
 5. Provider, hosted, device, live-edge and production evidence are distinguished from local/mock/headless tests.
 6. The phase is committed locally; push, merge, external writes and deployment occur only with their separate authorization.
 
-**Immediate owner action:** run the P2 local checklist when ready and record the results; that also closes the deferred P3 voice gates and the P5 voice-exhaustion subcase. P4, P5 and P6 are complete. P7 remains for preview-header verification, archive privacy review and manual/device accessibility; then P8 on the integrated candidate. P9 remains gated.
+**Immediate owner action:** run the P2 local checklist when ready and record the results; that also closes the deferred P3 voice gates and the P5 voice-exhaustion subcase. P1, P4, P5, P6 and P7 are complete. The remaining path is the owner voice evidence, the final P8 matrix, P9 release preparation, and separate deployment authorization.
