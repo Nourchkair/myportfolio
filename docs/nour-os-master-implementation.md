@@ -126,7 +126,7 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 - Gate results and limitations: G3.1–G3.4 remain open. Local route fixtures, scope tests and bilingual intent regressions pass; integrated browser/visitor interruption and resume, held-out intent evaluation, authorized native speech and actual device evidence remain outstanding. Phase 2 G2.1–G2.3 remain open.
 - Open issues / owner actions: I-005 remains IN PROGRESS pending end-to-end scope/skip/resume acceptance; Nour to provide current Phase 2 provider authorization and device participation before any real voice acceptance, and approve a held-out bilingual evaluation set for G3.2.
 - Decision: IN PROGRESS; implementation candidate recorded, acceptance gates open.
-- Next phase readiness: P4 not started; no Phase 4 work authorized by this checkpoint.
+- Next phase readiness: P4 is complete; P3’s voice-dependent acceptance remains deferred with P2, while non-voice P3 acceptance work can proceed.
 
 ## P4 — Professional content and evidence
 **Objective:** Make the portfolio credible, accurate and grounded in demonstrable individual contributions.
@@ -165,7 +165,7 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 **Dependencies:** P3, P4 (independent design work can start earlier)
 **Status:** IN PROGRESS
 **Start date / baseline SHA:** 2026-12-09 / `e02e07ccbdba4a9e326eabfcda7f5ed3ac554436`
-**Starting evidence / findings:** Optional Nupa entry, immersive navigation, and active tour recap exist. `appendPortfolioRecap()` pushes to in-memory `state.messages`; reload persistence is not demonstrated. P2/P3 open acceptance gates do not block this safe local visitor-experience work. P4 implementation is present but its public facts/evidence remain owner-confirmation dependent.
+**Starting evidence / findings:** Optional Nupa entry, immersive navigation, and active tour recap exist. `appendPortfolioRecap()` pushes to in-memory `state.messages`; reload persistence is not demonstrated. P2/P3 open acceptance gates do not block this safe local visitor-experience work. P4 is complete with owner-approved facts and case study; P5 final content can use those approved labels.
 ### Task register
 | ID | Requirement | Status | Evidence / notes |
 |---|---|---|---|
@@ -188,7 +188,7 @@ The prior review is a starting point only. P1 rechecked the feature branch and c
 - Completed date / candidate SHA / commits: Not complete. Local implementation checkpoint `dea547012dc5d76df84493d0ae3102dbf0815fff` (`feat: implement Phase 5 visitor experience`) is committed on `feature/nupa-interactive-agent`; G5.3–G5.4 remain open.
 - Test commands, outcomes and artifact links: `npm test` — 325/325 root checks; `npm --prefix ai-nour test` — 274/274 Worker tests; `node --check` on changed JavaScript modules and `git diff --check` pass. Detailed matrix and captures: [`docs/implementation/phase-05-visitor-experience.md`](implementation/phase-05-visitor-experience.md); local ignored captures are under `dist/audit/phase5/`.
 - Gate results and limitations: G5.1–G5.2 passed at local browser scope; G5.3–G5.4 remain open. Aside verified first visit, desktop/mobile Quick View heading focus and close, French rendering with the Quick View route preserved/reopened, 390×844 no-overflow, and desktop case-study heading focus/deep link. No visitor study, physical device, screen-reader audit, real-provider/voice interaction, active-tour reload, or recap copy/download browser action was performed.
-- Open issues / owner actions (IDs from registers): I-006 remains IN PROGRESS until recap actions/continuity and the full cross-device deep-link matrix receive end-to-end acceptance. P2/P3 external gates remain open; P4 remains not started.
+- Open issues / owner actions (IDs from registers): I-006 remains IN PROGRESS until recap actions/continuity and the full cross-device deep-link matrix receive end-to-end acceptance. P2 provider/device testing is deferred; P3 voice-dependent gates remain deferred with it; P4 is complete.
 - Decision: IN PROGRESS; P5 implementation is recorded, not all gates are met.
 - Next phase readiness: P6 has a separate in-progress implementation checkpoint; P5 acceptance remains open and does not authorize merge or deployment.
 

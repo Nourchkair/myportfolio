@@ -14,7 +14,7 @@
 
 Implemented the first-visit choices, bilingual Professional Quick View, source-fact-only Nour OS/Nupa visitor page, recap improvements, visitor-controlled recap copy/download, bounded session continuity, and direct routes. Existing immersive browsing remains available without Nupa, consent, or a required presentation.
 
-The case-study route is a narrow visitor-experience page built from existing source material. It does not represent a Phase 4 content audit, an approved sixth project, owner approval, live deployment, or measured visitor outcomes. The five-project structure and current spending/integration safeguards are unchanged.
+The case-study route is now backed by the Phase 4 owner-approved content. It labels Nupa as developed and deployed in a restricted private beta, without claiming current availability, live-session behavior or measured visitor outcomes. The five-project structure and current spending/integration safeguards are unchanged.
 
 ## Implementation record
 
@@ -35,7 +35,7 @@ The case-study route is a narrow visitor-experience page built from existing sou
 | Quick View, mobile viewport | Aside at 390×844; interactive snapshot and DOM metrics | Dialog heading receives focus; document/body width equal the viewport; no horizontal overflow. This is emulation, not a physical phone. |
 | Keyboard close and focus | Aside keyboard run | Escape closes the modal, returns to `#/home`, and restores focus to `mainContent`; hidden intro is inert. |
 | French Quick View and route continuity | Aside language-toggle run on the cache-busted bundle | EN→FR reload preserves `#/professional-overview`, reopens the Quick View in French, and focuses its heading. |
-| Nupa case-study deep link | Aside and browser at `#/case-study/nour-os-nupa`; [case-study capture](../../dist/audit/phase5/nupa-case-study-desktop.jpg) | Deep link opens the separate visitor page after choosing independent browsing and focuses its heading; copy explicitly avoids live-session, deployment, and measured-outcome claims. |
+| Nupa case-study deep link | Aside and browser at `#/case-study/nour-os-nupa`; [case-study capture](../../dist/audit/phase5/nupa-case-study-desktop.jpg) | Deep link opens the separate visitor page after choosing independent browsing and focuses its heading; current copy labels the owner-confirmed restricted-beta deployment and avoids current-live-session or measured-outcome claims. |
 | Legacy and canonical routes | `npm test` route matrix | `/professional` remains Journey; `/professional-overview` and the case-study path resolve canonically; existing project/workflow routes remain validated. Full manual deep-link matrix on both viewport sizes remains open. |
 | Recap content and session boundaries | `npm --prefix ai-nour test`; focused presentation/continuity test files | Verifies explicit-interest-only personalization, covered versus recommended content, first-party links, résumé access, four-hour TTL, safe-link allowlist, no transcript/profile persistence, malformed/expired record handling, and storage failure behavior. |
 | Build and regression suites | `npm test`; `npm --prefix ai-nour test`; `node --check` on changed JavaScript; `git diff --check` | Root: **325/325** checks. Worker: **274/274** tests. Syntax and whitespace checks pass. |
@@ -54,6 +54,6 @@ The screenshot captures are local, ignored artifacts under `dist/audit/phase5/`;
 ## Open constraints and next actions
 
 - Keep **P5 IN PROGRESS** until G5.3–G5.4 receive evidence; I-006 remains open.
-- Do not treat the visitor case-study page as Phase 4 content approval. P4 remains not started and no new content audit was performed.
-- Phase 2 G2.1–G2.3 and Phase 3 G3.1–G3.4 remain open. No real-provider, voice, physical-device, held-out-evaluation, or production acceptance is implied.
-- P6 is not started or authorized. Do not merge or deploy without separate authorization.
+- P4 is complete with owner-approved facts and case study; future P5 content should use those approved labels and not add unsupported artifacts.
+- Phase 2 provider/device testing is deferred to the owner-run local checklist; Phase 3 voice-dependent acceptance remains deferred with it. No real-provider, voice, physical-device, held-out-evaluation, or production acceptance is implied.
+- P6 has an in-progress isolated checkpoint; do not merge or deploy without separate authorization.
