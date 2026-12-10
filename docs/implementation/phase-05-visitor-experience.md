@@ -6,7 +6,7 @@
 
 **Baseline:** `e02e07ccbdba4a9e326eabfcda7f5ed3ac554436`
 **Implementation checkpoint:** `dea547012dc5d76df84493d0ae3102dbf0815fff` (local; not pushed)
-**Completion checkpoint:** `66d8205dfc232da4dba5da1a8ee6890daa1180ef` (local; not pushed)
+**Completion checkpoint:** `66d8205dfc232da4dba5da1a8ee6890daa1180ef`; one-tour revision `967482d163d370b46c2ab4c2d23e0f86a58bc6a1` (local; not pushed)
 
 **Status:** COMPLETE — local visitor experience; voice-exhaustion presentation subcase deferred with owner-run Phase 2 testing
 **Scope:** P5.01–P5.06 only. No Phase 6 work, merge, or deployment.
