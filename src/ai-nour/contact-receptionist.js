@@ -30,6 +30,29 @@ function idFactory() {
     .map((value) => value.toString(16).padStart(2, '0')).join('');
 }
 
+function localAvailability() {
+  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Toronto';
+  const format = new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: timezone
+  });
+  const day = new Date();
+  day.setDate(day.getDate() + 1);
+  while ([0, 6].includes(day.getDay())) day.setDate(day.getDate() + 1);
+  day.setHours(10, 0, 0, 0);
+  const slots = [0, 4].map((hourOffset) => {
+    const start = new Date(day.getTime() + hourOffset * 3_600_000);
+    const end = new Date(start.getTime() + 20 * 60_000);
+    return {
+      startUtc: start.getTime(),
+      endUtc: end.getTime(),
+      timezone,
+      localTime: format.format(start),
+      localEndTime: format.format(end)
+    };
+  });
+  return { timezone, durationMinutes: 20, meet: false, suspended: false, slots };
+}
+
 async function requestJson(path, { method = 'GET', body, ownerToken = '' } = {}) {
   if (!API_BASE) throw Object.assign(new Error('API unavailable'), { code: 'UNAVAILABLE' });
   let response;
@@ -138,6 +161,7 @@ export function mountContactReceptionist() {
       ? '/api/contact/appointments'
       : path.replace(/^\/api\/crm\//, '/api/contact/');
     const method = isAppointmentList ? 'POST' : (options.method || 'GET');
+    if (local && mappedPath === '/api/contact/availability') return localAvailability();
     let body;
     if (isAppointmentList) {
       body = { sessionId };
