@@ -40,6 +40,18 @@ These are local, mocked checks. They do not include a real Gemini call, micropho
 - Tool-initiated presentation starts are ignored while the intake or briefing is active.
 - Evidence: root **388/388**; Worker **312/312**; desktop mock passed, including the text briefing and ready confirmation; `git diff --check` clean. Candidate `5b8ff4a`.
 
+## 2026-12-11 unified tour plan addendum
+
+- The selected workflow node now uses its own border/glow only. The 12px dim ring and the extra box-shadow ring were removed; the dim begins at the node edge.
+- The node explanation is mirrored into the presentation layer above the dim, with the same selected accent. The node remains the only dim hole; there is no union box.
+- Full tours now use a lean 16-beat plan: profile, three journey beats, Selected Work, two deep projects (three beats each), three brief projects (one beat each), direction and Contact. The 37 semantic targets remain available for navigation and detail.
+- The two deep projects are ranked from the visitor’s focus and audience. Customer Acquisition and AI Customer Communications are the balanced fallback; the other three are named briefly and can be opened.
+- Brief projects get one sentence and an offer to open. Deep projects explain what the project is, the problem, Nour’s contribution and the outcome in plain language.
+- A project request during an active tour now opens that project as a branch. It does not start a second tour or discard the plan. `presentPortfolio` during an active tour is ignored rather than restarting it.
+- The tour ends in a deterministic handover: skipped sections are listed, then booking or inquiry is offered. **Cover skipped parts / Book a call / Leave a message / Not now** are first-party actions. “Not now” leaves Contact available without pushing.
+- The lean estimate is about 4–7 minutes, with a six-minute target and seven-minute ceiling inside the ten-minute voice session.
+- Evidence: root **388/388**; Worker **314/314**; desktop mock passed; mobile passed across 5 profiles; axe **0 violations**. Candidate `8db779e`.
+
 ## Deferred or owner-run
 
 | Item | Status |
