@@ -8,6 +8,7 @@ import { buildAppointmentIcs } from './receptionist-calendar.js?v=1';
 
 const TASK_STORE = 'ainour:receptionist-task';
 const MAX_HORIZON_MS = 14 * 86_400_000;
+const AVAILABILITY_FROM_BUFFER_MS = 60_000;
 const VALID_WORKFLOWS = new Set(['inquiry', 'booking', 'manage']);
 const VALID_ACTIONS = new Set(['inquiry', 'booking', 'reschedule', 'cancel']);
 const VALID_STAGES = new Set([
@@ -1144,7 +1145,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       const now = Date.now();
       const response = await api('/api/crm/availability', {
         method: 'POST',
-        body: JSON.stringify({ fromUtc: now, toUtc: now + MAX_HORIZON_MS })
+        body: JSON.stringify({ fromUtc: now + AVAILABILITY_FROM_BUFFER_MS, toUtc: now + MAX_HORIZON_MS })
       });
       availability = response;
       task.availability = { timezone: response.timezone, durationMinutes: response.durationMinutes, meet: response.meet, suspended: response.suspended, slots: response.slots.slice(0, 8) };
