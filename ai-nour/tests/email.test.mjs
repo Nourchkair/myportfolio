@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEmailService } from '../src/integrations/email/index.js';
-import { appointmentCancelled, appointmentConfirmation, appointmentRecoveryVerification, appointmentReminder, appointmentRescheduled, inquiryAcknowledgement } from '../src/integrations/email/templates.js';
+import { appointmentCancelled, appointmentConfirmation, appointmentRecoveryVerification, appointmentReminder, appointmentRescheduled, inquiryAcknowledgement, internalAppointment, internalInquiry } from '../src/integrations/email/templates.js';
 import { appointmentCalendarInvite, calendarAttachment } from '../src/integrations/email/calendar-invite.js';
 
 function config(overrides = {}) {
@@ -31,6 +31,31 @@ test('email templates escape visitor content and include the AI disclosure', () 
   assert.match(template.text, /Nupa is an independent AI portfolio assistant operated by Nour Chkair/);
   assert.match(template.text, /does not speak for him/);
   assert.doesNotMatch(template.text, /AI Nour|AI representation/);
+});
+
+
+test('owner inquiry notification includes the visitor details needed to reply', () => {
+  const template = internalInquiry({
+    contact: { full_name: 'Jane Visitor', email: 'jane@example.test', organization: 'Acme Studio' },
+    inquiry: { id: 'inquiry-123', inquiry_type: 'consulting', summary: 'We need help with a CRM rollout.', created_at: Date.UTC(2026, 11, 11, 16, 0) }
+  });
+  assert.match(template.subject, /Jane Visitor/);
+  assert.match(template.text, /jane@example\.test/);
+  assert.match(template.text, /Acme Studio/);
+  assert.match(template.text, /We need help with a CRM rollout\./);
+  assert.match(template.text, /inquiry-123/);
+  assert.match(template.text, /Reply directly to this email/);
+});
+
+test('owner appointment notification names the visitor and includes the company note', () => {
+  const template = internalAppointment({
+    contact: { full_name: 'Jane Visitor', email: 'jane@example.test', organization: 'Acme Studio' },
+    booking: { id: 'booking-123', start_utc: Date.UTC(2026, 11, 14, 14, 0), timezone: 'America/Toronto' },
+    event: 'confirmed'
+  });
+  assert.match(template.subject, /Jane Visitor/);
+  assert.match(template.text, /Acme Studio/);
+  assert.match(template.text, /booking-123/);
 });
 
 test('appointment template includes the unique Meet link when present', () => {
@@ -124,6 +149,22 @@ test('Resend delivery uses the Idempotency-Key header and returns the provider i
   assert.equal(result.id, 'email_123');
   assert.equal(request.url, 'https://api.resend.com/emails');
   assert.equal(request.options.headers['Idempotency-Key'], 'inquiry-ack:inq-1');
+});
+
+
+test('Resend owner notifications use the visitor as reply-to and keep the verified sender domain', async () => {
+  let request;
+  const service = createEmailService({
+    config: config({ sendEnabled: true }),
+    fetchImpl: async (_url, options) => { request = JSON.parse(options.body); return Response.json({ id: 'email_owner' }); }
+  });
+  const result = await service.send({
+    to: 'owner@example.test', subject: 'New inquiry', text: 'Visitor details',
+    replyTo: 'visitor@example.test', fromName: 'Synthetic Visitor'
+  });
+  assert.equal(result.status, 'accepted');
+  assert.deepEqual(request.reply_to, ['visitor@example.test']);
+  assert.equal(request.from, 'Synthetic Visitor via Nupa <appointments@mail.example.test>');
 });
 
 test('Resend sends iCalendar attachment content and does not claim delivery', async () => {

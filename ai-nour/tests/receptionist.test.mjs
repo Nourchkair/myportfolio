@@ -206,6 +206,25 @@ test('confirmed bookings atomically create linked records and retries cannot dup
   assert.deepEqual(f.calls.map(([name]) => name), ['create']);
 });
 
+test('booking calendar event is named for the visitor, carries the company note and invites the guest', async (t) => {
+  const f = await fixture(t);
+  f.config.google = { calendarInvitesEnabled: true };
+  const seen = [];
+  const original = f.calendar.createEvent;
+  f.calendar.createEvent = async (args) => { seen.push(args); return original(args); };
+  await f.book(bookingDetails(start, { fullName: 'Jane Visitor', organization: 'Acme Studio' }));
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].summary, 'Meeting with Jane Visitor');
+  assert.equal(seen[0].description, 'Company or organization: Acme Studio');
+  assert.deepEqual(seen[0].attendees, [address]);
+  const booking = f.sqlite.prepare('SELECT id FROM bookings').get();
+  const cancelled = [];
+  const cancel = f.calendar.cancel;
+  f.calendar.cancel = async (id, options) => { cancelled.push(options); return cancel(id, options); };
+  await f.act(inputs('cancel', { appointmentId: booking.id, revision: 1 }));
+  assert.equal(cancelled[0].sendUpdates, 'all');
+});
+
 test('different overlapping and buffered slots contend atomically across owners', async (t) => {
   const f = await fixture(t);
   const result = await Promise.allSettled([f.act(inputs('booking', bookingDetails(start))), f.act(inputs('booking', bookingDetails(start + 20 * 60_000), 'session-b'), 'owner-b')]);

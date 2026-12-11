@@ -51,12 +51,15 @@ function backoffMs(baseMs, attempt) {
 export function createEmailService({ config, fetchImpl = fetch, clock = Date.now }) {
   const provider = config.email.provider;
 
-  async function deliver({ to, subject, text, html = null, attachments = null, dedupeKey = null, allowQueueTest = false }) {
+  async function deliver({ to, subject, text, html = null, attachments = null, dedupeKey = null, allowQueueTest = false, replyTo = null, fromName = null }) {
     if (!config.email.sendEnabled && !(allowQueueTest && config.email.queueTestEnabled)) return { status: 'dry_run', provider, id: null };
     if (provider === 'resend') {
       if (!config.email.resendApiKey || !config.email.resendFrom) {
         throw new IntegrationError('RESEND_NOT_CONFIGURED', 'Resend is not configured');
       }
+      const address = String(config.email.resendFrom).match(/<([^>]+)>/)?.[1] || config.email.resendFrom;
+      const displayName = String(fromName || '').replace(/[<>\r\n"]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+      const from = displayName && address ? `${displayName} via Nupa <${address}>` : config.email.resendFrom;
       let response;
       try {
         response = await fetchImpl('https://api.resend.com/emails', {
@@ -67,10 +70,11 @@ export function createEmailService({ config, fetchImpl = fetch, clock = Date.now
             ...(dedupeKey ? { 'Idempotency-Key': String(dedupeKey).slice(0, 256) } : {})
           },
           body: JSON.stringify({
-            from: config.email.resendFrom,
+            from,
             to: [to],
             subject,
             text,
+            ...(replyTo ? { reply_to: [replyTo] } : {}),
             ...(html ? { html } : {}),
             ...(attachments?.length ? { attachments } : {})
           })
@@ -131,8 +135,8 @@ export function createEmailService({ config, fetchImpl = fetch, clock = Date.now
     return result?.created === false ? { id, queued: false } : { id, queued: true };
   }
 
-  async function send({ to, subject, text, html = null, attachments = null, dedupeKey = null }) {
-    return deliver({ to, subject, text, html, attachments, dedupeKey });
+  async function send({ to, subject, text, html = null, attachments = null, dedupeKey = null, replyTo = null, fromName = null }) {
+    return deliver({ to, subject, text, html, attachments, dedupeKey, replyTo, fromName });
   }
 
   async function processQueued({ db, limit = 10, now = Date.now() }) {

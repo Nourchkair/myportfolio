@@ -105,7 +105,7 @@ export function registerContactRoutes(router, { db, config, crm, clientKey, emai
       }
       const result = await handler({ owner, body: crmBody });
       if (queueEmail && result.status === 'done' && !result.duplicate
-        && ctx?.waitUntil && email && config.appEnv !== 'production') {
+        && ctx?.waitUntil && email) {
         ctx.waitUntil(email.processQueued({ db }).catch(() => {}));
       }
       return json(result, result.status === 'pending' ? 202 : 200);

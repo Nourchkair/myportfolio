@@ -647,6 +647,12 @@ try {
     'A late tool update must not overwrite a visitor correction');
   await page.locator('#contactReceptionist').getByRole('button', { name: 'Continue' }).click();
   await visible(page.locator('#contactReceptionist input[name="organization"]'));
+  assert.equal(await page.locator('#contactReceptionist').getByRole('button', { name: 'Not now' }).count(), 0,
+    'The Let’s Chat form should not offer a dismiss action');
+  assert.equal(await page.locator('#contactReceptionist').getByRole('button', { name: 'Skip' }).count(), 0,
+    'The optional company field should advance with Continue and offer no separate Skip action');
+  await visible(page.locator('#contactReceptionist').getByRole('button', { name: 'Back' }));
+  await visible(page.locator('#contactReceptionist').getByRole('button', { name: 'Change time' }));
   await page.locator('#contactReceptionist input[name="organization"]').fill('Mock Booking Studio');
   await page.locator('#contactReceptionist').getByRole('button', { name: 'Confirm booking' }).click();
   await visible(page.getByText('Your meeting is confirmed.'));

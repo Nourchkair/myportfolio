@@ -4,7 +4,7 @@ import { readNotificationPreferences } from '../../services/receptionist-policy.
 import { decryptRecoveryCode } from '../../services/appointment-recovery-crypto.js';
 import { productionCapabilityEnabled } from '../../controls/receptionist-capabilities.js';
 import { isContactErasureSuppressed } from '../../privacy/erasure.js';
-import { appointmentCancelled, appointmentConfirmation, appointmentRecoveryVerification, appointmentReminder, appointmentRescheduled, inquiryAcknowledgement } from './templates.js';
+import { appointmentCancelled, appointmentConfirmation, appointmentRecoveryVerification, appointmentReminder, appointmentRescheduled, inquiryAcknowledgement, internalAppointment, internalInquiry } from './templates.js';
 import { calendarAttachment } from './calendar-invite.js';
 
 export const INTERNAL = { inquiry_internal: 'inquiryNotice', booking_internal: 'bookingNotice', reschedule_internal: 'rescheduleNotice', cancel_internal: 'cancelNotice', daily_internal: 'dailySummary' };
@@ -83,6 +83,15 @@ export async function approvedMessage(db, config, job, now) {
   const contact = await db.getContact(contactId);
   if (!contact || (!internal && contact.email !== job.to_email)) return null;
   if (internal) {
+    const replyTo = isSingleAddress(contact.email) ? contact.email : null;
+    const fromName = contact.full_name || null;
+    if (job.kind === 'inquiry_internal' && inquiry) {
+      return { ...internalInquiry({ contact, inquiry }), replyTo, fromName };
+    }
+    const event = { booking_internal: 'confirmed', reschedule_internal: 'rescheduled', cancel_internal: 'cancelled' }[job.kind];
+    if (event && booking) {
+      return { ...internalAppointment({ contact, booking, event }), replyTo, fromName };
+    }
     const reference = job.appointment_id || job.inquiry_id || 'not available';
     return { subject: `Nupa — ${labels[job.kind]}`, text: `${labels[job.kind]}. Record reference: ${reference}. Open the private admin dashboard to review the record.` };
   }
@@ -108,7 +117,7 @@ export async function approvedMessage(db, config, job, now) {
     } : null,
     leadHours
   });
-  if (booking && ['appointment_confirmation', 'appointment_rescheduled', 'appointment_cancelled'].includes(job.kind)) {
+  if (booking && ['appointment_confirmation', 'appointment_rescheduled', 'appointment_cancelled'].includes(job.kind) && !config.google?.calendarInvitesEnabled) {
     const cancelled = job.kind === 'appointment_cancelled';
     template.attachments = calendarAttachment({
       id: booking.id, revision: booking.revision,

@@ -501,7 +501,6 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     const actions = document.createElement('div');
     actions.className = 'ainour-receptionist-actions';
     if (index > 0) actions.appendChild(button(say('Back', 'Retour'), 'booking-back'));
-    if (fieldName === 'organization') actions.appendChild(button(say('Skip', 'Passer'), 'booking-next'));
     const last = index === BOOKING_STEPS.length - 1;
     const submit = document.createElement('button');
     submit.type = last ? 'submit' : 'button';
@@ -514,7 +513,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       submit.dataset.receptionist = 'booking-next';
       submit.disabled = busy;
     }
-    actions.append(submit, button(say('Change time', 'Changer l’heure'), 'back-to-slots'), button(say('Not now', 'Pas maintenant'), 'dismiss'));
+    actions.append(submit, button(say('Change time', 'Changer l’heure'), 'back-to-slots'));
     form.appendChild(actions);
     section.appendChild(form);
     if (focusGuidedField) {
@@ -773,7 +772,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     addButtonRow(section,
       button(confirmLabel, 'confirm', 'primary', remaining <= 0),
       button(current.action === 'inquiry' ? say('Edit details', 'Modifier les détails') : current.action === 'cancel' ? say('Back to appointment', 'Retour au rendez-vous') : say('Edit time', 'Modifier l’heure'), 'edit-review'),
-      button(say('Dismiss', 'Fermer'), 'dismiss', 'secondary'));
+      current.action === 'booking' ? null : button(say('Dismiss', 'Fermer'), 'dismiss', 'secondary'));
   }
 
   function renderResumeReview(section) {

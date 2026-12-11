@@ -62,20 +62,44 @@ export function inquiryAcknowledgement({ contact, inquiry }) {
 }
 
 export function internalInquiry({ contact, inquiry }) {
+  const name = cleanLine(contact.full_name, 120);
+  const email = cleanLine(contact.email, 254);
+  const organization = cleanLine(contact.organization, 160);
+  const inquiryType = cleanLine(inquiry.inquiry_type, 40);
+  const summary = cleanLine(inquiry.summary, 1200);
+  const submitted = inquiry.created_at ? when(inquiry.created_at, 'America/Toronto') : '';
+  const rows = [
+    ['Name', name],
+    ['Email', email],
+    ...(organization ? [['Company or organization', organization]] : []),
+    ['Category', inquiryType],
+    ...(submitted ? [['Submitted', submitted]] : []),
+    ['Message', summary],
+    ['Inquiry reference', inquiry.id]
+  ];
   return {
-    subject: `Nupa — new ${cleanLine(inquiry.inquiry_type, 40)} inquiry`,
+    subject: `Nupa — new ${inquiryType || 'professional'} inquiry from ${name || email}`,
     text: plain([
       'New inquiry recorded by Nupa.',
       '',
-      `Inquiry: ${inquiry.id}`,
+      `Name: ${name}`,
+      `Email: ${email}`,
+      ...(organization ? [`Company or organization: ${organization}`] : []),
+      `Category: ${inquiryType}`,
+      ...(submitted ? [`Submitted: ${submitted}`] : []),
       '',
-      'Open the private admin dashboard and look up this reference. Visitor contact details and message content are intentionally omitted.'
+      'Message:',
+      summary,
+      '',
+      `Inquiry reference: ${inquiry.id}`,
+      '',
+      `Reply directly to this email to respond to ${name || email}.`
     ]),
     html: layout({
       heading: 'New inquiry',
-      intro: 'Nupa recorded a new inquiry for review.',
-      rows: [['Inquiry reference', inquiry.id]],
-      footer: ['Open the private admin dashboard to review. Visitor contact details and message content are intentionally omitted.']
+      intro: `Nupa recorded a new ${inquiryType || 'professional'} inquiry for review.`,
+      rows,
+      footer: [`Reply directly to this email to respond to ${name || email}.`, 'The private admin dashboard contains the full record and follow-up controls.']
     })
   };
 }
@@ -205,18 +229,34 @@ export function appointmentRecoveryVerification({ code, locale = 'en' }) {
 }
 
 export function internalAppointment({ contact, booking, event }) {
+  const name = cleanLine(contact.full_name, 120);
+  const email = cleanLine(contact.email, 254);
+  const organization = cleanLine(contact.organization, 160);
+  const start = booking.start_utc ? when(booking.start_utc, booking.timezone) : '';
   return {
-    subject: `Nupa — appointment ${event}`,
+    subject: `Nupa — appointment ${event}: ${name || email}`,
     text: plain([
       `Appointment ${event}.`,
       '',
-      `Appointment: ${booking.id}`
+      `Name: ${name}`,
+      `Email: ${email}`,
+      ...(organization ? [`Company or organization: ${organization}`] : []),
+      ...(start ? [`Meeting time: ${start} (${booking.timezone || 'America/Toronto'})`] : []),
+      `Appointment reference: ${booking.id}`,
+      '',
+      `Reply directly to this email to respond to ${name || email}.`
     ]),
     html: layout({
       heading: `Appointment ${event}`,
-      intro: 'An appointment changed in Nupa.',
-      rows: [['Appointment reference', booking.id]],
-      footer: ['Open the private admin dashboard to review. Visitor contact details and meeting links are intentionally omitted.']
+      intro: `The appointment with ${name || email} is ${event}.`,
+      rows: [
+        ['Name', name],
+        ['Email', email],
+        ...(organization ? [['Company or organization', organization]] : []),
+        ...(start ? [['Meeting time', `${start} (${booking.timezone || 'America/Toronto'})`]] : []),
+        ['Appointment reference', booking.id]
+      ],
+      footer: [`Reply directly to this email to respond to ${name || email}.`, 'The private admin dashboard contains the full record.']
     })
   };
 }

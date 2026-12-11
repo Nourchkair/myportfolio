@@ -15,6 +15,17 @@ const TOKEN = /^[a-f0-9]{64}$/;
 const CONFIRMATION_TTL_MS = 5 * 60_000;
 const iso = (time) => new Date(time).toISOString();
 const meetLink = (value) => typeof value === 'string' && /^https:\/\/meet\.google\.com\/[a-z0-9-]+$/.test(value) ? value : null;
+function bookingEventContent(details = {}) {
+  const fullName = typeof details?.fullName === 'string' ? details.fullName.trim().slice(0, 120) : '';
+  const organization = typeof details?.organization === 'string' ? details.organization.trim().slice(0, 160) : '';
+  const email = typeof details?.email === 'string' ? details.email.trim() : '';
+  return {
+    summary: fullName ? `Meeting with ${fullName}` : 'Meeting with a visitor',
+    description: organization ? `Company or organization: ${organization}` : 'Booked through Nupa',
+    attendees: email ? [email] : []
+  };
+}
+
 const confirmationDigest = (details, policy) => sha256Hex(JSON.stringify([details, ...(details.startUtc === undefined ? [] : [policy.timezone, policy.meet, policy.durationMinutes, policy.weekdays, policy.opens, policy.closes, policy.noticeHours, policy.bufferMinutes, policy.horizonDays, policy.bookingSuspended, policy.unavailableDates, policy.vacationPeriods, policy.scheduleExceptions])]));
 
 function text(value, max) {
@@ -222,8 +233,10 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
 
     if (op.action === 'booking' && !located.found) {
       try {
+        let pendingDetails = {};
+        try { pendingDetails = JSON.parse(op.booking_details || '{}'); } catch {}
         await google.calendar.createEvent({
-          id: eventId, summary: 'Nupa appointment', start: iso(Number(op.start_utc)), end: iso(Number(op.end_utc)),
+          id: eventId, ...bookingEventContent(pendingDetails), start: iso(Number(op.start_utc)), end: iso(Number(op.end_utc)),
           timeZone: op.calendar_timezone || policy.timezone, withMeet: Boolean(op.meet_required)
         });
       } catch {
@@ -241,7 +254,7 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
 
     if (op.action === 'cancel') {
       if (located.found && located.event?.status !== 'cancelled') {
-        try { await google.calendar.cancel(eventId, { strict: true }); } catch {}
+        try { await google.calendar.cancel(eventId, { strict: true, sendUpdates: config.google?.calendarInvitesEnabled ? 'all' : 'none' }); } catch {}
         try { located = await find(); } catch { return { operation: operationSummary(await store.getOperation(op.id)), result: { status: 'pending', reason: 'calendar_unavailable' } }; }
       }
       if (located.found && located.event?.status !== 'cancelled') return { operation: operationSummary(await store.getOperation(op.id)), result: { status: 'pending', reason: 'calendar_event_still_active' } };
@@ -254,7 +267,7 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
         const original = booking && Date.parse(located.event?.start?.dateTime || located.event?.start?.date) === Number(booking.start_utc)
           && Date.parse(located.event?.end?.dateTime || located.event?.end?.date) === Number(booking.end_utc);
         if (original) {
-          try { await google.calendar.reschedule(eventId, iso(expectedStart), iso(expectedEnd), op.calendar_timezone || policy.timezone); } catch {}
+          try { await google.calendar.reschedule(eventId, iso(expectedStart), iso(expectedEnd), op.calendar_timezone || policy.timezone, { sendUpdates: config.google?.calendarInvitesEnabled ? 'all' : 'none' }); } catch {}
           try { located = await find(); } catch { return { operation: operationSummary(await store.getOperation(op.id)), result: { status: 'pending', reason: 'calendar_unavailable' } }; }
         }
       }
@@ -399,7 +412,7 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
         if (finalBlocks.some((b) => b.startUtc < end + buffer && b.endUtc > start - buffer)) throw conflict('That time is no longer available');
         if ((await store.touchApplying(op.id, clock())).meta.changes !== 1) return result(await store.getOperation(op.id));
         calendarWriteStarted = true;
-        const event = await google.calendar.createEvent({ id: eventId, summary: 'Nupa appointment', start: iso(start), end: iso(end), timeZone: policy.timezone, withMeet: policy.meet });
+        const event = await google.calendar.createEvent({ id: eventId, ...bookingEventContent(details), start: iso(start), end: iso(end), timeZone: policy.timezone, withMeet: policy.meet });
         meet = meetLink(event?.meetLink);
         if (event?.id !== eventId || Date.parse(event.start?.dateTime) !== start || Date.parse(event.end?.dateTime) !== end || (policy.meet && (!meet || event.conferenceStatus === 'pending'))) throw new Error();
       } else if (action === 'reschedule') {
@@ -408,13 +421,13 @@ export function createCrmService({ db, config, google, clock = Date.now }) {
         if (finalBlocks.some((b) => b.startUtc < end + buffer && b.endUtc > start - buffer)) throw conflict('That time is no longer available');
         if ((await store.touchApplying(op.id, clock())).meta.changes !== 1) return result(await store.getOperation(op.id));
         calendarWriteStarted = true;
-        const event = await google.calendar.reschedule(eventId, iso(start), iso(end), policy.timezone);
+        const event = await google.calendar.reschedule(eventId, iso(start), iso(end), policy.timezone, { sendUpdates: config.google?.calendarInvitesEnabled ? 'all' : 'none' });
         if (event?.id !== eventId || Date.parse(event.start?.dateTime) !== start || Date.parse(event.end?.dateTime) !== end) throw new Error();
       } else {
         if ((await store.setEventId(op.id, eventId, policy.timezone, Boolean(booking?.meet_link), clock())).meta.changes !== 1) return result(await store.getOperation(op.id));
         if ((await store.touchApplying(op.id, clock())).meta.changes !== 1) return result(await store.getOperation(op.id));
         calendarWriteStarted = true;
-        if (await google.calendar.cancel(eventId, { strict: true }) !== true) throw new Error();
+        if (await google.calendar.cancel(eventId, { strict: true, sendUpdates: config.google?.calendarInvitesEnabled ? 'all' : 'none' }) !== true) throw new Error();
       }
       const bookingContact = action === 'booking'
         ? { id: operationContactId, owner_hash: owner, email: details.email }
