@@ -97,6 +97,7 @@ export function mountContactReceptionist() {
   let opening = false;
   let dismissed = false;
   let defaultOpened = false;
+  let messageSource = () => [];
   try {
     ownerToken = sessionStorage.getItem(OWNER_KEY) || '';
     sessionId = sessionStorage.getItem(SESSION_KEY) || '';
@@ -179,7 +180,7 @@ export function mountContactReceptionist() {
     api: receptionistApi,
     getSessionId: () => sessionId,
     getLocale: getSiteLocale,
-    getMessages: () => [],
+    getMessages: () => messageSource(),
     idFactory,
     storageKey: TASK_KEY,
     idPrefix: 'contactReceptionist',
@@ -289,6 +290,9 @@ export function mountContactReceptionist() {
 
   window.NourContact = {
     open: openFromAssistant,
+    setMessageSource(source) {
+      messageSource = typeof source === 'function' ? source : () => [];
+    },
     applyBookingField,
     showAvailability,
     selectMeetingSlot,

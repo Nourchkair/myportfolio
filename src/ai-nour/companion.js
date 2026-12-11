@@ -3427,6 +3427,7 @@ async function openContactWorkflow(action) {
   const status = window.NourOS;
   if (!contact?.open || !status?.navigateTo) return false;
   if (receptionistUi?.isBusy?.() !== true) receptionistUi?.dismiss();
+  contact.setMessageSource?.(() => state.messages);
   await status.navigateTo('contact');
   return await contact.open(action.workflow, action.prefill || null) === true;
 }
