@@ -251,7 +251,7 @@ export function presentationNextSteps(locale, interested) {
 
 export function presentationContactChoice(message) {
   const text = String(message || '').trim().toLowerCase().replace(/[.!?]+$/, '');
-  if (/^(?:a (?:quick )?call|a meeting|(?:book|schedule) (?:a )?(?:quick )?call|un (?:court )?appel|une rencontre|un rendez-vous)(?:,? (?:please|s’il vous plaît|svp))?$/.test(text)) return 'booking';
+  if (/^(?:a (?:quick|short|brief) call|a meeting|(?:book|schedule) (?:a )?(?:quick|short|brief) call|un (?:court )?appel|une rencontre|un rendez-vous)(?:,? (?:please|s’il vous plaît|svp))?$/.test(text)) return 'booking';
   if (/^(?:an inquiry|a message|send (?:him )?a message|un message|une demande|envoyez-lui un message)(?:,? (?:please|s’il vous plaît|svp))?$/.test(text)) return 'inquiry';
   return null;
 }

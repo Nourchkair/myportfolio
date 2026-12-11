@@ -1,6 +1,6 @@
 import { localizedJourney, localizedProjects } from '../i18n/content.js';
 import { LINKEDIN_URL } from '../data/profile.js';
-import { presentationCheckIn, presentationOpening, presentationSummary } from './presentation-copy.js?v=9';
+import { presentationCheckIn, presentationOpening, presentationSummary } from './presentation-copy.js?v=10';
 import { presentationProjectUse } from './project-fit.js?v=3';
 
 const flatten = (value) => (Array.isArray(value) ? value : [value]).filter(Boolean).join(' ');

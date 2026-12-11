@@ -2,7 +2,7 @@ function normalized(text) {
   return String(text || '').toLocaleLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2018\u2019\u02bc]/g, "'").replace(/\s+/g, ' ').trim();
 }
 
-const BOOKING = /\b(book|schedule|set up|arrange|have|request)\s+(?:a\s+)?(?:meeting|call|appointment|time)\b|\bmeet(?:ing)?\s+with\s+(?:nour|him)\b|\bcalendar\s+(?:a\s+)?(?:meeting|call)\b|\b(?:availability|available times|available slots)\s+(?:to|for)\s+(?:meet|talk|a meeting)\b|\bwhen can i meet\b|\b(prendre|planifier|fixer|organiser|reserver)\s+(?:un\s+)?(?:rendez-vous|appel|rencontre)\b|\brencontrer\s+nour\b|\bdisponibilites?\b/i;
+const BOOKING = /\b(book|schedule|set up|arrange|have|request)\s+(?:a\s+)?(?:(?:quick|short|brief|introductory|discovery|20[- ]minute)\s+)?(?:meeting|call|appointment|time)\b|\bmeet(?:ing)?\s+with\s+(?:nour|him)\b|\bcalendar\s+(?:a\s+)?(?:meeting|call)\b|\b(?:availability|available times|available slots)\s+(?:to|for)\s+(?:meet|talk|a meeting)\b|\bwhen can i meet\b|\b(prendre|planifier|fixer|organiser|reserver)\s+(?:un\s+)?(?:court\s+)?(?:rendez-vous|appel|rencontre)\b|\brencontrer\s+nour\b|\bdisponibilites?\b/i;
 const MANAGEMENT = /\b(reschedule|re-?schedule|move|cancel|change)\s+(?:my\s+)?(?:meeting|appointment|booking|time)\b|\b(my\s+)?appointment\s+(?:is|was)\s+already\s+booked\b|\b(check|review|manage)\s+my\s+(?:meeting|appointment|booking)\b|\b(deplacer|reporter|annuler|modifier|gerer|consulter)\s+(?:mon|ma|mes|le|la|les)?\s*(?:rendez-vous|appel|rencontre)\b|\bmon rendez-vous\s+(?:existant|deja reserve)\b/i;
 const CONTACT = [
   /\b(contact|reach out to|get in touch with|email|write to|talk to|speak with|discuss with)\s+(?:nour|him)\b/i,

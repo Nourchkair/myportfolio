@@ -19,7 +19,7 @@ import { createReplyWatchdog } from './reply-watchdog.js?v=1';
 import { readChatStream } from './chat-stream.js?v=1';
 import { planPortfolioEvidence } from './visual-evidence.js?v=5';
 import { createReceptionistController } from './receptionist-ui.js?v=8';
-import { classifyReceptionistIntent, isReceptionistDismissal } from './receptionist-ux.js?v=1';
+import { classifyReceptionistIntent, isReceptionistDismissal } from './receptionist-ux.js?v=2';
 import { createCompanionState, createInterfaceContext, createVoiceState } from './companion-state.js?v=2';
 import { base64FromInt16, base64ToInt16, MIC_TARGET_RATE, parseAudioFormat, resampleTo16k } from './live-audio-codec.js?v=1';
 import { usageDelta as computeUsageDelta, usageTotals } from './live-usage.js?v=1';
@@ -31,7 +31,7 @@ import { estimatePresentationDuration } from './presentation-estimates.js?v=2';
 import { clearPresentationContinuity, PRESENTATION_INTEREST_TAGS, readPresentationContinuity, writePresentationContinuity } from './presentation-continuity.js?v=3';
 import { presentationAudience, presentationBriefing, presentationContactChoice, presentationDeferred,
   presentationHandover, presentationHandoverDeferred, presentationHandoverReplies, presentationIntakeQuestion,
-  presentationNextSteps, presentationOpening, presentationReadyQuestion, presentationReadyReplies } from './presentation-copy.js?v=9';
+  presentationNextSteps, presentationOpening, presentationReadyQuestion, presentationReadyReplies } from './presentation-copy.js?v=10';
 import { setSiteLocale } from '../i18n/site-locale.js?v=6';
 import { executePortfolioAction } from './portfolio-actions.js';
 import { SECTION_ROUTES } from '../app/routes.js';
