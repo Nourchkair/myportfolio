@@ -390,9 +390,34 @@ export function registerSessionRoutes(router, services, { isAllowedOrigin }) {
       now,
       reason
     });
-    // Keep the active lease until the provider token expires. Closing the
-    // browser UI does not revoke the ephemeral Gemini token, so releasing the
-    // lease early would allow a second concurrent provider session.
+    // Once the token's new-session window has closed it cannot start another
+    // provider session. Release this lease if it is the only active lease for
+    // the owner, so stopping and restarting voice does not wait for the full
+    // token lifetime. If another tab still holds a lease, keep the conservative
+    // expiry.
+    if (body.reservationId) {
+      const token = await db.getLiveTokenReservation(body.reservationId).catch(() => null);
+      const newSessionClosed = token?.created_at
+        && now >= Number(token.created_at) + config.limits.liveTokenNewSessionTtlSeconds * 1000;
+      if (newSessionClosed) {
+        const active = await db.countLiveSessionLeases({ now, ownerHash }).catch(() => 1);
+        if (active <= 1) {
+          const released = await db.deleteLiveSessionLease(body.sessionId, body.reservationId).catch(() => false);
+          if (released) {
+            await db.logEvent({
+              level: 'info',
+              event: 'live.lease_released',
+              detail: { sessionId: body.sessionId, reservationId: body.reservationId, reason },
+              now
+            }).catch(() => {});
+          }
+        }
+      }
+    }
+    // Keep the active lease until the provider token expires when the
+    // new-session window is still open. Closing the browser UI does not revoke
+    // the ephemeral Gemini token, so releasing it early could allow a second
+    // concurrent provider session.
     return json({ ok: true, ...settled });
   });
 
