@@ -1,6 +1,6 @@
 import { localizedJourney, localizedProjects } from '../i18n/content.js';
 import { LINKEDIN_URL } from '../data/profile.js';
-import { presentationCheckIn, presentationOpening, presentationSummary } from './presentation-copy.js?v=8';
+import { presentationCheckIn, presentationOpening, presentationSummary } from './presentation-copy.js?v=9';
 import { presentationProjectUse } from './project-fit.js?v=3';
 
 const flatten = (value) => (Array.isArray(value) ? value : [value]).filter(Boolean).join(' ');
@@ -100,10 +100,45 @@ export function fullPortfolioPresentation(steps, { focus = '', caseStudyIds = []
 // Six check-ins at section boundaries: after the profile, the Journey, the
 // Selected Work overview, the first project, the second project and the
 // fourth project. Questions cover clarity, depth and pace, not just topic.
+export function leanPortfolioPresentation(steps, {
+  locale = 'en', interest = '', deepProjectIds = [], briefProjectIds = []
+} = {}) {
+  const byId = new Map((steps || []).map((step) => [step.id, step]));
+  const selected = [];
+  const seen = new Set();
+  const push = (step, extra = {}) => {
+    if (!step || seen.has(step.id)) return;
+    seen.add(step.id);
+    selected.push({ ...step, checkIn: false, ...extra });
+  };
+  push(byId.get('me:intro'));
+  const journeyCandidates = (steps || []).filter(({ section, id }) =>
+    section === 'journey' && id !== 'journey:education' && id !== 'journey:direction');
+  for (const step of prioritizePresentationSteps(journeyCandidates, interest).slice(0, 3)) push(step);
+  push(byId.get('selected-work'));
+  const deep = [...new Set(deepProjectIds)].filter((id) => byId.has(`project:${id}:what`)).slice(0, 2);
+  const brief = [...new Set(briefProjectIds)].filter((id) => !deep.includes(id) && byId.has(`project:${id}:what`)).slice(0, 3);
+  for (const id of deep) {
+    for (const suffix of ['what', 'contribution', 'value']) push(byId.get(`project:${id}:${suffix}`), { deepProject: true });
+  }
+  for (const id of brief) push(byId.get(`project:${id}:what`), { briefProject: true });
+  push(byId.get('journey:direction'));
+  push(byId.get('contact'));
+  const checkInIds = new Set();
+  const lastJourney = selected.filter(({ section }) => section === 'journey').at(-1);
+  if (lastJourney) checkInIds.add(lastJourney.id);
+  for (const id of deep.slice(0, 2)) {
+    const value = byId.get(`project:${id}:value`);
+    if (value) checkInIds.add(value.id);
+  }
+  for (const step of selected) step.checkIn = checkInIds.has(step.id);
+  return selected;
+}
+
 export function presentationCheckInFor(steps, index, locale, audience, focusKey = 'balanced') {
   const step = steps?.[index];
   const next = steps?.[index + 1];
-  if (!step || !next || step.section === next.section) return null;
+  if (!step || !next || step.section === next.section || step.checkIn === false) return null;
   const projectSections = [...new Set(steps.map(({ section }) => section)
     .filter((section) => section?.startsWith('project:')))];
   const stage = step.section === 'profile' ? 'profile'
@@ -290,9 +325,19 @@ export function portfolioStepPrompt(step, { locale = 'en', progress = 1, total =
   const language = locale === 'fr' ? 'French' : 'English';
   const replyHint = checkIn && checkInReplies.length
     ? ` The visitor can answer in their own words${locale === 'fr' ? '; these short choices are also available: ' : '; short choices are also available: '}${checkInReplies.join(', ')}.` : '';
+  const depth = step.briefProject
+    ? (locale === 'fr'
+      ? ' Mention this project in one short sentence and offer to open it. Do not deep-dive or list its workflow.'
+      : ' Mention this project in one short sentence and offer to open it. Do not deep-dive or list its workflow.')
+    : step.deepProject
+      ? (locale === 'fr'
+        ? ' Explain in plain language what the project is, the problem it solved, Nour’s specific contribution and the outcome. Avoid workflow-node jargon unless asked.'
+        : ' Explain in plain language what the project is, the problem it solved, Nour’s specific contribution and the outcome. Avoid workflow-node jargon unless asked.')
+      : '';
   return `[Portfolio presentation segment ${progress}/${total}: ${step.subject}]\n` +
-    `Speak in ${language}. Be direct, concise and clear. Speak as “I” for your own actions and questions; never refer to yourself as Nupa in third person. Tell the visitor why one or two verified details matter in at most 40 words after any opening and before the check-in. Speak about Nour in the third person. Paraphrase; do not read the page, repeat earlier facts, or add claims. Use a light, warm aside or a small human joke occasionally when it fits naturally; never force it, never joke at the visitor’s expense, and never let it replace a verified fact. ` +
+    `Speak in ${language}. Be direct, concise and clear. Speak as “I” for your own actions and questions; never refer to yourself as Nupa in third person. Tell the visitor why one or two verified details matter in at most 40 words after any opening and before the check-in. Speak about Nour in the third person. Paraphrase; do not read the page, do not repeat facts already said earlier in the tour, or add claims. Use a light, warm aside or a small human joke occasionally when it fits naturally; never force it, never joke at the visitor’s expense, and never let it replace a verified fact. ` +
     `${intakeSummary ? `Visitor context from the opening questions: ${intakeSummary}. Use it to choose examples and emphasis, but keep every section. ` : ''}` +
+    `${depth} ` +
     `${resume ? 'Resume the current segment from the unfinished point; do not repeat facts already delivered.'
       : opening ? `The first words of your reply must be this welcome. Then give one useful fact about the first subject: ${presentationOpening(locale)}`
         : 'Connect this segment naturally to the previous one.'} ` +

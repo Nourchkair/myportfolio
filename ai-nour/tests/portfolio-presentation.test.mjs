@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  createPortfolioPresentation, fullPortfolioPresentation, personalizePresentation, portfolioPresentationForScope, portfolioRecap,
+  createPortfolioPresentation, fullPortfolioPresentation, leanPortfolioPresentation, personalizePresentation, portfolioPresentationForScope, portfolioRecap,
   presentationCheckInFor, presentationCheckInCount, presentationControlFor, prioritizePresentationSteps, projectConnection, shortPortfolioPresentation
 } from '../../src/ai-nour/portfolio-presentation.js';
 import { presentationProjectPreferences, rankPresentationProjects } from '../../src/ai-nour/project-fit.js';
@@ -246,6 +246,29 @@ test('the full portfolio presentation keeps every section and personalizes order
   assert.equal(presentationControlFor('Skip to the next section.'), null);
   assert.equal(presentationControlFor('Passez à la section suivante.'), null);
   assert.equal(presentationControlFor('Next step.'), 'next');
+});
+
+test('lean tour keeps every section, two deep projects and three brief projects', () => {
+  const source = createPortfolioPresentation({ locale: 'en' });
+  const lean = leanPortfolioPresentation(source, {
+    locale: 'en',
+    deepProjectIds: ['acquisition', 'communications'],
+    briefProjectIds: ['knowledge', 'h2ops', 'safiy']
+  });
+  assert.ok(lean.some(({ id }) => id === 'me:intro'));
+  assert.ok(lean.some(({ section }) => section === 'journey'));
+  assert.ok(lean.some(({ id }) => id === 'selected-work'));
+  assert.ok(lean.some(({ id }) => id === 'contact'));
+  for (const id of ['acquisition', 'communications']) {
+    assert.equal(lean.filter((step) => step.projectId === id && step.deepProject).length, 3);
+  }
+  for (const id of ['knowledge', 'h2ops', 'safiy']) {
+    assert.equal(lean.filter((step) => step.projectId === id && step.briefProject).length, 1);
+  }
+  assert.ok(lean.length <= 18, `lean tour has ${lean.length} beats`);
+  assert.equal(presentationCheckInCount(lean, 'en', 'balanced', 'balanced'), 3);
+  const estimate = estimatePresentationDuration(lean, { checkIns: 3 });
+  assert.ok(estimate.maxSeconds / 60 <= 8, `estimate ${estimate.maxSeconds / 60} minutes`);
 });
 
 test('voice-duration estimates scale with the selected itinerary and handle empty plans', () => {

@@ -684,6 +684,8 @@ function clearHighlights() {
 
 function clearSpotlight() {
   if (spotlightElement) spotlightElement.classList.remove('ai-spotlight-target');
+  document.getElementById('projectFlowTip')?.classList.remove('ai-pres-tip-source');
+  if (dom?.tip) dom.tip.hidden = true;
   spotlightElement = null;
   spotlightId = null;
 }
@@ -1078,12 +1080,38 @@ function showCaption(text) {
   syncCaption();
 }
 
+function syncSpotlightTip() {
+  const tip = dom?.tip;
+  if (!tip) return;
+  const source = document.getElementById('projectFlowTip');
+  const target = spotlightId?.startsWith('flow-node:') ? resolveElement(effectiveId(spotlightId)) : null;
+  if (!source || !target || source.hidden || !source.textContent.trim() ||
+      !presentation.active || presentation.paused || !targetIsVisible(target)) {
+    tip.hidden = true;
+    source?.classList.remove('ai-pres-tip-source');
+    return;
+  }
+  tip.innerHTML = source.innerHTML;
+  source.classList.add('ai-pres-tip-source');
+  tip.hidden = false;
+  const rect = target.getBoundingClientRect();
+  const box = tip.getBoundingClientRect();
+  const left = clamp(rect.left + rect.width / 2 - box.width / 2, 10, Math.max(10, innerWidth - box.width - 10));
+  let top = rect.top - box.height - 12;
+  if (top < 10) top = Math.min(innerHeight - box.height - 10, rect.bottom + 12);
+  tip.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
+}
+
 function syncDim() {
   if (!dom?.dim) return;
   const rect = presentation.active && !presentation.paused ? focusedRect() : null;
   dom.dim.hidden = !rect;
-  if (!rect) return;
-  const pad = 12;
+  if (!rect) {
+    if (dom.tip) dom.tip.hidden = true;
+    document.getElementById('projectFlowTip')?.classList.remove('ai-pres-tip-source');
+    return;
+  }
+  const pad = 2;
   const left = clamp(rect.left - pad, 0, innerWidth);
   const top = clamp(rect.top - pad, 0, innerHeight);
   const right = clamp(rect.right + pad, 0, innerWidth);
@@ -1095,7 +1123,7 @@ function syncDim() {
   set(dom.dimPanels.bottom, { left: '0px', top: `${bottom}px`, width: `${innerWidth}px`, height: `${Math.max(0, innerHeight - bottom)}px` });
   set(dom.dimPanels.left, { left: '0px', top: `${top}px`, width: `${left}px`, height: `${height}px` });
   set(dom.dimPanels.right, { left: `${right}px`, top: `${top}px`, width: `${Math.max(0, innerWidth - right)}px`, height: `${height}px` });
-  set(dom.dimRing, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
+  syncSpotlightTip();
 }
 
 async function applyHover(action) {
@@ -1525,12 +1553,12 @@ function ensureDom() {
       <span class="ai-pres-dim-panel" data-side="bottom"></span>
       <span class="ai-pres-dim-panel" data-side="left"></span>
       <span class="ai-pres-dim-panel" data-side="right"></span>
-      <span class="ai-pres-dim-ring"></span>
-    </div>
+      </div>
     <svg class="ai-pres-connectors" aria-hidden="true"></svg>
     <div class="ai-pres-cursor" aria-hidden="true" hidden><span class="ai-pres-pointer" aria-hidden="true"></span></div>
     <div class="ai-pres-caption" role="status" aria-live="polite" hidden><span class="ai-pres-caption-kicker">Nupa</span><span class="ai-pres-caption-text"></span></div>
-    <div class="ai-pres-tooltip" role="status" aria-live="polite" hidden></div>`;
+    <div class="ai-pres-tooltip" role="status" aria-live="polite" hidden></div>
+    <div class="ai-pres-tip" role="status" aria-live="polite" hidden></div>`;
   document.body.appendChild(layer);
   dom = {
     layer,
@@ -1541,12 +1569,12 @@ function ensureDom() {
       left: layer.querySelector('.ai-pres-dim-panel[data-side="left"]'),
       right: layer.querySelector('.ai-pres-dim-panel[data-side="right"]')
     },
-    dimRing: layer.querySelector('.ai-pres-dim-ring'),
     connectors: layer.querySelector('.ai-pres-connectors'),
     cursor: layer.querySelector('.ai-pres-cursor'),
     caption: layer.querySelector('.ai-pres-caption'),
     captionText: layer.querySelector('.ai-pres-caption-text'),
-    tooltip: layer.querySelector('.ai-pres-tooltip')
+    tooltip: layer.querySelector('.ai-pres-tooltip'),
+    tip: layer.querySelector('.ai-pres-tip')
   };
   const refresh = () => scheduleSync();
   addEventListener('scroll', refresh, { capture: true, passive: true });

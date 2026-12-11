@@ -37,6 +37,7 @@ try {
   await mkdir(output, { recursive: true });
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await context.addInitScript(() => {
+    window.__NUPA_FULL_TOUR__ = true;
     document.addEventListener('securitypolicyviolation', (event) => {
       window.__nourCspViolations ||= [];
       window.__nourCspViolations.push({
@@ -785,11 +786,12 @@ try {
   await visible(dock.getByText(/Tour paused/));
   sendFrame({ serverContent: { turnComplete: true } });
 
+  const routeBeforeActiveTourTool = await page.evaluate(() => window.NourOS?.getStatus().route);
   toolAcknowledged = Promise.withResolvers();
   sendFrame({ toolCall: { functionCalls: [{ id: 'mock-tool', name: 'presentPortfolio', args: { scope: 'all' } }] } });
   await withTimeout(toolAcknowledged.promise, 'Gateway did not receive the tool response');
-  await wait(() => window.NourOS?.getStatus().route === '/me');
-  await pause.click();
+  assert.equal(await page.evaluate(() => window.NourOS?.getStatus().route), routeBeforeActiveTourTool,
+    'A portfolio tool call during an active tour must not restart or replace it');
   await dockState('presentation', 'paused');
   assert.equal(await resume.getAttribute('aria-label'), 'Resume presentation');
   assert.equal(await page.evaluate(() => window.testMicTracks.at(-1).readyState), 'live');
@@ -800,7 +802,7 @@ try {
   await withTimeout(resumeBusy.promise, 'Mock gateway did not report a busy turn');
   await visible(dock.getByText('Resume pending…'));
   assert.notEqual(await dock.getAttribute('data-state'), 'processing');
-  assert.match(await withTimeout(resumeReceived.promise, 'Gateway did not receive the resume prompt'), /^\[Portfolio presentation segment 1\/\d+:/);
+  assert.match(await withTimeout(resumeReceived.promise, 'Gateway did not receive the resume prompt'), /^\[Portfolio presentation segment \d+\/\d+:/);
   await dockState('state', 'processing');
   const audio = Buffer.alloc(24_000 * 2).toString('base64');
   const outputFrame = { serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: audio } }] } } };

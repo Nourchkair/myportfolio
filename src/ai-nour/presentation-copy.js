@@ -214,6 +214,32 @@ export function presentationIntakeQuestion(stage, locale, audience, focusKey = '
   };
 }
 
+
+export function presentationHandover(locale, pending = []) {
+  const fr = locale === 'fr';
+  const list = pending.filter(Boolean).slice(0, 3);
+  const skipped = list.length
+    ? (fr
+      ? `Nous n’avons pas couvert ${list.join(', ')}. Vous pouvez y revenir plus tard. `
+      : `We didn’t cover ${list.join(', ')}. You can come back to them later. `)
+    : '';
+  return skipped + (fr
+    ? 'Pour la suite, je peux ouvrir le calendrier de Nour pour un court appel, ou le formulaire pour lui laisser un message. Que préférez-vous?'
+    : 'For the next step, I can open Nour’s calendar for a short call, or the form to leave him a message. Which would you prefer?');
+}
+
+export function presentationHandoverReplies(locale) {
+  return locale === 'fr'
+    ? ['Couvrir les parties manquantes', 'Réserver un appel', 'Laisser un message', 'Pas maintenant']
+    : ['Cover skipped parts', 'Book a call', 'Leave a message', 'Not now'];
+}
+
+export function presentationHandoverDeferred(locale) {
+  return locale === 'fr'
+    ? 'Pas de problème. Je laisse Contact ici si vous voulez y revenir plus tard.'
+    : 'No problem. I’ll leave Contact here if you want to come back to it later.';
+}
+
 export function presentationNextSteps(locale, interested) {
   if (interested) return locale === 'fr'
     ? 'Si vous souhaitez en parler avec Nour, je peux ouvrir le formulaire pour demander un court appel ou préparer un message à lui transmettre. Quelle option vous conviendrait?'

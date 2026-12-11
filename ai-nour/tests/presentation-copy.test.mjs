@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   presentationBriefing,
   presentationDeferred,
+  presentationHandover,
+  presentationHandoverReplies,
   presentationOpening,
   presentationReadyQuestion,
   presentationReadyReplies
@@ -18,6 +20,16 @@ test('the tour briefing explains the experience before asking for confirmation',
     assert.equal(presentationReadyReplies(locale).length, 3);
     assert.match(presentationDeferred(locale), locale === 'fr' ? /Pas de problème/ : /No worries/);
   }
+});
+
+test('the terminal handover preserves skipped sections and always offers intake', () => {
+  const en = presentationHandover('en', ['Customer Acquisition', 'Safiy-Agent']);
+  assert.match(en, /We didn’t cover Customer Acquisition, Safiy-Agent/);
+  assert.match(en, /short call|message/);
+  assert.deepEqual(presentationHandoverReplies('en'), ['Cover skipped parts', 'Book a call', 'Leave a message', 'Not now']);
+  const fr = presentationHandover('fr', ['Customer Acquisition']);
+  assert.match(fr, /Nous n’avons pas couvert/);
+  assert.match(fr, /appel|message/);
 });
 
 test('the tour copy speaks as I, not as Nupa in the third person', () => {

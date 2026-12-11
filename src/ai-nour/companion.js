@@ -23,15 +23,15 @@ import { classifyReceptionistIntent, isReceptionistDismissal } from './reception
 import { createCompanionState, createInterfaceContext, createVoiceState } from './companion-state.js?v=2';
 import { base64FromInt16, base64ToInt16, MIC_TARGET_RATE, parseAudioFormat, resampleTo16k } from './live-audio-codec.js?v=1';
 import { usageDelta as computeUsageDelta, usageTotals } from './live-usage.js?v=1';
-import { createPortfolioPresentation, fullPortfolioPresentation, portfolioStepPrompt, presentationCheckInFor,
+import { createPortfolioPresentation, fullPortfolioPresentation, leanPortfolioPresentation, portfolioStepPrompt, presentationCheckInFor,
   presentationControlFor, prioritizePresentationSteps, personalizePresentation, portfolioRecap, projectConnection,
-  portfolioPresentationForScope, presentationCheckInCount } from './portfolio-presentation.js?v=16';
+  portfolioPresentationForScope, presentationCheckInCount } from './portfolio-presentation.js?v=18';
 import { presentationProjectPreferences } from './project-fit.js?v=3';
 import { estimatePresentationDuration } from './presentation-estimates.js?v=2';
 import { clearPresentationContinuity, PRESENTATION_INTEREST_TAGS, readPresentationContinuity, writePresentationContinuity } from './presentation-continuity.js?v=3';
 import { presentationAudience, presentationBriefing, presentationContactChoice, presentationDeferred,
-  presentationIntakeQuestion, presentationNextSteps, presentationOpening, presentationReadyQuestion,
-  presentationReadyReplies } from './presentation-copy.js?v=8';
+  presentationHandover, presentationHandoverDeferred, presentationHandoverReplies, presentationIntakeQuestion,
+  presentationNextSteps, presentationOpening, presentationReadyQuestion, presentationReadyReplies } from './presentation-copy.js?v=9';
 import { setSiteLocale } from '../i18n/site-locale.js?v=6';
 import { executePortfolioAction } from './portfolio-actions.js';
 import { SECTION_ROUTES } from '../app/routes.js';
@@ -242,7 +242,7 @@ function mountCss() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=62', import.meta.url).href;
+  link.href = new URL('./companion.css?v=63', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
@@ -2619,14 +2619,10 @@ async function openPresentationChooser(entry = state.presentationEntry) {
 function updatePresentationEstimate() {
   if (!els.presentationEstimate || !els.presentationFocus) return;
   const focus = PRESENTATION_FOCUS[els.presentationFocus.value] || PRESENTATION_FOCUS.balanced;
-  const sourceSteps = createPortfolioPresentation({ locale: state.locale, scope: 'all' });
   const recentInterest = state.messages.filter(({ role }) => role === 'user').slice(-3).reverse()
     .map(({ content }) => content).join(' ');
   const combinedInterest = `${focus.text} ${recentInterest}`.trim();
-  const preferences = presentationProjectPreferences(combinedInterest);
-  const steps = fullPortfolioPresentation(sourceSteps, {
-    focus: combinedInterest, caseStudyIds: preferences.projectIds, excludedProjectIds: preferences.excludedProjectIds
-  });
+  const { steps } = buildTourPlanSteps(state.locale, combinedInterest);
   const checkIns = presentationCheckInCount(steps, state.locale,
     presentationAudience(combinedInterest), els.presentationFocus.value || 'balanced');
   const { minSeconds, maxSeconds } = estimatePresentationDuration(steps, { checkIns });
@@ -2722,15 +2718,30 @@ function collectIntakeSignals(answer) {
   }
 }
 
+const TOUR_PROJECT_FALLBACK = ['acquisition', 'communications', 'knowledge', 'h2ops', 'safiy'];
+
+function tourProjectSlate(interest = '') {
+  const preferences = presentationProjectPreferences(interest);
+  const excluded = new Set(preferences.excludedProjectIds);
+  const order = [...preferences.projectIds, ...TOUR_PROJECT_FALLBACK]
+    .filter((id, index, list) => list.indexOf(id) === index && !excluded.has(id));
+  return {
+    deepProjectIds: order.slice(0, 2),
+    briefProjectIds: order.slice(2, 5),
+    excludedProjectIds: [...excluded]
+  };
+}
+
+function buildTourPlanSteps(locale, interest = '') {
+  const slate = tourProjectSlate(interest);
+  const source = createPortfolioPresentation({ locale, scope: 'all', interest });
+  const steps = leanPortfolioPresentation(source, { locale, interest, ...slate });
+  return { source, steps, slate };
+}
+
 function presentationDurationLabel(intake) {
   const focus = [intake.focus, ...intake.answers].filter(Boolean).join(' ');
-  const sourceSteps = createPortfolioPresentation({ locale: intake.locale, scope: 'all' });
-  const preferences = presentationProjectPreferences(focus);
-  const steps = fullPortfolioPresentation(sourceSteps, {
-    focus,
-    caseStudyIds: preferences.projectIds,
-    excludedProjectIds: preferences.excludedProjectIds
-  });
+  const { steps } = buildTourPlanSteps(intake.locale, focus);
   const audience = intake.audience || intake.focusAudience || presentationAudience(focus);
   const checkIns = presentationCheckInCount(steps, intake.locale, audience, intake.focusKey);
   const { minSeconds, maxSeconds } = estimatePresentationDuration(steps, { checkIns });
@@ -3140,7 +3151,16 @@ async function sendMessage(event, options = {}) {
       return;
     }
   }
-  if (showUser && state.presentationContactOffered) {
+  if (showUser && state.presentationContactOffered === 'handover') {
+    const choice = tourHandoverChoice(message);
+    if (choice && await handleTourHandoverChoice(choice)) {
+      if (draft !== null && els.input.value === draft) els.input.value = '';
+      resizeComposer();
+      updatePill();
+      return;
+    }
+  }
+  if (showUser && state.presentationContactOffered && state.presentationContactOffered !== 'handover') {
     const offered = state.presentationContactOffered;
     state.presentationContactOffered = false;
     const workflow = offered === 'choices' ? presentationContactChoice(message) : null;
@@ -3448,6 +3468,29 @@ async function runActions(actions) {
         applied.push({ ...action, skipped: true, reason: 'intake_active' });
         continue;
       }
+      const activeTour = voice.portfolioTour;
+      if (activeTour && state.presentation.active) {
+        const scope = String(action.scope || '');
+        const projectId = scope.startsWith('project:') ? scope.slice(8) : null;
+        if (!projectId || !PROJECT_BY_ID[projectId]) {
+          applied.push({ ...action, skipped: true, reason: 'tour_active' });
+          continue;
+        }
+        activeTour.visitedProjectIds?.add(projectId);
+        const currentStep = activeTour.steps[activeTour.index];
+        if (currentStep) activeTour.presented.add(currentStep.id);
+        if (activeTour.index < activeTour.steps.length - 1) activeTour.index += 1;
+        activeTour.phase = 'branch';
+        activeTour.waitingForCheckIn = false;
+        activeTour.checkInReady = false;
+        voice.autoPresentation = false;
+        state.presentation = { ...state.presentation, paused: true };
+        await window.NourOS?.applyPresentationAction?.({ type: 'presentationPause' });
+        const opened = await window.NourOS?.openProject?.(projectId);
+        if (opened === false) { failed = true; break; }
+        applied.push({ ...action, branched: true, projectId });
+        continue;
+      }
       const started = await startPortfolioPresentation(action.scope || 'all', {
         toolInitiated: action.toolInitiated === true, startNodeId: action.startNodeId
       });
@@ -3602,12 +3645,7 @@ async function handlePresentationControl(action, { guideVisuals = true } = {}) {
     const index = tour.index + (action === 'next' ? 1 : -1);
     if (index < 0) return;
     if (index >= tour.steps.length) {
-      if (tour.delivery === 'text') {
-        appendPortfolioRecap(tour);
-        state.presentationContactOffered = tour.interested ? 'choices' : 'fit';
-        state.messages.push({ role: 'assistant', content: presentationNextSteps(tour.locale, tour.interested) });
-        renderThread({ forceScroll: true });
-      }
+      if (tour.delivery === 'text') return beginTourHandover(tour);
       return handlePresentationControl('end');
     }
     cancelPresentationContinuation();
@@ -4368,19 +4406,35 @@ async function startPortfolioPresentation(scope = 'all', { toolInitiated = false
   const interest = [focus, currentMessage, ...[...recent].reverse()].filter(Boolean).join(' ');
   const interestTags = new Set([...focusTags, ...[...recent, currentMessage].flatMap(explicitInterestTags)]);
   const walkthrough = /\b(step[- ]by[- ]step|node by node|étape par étape|nœud par nœud)\b/i.test(interest);
-  const sourceSteps = createPortfolioPresentation({ locale, scope: effectiveScope, interest });
   const priority = fullTour && [currentMessage, focus, ...recent].find((message) => {
     if (!message || classifyReceptionistIntent(message)) return false;
     const preferences = presentationProjectPreferences(message);
     return preferences.projectIds.length || preferences.excludedProjectIds.length;
   });
   const preferences = priority ? presentationProjectPreferences(priority) : { projectIds: [], excludedProjectIds: [] };
-  const caseStudyIds = preferences.projectIds;
-  const steps = fullTour
-    ? fullPortfolioPresentation(sourceSteps, { focus: interest, caseStudyIds, excludedProjectIds: preferences.excludedProjectIds })
-    : portfolioPresentationForScope(sourceSteps, effectiveScope, {
-      startNodeId, walkthrough, caseStudyIds, excludedProjectIds: preferences.excludedProjectIds, interest
+  let sourceSteps;
+  let steps;
+  let slate = { deepProjectIds: [], briefProjectIds: [], excludedProjectIds: preferences.excludedProjectIds };
+  if (fullTour && window.__NUPA_FULL_TOUR__ === true) {
+    sourceSteps = createPortfolioPresentation({ locale, scope: 'all', interest });
+    steps = fullPortfolioPresentation(sourceSteps, {
+      focus: interest,
+      caseStudyIds: preferences.projectIds,
+      excludedProjectIds: preferences.excludedProjectIds
     });
+    slate = { deepProjectIds: preferences.projectIds.slice(0, 2), briefProjectIds: [], excludedProjectIds: preferences.excludedProjectIds };
+  } else if (fullTour) {
+    const planned = buildTourPlanSteps(locale, interest);
+    sourceSteps = planned.source;
+    steps = planned.steps;
+    slate = planned.slate;
+  } else {
+    sourceSteps = createPortfolioPresentation({ locale, scope: effectiveScope, interest });
+    steps = portfolioPresentationForScope(sourceSteps, effectiveScope, {
+      startNodeId, walkthrough, caseStudyIds: preferences.projectIds,
+      excludedProjectIds: preferences.excludedProjectIds, interest
+    });
+  }
   const status = window.NourOS;
   if (!steps.length || !status) return false;
   if (delivery === 'voice' && !voiceIsActive()) return false;
@@ -4388,8 +4442,11 @@ async function startPortfolioPresentation(scope = 'all', { toolInitiated = false
   cancelPresentationContinuation();
   discardPortfolioTour({ clearSaved: true });
   let resolveReady;
-  const tour = { scope: effectiveScope, focus, focusKey, locale, steps, sourceSteps, caseStudyIds, priority: priority ? recapPriority(priority) : '',
-    excludedProjectIds: new Set(preferences.excludedProjectIds), intakeSummary,
+  const tour = { scope: effectiveScope, focus, focusKey, locale, steps, sourceSteps, caseStudyIds: slate.deepProjectIds,
+    deepProjectIds: slate.deepProjectIds, briefProjectIds: slate.briefProjectIds,
+    visitedProjectIds: new Set(), coveredTopics: new Set(), phase: 'presenting',
+    priority: priority ? recapPriority(priority) : '',
+    excludedProjectIds: new Set(slate.excludedProjectIds), intakeSummary,
     presented: new Set(), interestTags, index: 0, finishing: false, delivery, interested: hasPresentationInterest(interest) || interestTags.size > 0,
     audience: focusAudience || presentationAudience(interest),
     needsOpeningPrompt: !toolInitiated, ready: new Promise((resolve) => { resolveReady = resolve; }), readyState: false };
@@ -4565,6 +4622,128 @@ function segmentGuide(step) {
   return { type: 'guideNarration', targetIds: [step.targetId], quotes: narrationQuotes(step.facts), reveal: true, caption };
 }
 
+function pendingTourLabels(tour) {
+  const labels = [];
+  const seen = new Set();
+  for (const step of tour.steps) {
+    if (tour.presented.has(step.id)) continue;
+    if (step.projectId && tour.visitedProjectIds?.has(step.projectId)) continue;
+    const label = step.projectId
+      ? PROJECT_BY_ID[step.projectId]?.title
+      : step.section === 'profile' ? (tour.locale === 'fr' ? 'le profil' : 'the profile')
+        : step.section === 'journey' ? (tour.locale === 'fr' ? 'le parcours' : 'the journey')
+          : step.section === 'contact' ? (tour.locale === 'fr' ? 'le contact' : 'Contact')
+            : null;
+    if (!label || seen.has(label)) continue;
+    seen.add(label);
+    labels.push(label);
+  }
+  return labels.slice(0, 3);
+}
+
+function tourHandoverChoice(message) {
+  const text = String(message || '').toLowerCase();
+  if (/(?:not now|no thanks|maybe later|later|pas maintenant|pas pour le moment|non merci)/i.test(text)) return 'dismiss';
+  if (/(?:book|calendar|call|meeting|appointment|rendez-vous|appel|rencontre|disponibilit)/i.test(text)) return 'booking';
+  if (/(?:message|inquiry|request|email|write|form|demande|courriel|écrire|formulaire)/i.test(text)) return 'inquiry';
+  if (/(?:skipped|missing|cover|continue|go back|revenir|manqu|continuer|couvrir)/i.test(text)) return 'pending';
+  return null;
+}
+
+async function resumePendingTour(tour) {
+  const index = tour.steps.findIndex((step) => !tour.presented.has(step.id));
+  if (index < 0) {
+    state.messages.push({
+      role: 'assistant',
+      content: tour.locale === 'fr'
+        ? 'Tout ce qui était prévu dans la visite a déjà été couvert.'
+        : 'Everything in the planned tour was already covered.'
+    });
+    renderThread({ forceScroll: true });
+    updatePill();
+    return true;
+  }
+  tour.index = index;
+  tour.phase = 'presenting';
+  tour.finishing = false;
+  tour.waitingForCheckIn = false;
+  tour.checkInReady = false;
+  state.presentation = { ...state.presentation, paused: false };
+  await window.NourOS?.applyPresentationAction?.({ type: 'presentationResume' });
+  if (tour.delivery === 'text') {
+    return await preparePortfolioSegment(tour, index);
+  }
+  voice.autoPresentation = true;
+  return await preparePortfolioSegment(tour, index) && await deliverPortfolioSegment(tour);
+}
+
+async function handleTourHandoverChoice(choice) {
+  const tour = voice.portfolioTour;
+  if (!tour) return false;
+  if (choice === 'booking') {
+    state.presentationContactOffered = null;
+    tour.phase = 'complete';
+    await receptionistUi?.open('booking');
+    await openPanel({ focus: false });
+    return true;
+  }
+  if (choice === 'inquiry') {
+    state.presentationContactOffered = null;
+    tour.phase = 'complete';
+    await receptionistUi?.open('inquiry');
+    await openPanel({ focus: false });
+    return true;
+  }
+  if (choice === 'pending') {
+    state.presentationContactOffered = null;
+    return resumePendingTour(tour);
+  }
+  if (choice === 'dismiss') {
+    state.presentationContactOffered = null;
+    state.messages.push({ role: 'assistant', content: presentationHandoverDeferred(tour.locale) });
+    renderThread({ forceScroll: true });
+    updatePill();
+    return true;
+  }
+  return false;
+}
+
+async function beginTourHandover(tour) {
+  if (!tour || tour.phase === 'next-steps') return false;
+  tour.phase = 'next-steps';
+  tour.finishing = false;
+  appendPortfolioRecap(tour);
+  voice.autoPresentation = false;
+  voice.autonomousTurn = false;
+  tour.waitingForCheckIn = false;
+  tour.checkInReady = false;
+  state.presentation = { ...state.presentation, paused: true };
+  await window.NourOS?.applyPresentationAction?.({ type: 'presentationPause' });
+  state.presentationContactOffered = 'handover';
+  const pending = pendingTourLabels(tour);
+  if (tour.delivery === 'text' || !voiceIsActive()) {
+    state.messages.push({
+      role: 'assistant',
+      content: presentationHandover(tour.locale, pending),
+      replies: presentationHandoverReplies(tour.locale)
+    });
+    renderThread({ forceScroll: true });
+    if (els.panel.hidden) await openPanel({ focus: false });
+    updatePill();
+    return true;
+  }
+  const language = tour.locale === 'fr' ? 'French' : 'English';
+  const prompt = `[Nupa tour handover]\nSpeak in ${language}. ${presentationHandover(tour.locale, pending)} ` +
+    `Say it naturally in two or three short sentences. If the visitor asks a question, answer it briefly and then repeat the next-step choice. Do not start another tour, navigate, highlight or use tools. Stop and listen.`;
+  voice.autonomousTurn = true;
+  await waitForVoiceDelivery(2500);
+  const sent = sendLive('sendClientContent', { turns: prompt, turnComplete: true });
+  if (!sent) showVoiceError(tour.locale === 'fr'
+    ? 'La prochaine étape n’a pas pu être proposée.' : 'The next step could not be offered.');
+  updatePill();
+  return sent;
+}
+
 async function advancePortfolioPresentation() {
   const tour = voice.portfolioTour;
   if (!tour || !voiceIsActive() || !state.presentation.active || state.presentation.paused || !voice.autoPresentation) return false;
@@ -4573,23 +4752,13 @@ async function advancePortfolioPresentation() {
   if (tour.steps[tour.index]) tour.presented.add(tour.steps[tour.index].id);
   persistPortfolioTour(tour);
   if (tour.finishing) {
-    appendPortfolioRecap(tour);
     clearVisualTimers();
-    discardPortfolioTour({ clearSaved: true });
-    voice.autoPresentation = false;
-    voice.autonomousTurn = false;
-    voice.autoStartedAt = 0;
-    state.presentation = { active: false, projectId: null, nodeId: null, paused: false, stepIndex: 0, totalSteps: 0, label: '' };
-    await window.NourOS?.applyPresentationAction?.({ type: 'presentationEnd' });
-    window.NourOS?.cancelPresentationActions?.();
-    sendLiveContextUpdate(true, { kind: 'presentation' });
-    updatePill();
-    return true;
+    return beginTourHandover(tour);
   }
   const nextIndex = tour.index + 1;
   if (nextIndex >= tour.steps.length) {
     voice.narrationSegment = null;
-    const conclusion = `[Tour conclusion] Keep this under 40 words. Refer to Nour in the third person. Add no new claims and use no tools. Ask one question: ${presentationNextSteps(tour.locale, tour.interested)}`;
+    const conclusion = `[Tour conclusion] Keep this under 35 words. Refer to Nour in the third person. Add no new claims and do not ask a question. Say that the main tour is complete; the interface will offer the next step.`;
     voice.autonomousTurn = true;
     tour.finishing = sendLive('sendClientContent', { turns: conclusion, turnComplete: true });
     if (tour.finishing) {
@@ -5840,6 +6009,13 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, 
             if (!suppressed && presentationIntake && visitorText && !voice.presentationResume) {
               const handled = await handleVoiceIntakeTurn(visitorText);
               if (handled) return;
+            }
+            if (!suppressed && !voice.presentationResume && state.presentationContactOffered === 'handover' && visitorText) {
+              const choice = tourHandoverChoice(visitorText);
+              if (choice) {
+                const handled = await handleTourHandoverChoice(choice);
+                if (handled) return;
+              }
             }
             if (!suppressed && !voice.presentationResume) {
               const tour = voice.portfolioTour;
