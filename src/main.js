@@ -13,7 +13,7 @@ import('./ai-nour/contact-receptionist.js?v=3')
   .catch((error) => console.warn('Contact forms could not start', error));
 
 if (aiNourEnabled) {
-  import('./ai-nour/companion.js?v=171')
+  import('./ai-nour/companion.js?v=172')
     .then((module) => module.mountCompanion())
     .catch((error) => console.warn('Nupa companion could not start', error));
 } else {

@@ -2789,7 +2789,7 @@ async function askPresentationIntakeQuestion() {
     `Speak in ${language}. ${presentationIntake.stage === 0
       ? 'Welcome the visitor in one short, warm sentence.'
       : 'Briefly acknowledge their answer in one sentence.'} Ask exactly this question naturally: ${question.text} ` +
-    `Offer the short choices if useful: ${question.replies.join(', ')}. If the visitor asks a question instead of answering, answer it briefly using verified portfolio facts, then repeat this question naturally. ` +
+    `Offer the short choices if useful: ${question.replies.join(', ')}. If the visitor asks a question instead of answering, answer it briefly using verified portfolio facts, then repeat this question naturally. If they say not now, say no worries and wait. ` +
     `Do not present the portfolio, start the tour, list sections, explain the interface, or say this is an AI demo. Be direct and concise. No tools and no navigation. Stop and listen.`;
   voice.autonomousTurn = true;
   await waitForVoiceDelivery(2500);
@@ -2851,15 +2851,8 @@ async function deferPresentationIntake() {
     updatePill();
     return true;
   }
-  const language = intake.locale === 'fr' ? 'French' : 'English';
-  const prompt = `[Nupa tour deferred]\nSpeak in ${language}. Say naturally: ${message} Do not start the tour, navigate, highlight, or use tools. Stop and listen.`;
-  voice.autonomousTurn = true;
-  await waitForVoiceDelivery(2500);
-  if (!sendLive('sendClientContent', { turns: prompt, turnComplete: true })) {
-    showVoiceError(intake.locale === 'fr'
-      ? 'La réponse n’a pas pu être envoyée.' : 'The response could not be sent.');
-    return false;
-  }
+  // The active intake/briefing prompt already tells Nupa to say no worries and
+  // wait. Do not send a second turn over the visitor's natural response.
   return true;
 }
 
