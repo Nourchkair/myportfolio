@@ -85,10 +85,9 @@ async function requestJson(path, { method = 'GET', body, ownerToken = '' } = {})
 export function mountContactReceptionist() {
   const panel = document.getElementById('contactPanel');
   const workflow = document.getElementById('contactWorkflow');
-  const workflowClose = document.getElementById('contactWorkflowClose');
   const status = document.getElementById('contactWorkflowStatus');
   const root = document.getElementById('contactReceptionist');
-  if (!panel || !workflow || !workflowClose || !status || !root) return null;
+  if (!panel || !workflow || !status || !root) return null;
   if (workflow.dataset.mounted === 'true') return null;
   workflow.dataset.mounted = 'true';
   mountStylesheet();
@@ -129,7 +128,6 @@ export function mountContactReceptionist() {
 
   function setOpening(value) {
     opening = value;
-    workflowClose.disabled = value;
     panel.querySelectorAll('[data-contact-switch]').forEach((button) => { button.disabled = value; });
   }
 
@@ -231,15 +229,7 @@ export function mountContactReceptionist() {
     void begin(selectedWorkflow);
   });
 
-  function closeWorkflow() {
-    if (opening || receptionist.isBusy()) return;
-    dismissed = true;
-    receptionist.dismiss();
-    workflow.hidden = true;
-    showStatus('');
-  }
 
-  workflowClose.addEventListener('click', closeWorkflow);
   document.addEventListener('site:locale-change', () => receptionist.refresh());
   const modeObserver = new MutationObserver(() => {
     if (document.body.dataset.mode === 'contact') void ensureDefaultForm();
