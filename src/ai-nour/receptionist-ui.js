@@ -1461,8 +1461,14 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
 
   function applyInquiryPrefill(prefill) {
     if (!task || !['inquiry', 'booking'].includes(task.workflow) || !prefill || typeof prefill !== 'object') return false;
+    const allowed = task.workflow === 'booking'
+      ? ['fullName', 'email', 'organization']
+      : ['fullName', 'email', 'organization', 'summary', 'inquiryType'];
+    const guidedBooking = task.workflow === 'booking' && task.stage === 'booking-form';
+    const keys = guidedBooking ? allowed.filter((key) => key === task.guidedField) : allowed;
     const patch = {};
-    for (const key of ['fullName', 'email', 'organization', 'summary', 'inquiryType']) {
+    for (const key of keys) {
+      if (guidedBooking && task.bookingEdited?.[key]) continue;
       const value = prefill[key];
       if (typeof value === 'string' && value.trim()) patch[key] = value;
     }
@@ -1494,6 +1500,26 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     return true;
   }
 
+  function applyBookingField(field, value) {
+    if (!task || task.workflow !== 'booking' || task.stage !== 'booking-form') return false;
+    if (!BOOKING_STEPS.includes(field)) return false;
+    // Only the field currently shown can be updated by voice, and never after
+    // the visitor has typed into it. This keeps a late tool response from
+    // overwriting a correction.
+    if (field !== task.guidedField) return true;
+    if (task.bookingEdited?.[field]) return true;
+    if (typeof value !== 'string' || !value.trim()) return true;
+    mergeBookingDetails({ [field]: value.trim() });
+    task.bookingEdited = { ...(task.bookingEdited || {}), [field]: true };
+    const index = BOOKING_STEPS.indexOf(field);
+    const next = BOOKING_STEPS.slice(index + 1)
+      .find((name) => !String((task.bookingDetails || {})[name] || '').trim());
+    if (next) task.guidedField = next;
+    saveTask();
+    render();
+    return true;
+  }
+
   function open(workflow, options = {}) {
     if (busy || !VALID_WORKFLOWS.has(workflow) || !getSessionId?.()) return false;
     if (options.startRecovery && !recoveryAvailable()) return false;
@@ -1520,7 +1546,12 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     }
     dismiss();
     const inferred = prefillInquiryFromConversation(getMessages?.() || []);
-    const prefill = { ...inferred, ...(options.prefill && typeof options.prefill === 'object' ? options.prefill : {}) };
+    const merged = { ...inferred, ...(options.prefill && typeof options.prefill === 'object' ? options.prefill : {}) };
+    const prefill = workflow === 'booking'
+      ? Object.fromEntries(['fullName', 'email', 'organization']
+        .filter((key) => merged[key] !== undefined)
+        .map((key) => [key, merged[key]]))
+      : merged;
     task = {
       workflow,
       stage: workflow === 'manage' ? (options.startRecovery ? 'recovery-request' : 'loading-appointments') : workflow === 'booking' ? 'loading-slots' : 'inquiry-form',
@@ -1532,6 +1563,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
       inquiryDetails: null,
       bookingDetails: null,
       guidedField: null,
+      bookingEdited: null,
       inquiryId: null,
       recoveryFlow: false,
       appointment: null,
@@ -1631,8 +1663,11 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     clearExpiry();
     task.selectedSlot = selected;
     task.details = null;
-    task.stage = 'slots';
-    setStatus(say('That time is selected. It is not booked yet.', 'Cette heure est sélectionnée. Le rendez-vous n’est pas encore pris.'), 'info');
+    task.stage = task.workflow === 'booking' ? 'booking-form' : 'slots';
+    if (task.stage === 'booking-form') task.guidedField = null;
+    setStatus(task.stage === 'booking-form'
+      ? say('That time is selected. It is not booked yet. Add your contact details next.', 'Cette heure est sélectionnée. Le rendez-vous n’est pas encore pris. Ajoutez vos coordonnées.')
+      : say('That time is selected. It is not booked yet.', 'Cette heure est sélectionnée. Le rendez-vous n’est pas encore pris.'), 'info');
     saveTask();
     render();
     return true;
@@ -1678,7 +1713,13 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
   rootElement?.addEventListener('submit', (event) => { void submitForm(event); });
   rootElement?.addEventListener('input', (event) => {
     if (event.target.form?.dataset.receptionistForm === 'inquiry') captureDraft();
-    if (event.target.form?.dataset.receptionistForm === 'booking') captureBookingDraft();
+    if (event.target.form?.dataset.receptionistForm === 'booking') {
+      const field = event.target.name;
+      if (BOOKING_STEPS.includes(field)) {
+        task.bookingEdited = { ...(task.bookingEdited || {}), [field]: true };
+      }
+      captureBookingDraft();
+    }
   });
   rootElement?.addEventListener('change', (event) => {
     if (event.target.matches('input[name="receptionist-slot"]')) {
@@ -1701,5 +1742,5 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     }
   });
 
-  return { open, dismiss, restore, refresh, handleAction, showAvailability, selectMeetingSlot, startRecovery, isBusy: () => busy };
+  return { open, dismiss, restore, refresh, handleAction, applyBookingField, showAvailability, selectMeetingSlot, startRecovery, isBusy: () => busy };
 }

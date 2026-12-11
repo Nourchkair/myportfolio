@@ -98,6 +98,7 @@ try {
   let gateway;
   let ends = 0;
   let allowVoice = true;
+  let capacityOnce = false;
   let socketReady = Promise.withResolvers();
   let toolAcknowledged = Promise.withResolvers();
   const mockAvailabilitySlots = [];
@@ -137,7 +138,7 @@ try {
           'Receptionist tool results must not return contact data or bearer capabilities to the model');
         toolAcknowledged.resolve();
         if (frame.toolResponse.functionResponses?.some(({ name }) =>
-          ['offerInquiryWorkflow', 'offerBookingWorkflow', 'offerAppointmentManagement', 'offerAppointmentRecoveryWorkflow', 'dismissReceptionistWorkflow', 'lookupMeetingAvailability', 'selectMeetingSlot', 'listMyAppointments'].includes(name))) {
+          ['offerInquiryWorkflow', 'offerBookingWorkflow', 'updateBookingField', 'offerAppointmentManagement', 'offerAppointmentRecoveryWorkflow', 'dismissReceptionistWorkflow', 'lookupMeetingAvailability', 'selectMeetingSlot', 'listMyAppointments'].includes(name))) {
           sendFrame({ serverContent: { turnComplete: true } });
         }
       }
@@ -254,10 +255,18 @@ try {
         actions: chatSessions.length === 1 ? [{ type: 'navigate', section: 'home' }] : [] });
     }
     if (pathname === '/api/live/gateway-ticket') {
+      if (capacityOnce) {
+        capacityOnce = false;
+        return json({ error: { code: 'LIVE_SESSION_LIMIT', message: 'Voice capacity is temporarily full' } }, 409);
+      }
       ticketSessions.push(body.sessionId);
       return json({ sessionId: body.sessionId, gatewayId: 'mock-gateway', ticket: 'mock-ticket', remainingMs, resetsAt });
     }
     if (pathname === '/api/tools/execute') {
+      if (body.name === 'updateBookingField') {
+        const action = { type: 'receptionistBookingField', field: body.args?.field, value: body.args?.value };
+        return json({ ok: true, action, actions: [action], modelResponse: { ok: true, field: body.args?.field, message: 'Visible field only.' } });
+      }
       if (['offerInquiryWorkflow', 'offerBookingWorkflow', 'offerAppointmentManagement', 'offerAppointmentRecoveryWorkflow', 'dismissReceptionistWorkflow'].includes(body.name)) {
         const workflow = body.name === 'offerBookingWorkflow' ? 'booking'
           : body.name === 'offerAppointmentManagement' || body.name === 'offerAppointmentRecoveryWorkflow' ? 'manage' : 'inquiry';
@@ -494,6 +503,17 @@ try {
   assert.match(await page.locator('#ainourMicCopy').textContent(), /sends your microphone audio to Google Gemini/i);
   assert.equal(await mic.getAttribute('aria-describedby'), 'ainourMicCopy');
   assert.equal(await page.evaluate(() => window.testMicTracks.length), 0);
+  capacityOnce = true;
+  const ticketsBeforeCancel = ticketSessions.length;
+  await mic.click();
+  await visible(dock.getByText('Reconnecting…'));
+  await visible(end);
+  await end.click();
+  await page.waitForTimeout(3000);
+  assert.equal(ticketSessions.length, ticketsBeforeCancel,
+    'Cancelling a capacity retry must not request another gateway ticket');
+  assert.equal(await page.evaluate(() => window.testMicTracks.at(-1)?.readyState), 'ended',
+    'Cancelling a capacity retry must stop the microphone track');
   const firstSocket = nextSocket();
   await mic.click();
   await dockState('state', 'connecting');
@@ -587,24 +607,39 @@ try {
   assert.equal(await page.locator('#ainourReceptionist input[name="receptionist-slot"]').count(), 2);
   assert.equal(await page.locator('#ainourReceptionist input[name="fullName"]').count(), 0,
     'Availability must be shown before the booking form collects personal details');
+  await capture('04-voice-receptionist-verified-slots');
   const selectedStart = mockAvailabilitySlots[1].startUtc;
   toolAcknowledged = Promise.withResolvers();
   sendFrame({ toolCall: { functionCalls: [{ id: 'voice-select-slot', name: 'selectMeetingSlot', args: { startUtc: selectedStart } }] } });
   await withTimeout(toolAcknowledged.promise, 'Verified spoken slot selection did not return');
-  const selectedRadio = page.locator(`#ainourReceptionist input[name="receptionist-slot"][value="${selectedStart}"]`);
-  assert.equal(await selectedRadio.isChecked(), true);
-  assert.equal(await page.locator('#ainourReceptionist input[name="fullName"]').count(), 0);
-  assert.equal(receptionistActionCalls, 1, 'Availability and slot selection must not submit a booking');
-  await capture('04-voice-receptionist-verified-slots');
-  await page.locator('#ainourReceptionist').getByRole('button', { name: 'Continue' }).click();
   await visible(page.locator('#ainourReceptionist input[name="fullName"]'));
+  assert.equal(await page.locator('#ainourReceptionist input[name="receptionist-slot"]').count(), 0,
+    'A spoken slot selection should advance directly to the guided contact field');
+  assert.equal(receptionistActionCalls, 1, 'Availability and slot selection must not submit a booking');
+  await capture('04a-voice-receptionist-guided-name');
   assert.equal(await page.locator('#ainourReceptionist input[name="email"]').count(), 0,
     'Guided booking should ask for one field at a time');
-  await capture('04a-voice-receptionist-guided-name');
   await page.locator('#ainourReceptionist input[name="fullName"]').fill('Booked Synthetic Visitor');
   await page.locator('#ainourReceptionist').getByRole('button', { name: 'Continue' }).click();
   await visible(page.locator('#ainourReceptionist input[name="email"]'));
+  toolAcknowledged = Promise.withResolvers();
+  sendFrame({ toolCall: { functionCalls: [{ id: 'booking-email', name: 'updateBookingField', args: {
+    field: 'email', value: 'voice@example.invalid'
+  } }] } });
+  await withTimeout(toolAcknowledged.promise, 'Booking field update was not acknowledged');
+  await visible(page.locator('#ainourReceptionist input[name="organization"]'));
+  await page.locator('#ainourReceptionist').getByRole('button', { name: 'Back' }).click();
+  await visible(page.locator('#ainourReceptionist input[name="email"]'));
+  assert.equal(await page.locator('#ainourReceptionist input[name="email"]').inputValue(), 'voice@example.invalid',
+    'The visible booking field should accept the voice value');
   await page.locator('#ainourReceptionist input[name="email"]').fill('booked@example.invalid');
+  toolAcknowledged = Promise.withResolvers();
+  sendFrame({ toolCall: { functionCalls: [{ id: 'booking-email-stale', name: 'updateBookingField', args: {
+    field: 'email', value: 'late@example.invalid'
+  } }] } });
+  await withTimeout(toolAcknowledged.promise, 'Stale booking field update was not acknowledged');
+  assert.equal(await page.locator('#ainourReceptionist input[name="email"]').inputValue(), 'booked@example.invalid',
+    'A late tool update must not overwrite a visitor correction');
   await page.locator('#ainourReceptionist').getByRole('button', { name: 'Continue' }).click();
   await visible(page.locator('#ainourReceptionist input[name="organization"]'));
   await page.locator('#ainourReceptionist input[name="organization"]').fill('Mock Booking Studio');

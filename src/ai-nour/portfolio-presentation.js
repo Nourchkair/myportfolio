@@ -117,6 +117,15 @@ export function presentationCheckInFor(steps, index, locale, audience, focusKey 
   return copy ? { stage, ...copy } : null;
 }
 
+export function presentationCheckInCount(steps, locale = 'en', audience = 'balanced', focusKey = 'balanced') {
+  if (!Array.isArray(steps)) return 0;
+  let count = 0;
+  for (let index = 0; index < steps.length; index += 1) {
+    if (presentationCheckInFor(steps, index, locale, audience, focusKey)) count += 1;
+  }
+  return count;
+}
+
 export function prioritizePresentationSteps(steps, interest) {
   const text = String(interest || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '');
   const groups = [

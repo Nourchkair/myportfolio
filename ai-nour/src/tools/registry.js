@@ -211,6 +211,24 @@ const inquiryDraftProperties = {
   inquiryType: { type: 'STRING', enum: ['general', 'consulting', 'recruitment', 'partnership', 'media', 'other'] }
 };
 
+const bookingDraftProperties = {
+  fullName: inquiryDraftProperties.fullName,
+  email: inquiryDraftProperties.email,
+  organization: inquiryDraftProperties.organization
+};
+
+const bookingFieldProperties = {
+  field: {
+    type: 'STRING',
+    enum: ['fullName', 'email', 'organization'],
+    description: 'The single booking field currently visible in the first-party form.'
+  },
+  value: {
+    type: 'STRING',
+    description: 'The value the visitor just provided for that visible field. Do not guess or repair it.'
+  }
+};
+
 const definitions = [
   {
     name: 'openSection',
@@ -368,8 +386,13 @@ const definitions = [
   },
   {
     name: 'offerBookingWorkflow',
-    description: 'Open or update the first-party booking workflow only when the visitor clearly asks to meet, schedule, or book time with Nour. Include only contact details explicitly provided by the visitor for visual correction. This only opens an editable form; it does not reserve a slot or create an event.',
-    parameters: { type: 'OBJECT', properties: inquiryDraftProperties }
+    description: 'Open the first-party booking workflow only when the visitor clearly asks to meet, schedule, or book time with Nour. Include only contact details explicitly provided by the visitor for visual correction. This only opens an editable form; it does not reserve a slot or create an event.',
+    parameters: { type: 'OBJECT', properties: bookingDraftProperties }
+  },
+  {
+    name: 'updateBookingField',
+    description: 'Update only the single contact field currently shown in an open first-party booking form. Use one field at a time after the visitor answers the visible question. Never use this to submit, confirm, choose a time, or update a field the visitor is not currently shown.',
+    parameters: { type: 'OBJECT', properties: bookingFieldProperties, required: ['field', 'value'] }
   },
   {
     name: 'offerAppointmentManagement',
@@ -422,10 +445,13 @@ const RECEPTIONIST_FLOW_TOOLS = new Map([
   ['offerAppointmentRecoveryWorkflow', 'recover']
 ]);
 const RECEPTIONIST_EMPTY_TOOLS = new Set(['dismissReceptionistWorkflow']);
-const RECEPTIONIST_DRAFT_TOOLS = new Set(['offerInquiryWorkflow', 'offerBookingWorkflow']);
+const RECEPTIONIST_INQUIRY_DRAFT_TOOLS = new Set(['offerInquiryWorkflow']);
+const RECEPTIONIST_BOOKING_DRAFT_TOOLS = new Set(['offerBookingWorkflow']);
+const RECEPTIONIST_BOOKING_FIELD_TOOLS = new Set(['updateBookingField']);
 
 export function isReceptionistTool(name) {
   return RECEPTIONIST_FLOW_TOOLS.has(name) || RECEPTIONIST_EMPTY_TOOLS.has(name)
+    || RECEPTIONIST_BOOKING_FIELD_TOOLS.has(name)
     || name === 'lookupMeetingAvailability' || name === 'selectMeetingSlot' || name === 'listMyAppointments';
 }
 
@@ -671,12 +697,12 @@ function traceWorkflowAction(args = {}) {
   };
 }
 
-function validateReceptionistDraft(args) {
+function validateReceptionistDraft(args, allowedFields = ['fullName', 'email', 'organization', 'summary', 'inquiryType']) {
   if (!args || typeof args !== 'object' || Array.isArray(args)) {
     return { ok: false, code: 'INVALID_ARGUMENTS', message: 'Draft details must be an object' };
   }
   const limits = { fullName: 120, email: 254, organization: 160, summary: 1200 };
-  const allowed = new Set([...Object.keys(limits), 'inquiryType']);
+  const allowed = new Set(allowedFields);
   if (Object.keys(args).some((key) => !allowed.has(key))) {
     return { ok: false, code: 'INVALID_ARGUMENTS', message: 'Only visitor-provided draft fields are accepted' };
   }
@@ -697,13 +723,39 @@ function validateReceptionistDraft(args) {
   return { ok: true, prefill };
 }
 
+function validateBookingFieldUpdate(args) {
+  if (!args || typeof args !== 'object' || Array.isArray(args)) {
+    return { ok: false, code: 'INVALID_ARGUMENTS', message: 'Booking field details must be an object' };
+  }
+  if (Object.keys(args).some((key) => key !== 'field' && key !== 'value')) {
+    return { ok: false, code: 'INVALID_ARGUMENTS', message: 'Only the visible booking field and value are accepted' };
+  }
+  const limits = { fullName: 120, email: 254, organization: 160 };
+  if (!Object.hasOwn(limits, args.field)) {
+    return { ok: false, code: 'INVALID_DRAFT', message: 'Unknown booking field' };
+  }
+  if (typeof args.value !== 'string' || !args.value.trim()
+    || args.value.length > limits[args.field] || /[\p{Cc}\p{Cf}]/u.test(args.value)) {
+    return { ok: false, code: 'INVALID_DRAFT', message: `Invalid ${args.field} draft` };
+  }
+  return { ok: true, field: args.field, value: args.value.trim() };
+}
+
 export function validateToolCall(name, args = {}) {
   const definition = definitions.find((item) => item.name === name);
   if (!definition) return { ok: false, code: 'TOOL_NOT_ALLOWED', message: `Tool ${name} is not allowlisted` };
 
-  if (RECEPTIONIST_DRAFT_TOOLS.has(name)) {
+  if (RECEPTIONIST_INQUIRY_DRAFT_TOOLS.has(name)) {
     const draft = validateReceptionistDraft(args);
     return draft.ok ? { ok: true, receptionist: true, args: { prefill: draft.prefill } } : draft;
+  }
+  if (RECEPTIONIST_BOOKING_DRAFT_TOOLS.has(name)) {
+    const draft = validateReceptionistDraft(args, ['fullName', 'email', 'organization']);
+    return draft.ok ? { ok: true, receptionist: true, args: { prefill: draft.prefill } } : draft;
+  }
+  if (RECEPTIONIST_BOOKING_FIELD_TOOLS.has(name)) {
+    const update = validateBookingFieldUpdate(args);
+    return update.ok ? { ok: true, receptionist: true, args: { bookingField: { field: update.field, value: update.value } } } : update;
   }
   if (RECEPTIONIST_FLOW_TOOLS.has(name) || RECEPTIONIST_EMPTY_TOOLS.has(name) || name === 'listMyAppointments') {
     if (args && Object.keys(args).length) return { ok: false, code: 'INVALID_ARGUMENTS', message: 'This receptionist tool accepts no arguments' };
@@ -1051,6 +1103,19 @@ export async function executeToolCall(name, args = {}, services = {}) {
 }
 
 async function executeReceptionistTool(name, args, services) {
+  if (args.bookingField) {
+    const action = { type: 'receptionistBookingField', field: args.bookingField.field, value: args.bookingField.value };
+    return {
+      ok: true,
+      action,
+      actions: [action],
+      modelResponse: {
+        ok: true,
+        field: action.field,
+        message: 'The visible booking field may be updated. The application will ignore it if the visitor is on another field or has already typed a correction. No booking or submission occurred.'
+      }
+    };
+  }
   if (RECEPTIONIST_FLOW_TOOLS.has(name)) {
     const requestedWorkflow = RECEPTIONIST_FLOW_TOOLS.get(name);
     if (requestedWorkflow === 'recover' && services.recoveryAvailable !== true) {

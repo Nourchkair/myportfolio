@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   createPortfolioPresentation, fullPortfolioPresentation, personalizePresentation, portfolioPresentationForScope, portfolioRecap,
-  presentationCheckInFor, presentationControlFor, prioritizePresentationSteps, projectConnection, shortPortfolioPresentation
+  presentationCheckInFor, presentationCheckInCount, presentationControlFor, prioritizePresentationSteps, projectConnection, shortPortfolioPresentation
 } from '../../src/ai-nour/portfolio-presentation.js';
 import { presentationProjectPreferences, rankPresentationProjects } from '../../src/ai-nour/project-fit.js';
 import { presentationAudience, presentationCheckIn, presentationContactChoice, presentationIntakeQuestion, presentationNextSteps } from '../../src/ai-nour/presentation-copy.js';
@@ -249,8 +249,16 @@ test('the full portfolio presentation keeps every section and personalizes order
 });
 
 test('voice-duration estimates scale with the selected itinerary and handle empty plans', () => {
-  const brief = estimatePresentationDuration(portfolioPresentationForScope(createPortfolioPresentation(), 'highlights'));
-  const complete = estimatePresentationDuration(portfolioPresentationForScope(createPortfolioPresentation(), 'all'));
+  const briefSteps = portfolioPresentationForScope(createPortfolioPresentation(), 'highlights');
+  const completeSteps = portfolioPresentationForScope(createPortfolioPresentation(), 'all');
+  const brief = estimatePresentationDuration(briefSteps, {
+    checkIns: presentationCheckInCount(briefSteps, 'en', 'balanced', 'balanced')
+  });
+  const complete = estimatePresentationDuration(completeSteps, {
+    checkIns: presentationCheckInCount(completeSteps, 'en', 'balanced', 'balanced')
+  });
+  assert.equal(presentationCheckInCount(completeSteps, 'en', 'balanced', 'balanced'), 6,
+    'The full tour should estimate exactly the six configured section-boundary check-ins');
   assert.ok(brief.minSeconds > 0);
   assert.ok(brief.minSeconds < brief.maxSeconds);
   assert.ok(complete.minSeconds > brief.minSeconds);

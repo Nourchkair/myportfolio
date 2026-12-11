@@ -16,7 +16,8 @@
     "device-test:server": "node scripts/device-test-server.mjs",
     "test:device-test-proxy": "node scripts/test-device-test-proxy.mjs",
     "deploy": "node scripts/assert-main-deploy.mjs && npm run build && node scripts/assert-main-deploy.mjs && npx --yes wrangler pages deploy dist --project-name=nourchkair --branch=main",
-    "validate:legal": "node scripts/validate-legal.mjs"
+    "validate:legal": "node scripts/validate-legal.mjs",
+    "audit:voice-cost": "node scripts/audit-voice-cost.mjs"
   },
   "devDependencies": {
     "axe-core": "4.14.1",

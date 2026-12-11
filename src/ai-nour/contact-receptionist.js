@@ -1,5 +1,5 @@
 import { resolveApiBase } from './api-destination.js?v=1';
-import { createReceptionistController } from './receptionist-ui.js?v=4';
+import { createReceptionistController } from './receptionist-ui.js?v=6';
 import { getSiteLocale } from '../i18n/site-locale.js?v=6';
 
 const OWNER_KEY = 'ainour:contact-owner';

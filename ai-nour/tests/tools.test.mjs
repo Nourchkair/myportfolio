@@ -70,6 +70,15 @@ test('receptionist tools only prepare first-party drafts or retrieve owner-scope
   assert.doesNotMatch(JSON.stringify(offer.modelResponse), /visitor@example\.invalid|Synthetic Visitor/);
   assert.match(offer.modelResponse.message, /first-party controls/i);
   assert.equal(validateToolCall('offerBookingWorkflow', { details: { email: 'x' } }).ok, false);
+  assert.equal(validateToolCall('offerBookingWorkflow', { email: 'visitor@example.invalid', summary: 'not a booking field' }).ok, false,
+    'Booking must not accept inquiry-only draft fields');
+  const bookingField = await executeToolCall('updateBookingField', { field: 'email', value: 'visitor@example.invalid' }, {});
+  assert.deepEqual(bookingField.action, {
+    type: 'receptionistBookingField', field: 'email', value: 'visitor@example.invalid'
+  });
+  assert.equal(validateToolCall('updateBookingField', { field: 'summary', value: 'x' }).ok, false);
+  assert.equal(validateToolCall('updateBookingField', { field: 'email', value: '' }).ok, false);
+  assert.equal(validateToolCall('updateBookingField', { field: 'fullName', value: 'x', extra: true }).ok, false);
   assert.equal(validateToolCall('offerInquiryWorkflow', { email: 'visitor@example.invalid', consent: { store: true } }).ok, false);
   assert.equal(validateToolCall('offerInquiryWorkflow', { fullName: 'x'.repeat(121) }).ok, false);
   assert.equal(validateToolCall('lookupMeetingAvailability', { fromUtc: 1, toUtc: 1 }).ok, false);
@@ -209,7 +218,7 @@ test('Live declarations can omit the model-driven presentation step tool', () =>
 
 test('Live tool declarations expose only narrow receptionist capabilities and exclude protected execution', () => {
   const names = getLiveToolDeclarations().map((tool) => tool.name);
-  for (const included of ['offerInquiryWorkflow', 'offerBookingWorkflow', 'offerAppointmentManagement', 'offerAppointmentRecoveryWorkflow', 'dismissReceptionistWorkflow', 'lookupMeetingAvailability', 'selectMeetingSlot', 'listMyAppointments']) {
+  for (const included of ['offerInquiryWorkflow', 'offerBookingWorkflow', 'updateBookingField', 'offerAppointmentManagement', 'offerAppointmentRecoveryWorkflow', 'dismissReceptionistWorkflow', 'lookupMeetingAvailability', 'selectMeetingSlot', 'listMyAppointments']) {
     assert.equal(names.includes(included), true, included);
     assert.equal(isLiveToolAllowed(included), true, included);
   }

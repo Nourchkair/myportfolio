@@ -4,9 +4,9 @@ import { buildContextDelta } from './context-delta.js?v=1';
 import {
   CHAT_NOTICE_MS,
   availabilityLabel,
-  chatErrorStatus,
-  detectMessageLocale
+  chatErrorStatus
 } from './chat-feedback.js?v=3';
+import { nextConversationLocale } from './conversation-locale.js?v=1';
 import { isPrepaymentDepleted, isQuotaCloseReason } from './live-errors.js?v=1';
 import { resolveApiBase } from './api-destination.js?v=1';
 import { classifyTokenPressure, pruneUsageSamples, rollingInputTokens, tokenLimitsFromResponse } from './token-monitor.js?v=2';
@@ -15,18 +15,19 @@ import { boundedVoiceOperation, transientVoiceFailure, VOICE_TIMEOUTS } from './
 import { narrationSegment, navigationSegment } from './narration-segments.js?v=3';
 import { matchNarration, narrationQuotes } from './narration-cues.js';
 import { ResponseFence } from './response-fence.js?v=1';
+import { createReplyWatchdog } from './reply-watchdog.js?v=1';
 import { readChatStream } from './chat-stream.js?v=1';
 import { planPortfolioEvidence } from './visual-evidence.js?v=5';
-import { createReceptionistController } from './receptionist-ui.js?v=4';
+import { createReceptionistController } from './receptionist-ui.js?v=6';
 import { classifyReceptionistIntent, isReceptionistDismissal } from './receptionist-ux.js?v=1';
-import { createCompanionState, createInterfaceContext, createVoiceState } from './companion-state.js?v=1';
+import { createCompanionState, createInterfaceContext, createVoiceState } from './companion-state.js?v=2';
 import { base64FromInt16, base64ToInt16, MIC_TARGET_RATE, parseAudioFormat, resampleTo16k } from './live-audio-codec.js?v=1';
 import { usageDelta as computeUsageDelta, usageTotals } from './live-usage.js?v=1';
 import { createPortfolioPresentation, fullPortfolioPresentation, portfolioStepPrompt, presentationCheckInFor,
   presentationControlFor, prioritizePresentationSteps, personalizePresentation, portfolioRecap, projectConnection,
-  portfolioPresentationForScope } from './portfolio-presentation.js?v=14';
+  portfolioPresentationForScope, presentationCheckInCount } from './portfolio-presentation.js?v=15';
 import { presentationProjectPreferences } from './project-fit.js?v=3';
-import { estimatePresentationDuration } from './presentation-estimates.js?v=1';
+import { estimatePresentationDuration } from './presentation-estimates.js?v=2';
 import { clearPresentationContinuity, PRESENTATION_INTEREST_TAGS, readPresentationContinuity, writePresentationContinuity } from './presentation-continuity.js?v=3';
 import { presentationAudience, presentationContactChoice, presentationIntakeQuestion, presentationNextSteps, presentationOpening } from './presentation-copy.js?v=7';
 import { setSiteLocale } from '../i18n/site-locale.js?v=6';
@@ -61,12 +62,12 @@ const PLAYBACK_MAX_LEAD = 0.25;
 const PLAYBACK_LEAD_STEP = 0.04;
 const AUTO_QUERY_TOOLS = new Set(['getProjectStep','getProjectDossier','searchPortfolio','getCurrentView','getVisibleElements','getElementDetails']);
 const LIVE_RECEPTIONIST_TOOLS = new Set([
-  'offerInquiryWorkflow', 'offerBookingWorkflow', 'offerAppointmentManagement',
+  'offerInquiryWorkflow', 'offerBookingWorkflow', 'updateBookingField', 'offerAppointmentManagement',
   'offerAppointmentRecoveryWorkflow', 'dismissReceptionistWorkflow',
   'lookupMeetingAvailability', 'selectMeetingSlot', 'listMyAppointments'
 ]);
 const RECEPTIONIST_ACTION_TYPES = new Set([
-  'receptionistFlow', 'receptionistAvailability', 'receptionistSlotSelection', 'receptionistDismiss'
+  'receptionistFlow', 'receptionistBookingField', 'receptionistAvailability', 'receptionistSlotSelection', 'receptionistDismiss'
 ]);
 const PRESENTATION_FOCUS = Object.freeze({
   balanced: Object.freeze({ text: '', tags: [], audience: null }),
@@ -490,7 +491,7 @@ function mount() {
     } else if (action === 'presentation-pause' || action === 'presentation-resume') {
       void handlePresentationControl(action === 'presentation-resume' ? 'resume' : 'pause');
     } else if (action === 'end-live') {
-      if (voiceIsActive() || voice.recoveryTimer) void endLiveSession();
+      if (voiceIsActive() || voice.recoveryTimer || voice.capacityRetry || state.voice === 'reconnecting') void endLiveSession();
       else void handlePresentationControl('end');
     }
   });
@@ -851,7 +852,7 @@ function updatePill() {
     : state.voice;
   const notice = !expanded && (state.notice?.message || (!exhausted && state.voiceError)) || '';
   const serviceAvailable=state.ready&&!chatAvailabilityError()&&state.meta?.flags?.assistant_enabled!==false;
-  const liveDock = active || voice.stopping || Boolean(voice.recoveryTimer);
+  const liveDock = active || voice.stopping || Boolean(voice.recoveryTimer) || Boolean(voice.capacityRetry);
   const pausedTour = state.presentation.active && state.presentation.paused;
   const tour = voice.portfolioTour;
   const heldCheckIn = state.presentation.active && tour?.delivery === 'voice' &&
@@ -866,7 +867,7 @@ function updatePill() {
     connecting: fr ? 'Connexion…' : 'Connecting…',
     reconnecting: fr ? 'Reconnexion…' : 'Reconnecting…',
     listening: pausedTour ? `${fr ? 'Visite en pause' : 'Tour paused'} · ${listening}` : listening,
-    processing: fr ? 'Préparation de la réponse…' : 'Preparing a reply…',
+    processing: voice.slowReply ? (fr ? 'Toujours en cours…' : 'Still working…') : (fr ? 'Préparation de la réponse…' : 'Preparing a reply…'),
     speaking: fr ? 'Nupa parle' : 'Nupa is speaking',
     error: fr ? 'Voix indisponible' : 'Voice unavailable'
   }[phase]) || (state.busy ? (fr ? 'Préparation de la réponse…' : 'Preparing a reply…')
@@ -1163,41 +1164,17 @@ function conversationLocale() {
   return state.locale === 'fr' ? 'fr' : 'en';
 }
 
-function requestedConversationLocale(message) {
-  const text = String(message || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '');
-  if (/\b(?:en|in|speak|parle[rz]?|continue[rz]? en|switch to)\s+(?:francais|french)\b/.test(text)) return 'fr';
-  if (/\b(?:en|in|speak|parle[rz]?|continue[rz]? in|switch to)\s+(?:anglais|english)\b/.test(text)) return 'en';
-  return null;
-}
-
 function conversationLocaleFor(message = '') {
-  const requested = requestedConversationLocale(message);
-  if (requested) {
-    state.localeLock = requested;
-    state.conversationLocale = requested;
-    state.localeEvidence = null;
-    return requested;
-  }
-  const current = conversationLocale();
-  if (state.localeLock === 'fr' || state.localeLock === 'en') return state.localeLock;
-  const detected = detectMessageLocale(message);
-  if (!detected || detected === current) {
-    state.localeEvidence = null;
-    return current;
-  }
-  const text = String(message || '');
-  const conclusive = /^\s*(?:bonjour|bonsoir|salut|merci|hello|hi|hey|thanks)\b/i.test(text)
-    || text.trim().split(/\s+/).filter(Boolean).length >= 4 || /[.!?]/.test(text);
-  if (!conclusive) {
-    const evidence = state.localeEvidence;
-    state.localeEvidence = evidence?.locale === detected
-      ? { locale: detected, count: evidence.count + 1 }
-      : { locale: detected, count: 1 };
-    if (state.localeEvidence.count < 2) return current;
-  }
-  state.localeEvidence = null;
-  state.conversationLocale = detected;
-  return detected;
+  const next = nextConversationLocale({
+    message,
+    current: conversationLocale(),
+    lock: state.localeLock,
+    evidence: state.localeEvidence
+  });
+  state.localeLock = next.lock;
+  state.localeEvidence = next.evidence;
+  state.conversationLocale = next.locale;
+  return next.locale;
 }
 
 function formatVoiceReset(ms, locale = state.locale) {
@@ -2072,29 +2049,38 @@ function canSendLive() {
     (voice.session.isWritable?.() ?? true));
 }
 
-const VOICE_REPLY_WATCHDOG_MS = 9000;
+voice.replyWatchdog = createReplyWatchdog({
+  onSlow: () => {
+    if (!voice.active || !voice.awaitingReply || voice.responseInFlight || voice.sources.length) return;
+    voice.slowReply = true;
+    updatePill();
+  },
+  onMissed: () => {
+    voice.slowReply = false;
+    if (!voice.active || !voice.awaitingReply || voice.responseInFlight || voice.sources.length) {
+      updatePill();
+      return;
+    }
+    // The turn is now considered missed. Fence stale output before inviting a
+    // repeat so late audio cannot collide with the visitor's next attempt.
+    cancelVoiceOutput('reply_timeout', true);
+    if (voice.active) setState('listening');
+    showChatNotice(conversationLocale() === 'fr'
+      ? 'Je n’ai pas bien saisi. Vous pouvez répéter ou écrire votre question.'
+      : 'I didn’t catch that. You can repeat it or type your question.');
+    updatePill();
+  }
+});
 
 function clearVoiceReplyWatch() {
-  if (voice.replyWatchdog) clearTimeout(voice.replyWatchdog);
-  voice.replyWatchdog = null;
+  voice.replyWatchdog?.stop();
+  voice.slowReply = false;
 }
 
 function watchVoiceReply() {
   clearVoiceReplyWatch();
   if (!voice.active || !voice.awaitingReply) return;
-  voice.replyWatchdog = setTimeout(() => {
-    voice.replyWatchdog = null;
-    if (!voice.active || !voice.awaitingReply || voice.responseInFlight || voice.sources.length) return;
-    // In a noisy room the provider can treat background sound as a turn and
-    // never produce an answer. Release the waiting state instead of leaving the
-    // visitor stuck on "preparing a reply".
-    voice.awaitingReply = false;
-    if (state.voice === 'processing' || state.voice === 'connecting') setState('listening');
-    showChatNotice(conversationLocale() === 'fr'
-      ? 'Je n’ai pas bien saisi. Vous pouvez répéter ou écrire votre question.'
-      : 'I didn’t catch that. You can repeat it or type your question.');
-    updatePill();
-  }, VOICE_REPLY_WATCHDOG_MS);
+  voice.replyWatchdog?.start();
 }
 
 function sendLive(method, payload) {
@@ -2501,7 +2487,7 @@ async function loadSession({ consentIntent = 'panel' } = {}) {
     restoreSavedRecap();
     const latestUser = data.session.messages?.findLast((message) => message.role === 'user');
     state.conversationLocale = latestUser
-      ? detectMessageLocale(latestUser.content) || (state.locale === 'fr' ? 'fr' : 'en')
+      ? nextConversationLocale({ message: latestUser.content, current: state.locale === 'fr' ? 'fr' : 'en' }).locale
       : null;
     clearChatNotice();
     renderThread();
@@ -2639,7 +2625,9 @@ function updatePresentationEstimate() {
   const steps = fullPortfolioPresentation(sourceSteps, {
     focus: combinedInterest, caseStudyIds: preferences.projectIds, excludedProjectIds: preferences.excludedProjectIds
   });
-  const { minSeconds, maxSeconds } = estimatePresentationDuration(steps);
+  const checkIns = presentationCheckInCount(steps, state.locale,
+    presentationAudience(combinedInterest), els.presentationFocus.value || 'balanced');
+  const { minSeconds, maxSeconds } = estimatePresentationDuration(steps, { checkIns });
   const formatMinutes = (seconds) => Math.max(1, Math.ceil(seconds / 60));
   const minMinutes = formatMinutes(minSeconds);
   const maxMinutes = formatMinutes(maxSeconds);
@@ -3255,7 +3243,7 @@ async function runActions(actions) {
   const all = presentationActions((actions || []).filter(Boolean));
   const openedReceptionist = [];
   let receptionistFailed = false;
-  const receptionistTypes = new Set(['receptionistFlow', 'receptionistAvailability', 'receptionistSlotSelection', 'receptionistDismiss']);
+  const receptionistTypes = new Set(['receptionistFlow', 'receptionistBookingField', 'receptionistAvailability', 'receptionistSlotSelection', 'receptionistDismiss']);
   for (const action of all.filter((item) => receptionistTypes.has(item.type))) {
     if (!current()) return { ok: false, cancelled: true, applied: openedReceptionist };
     let applied = false;
@@ -3265,6 +3253,8 @@ async function runActions(actions) {
         : receptionistUi?.open(action.workflow, { prefill: action.prefill }) === true;
     } else if (action.type === 'receptionistAvailability') {
       applied = receptionistUi?.showAvailability(action) === true;
+    } else if (action.type === 'receptionistBookingField') {
+      applied = receptionistUi?.applyBookingField(action.field, action.value) === true;
     } else if (action.type === 'receptionistSlotSelection') {
       applied = receptionistUi?.selectMeetingSlot(action) === true;
     } else if (action.type === 'receptionistDismiss') {
@@ -3616,6 +3606,7 @@ async function resetSession() {
     presentationIntake = null;
     state.preparingPresentation = false;
     receptionistUi?.dismiss();
+    beginVoiceIntent();
     if (voiceIsActive()) await endLiveSession();
     else if (state.presentation.active) await handlePresentationControl('end');
     localStorage.removeItem(STORE.session);
@@ -4606,8 +4597,10 @@ function toggleMicMute() {
 }
 
 async function endLiveSession() {
-  if (!voiceIsActive() && !voice.recoveryTimer) return;
+  if (!voiceIsActive() && !voice.recoveryTimer && !voice.capacityRetry && state.voice !== 'reconnecting') return;
+  beginVoiceIntent();
   voice.endReason = 'user_end';
+  clearChatNotice();
   appendPortfolioRecap(voice.portfolioTour);
   discardPortfolioTour({ clearSaved: true });
   liveDiagnostic('explicit_end');
@@ -5350,11 +5343,43 @@ async function handleLiveToolNow(entries) {
 let pendingVoiceStart;
 function startVoice(options) {
   if (pendingVoiceStart) return pendingVoiceStart;
-  const starting = connectVoice(options).finally(() => { if (pendingVoiceStart === starting) pendingVoiceStart = null; });
+  const intent = beginVoiceIntent();
+  const starting = connectVoice({ ...options, intent }).finally(() => { if (pendingVoiceStart === starting) pendingVoiceStart = null; });
   return pendingVoiceStart = starting;
 }
 
-async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, recovery = false, muted = false, capacityRetry = 0 } = {}) {
+function cancelCapacityRetry() {
+  const retry = voice.capacityRetry;
+  voice.capacityRetry = null;
+  if (retry?.timer) clearTimeout(retry.timer);
+  if (retry) liveDiagnostic('capacity_retry_cancelled', { intent: retry.intent });
+  retry?.resolve?.(false);
+}
+
+function beginVoiceIntent() {
+  cancelCapacityRetry();
+  voice.startIntent += 1;
+  return voice.startIntent;
+}
+
+function waitForCapacityRetry(intent, delay) {
+  return new Promise((resolve) => {
+    const retry = {
+      intent,
+      timer: null,
+      resolve
+    };
+    retry.timer = setTimeout(() => {
+      if (voice.capacityRetry === retry) voice.capacityRetry = null;
+      resolve(intent === voice.startIntent);
+    }, delay);
+    voice.capacityRetry = retry;
+  });
+}
+
+async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, recovery = false, muted = false, capacityRetry = 0, intent = null } = {}) {
+  const connectionIntent = intent ?? beginVoiceIntent();
+  if (connectionIntent !== voice.startIntent) return false;
   if (voice.stopping || state.resetting || state.busy || state.submitting) return false;
   if (voiceIsActive()) {
     if (shouldOpenPanel) openPanel();
@@ -5785,13 +5810,16 @@ async function connectVoice({ openPanel: shouldOpenPanel = false, tour = false, 
     }
     if (error?.code === 'LIVE_SESSION_LIMIT' && !error.details?.resetsAt && capacityRetry < 6) {
       const delay = [2500, 5000, 9000, 15000, 20000, 25000][capacityRetry];
+      liveDiagnostic('capacity_retry', { attempt: capacityRetry + 1, delay });
+      const retryReady = waitForCapacityRetry(connectionIntent, delay);
       setState('reconnecting');
       showChatNotice(conversationLocale() === 'fr'
         ? 'La session vocale précédente se termine. Nouvelle tentative dans quelques secondes…'
         : 'The previous voice session is finishing. Retrying in a few seconds…');
       updatePill();
-      await new Promise((resolve) => setTimeout(resolve, delay));
-      return connectVoice({ openPanel: shouldOpenPanel, tour, recovery, muted, capacityRetry: capacityRetry + 1 });
+      const proceed = await retryReady;
+      if (!proceed || connectionIntent !== voice.startIntent || voice.stopping || state.resetting) return false;
+      return connectVoice({ openPanel: shouldOpenPanel, tour, recovery, muted, capacityRetry: capacityRetry + 1, intent: connectionIntent });
     }
     setState('error');
     if (error?.code === 'VOICE_ALLOWANCE_EXHAUSTED') {
@@ -5899,6 +5927,7 @@ window.addEventListener('pagehide', endVoiceOnPageHide);
 
 async function stopVoice() {
   if (voice.stopping) return;
+  cancelCapacityRetry();
   const wasActive = voice.active;
   const gateway = voice.gateway;
   const endReason = voice.endReason || 'client_end';

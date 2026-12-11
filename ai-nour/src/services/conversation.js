@@ -45,14 +45,48 @@ const SOURCE_ROUTE = /^\/(?:home|me(?:\/brain)?|journey(?:\/[a-z0-9-]+)?|profess
 // first-party route so the client can offer "Open in portfolio" without
 // guessing the destination. No source is returned if an action already opened
 // or highlighted something.
-export function answerSource({ locale = 'en', actions = [], searchResults = [], currentRoute = '' } = {}) {
+const SOURCE_STOPWORDS = new Set([
+  'the', 'a', 'an', 'and', 'or', 'but', 'is', 'are', 'was', 'were', 'be', 'been', 'to', 'of', 'in', 'on',
+  'for', 'with', 'from', 'at', 'by', 'this', 'that', 'these', 'those', 'it', 'its', 'as', 'into', 'about',
+  'nour', 'nupa', 'his', 'her', 'their', 'you', 'your', 'we', 'our', 'they', 'he', 'she', 'has', 'have',
+  'le', 'la', 'les', 'un', 'une', 'des', 'du', 'de', 'et', 'ou', 'que', 'qui', 'dans', 'sur', 'pour',
+  'avec', 'sans', 'est', 'sont', 'son', 'sa', 'ses', 'ce', 'cette', 'ces', 'il', 'elle', 'ils', 'elles'
+]);
+
+function sourceTokens(value) {
+  return new Set(String(value || '').toLowerCase().normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]+/g) || []);
+}
+
+function sourceOverlap(reply, result) {
+  const replyTokens = sourceTokens(reply);
+  if (!replyTokens.size) return 0;
+  const titleTokens = sourceTokens(result.title);
+  const textTokens = sourceTokens(result.text);
+  let score = 0;
+  for (const token of replyTokens) {
+    if (SOURCE_STOPWORDS.has(token) || token.length < 3) continue;
+    if (titleTokens.has(token)) score += 3;
+    else if (textTokens.has(token)) score += 1;
+  }
+  return score;
+}
+
+export function answerSource({ locale = 'en', actions = [], searchResults = [], currentRoute = '', reply = '' } = {}) {
   if (actions.length) return null;
-  const result = searchResults.find(({ route }) => typeof route === 'string' && SOURCE_ROUTE.test(route));
-  if (!result || result.route === currentRoute) return null;
+  const candidates = searchResults
+    .filter(({ route }) => typeof route === 'string' && SOURCE_ROUTE.test(route))
+    .map((result, index) => {
+      const overlap = sourceOverlap(reply, result);
+      return { result, index, overlap, score: overlap + (Number(result.score) || 0) * 0.1 };
+    })
+    .sort((first, second) => second.score - first.score || first.index - second.index);
+  const best = candidates[0];
+  if (!best || best.result.route === currentRoute || (String(reply).trim() && !best.overlap)) return null;
   return {
     label: locale === 'fr' ? 'Ouvrir dans le portfolio' : 'Open in portfolio',
-    route: result.route,
-    title: String(result.title || '').slice(0, 120)
+    route: best.result.route,
+    title: String(best.result.title || '').slice(0, 120)
   };
 }
 
@@ -263,7 +297,8 @@ RECEPTIONIST BOUNDARY: Keep ordinary portfolio questions as ordinary conversatio
       locale,
       actions: uniqueActions,
       searchResults: grounding.searchResults,
-      currentRoute: portfolioContext?.route || ''
+      currentRoute: portfolioContext?.route || '',
+      reply
     });
   if (!reply && uniqueActions.length) {
     const presentation = uniqueActions.find((action) => action.type === 'presentationStart');
