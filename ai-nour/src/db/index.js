@@ -999,6 +999,14 @@ export function createDb(d1) {
     return (result.meta?.changes || 0) > 0;
   }
 
+  async function shortenLiveSessionLease(sessionId, tokenId, expiresAt) {
+    const result = await d1.prepare(`
+      UPDATE live_session_leases SET expires_at=MIN(expires_at, ?3)
+      WHERE session_id=?1 AND token_id=?2 AND expires_at>?3
+    `).bind(sessionId, tokenId, expiresAt).run();
+    return (result.meta?.changes || 0) > 0;
+  }
+
   async function countLiveSessionLeases({ now, ownerHash = null } = {}) {
     const row = ownerHash
       ? await d1.prepare('SELECT COUNT(*) AS total FROM live_session_leases WHERE owner_hash=? AND expires_at>?').bind(ownerHash, now || Date.now()).first()
@@ -1131,6 +1139,7 @@ export function createDb(d1) {
     countUsableLiveTokens,
     acquireLiveSessionLease,
     deleteLiveSessionLease,
+    shortenLiveSessionLease,
     countLiveSessionLeases,
     countActiveSessions,
     hasLiveActivityForReservation,

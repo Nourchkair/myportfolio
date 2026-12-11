@@ -397,21 +397,23 @@ export function registerSessionRoutes(router, services, { isAllowedOrigin }) {
     // expiry.
     if (body.reservationId) {
       const token = await db.getLiveTokenReservation(body.reservationId).catch(() => null);
-      const newSessionClosed = token?.created_at
-        && now >= Number(token.created_at) + config.limits.liveTokenNewSessionTtlSeconds * 1000;
-      if (newSessionClosed) {
-        const active = await db.countLiveSessionLeases({ now, ownerHash }).catch(() => 1);
-        if (active <= 1) {
-          const released = await db.deleteLiveSessionLease(body.sessionId, body.reservationId).catch(() => false);
-          if (released) {
-            await db.logEvent({
-              level: 'info',
-              event: 'live.lease_released',
-              detail: { sessionId: body.sessionId, reservationId: body.reservationId, reason },
-              now
-            }).catch(() => {});
-          }
+      const createdAt = Number(token?.created_at) || 0;
+      const releaseAt = createdAt + config.limits.liveTokenNewSessionTtlSeconds * 1000;
+      if (createdAt && now >= releaseAt) {
+        const released = await db.deleteLiveSessionLease(body.sessionId, body.reservationId).catch(() => false);
+        if (released) {
+          await db.logEvent({
+            level: 'info',
+            event: 'live.lease_released',
+            detail: { sessionId: body.sessionId, reservationId: body.reservationId, reason },
+            now
+          }).catch(() => {});
         }
+      } else if (createdAt) {
+        // The token can still start a new session until releaseAt. Shorten the
+        // lease to that boundary instead of retaining it for the full session
+        // token lifetime.
+        await db.shortenLiveSessionLease(body.sessionId, body.reservationId, releaseAt).catch(() => {});
       }
     }
     // Keep the active lease until the provider token expires when the
