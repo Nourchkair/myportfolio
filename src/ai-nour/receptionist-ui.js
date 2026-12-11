@@ -219,7 +219,9 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
   function workflowTitle() {
     if (task?.workflow === 'booking') return say('Plan a meeting', 'Planifier une rencontre');
     if (task?.workflow === 'manage') return say('Your appointments', 'Vos rendez-vous');
-    return say('Contact Nour', 'Contacter Nour');
+    return contactMode
+      ? say('Tell me what you’re working on', 'Dites-moi sur quoi vous travaillez')
+      : say('Contact Nour', 'Contacter Nour');
   }
 
   function statusLabel(value) {

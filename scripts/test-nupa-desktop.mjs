@@ -212,6 +212,9 @@ try {
     const json = (body, status = 200) => route.fulfill({ status, headers, json: body });
     const body = request.postDataJSON();
     if (pathname === '/api/owner') return json({ ownerToken: 'mock-anonymous-owner' });
+    if (pathname === '/api/contact/session') {
+      return json({ ownerToken: 'mock-contact-owner', session: { id: 'mock-contact-session' } });
+    }
     assert.equal(request.headers()['x-prototype-key'] || '', '');
     assert.equal(request.headers()['x-owner-token'], 'mock-anonymous-owner');
     if (pathname === '/api/meta') return json({

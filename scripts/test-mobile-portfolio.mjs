@@ -301,21 +301,14 @@ async function main() {
       ]) {
         await routeTo(route);
         if (name === 'contact') {
-          await page.waitForFunction(() => {
-            const image = document.querySelector('.contact-portrait img');
-            return image?.complete && image.naturalWidth > 0;
-          });
-          const contactImage = await page.locator('.contact-portrait img').evaluate(image => ({
-            src: image.currentSrc,
-            width: image.naturalWidth,
-            height: image.naturalHeight
-          }));
-          assert.match(contactImage.src, /nour-contact-(640|1200)\.webp$/);
-          assert.ok(contactImage.width > 0 && contactImage.height > 0);
-          assert.ok(contactImage.width / contactImage.height > 0.74 &&
-            contactImage.width / contactImage.height < 0.8,
-          `Unexpected contact portrait aspect ratio: ${JSON.stringify(contactImage)}`);
-          report.contactPortrait = contactImage;
+          assert.equal(await page.locator('.contact-portrait').count(), 0,
+            'The contact portrait should be replaced by the first-party form');
+          const formColumn = page.locator('.contact-form-column');
+          await formColumn.waitFor({ state: 'visible' });
+          assert.equal(await page.locator('[data-contact-switch]').count(), 2);
+          const bounds = await formColumn.boundingBox();
+          assert.ok(bounds && bounds.width > 0 && bounds.height > 0);
+          report.contactForm = { width: Math.round(bounds.width), height: Math.round(bounds.height) };
         }
         if (name === 'home' && (profile.width <= 760 || profile.name === 'short-landscape-844x390')) {
           const profileCopy = await page.locator('#cardStage .os-card.pos-0[data-deck="main"][data-type="profile"] .card-position').evaluate(element => ({

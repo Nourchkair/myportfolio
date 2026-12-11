@@ -1346,7 +1346,6 @@ function goContact(opts={}){
     return;
   }
   resetToHomeChrome();
-  loadContactPortrait();
   setMode('contact');
   setActiveNav('contact');
   syncHash('/contact');
@@ -1354,16 +1353,6 @@ function goContact(opts={}){
   setTimeout(()=>{
     if(mode==='contact') $('contactClose')?.focus({preventScroll:true});
   },620);
-}
-function loadContactPortrait(){
-  const image=document.querySelector('.contact-portrait img[data-src]');
-  if(!image) return;
-  image.sizes=image.dataset.sizes||'';
-  image.srcset=image.dataset.srcset||'';
-  image.src=image.dataset.src;
-  delete image.dataset.src;
-  delete image.dataset.srcset;
-  delete image.dataset.sizes;
 }
 function openProjectDeck(projectId,opts={}){
   if(mode!=='home'){ mode='home'; document.body.dataset.mode='home'; }

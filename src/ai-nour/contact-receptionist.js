@@ -1,5 +1,5 @@
 import { resolveApiBase } from './api-destination.js?v=1';
-import { createReceptionistController } from './receptionist-ui.js?v=6';
+import { createReceptionistController } from './receptionist-ui.js?v=7';
 import { getSiteLocale } from '../i18n/site-locale.js?v=6';
 
 const OWNER_KEY = 'ainour:contact-owner';
@@ -20,7 +20,7 @@ function mountStylesheet() {
   if (document.querySelector('link[data-ainour-css]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('./companion.css?v=50', import.meta.url).href;
+  link.href = new URL('./companion.css?v=51', import.meta.url).href;
   link.dataset.ainourCss = '1';
   document.head.appendChild(link);
 }
@@ -73,6 +73,8 @@ export function mountContactReceptionist() {
   let ownerToken = '';
   let sessionId = '';
   let opening = false;
+  let dismissed = false;
+  let defaultOpened = false;
   try {
     ownerToken = sessionStorage.getItem(OWNER_KEY) || '';
     sessionId = sessionStorage.getItem(SESSION_KEY) || '';
@@ -105,7 +107,7 @@ export function mountContactReceptionist() {
   function setOpening(value) {
     opening = value;
     workflowClose.disabled = value;
-    panel.querySelectorAll('[data-contact-flow]').forEach((button) => { button.disabled = value; });
+    panel.querySelectorAll('[data-contact-switch]').forEach((button) => { button.disabled = value; });
   }
 
   async function createSession() {
@@ -162,8 +164,18 @@ export function mountContactReceptionist() {
     contactMode: true
   });
 
+  function setSwitch(workflowName) {
+    panel.querySelectorAll('[data-contact-switch]').forEach((button) => {
+      const active = button.dataset.contactSwitch === workflowName;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-selected', String(active));
+      button.tabIndex = active ? 0 : -1;
+    });
+  }
+
   async function begin(workflowName) {
     if (!['booking', 'inquiry'].includes(workflowName) || opening || receptionist.isBusy()) return;
+    setSwitch(workflowName);
     setOpening(true);
     showStatus('');
     try {
@@ -176,11 +188,20 @@ export function mountContactReceptionist() {
     }
   }
 
+  async function ensureDefaultForm() {
+    if (defaultOpened || dismissed || document.body.dataset.mode !== 'contact' || opening || receptionist.isBusy()) return;
+    if (!workflow.hidden && root.querySelector('form')) return;
+    defaultOpened = true;
+    workflow.hidden = false;
+    await begin('inquiry');
+  }
+
   panel.addEventListener('click', (event) => {
-    const trigger = event.target.closest('[data-contact-flow]');
+    const trigger = event.target.closest('[data-contact-switch]');
     if (!trigger || opening || receptionist.isBusy()) return;
-    const selectedWorkflow = trigger.dataset.contactFlow;
+    const selectedWorkflow = trigger.dataset.contactSwitch;
     if (!['booking', 'inquiry'].includes(selectedWorkflow)) return;
+    dismissed = false;
     workflow.hidden = false;
     showStatus('');
     void begin(selectedWorkflow);
@@ -188,6 +209,7 @@ export function mountContactReceptionist() {
 
   function closeWorkflow() {
     if (opening || receptionist.isBusy()) return;
+    dismissed = true;
     receptionist.dismiss();
     workflow.hidden = true;
     showStatus('');
@@ -195,6 +217,11 @@ export function mountContactReceptionist() {
 
   workflowClose.addEventListener('click', closeWorkflow);
   document.addEventListener('site:locale-change', () => receptionist.refresh());
+  const modeObserver = new MutationObserver(() => {
+    if (document.body.dataset.mode === 'contact') void ensureDefaultForm();
+  });
+  modeObserver.observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
+  if (document.body.dataset.mode === 'contact') void ensureDefaultForm();
 
   const rootObserver = new MutationObserver(() => {
     if (!root.hidden || opening) return;

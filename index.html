@@ -49,7 +49,7 @@
 
 
   <link rel="stylesheet" href="src/styles/base.css?v=42">
-  <link rel="stylesheet" href="src/styles/app.css?v=52">
+  <link rel="stylesheet" href="src/styles/app.css?v=53">
   <link rel="stylesheet" href="src/styles/mobile-foundation.css?v=3">
   <link rel="stylesheet" href="src/styles/mobile-portfolio.css?v=18">
   <link rel="stylesheet" href="src/styles/flow-touch.css?v=5">
@@ -144,14 +144,6 @@
       <div class="contact-copy">
         <h1><span data-site-copy="contact.headingLead">Let's talk about </span><em data-site-copy="contact.headingEm">what's next.</em></h1>
         <p class="panel-sub" data-site-copy="contact.intro">I'm open to career opportunities, consulting engagements and conversations across business, sales and technology. If you're working on a commercial problem that needs both strategic and technical judgment, I'd like to hear about it.</p>
-        <div class="contact-primary-actions">
-          <button class="contact-primary-action contact-primary-action--featured" type="button" data-contact-flow="booking">
-            <span data-site-copy="contact.book">Let’s Chat</span><span aria-hidden="true">↗</span>
-          </button>
-          <button class="contact-primary-action" type="button" data-contact-flow="inquiry">
-            <span data-site-copy="contact.message">Tell me what you’re working on</span><span aria-hidden="true">↗</span>
-          </button>
-        </div>
         <div class="contact-utility-links">
           <a href="https://ca.linkedin.com/in/nour-chkair" target="_blank" rel="noopener"><span data-site-copy="contact.linkedin">Message on LinkedIn</span><span aria-hidden="true"> ↗</span></a>
           <a href="https://github.com/Nourchkair" target="_blank" rel="noopener"><span data-site-copy="contact.github">GitHub</span><span aria-hidden="true"> ↗</span></a>
@@ -159,17 +151,21 @@
         </div>
         <p class="contact-legal"><a href="/privacy/" data-site-copy="contact.privacy">Privacy Policy</a> · <a href="/terms/" data-site-copy="contact.terms">Terms of Use</a></p>
       </div>
-      <figure class="contact-portrait">
-        <img data-src="assets/portraits/nour-contact-640.webp"
-          data-srcset="assets/portraits/nour-contact-640.webp 640w, assets/portraits/nour-contact-1200.webp 1200w"
-          data-sizes="(max-width: 760px) 100vw, 235px"
-          width="640" height="834" alt="Nour Chkair" loading="lazy" decoding="async">
-      </figure>
-    </div>
-    <div class="contact-workflow" id="contactWorkflow" hidden>
-      <p class="contact-workflow-status" id="contactWorkflowStatus" role="status" aria-live="polite" hidden></p>
-      <div class="ainour-receptionist contact-receptionist" id="contactReceptionist" aria-live="polite" hidden></div>
-      <button class="contact-workflow-close" id="contactWorkflowClose" type="button" data-site-copy="contact.workflowClose">Close this form</button>
+      <div class="contact-form-column">
+        <div class="contact-workflow-switch" role="tablist" aria-label="Contact options">
+          <button class="contact-switch-btn is-active" type="button" role="tab" aria-selected="true" data-contact-switch="inquiry">
+            <span data-site-copy="contact.message">Tell me what you’re working on</span>
+          </button>
+          <button class="contact-switch-btn" type="button" role="tab" aria-selected="false" data-contact-switch="booking">
+            <span data-site-copy="contact.book">Let’s Chat</span>
+          </button>
+        </div>
+        <div class="contact-workflow" id="contactWorkflow" hidden>
+          <p class="contact-workflow-status" id="contactWorkflowStatus" role="status" aria-live="polite" hidden></p>
+          <div class="ainour-receptionist contact-receptionist" id="contactReceptionist" aria-live="polite" hidden></div>
+          <button class="contact-workflow-close" id="contactWorkflowClose" type="button" data-site-copy="contact.workflowClose">Close this form</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -335,6 +331,6 @@
     <a href="/terms/" data-site-copy="nav.terms">Terms</a>
   </footer>
 
-  <script type="module" src="src/main.js?v=221"></script>
+  <script type="module" src="src/main.js?v=222"></script>
 </body>
 </html>

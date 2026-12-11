@@ -8,7 +8,7 @@ const aiNourEnabled = !aiNourLocal
   || aiNourMode === '1'
   || (aiNourLocal && aiNourMode === 'dev');
 
-import('./ai-nour/contact-receptionist.js?v=3')
+import('./ai-nour/contact-receptionist.js?v=4')
   .then((module) => module.mountContactReceptionist())
   .catch((error) => console.warn('Contact forms could not start', error));
 
