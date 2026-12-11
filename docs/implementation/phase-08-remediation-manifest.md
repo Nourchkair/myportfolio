@@ -23,13 +23,22 @@
 | Command | Result |
 |---|---|
 | `npm test` (root) | **388/388** |
-| `npm --prefix ai-nour test` | **310/310** |
+| `npm --prefix ai-nour test` | **312/312** |
 | `node scripts/test-nupa-desktop.mjs` | passed |
 | `node scripts/test-mobile-portfolio.mjs` | passed across 5 profiles |
 | `npm run test:a11y-smoke` | 0 axe violations |
 | `git diff --check` | clean |
 
 These are local, mocked checks. They do not include a real Gemini call, microphone, phone, Bluetooth, screen reader or production edge request.
+
+## 2026-12-11 tour briefing addendum
+
+- Nupa now speaks as **I / me / my** for its own actions, thoughts and offers. The system prompts and tour copy explicitly forbid “Nupa can / Nupa thinks / Nupa will”; Nour remains third person.
+- The tour setup is a three-stage conversation: two context questions, a short explanation of the interactive tour and how it works, then a readiness confirmation. The tour does not start until the visitor says yes.
+- Text mode shows the briefing with **Start the tour / Ask a question / Not now** choices. Voice mode delivers the briefing in Nupa’s own words and stops for confirmation.
+- Side questions during setup no longer advance the intake. Nupa answers briefly, then repeats the pending question or readiness check. “Not now” returns the deferred line and leaves the conversation open; a later explicit tour start can still begin.
+- Tool-initiated presentation starts are ignored while the intake or briefing is active.
+- Evidence: root **388/388**; Worker **312/312**; desktop mock passed, including the text briefing and ready confirmation; `git diff --check` clean. Candidate `5b8ff4a`.
 
 ## Deferred or owner-run
 
