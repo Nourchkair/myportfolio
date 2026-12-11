@@ -21,6 +21,8 @@ python3 -m http.server 8768
 
 Open `http://localhost:8768/index.html#/home`. `npm run build` needs only Node; the browser and accessibility suites use the pinned root development dependencies.
 
+To preview the standalone Contact form locally, add `PUBLIC_CONTACT_ENABLED=true` to `ai-nour/.dev.vars` and restart the local Worker. Booking availability still requires the configured CRM.
+
 The public content is generated from `src/data/`, so run `npm run build` after changing project, journey, profile or site metadata.
 
 ## Routes
