@@ -225,6 +225,26 @@ test('booking calendar event is named for the visitor, carries the company note 
   assert.equal(cancelled[0].sendUpdates, 'all');
 });
 
+test('owner inquiry email carries the visitor details and a reply-to address', async (t) => {
+  const f = await fixture(t);
+  await f.add();
+  const sent = [];
+  const email = createEmailService({
+    config: f.config,
+    clock: f.clock,
+    fetchImpl: async (_url, options) => { sent.push(JSON.parse(options.body)); return Response.json({ id: 'mock-resend-owner' }); }
+  });
+  await email.processQueued({ db: f.db, now: f.clock() });
+  const owner = sent.find((message) => message.to[0] === f.config.email.internalTo);
+  assert.ok(owner, 'the owner notification should be queued and sent');
+  assert.match(owner.subject, /Synthetic Visitor/);
+  assert.match(owner.text, /Synthetic Visitor/);
+  assert.match(owner.text, /visitor@example\.invalid/);
+  assert.match(owner.text, /Discuss a portfolio project/);
+  assert.deepEqual(owner.reply_to, ['visitor@example.invalid']);
+  assert.match(owner.from, /Synthetic Visitor via Nupa/);
+});
+
 test('different overlapping and buffered slots contend atomically across owners', async (t) => {
   const f = await fixture(t);
   const result = await Promise.allSettled([f.act(inputs('booking', bookingDetails(start))), f.act(inputs('booking', bookingDetails(start + 20 * 60_000), 'session-b'), 'owner-b')]);
