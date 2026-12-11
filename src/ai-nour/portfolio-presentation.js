@@ -1,6 +1,6 @@
 import { localizedJourney, localizedProjects } from '../i18n/content.js';
 import { LINKEDIN_URL } from '../data/profile.js';
-import { presentationCheckIn, presentationOpening, presentationSummary } from './presentation-copy.js?v=7';
+import { presentationCheckIn, presentationOpening, presentationSummary } from './presentation-copy.js?v=8';
 import { presentationProjectUse } from './project-fit.js?v=3';
 
 const flatten = (value) => (Array.isArray(value) ? value : [value]).filter(Boolean).join(' ');
@@ -291,7 +291,7 @@ export function portfolioStepPrompt(step, { locale = 'en', progress = 1, total =
   const replyHint = checkIn && checkInReplies.length
     ? ` The visitor can answer in their own words${locale === 'fr' ? '; these short choices are also available: ' : '; short choices are also available: '}${checkInReplies.join(', ')}.` : '';
   return `[Portfolio presentation segment ${progress}/${total}: ${step.subject}]\n` +
-    `Speak in ${language}. Be direct, concise and clear. Tell the visitor why one or two verified details matter in at most 40 words after any opening and before the check-in. Speak about Nour in the third person. Paraphrase; do not read the page, repeat earlier facts, or add claims. Use a light, warm aside or a small human joke occasionally when it fits naturally; never force it, never joke at the visitor’s expense, and never let it replace a verified fact. ` +
+    `Speak in ${language}. Be direct, concise and clear. Speak as “I” for your own actions and questions; never refer to yourself as Nupa in third person. Tell the visitor why one or two verified details matter in at most 40 words after any opening and before the check-in. Speak about Nour in the third person. Paraphrase; do not read the page, repeat earlier facts, or add claims. Use a light, warm aside or a small human joke occasionally when it fits naturally; never force it, never joke at the visitor’s expense, and never let it replace a verified fact. ` +
     `${intakeSummary ? `Visitor context from the opening questions: ${intakeSummary}. Use it to choose examples and emphasis, but keep every section. ` : ''}` +
     `${resume ? 'Resume the current segment from the unfinished point; do not repeat facts already delivered.'
       : opening ? `The first words of your reply must be this welcome. Then give one useful fact about the first subject: ${presentationOpening(locale)}`

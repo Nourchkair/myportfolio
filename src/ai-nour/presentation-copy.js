@@ -40,8 +40,32 @@ export function presentationSummary(key, locale) {
 
 export function presentationOpening(locale) {
   return locale === 'fr'
-    ? 'Bienvenue dans cette présentation interactive du portfolio de Nour. Vous pouvez prendre des notes, poser une question à tout moment, sélectionner un passage ou ouvrir une page qui vous intéresse. Nupa peut vous expliquer ce que vous regardez et adapter la visite à vos questions. Dites-lui à tout moment de mettre l’accent sur un rôle, un projet ou une compétence.'
-    : 'Welcome to this interactive tour of Nour’s portfolio. Feel free to take notes, ask a question anytime, highlight a passage, or open a page you’d like to explore. Nupa can explain what you’re looking at and adapt the tour to your questions. Tell Nupa anytime to focus on a role, project, or skill.';
+    ? 'Bienvenue dans cette visite interactive du portfolio de Nour. Vous pouvez prendre des notes, poser une question à tout moment, sélectionner un passage ou ouvrir une page qui vous intéresse. Je peux vous expliquer ce que vous regardez et adapter la visite à vos questions. Dites-moi à tout moment de mettre l’accent sur un rôle, un projet ou une compétence.'
+    : 'Welcome to this interactive tour of Nour’s portfolio. Feel free to take notes, ask a question anytime, highlight a passage, or open a page you’d like to explore. I can explain what you’re looking at and adapt the tour to your questions. Tell me anytime to focus on a role, project, or skill.';
+}
+
+export function presentationBriefing(locale, duration = '') {
+  const fr = locale === 'fr';
+  const durationText = duration ? (fr ? ` Cela prend généralement ${duration}.` : ` It usually takes ${duration}.`) : '';
+  return fr
+    ? `C’est une visite interactive du portfolio de Nour. Je vais couvrir son parcours, son cheminement, des projets choisis et comment le joindre. Vous pouvez m’interrompre, poser une question, ouvrir une page ou mettre la visite en pause à tout moment.${durationText}`
+    : `This is an interactive tour of Nour’s portfolio. I’ll cover his background, the journey, selected projects and how to reach him. You can interrupt, ask a question, open a page or pause at any point.${durationText}`;
+}
+
+export function presentationReadyQuestion(locale) {
+  return locale === 'fr' ? 'On commence?' : 'Ready to start?';
+}
+
+export function presentationReadyReplies(locale) {
+  return locale === 'fr'
+    ? ['Commencer la visite', 'Poser une question', 'Pas maintenant']
+    : ['Start the tour', 'Ask a question', 'Not now'];
+}
+
+export function presentationDeferred(locale) {
+  return locale === 'fr'
+    ? 'Pas de problème — quand vous voulez, dites-le-moi et je lancerai la visite.'
+    : 'No worries — whenever you’re ready, just tell me and I’ll start the tour.';
 }
 
 export function presentationAudience(message) {
@@ -192,8 +216,8 @@ export function presentationIntakeQuestion(stage, locale, audience, focusKey = '
 
 export function presentationNextSteps(locale, interested) {
   if (interested) return locale === 'fr'
-    ? 'Si vous souhaitez en parler avec Nour, Nupa peut ouvrir le formulaire pour demander un court appel ou préparer un message à lui transmettre. Quelle option vous conviendrait?'
-    : 'If you’d like to talk this through with Nour, Nupa can open the form to request a quick call or help you draft a message to him. Would either be useful?';
+    ? 'Si vous souhaitez en parler avec Nour, je peux ouvrir le formulaire pour demander un court appel ou préparer un message à lui transmettre. Quelle option vous conviendrait?'
+    : 'If you’d like to talk this through with Nour, I can open the form to request a quick call or help you draft a message to him. Would either be useful?';
   return locale === 'fr'
     ? 'Est-ce que le travail de Nour correspond à ce que vous cherchez? Vous pouvez aussi choisir une page ou poser une autre question.'
     : 'Does any of Nour’s work sound like a fit for what you’re looking for? You can also pick a page to explore or ask another question.';

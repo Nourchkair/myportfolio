@@ -1008,6 +1008,11 @@ try {
       await chip.click();
       await page.waitForTimeout(140);
     }
+    await visible(thread.getByText(/visite interactive du portfolio de Nour/i).last());
+    await capture('00b-text-briefing');
+    const readyChip = thread.locator('.ainour-reply-chip').filter({ hasText: 'Commencer la visite' }).first();
+    await visible(readyChip);
+    await readyChip.click();
     await visible(resume);
   };
   const durationEstimate = await presentation.locator('#ainourPresentationEstimate').innerText();
@@ -1015,7 +1020,7 @@ try {
   assert.match(await presentation.locator('#ainourTourDetails').innerText(), /tout le portfolio|toutes les sections|whole portfolio|every section/i,
     'The chooser should advertise the full portfolio tour');
   await startTextTour();
-  await visible(thread.getByText(/présentation interactive du portfolio de Nour/i).last());
+  await visible(thread.getByText(/visite interactive du portfolio de Nour/i).last());
   await resume.click();
   await wait(() => window.NourOS?.getStatus().route === '/me/brain');
   await dock.getByRole('button', { name: 'Terminer la présentation' }).click();

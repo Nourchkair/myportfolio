@@ -25,11 +25,13 @@ import { base64FromInt16, base64ToInt16, MIC_TARGET_RATE, parseAudioFormat, resa
 import { usageDelta as computeUsageDelta, usageTotals } from './live-usage.js?v=1';
 import { createPortfolioPresentation, fullPortfolioPresentation, portfolioStepPrompt, presentationCheckInFor,
   presentationControlFor, prioritizePresentationSteps, personalizePresentation, portfolioRecap, projectConnection,
-  portfolioPresentationForScope, presentationCheckInCount } from './portfolio-presentation.js?v=15';
+  portfolioPresentationForScope, presentationCheckInCount } from './portfolio-presentation.js?v=16';
 import { presentationProjectPreferences } from './project-fit.js?v=3';
 import { estimatePresentationDuration } from './presentation-estimates.js?v=2';
 import { clearPresentationContinuity, PRESENTATION_INTEREST_TAGS, readPresentationContinuity, writePresentationContinuity } from './presentation-continuity.js?v=3';
-import { presentationAudience, presentationContactChoice, presentationIntakeQuestion, presentationNextSteps, presentationOpening } from './presentation-copy.js?v=7';
+import { presentationAudience, presentationBriefing, presentationContactChoice, presentationDeferred,
+  presentationIntakeQuestion, presentationNextSteps, presentationOpening, presentationReadyQuestion,
+  presentationReadyReplies } from './presentation-copy.js?v=8';
 import { setSiteLocale } from '../i18n/site-locale.js?v=6';
 import { executePortfolioAction } from './portfolio-actions.js';
 import { SECTION_ROUTES } from '../app/routes.js';
@@ -2720,12 +2722,51 @@ function collectIntakeSignals(answer) {
   }
 }
 
+function presentationDurationLabel(intake) {
+  const focus = [intake.focus, ...intake.answers].filter(Boolean).join(' ');
+  const sourceSteps = createPortfolioPresentation({ locale: intake.locale, scope: 'all' });
+  const preferences = presentationProjectPreferences(focus);
+  const steps = fullPortfolioPresentation(sourceSteps, {
+    focus,
+    caseStudyIds: preferences.projectIds,
+    excludedProjectIds: preferences.excludedProjectIds
+  });
+  const audience = intake.audience || intake.focusAudience || presentationAudience(focus);
+  const checkIns = presentationCheckInCount(steps, intake.locale, audience, intake.focusKey);
+  const { minSeconds, maxSeconds } = estimatePresentationDuration(steps, { checkIns });
+  const min = Math.max(1, Math.ceil(minSeconds / 60));
+  const max = Math.max(min, Math.ceil(maxSeconds / 60));
+  return intake.locale === 'fr'
+    ? `environ ${min} à ${max} minutes`
+    : `about ${min} to ${max} minutes`;
+}
+
+function isIntakeAffirmative(message) {
+  const text = String(message || '').trim();
+  if (/\b(?:not|no|never|pas|non)\b/i.test(text)) return false;
+  return /\b(?:yes|yeah|yep|sure|okay|ok|ready|start|begin|go ahead|let'?s go|on commence|oui|prêt|prête|d'accord|c'?est parti|allons-y|commence[rz]?|démarre[rz]?)\b/i
+    .test(text);
+}
+
+function isIntakeDecline(message) {
+  return /^(?:no|not now|not yet|later|maybe later|no thanks|pas maintenant|pas encore|plus tard|non)[.!?\s]*$/i
+    .test(String(message || '').trim());
+}
+
+function isDeferredStart(message) {
+  return /(?:tour|visite|présentation|presentation|start|commence|démarre|ready|prêt)/i.test(String(message || '').trim());
+}
+
+function isAskQuestionPrompt(message) {
+  return /^(?:ask a question|poser une question)[.!?\s]*$/i.test(String(message || '').trim());
+}
+
 async function askPresentationIntakeQuestion() {
-  if (!presentationIntake) return false;
+  if (!presentationIntake || presentationIntake.phase !== 'questions') return false;
   const question = presentationIntakeQuestion(
     presentationIntake.stage, presentationIntake.locale, presentationIntake.audience, presentationIntake.focusKey
   );
-  if (!question) return finishPresentationIntake();
+  if (!question) return beginPresentationBriefing();
   if (presentationIntake.delivery === 'text') {
     if (els.panel.hidden) await openPanel({ focus: false });
     clearCheckInReplies();
@@ -2748,9 +2789,10 @@ async function askPresentationIntakeQuestion() {
     `Speak in ${language}. ${presentationIntake.stage === 0
       ? 'Welcome the visitor in one short, warm sentence.'
       : 'Briefly acknowledge their answer in one sentence.'} Ask exactly this question naturally: ${question.text} ` +
-    `Offer the short choices if useful: ${question.replies.join(', ')}. Be direct and concise. A light human aside is welcome when it fits naturally; never force it. ` +
-    `Do not present the portfolio, list sections, explain the interface, or say this is an AI demo. Stop and listen. No tools and no navigation.`;
+    `Offer the short choices if useful: ${question.replies.join(', ')}. If the visitor asks a question instead of answering, answer it briefly using verified portfolio facts, then repeat this question naturally. ` +
+    `Do not present the portfolio, start the tour, list sections, explain the interface, or say this is an AI demo. Be direct and concise. No tools and no navigation. Stop and listen.`;
   voice.autonomousTurn = true;
+  await waitForVoiceDelivery(2500);
   if (!sendLive('sendClientContent', { turns: prompt, turnComplete: true })) {
     const locale = presentationIntake.locale;
     presentationIntake = null;
@@ -2761,9 +2803,70 @@ async function askPresentationIntakeQuestion() {
   return true;
 }
 
+async function beginPresentationBriefing() {
+  if (!presentationIntake || presentationIntake.phase === 'tour') return false;
+  const intake = presentationIntake;
+  intake.phase = 'briefing';
+  const duration = presentationDurationLabel(intake);
+  const briefing = presentationBriefing(intake.locale, duration);
+  const ready = presentationReadyQuestion(intake.locale);
+  if (intake.delivery === 'text') {
+    if (els.panel.hidden) await openPanel({ focus: false });
+    state.messages.push({
+      role: 'assistant',
+      content: `${briefing}\n\n${ready}`,
+      replies: presentationReadyReplies(intake.locale)
+    });
+    intake.phase = 'ready';
+    renderThread({ forceScroll: true });
+    updatePill();
+    return true;
+  }
+  const language = intake.locale === 'fr' ? 'French' : 'English';
+  const prompt = `[Nupa tour briefing]\n` +
+    `Speak in ${language}. Explain in two or three short sentences that this is an interactive tour of Nour’s portfolio: it covers his background, journey, selected projects and how to reach him. Mention that the visitor can interrupt, ask a question, open a page or pause at any point, and that it usually takes ${duration}. ` +
+    `Then ask exactly: ${ready} ` +
+    `If the visitor asks a question instead of answering, answer it briefly using verified portfolio facts, then ask again whether they are ready. ` +
+    `If they say not now, say no worries and wait. Do not start the tour, navigate, highlight, explain the interface as a mode, or use tools. Stop and listen after the question.`;
+  voice.autonomousTurn = true;
+  await waitForVoiceDelivery(2500);
+  if (!sendLive('sendClientContent', { turns: prompt, turnComplete: true })) {
+    showVoiceError(intake.locale === 'fr'
+      ? 'L’explication de la visite n’a pas pu être envoyée.' : 'The tour explanation could not be sent.');
+    return false;
+  }
+  intake.phase = 'ready';
+  return true;
+}
+
+async function deferPresentationIntake() {
+  if (!presentationIntake) return false;
+  const intake = presentationIntake;
+  intake.phase = 'deferred';
+  clearCheckInReplies();
+  const message = presentationDeferred(intake.locale);
+  if (intake.delivery === 'text') {
+    state.messages.push({ role: 'assistant', content: message });
+    renderThread({ forceScroll: true });
+    updatePill();
+    return true;
+  }
+  const language = intake.locale === 'fr' ? 'French' : 'English';
+  const prompt = `[Nupa tour deferred]\nSpeak in ${language}. Say naturally: ${message} Do not start the tour, navigate, highlight, or use tools. Stop and listen.`;
+  voice.autonomousTurn = true;
+  await waitForVoiceDelivery(2500);
+  if (!sendLive('sendClientContent', { turns: prompt, turnComplete: true })) {
+    showVoiceError(intake.locale === 'fr'
+      ? 'La réponse n’a pas pu être envoyée.' : 'The response could not be sent.');
+    return false;
+  }
+  return true;
+}
+
 async function beginPresentationIntake({ delivery, focus, focusTags = [], focusAudience = null, focusKey = 'balanced' }) {
   presentationIntake = {
     delivery,
+    phase: 'questions',
     focus,
     focusTags: [...focusTags],
     focusAudience,
@@ -2780,6 +2883,9 @@ async function beginPresentationIntake({ delivery, focus, focusTags = [], focusA
 async function finishPresentationIntake() {
   const intake = presentationIntake;
   if (!intake) return false;
+  if (intake.phase !== 'ready' && intake.phase !== 'deferred') {
+    return beginPresentationBriefing();
+  }
   presentationIntake = null;
   clearCheckInReplies();
   const answers = intake.answers.slice(0, 4);
@@ -2820,21 +2926,46 @@ async function finishPresentationIntake() {
 
 async function handleTextIntakeReply(message) {
   if (!presentationIntake || presentationIntake.delivery !== 'text') return false;
-  if (isPresentationQuestion(message)) return false;
   const text = String(message || '').trim();
   if (!text) return false;
-  state.messages.push({ role: 'user', content: text });
-  if (intakeStartCommand(text)) {
-    await finishPresentationIntake();
-    return true;
+  const intake = presentationIntake;
+  if (intake.phase === 'deferred') {
+    if (isIntakeAffirmative(text) && isDeferredStart(text)) return finishPresentationIntake();
+    return false;
   }
-  presentationIntake.answers.push(text);
+  if (intake.phase === 'ready') {
+    if (isIntakeAffirmative(text)) return finishPresentationIntake();
+    if (isIntakeDecline(text)) return deferPresentationIntake();
+    if (isAskQuestionPrompt(text)) {
+      state.messages.push({ role: 'assistant', content: intake.locale === 'fr'
+        ? 'Bien sûr — qu’aimeriez-vous savoir?' : 'Of course — what would you like to know?' });
+      renderThread({ forceScroll: true });
+      return true;
+    }
+    if (isPresentationQuestion(text)) {
+      collectIntakeSignals(text);
+      intake.remind = 'ready';
+      return false;
+    }
+    intake.remind = 'ready';
+    return false;
+  }
+  if (intake.phase !== 'questions') return false;
+  if (intakeStartCommand(text)) return beginPresentationBriefing();
+  if (isIntakeDecline(text)) return deferPresentationIntake();
+  if (isPresentationQuestion(text)) {
+    collectIntakeSignals(text);
+    intake.remind = 'question';
+    return false;
+  }
+  state.messages.push({ role: 'user', content: text });
+  intake.answers.push(text);
   collectIntakeSignals(text);
-  if (presentationIntake.stage === 0) {
-    presentationIntake.stage = 1;
+  if (intake.stage === 0) {
+    intake.stage = 1;
     await askPresentationIntakeQuestion();
   } else {
-    await finishPresentationIntake();
+    await beginPresentationBriefing();
   }
   renderThread({ forceScroll: true });
   return true;
@@ -2844,19 +2975,36 @@ async function handleVoiceIntakeTurn(message) {
   if (!presentationIntake || presentationIntake.delivery !== 'voice') return false;
   const text = String(message || '').trim();
   if (!text) return false;
-  if (intakeStartCommand(text)) {
-    await finishPresentationIntake();
+  const intake = presentationIntake;
+  if (intake.phase === 'deferred') {
+    if (isIntakeAffirmative(text) && isDeferredStart(text)) return finishPresentationIntake();
+    return false;
+  }
+  if (intake.phase === 'ready') {
+    if (isIntakeAffirmative(text)) return finishPresentationIntake();
+    if (isIntakeDecline(text)) return deferPresentationIntake();
+    if (isPresentationQuestion(text)) {
+      collectIntakeSignals(text);
+      return true;
+    }
     return true;
   }
-  presentationIntake.answers.push(text);
+  if (intake.phase !== 'questions') return false;
+  if (intakeStartCommand(text)) return beginPresentationBriefing();
+  if (isIntakeDecline(text)) return deferPresentationIntake();
+  if (isPresentationQuestion(text)) {
+    collectIntakeSignals(text);
+    return true;
+  }
+  intake.answers.push(text);
   collectIntakeSignals(text);
-  if (presentationIntake.stage === 0) {
-    presentationIntake.stage = 1;
+  if (intake.stage === 0) {
+    intake.stage = 1;
     await waitForPlaybackIdle(12_000);
     if (!presentationIntake || !voiceIsActive()) return true;
     await askPresentationIntakeQuestion();
   } else {
-    await finishPresentationIntake();
+    await beginPresentationBriefing();
   }
   return true;
 }
@@ -3138,6 +3286,22 @@ async function sendMessage(event, options = {}) {
         voice.portfolioTour?.steps?.[voice.portfolioTour.index]) {
       await handlePresentationControl('next', { guideVisuals: false });
     }
+    if (presentationIntake?.remind) {
+      const intake = presentationIntake;
+      const kind = intake.remind;
+      intake.remind = null;
+      if (kind === 'ready' && intake.phase === 'ready') {
+        state.messages.push({
+          role: 'assistant',
+          content: `${intake.locale === 'fr' ? 'Quand vous voulez. ' : 'Whenever you’re ready. '}${presentationReadyQuestion(intake.locale)}`,
+          replies: presentationReadyReplies(intake.locale)
+        });
+      } else if (kind === 'question' && intake.phase === 'questions') {
+        const question = presentationIntakeQuestion(intake.stage, intake.locale, intake.audience, intake.focusKey);
+        if (question) state.messages.push({ role: 'assistant', content: question.text, replies: question.replies });
+      }
+      renderThread();
+    }
     if (els.panel.hidden) {
       state.unread = true;
       updatePill();
@@ -3287,6 +3451,10 @@ async function runActions(actions) {
     if (!current()) { cancelled = true; break; }
     const action = list[index];
     if (action.type === 'presentationTourStart') {
+      if (presentationIntake) {
+        applied.push({ ...action, skipped: true, reason: 'intake_active' });
+        continue;
+      }
       const started = await startPortfolioPresentation(action.scope || 'all', {
         toolInitiated: action.toolInitiated === true, startNodeId: action.startNodeId
       });
@@ -4196,6 +4364,7 @@ function beginNarrationCues(projectId, nodeId = null, _stepIndex = 0, phase = ''
 async function startPortfolioPresentation(scope = 'all', { toolInitiated = false, immediate = false, startNodeId,
   delivery = voiceIsActive() ? 'voice' : 'text', focus = '', focusTags = [], focusAudience = null, focusKey = 'balanced',
   intakeSummary = '' } = {}) {
+  if (presentationIntake) return false;
   state.presentationContactOffered = false;
   const epoch = aiActionEpoch;
   const locale = conversationLocaleFor(voice.userText || '');

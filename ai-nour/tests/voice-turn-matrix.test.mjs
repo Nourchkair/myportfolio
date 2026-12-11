@@ -88,8 +88,9 @@ test('question-then-silence is classified as a timeout, not a completed turn', a
   const voice = fixture();
   await voice.receive({ serverContent: { inputTranscription: { text: 'Can you explain the portfolio?', finished: true } } });
   voice.send({ speechEnded: true });
-  assert.equal(responseTimeout(voice.active, voice.now + 29_999), null);
-  assert.equal(responseTimeout(voice.active, voice.now + 30_000), 'first_output');
+  const started = voice.active.responseWatch.started;
+  assert.equal(responseTimeout(voice.active, started + 29_999), null);
+  assert.equal(responseTimeout(voice.active, started + 30_000), 'first_output');
   assert.equal(voice.active.turnSequence || 0, 0);
   assert.equal(voice.delivered.some((message) => message.serverContent?.modelTurn || message.serverContent?.turnComplete), false);
 });
