@@ -840,7 +840,7 @@ export function createReceptionistController({ root, api, getSessionId, getLocal
     message.className = `ainour-receptionist-status ${state === 'done' ? 'success' : state === 'failed' ? 'error' : 'warning'}`;
     if (state === 'done') {
       if (task.action === 'inquiry') {
-        message.textContent = say('Your inquiry has been received. This does not mean an email was sent.', 'Votre demande a été reçue. Cela ne signifie pas qu’un courriel a été envoyé.');
+        message.textContent = say('Your inquiry has been received.', 'Votre demande a été reçue.');
       } else if (task.action === 'booking') {
         message.textContent = say('Your meeting is confirmed.', 'Votre rendez-vous est confirmé.');
       } else if (task.action === 'reschedule') {

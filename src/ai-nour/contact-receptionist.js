@@ -1,5 +1,5 @@
 import { resolveApiBase } from './api-destination.js?v=1';
-import { createReceptionistController } from './receptionist-ui.js?v=8';
+import { createReceptionistController } from './receptionist-ui.js?v=9';
 import { getSiteLocale } from '../i18n/site-locale.js?v=6';
 
 const OWNER_KEY = 'ainour:contact-owner';
@@ -217,6 +217,83 @@ export function mountContactReceptionist() {
     workflow.hidden = false;
     await begin('inquiry');
   }
+
+  async function ensureContactMode() {
+    if (document.body.dataset.mode === 'contact') return true;
+    try { await window.NourOS?.navigateTo?.('contact'); } catch { return false; }
+    return document.body.dataset.mode === 'contact';
+  }
+
+  async function waitForIdle(timeoutMs = 2500) {
+    const deadline = Date.now() + timeoutMs;
+    while ((opening || receptionist.isBusy()) && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    return !opening && !receptionist.isBusy();
+  }
+
+  async function openFromAssistant(workflowName, prefill = null) {
+    if (!['inquiry', 'booking'].includes(workflowName)) return false;
+    if (!await waitForIdle()) return false;
+    defaultOpened = true;
+    dismissed = false;
+    workflow.hidden = false;
+    setSwitch(workflowName);
+    if (!await ensureContactMode()) return false;
+    setOpening(true);
+    showStatus('');
+    try {
+      await ensureSession();
+      const options = prefill && typeof prefill === 'object' ? { prefill } : {};
+      return receptionist.open(workflowName, options) === true;
+    } catch (error) {
+      showStatus(messageFor(error));
+      return false;
+    } finally {
+      setOpening(false);
+    }
+  }
+
+  async function applyBookingField(field, value) {
+    if (!await ensureContactMode() || workflow.hidden) return false;
+    setSwitch('booking');
+    return receptionist.applyBookingField(field, value) === true;
+  }
+
+  async function showAvailability(value) {
+    if (!await ensureContactMode()) return false;
+    defaultOpened = true;
+    dismissed = false;
+    workflow.hidden = false;
+    setSwitch('booking');
+    if (!await waitForIdle()) return false;
+    return receptionist.showAvailability(value) === true;
+  }
+
+  async function selectMeetingSlot(value) {
+    if (!await ensureContactMode()) return false;
+    workflow.hidden = false;
+    setSwitch('booking');
+    if (!await waitForIdle()) return false;
+    return receptionist.selectMeetingSlot(value) === true;
+  }
+
+  async function dismissFromAssistant() {
+    if (!await ensureContactMode()) return false;
+    receptionist.dismiss();
+    workflow.hidden = true;
+    dismissed = true;
+    showStatus('');
+    return true;
+  }
+
+  window.NourContact = {
+    open: openFromAssistant,
+    applyBookingField,
+    showAvailability,
+    selectMeetingSlot,
+    dismiss: dismissFromAssistant
+  };
 
   panel.addEventListener('click', (event) => {
     const trigger = event.target.closest('[data-contact-switch]');

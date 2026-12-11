@@ -18,7 +18,7 @@ import { ResponseFence } from './response-fence.js?v=1';
 import { createReplyWatchdog } from './reply-watchdog.js?v=1';
 import { readChatStream } from './chat-stream.js?v=1';
 import { planPortfolioEvidence } from './visual-evidence.js?v=5';
-import { createReceptionistController } from './receptionist-ui.js?v=8';
+import { createReceptionistController } from './receptionist-ui.js?v=9';
 import { classifyReceptionistIntent, isReceptionistDismissal } from './receptionist-ux.js?v=2';
 import { createCompanionState, createInterfaceContext, createVoiceState } from './companion-state.js?v=2';
 import { base64FromInt16, base64ToInt16, MIC_TARGET_RATE, parseAudioFormat, resampleTo16k } from './live-audio-codec.js?v=1';
@@ -3422,6 +3422,15 @@ function presentationActions(actions, toolInitiated = false) {
   return start ? [{ type: 'presentationTourStart', scope: `project:${start.projectId}`, startNodeId: start.startNodeId, toolInitiated }] : actions;
 }
 
+async function openContactWorkflow(action) {
+  const contact = window.NourContact;
+  const status = window.NourOS;
+  if (!contact?.open || !status?.navigateTo) return false;
+  if (receptionistUi?.isBusy?.() !== true) receptionistUi?.dismiss();
+  await status.navigateTo('contact');
+  return await contact.open(action.workflow, action.prefill || null) === true;
+}
+
 async function runActions(actions) {
   const runEpoch = aiActionEpoch;
   const current = () => runEpoch === aiActionEpoch;
@@ -3433,22 +3442,44 @@ async function runActions(actions) {
   for (const action of all.filter((item) => receptionistTypes.has(item.type))) {
     if (!current()) return { ok: false, cancelled: true, applied: openedReceptionist };
     let applied = false;
+    let pageContact = false;
     if (action.type === 'receptionistFlow' && ['inquiry', 'booking', 'manage'].includes(action.workflow)) {
-      applied = action.startRecovery
-        ? receptionistUi?.startRecovery() === true
-        : receptionistUi?.open(action.workflow, { prefill: action.prefill }) === true;
+      if (action.startRecovery) {
+        applied = receptionistUi?.startRecovery() === true;
+      } else if (['inquiry', 'booking'].includes(action.workflow) && window.NourContact?.open) {
+        applied = await openContactWorkflow(action);
+        pageContact = applied;
+      } else {
+        applied = receptionistUi?.open(action.workflow, { prefill: action.prefill }) === true;
+      }
     } else if (action.type === 'receptionistAvailability') {
-      applied = receptionistUi?.showAvailability(action) === true;
+      applied = window.NourContact?.showAvailability
+        ? await window.NourContact.showAvailability(action) === true
+        : receptionistUi?.showAvailability(action) === true;
+      pageContact = Boolean(window.NourContact?.showAvailability) && applied;
     } else if (action.type === 'receptionistBookingField') {
-      applied = receptionistUi?.applyBookingField(action.field, action.value) === true;
+      applied = window.NourContact?.applyBookingField
+        ? await window.NourContact.applyBookingField(action.field, action.value) === true
+        : receptionistUi?.applyBookingField(action.field, action.value) === true;
+      pageContact = Boolean(window.NourContact?.applyBookingField) && applied;
     } else if (action.type === 'receptionistSlotSelection') {
-      applied = receptionistUi?.selectMeetingSlot(action) === true;
+      applied = window.NourContact?.selectMeetingSlot
+        ? await window.NourContact.selectMeetingSlot(action) === true
+        : receptionistUi?.selectMeetingSlot(action) === true;
+      pageContact = Boolean(window.NourContact?.selectMeetingSlot) && applied;
     } else if (action.type === 'receptionistDismiss') {
-      applied = receptionistUi?.dismiss() === true;
+      applied = window.NourContact?.dismiss
+        ? await window.NourContact.dismiss() === true
+        : receptionistUi?.dismiss() === true;
+      pageContact = Boolean(window.NourContact?.dismiss) && applied;
     }
     if (applied) {
       openedReceptionist.push(action);
-      if (action.type !== 'receptionistDismiss') await openPanel({ focus: false });
+      if (pageContact) {
+        if (!els.panel.hidden) closePanel();
+      } else if (action.type !== 'receptionistDismiss') {
+        await openPanel({ focus: false });
+      }
     }
     else receptionistFailed = true;
   }
