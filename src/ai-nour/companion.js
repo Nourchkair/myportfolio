@@ -2796,6 +2796,15 @@ async function finishPresentationIntake() {
     await waitForPlaybackIdle(12_000);
     const started = await startPortfolioPresentation('all', { ...options, delivery: 'voice', immediate: true });
     if (!started) {
+      liveDiagnostic('tour_start_failed', {
+        delivery: 'voice',
+        voiceActive: voiceIsActive(),
+        fence: Boolean(voice.responseFence?.blocked),
+        writable: canSendLive(),
+        tourActive: Boolean(voice.portfolioTour),
+        presentationActive: state.presentation.active
+      });
+      if (voice.portfolioTour) await handlePresentationControl('end');
       showVoiceError(state.locale === 'fr'
         ? 'La visite n’a pas pu démarrer après les questions.' : 'The tour could not start after the opening questions.');
     }
@@ -3450,7 +3459,7 @@ async function handlePresentationControl(action, { guideVisuals = true } = {}) {
     if (prepared && tour.delivery === 'voice') {
       voice.autoPresentation = true;
       await status.applyPresentationAction?.({ type: 'presentationResume' });
-      deliverPortfolioSegment(tour);
+      await deliverPortfolioSegment(tour);
     } else if (prepared && tour.delivery === 'text') {
       await status.applyPresentationAction?.({ type: 'presentationResume' });
       updatePill();
@@ -4234,7 +4243,7 @@ async function startPortfolioPresentation(scope = 'all', { toolInitiated = false
     const result = await status.applyPresentationAction?.({ type: 'presentationStart', totalSteps: steps.length, label: state.presentation.label });
     if (!result?.ok || epoch !== aiActionEpoch || !await preparePortfolioSegment(tour, 0)) return false;
     tour.readyState = true;
-    if (immediate && delivery === 'voice') return deliverPortfolioSegment(tour, true);
+    if (immediate && delivery === 'voice') return await deliverPortfolioSegment(tour, true);
     updatePill();
     return true;
   } finally {
@@ -4346,8 +4355,26 @@ async function preparePortfolioSegment(tour, index, reposition = false, publishT
   return true;
 }
 
-function deliverPortfolioSegment(tour, opening = false) {
-  if (voice.portfolioTour !== tour || !voiceIsActive() || voice.responseFence?.blocked) return false;
+async function waitForVoiceDelivery(timeoutMs = 2500) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (voice.active && !voice.responseFence?.blocked && canSendLive()) return true;
+    await new Promise((resolve) => setTimeout(resolve, 80));
+  }
+  return Boolean(voice.active && !voice.responseFence?.blocked && canSendLive());
+}
+
+async function deliverPortfolioSegment(tour, opening = false) {
+  if (voice.portfolioTour !== tour || !voiceIsActive()) return false;
+  if (voice.responseFence?.blocked || !canSendLive()) {
+    const ready = await waitForVoiceDelivery();
+    if (!ready || voice.portfolioTour !== tour || !voiceIsActive()) {
+      liveDiagnostic('tour_delivery_failed', {
+        reason: voice.responseFence?.blocked ? 'fence' : !canSendLive() ? 'not_writable' : 'inactive'
+      });
+      return false;
+    }
+  }
   touchVoiceActivity();
   const checkIn = presentationCheckInFor(tour.steps, tour.index, tour.locale, tour.audience, tour.focusKey);
   const sent = sendLive('sendClientContent', { turns: portfolioStepPrompt(tour.steps[tour.index], {
@@ -4362,6 +4389,8 @@ function deliverPortfolioSegment(tour, opening = false) {
     tour.holdCheckIn = false;
     tour.needsOpeningPrompt = false;
     voice.autonomousTurn = true;
+  } else {
+    liveDiagnostic('tour_delivery_failed', { reason: 'send_failed' });
   }
   return sent;
 }
@@ -4408,7 +4437,7 @@ async function advancePortfolioPresentation() {
     }
     return tour.finishing;
   }
-  return await preparePortfolioSegment(tour, nextIndex) && deliverPortfolioSegment(tour);
+  return (await preparePortfolioSegment(tour, nextIndex)) && (await deliverPortfolioSegment(tour));
 }
 
 function scheduleNarrationSegment(context, scheduledAt) {
@@ -4508,7 +4537,7 @@ function scheduleAutoPresentation(playedAudio) {
         const step = tour.steps[tour.index];
         if (!tour.browsing) voice.narrationSegment = { actions: [segmentGuide(step)],
           standalone: true, epoch: aiActionEpoch, revision: interfaceNavigationRevision };
-        if (!deliverPortfolioSegment(tour, true)) await handlePresentationControl('pause');
+        if (!await deliverPortfolioSegment(tour, true)) await handlePresentationControl('pause');
       }
       return;
     }
