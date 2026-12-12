@@ -12,11 +12,14 @@ test('text and live prompts carry the canonical BRAIN expansion and French contr
   }
 });
 
-test('Nupa is told to treat the BRAIN backronym as a dry joke, not a dictionary line', () => {
+test('Nupa gets general humour guidance and respects the BRAIN name', () => {
   const prompt = buildSystemPrompt({ persona: 'Test persona', locale: 'en', mode: 'text' });
-  assert.match(prompt, /deliberately ridiculous name/i);
-  assert.match(prompt, /dry laugh or wry aside/i);
-  assert.match(prompt, /name is a joke; the problem is real/i);
+  assert.match(prompt, /natural, dry wit/i);
+  assert.match(prompt, /Never use canned jokes/i);
+  assert.match(prompt, /clever, self-aware name/i);
+  assert.match(prompt, /do not call the name a joke/i);
+  assert.doesNotMatch(prompt, /deliberately ridiculous name/i);
+  assert.doesNotMatch(prompt, /Example tone/i);
 });
 
 test('the acquisition guardrail does not place Customer Acquisition under H2Ops', () => {
