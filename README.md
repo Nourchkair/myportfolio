@@ -122,7 +122,7 @@ await NourOS.openProjectFlow('safiy', 'context');
 
 ## Content and archive
 
-- Exactly five projects are public: Customer Acquisition, Dispatch, AI Customer Communications, B.R.A.I.N. and Safiy.
+- Exactly five projects are public: Customer Acquisition, H2Ops Dispatch, AI Customer Communications, B.R.A.I.N. and Safiy.
 - The public project model contains only overview and process data. Legacy Brief/System/Demonstrations/Technology fields and renderers were removed after dependency checks.
 - Retired projects (`WaterAir`, `Afuntime`, `Academia`, `ChefSkiss`, `TrackIt`) and legacy workshop/3D experiments live under `archive/`.
 - Project illustrations that may be useful as future evidence are preserved under `archive/assets/projects/`.

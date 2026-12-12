@@ -1,4 +1,4 @@
-import { PROJECT_BY_ID } from '../data/projects.js?v=3';
+import { PROJECT_BY_ID } from '../data/projects.js?v=4';
 import { PROFESSIONAL_CHAPTERS } from '../data/journey.js?v=4';
 import { buildContextDelta } from './context-delta.js?v=1';
 import {
@@ -32,7 +32,7 @@ import { clearPresentationContinuity, PRESENTATION_INTEREST_TAGS, readPresentati
 import { presentationAudience, presentationBriefing, presentationContactChoice, presentationDeferred,
   presentationHandover, presentationHandoverDeferred, presentationHandoverReplies, presentationIntakeQuestion,
   presentationNextSteps, presentationOpening, presentationReadyQuestion, presentationReadyReplies } from './presentation-copy.js?v=10';
-import { setSiteLocale } from '../i18n/site-locale.js?v=6';
+import { setSiteLocale } from '../i18n/site-locale.js?v=7';
 import { executePortfolioAction } from './portfolio-actions.js';
 import { SECTION_ROUTES } from '../app/routes.js';
 

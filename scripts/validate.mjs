@@ -97,9 +97,10 @@ check('project evidence is rendered in the overview value panel',
   /projectEvidenceFor/.test(read('src/app/immersive.js'))&&
   /pw-overview-evidence/.test(read('src/app/immersive.js'))&&
   /pw-overview-evidence/.test(read('src/styles/app.css')));
-check('the project value heading distinguishes intended value from measured results',
-  read('src/i18n/site-locale.js').includes("'project.overview.value': 'Intended business value'")&&
-  read('src/i18n/site-locale.js').includes("'project.overview.value': 'Valeur d’affaires visée'"));
+check('the project value heading frames impact and keeps the evidence boundary explicit',
+  read('src/i18n/site-locale.js').includes("'project.overview.value': 'Why it matters'")&&
+  read('src/i18n/site-locale.js').includes("'project.overview.value': 'Pourquoi c’est important'")&&
+  read('src/i18n/site-locale.js').includes("'project.overview.role': 'My role'"));
 
 check('public career facts are centralized for the résumé and site surfaces',
   PROFILE_PROOF.includes(CAREER_FACTS.individualSales.value)&&

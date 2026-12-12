@@ -221,14 +221,14 @@ test('the recap links only to presented work and the related case explains its d
   assert.ok(recap.links.some(({ route, label }) => route === '/projects/safiy' && label.startsWith('Explore next')));
   assert.ok(recap.links.some(({ href }) => href === 'assets/Nour_Chkair-Resume.pdf'));
   tour.excludedProjectIds.add('h2ops');
-  assert.match(portfolioRecap(tour).content, /Not covered at your request: Dispatch/);
+  assert.match(portfolioRecap(tour).content, /Not covered at your request: H2Ops Dispatch/);
 
   tour.presented.add('project:h2ops:what');
-  assert.match(portfolioRecap(tour).content, /Remaining sections for Dispatch skipped at your request/);
+  assert.match(portfolioRecap(tour).content, /Remaining sections for H2Ops Dispatch skipped at your request/);
   for (const id of ['project:h2ops:challenges', 'project:h2ops:contribution', 'project:h2ops:value', 'project:h2ops:flow']) {
     tour.presented.add(id);
   }
-  assert.doesNotMatch(portfolioRecap(tour).content, /Not covered at your request: Dispatch|Remaining sections for Dispatch skipped/);
+  assert.doesNotMatch(portfolioRecap(tour).content, /Not covered at your request: H2Ops Dispatch|Remaining sections for H2Ops Dispatch skipped/);
 });
 
 test('the full portfolio presentation keeps every section and personalizes order without omission', () => {

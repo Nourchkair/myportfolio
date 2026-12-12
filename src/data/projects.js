@@ -6,7 +6,7 @@ export const PROJECTS = [
     "title": "Customer Acquisition",
     "project": "H2Ops",
     "category": "Revenue & Growth",
-    "description": "AI-powered sales intelligence and customer acquisition automation.",
+    "description": "Finds the right buyers, builds each one a personalized demo, and follows up until they reply or book.",
     "capabilities": [
       "Sales Strategy",
       "AI Automation",
@@ -15,7 +15,10 @@ export const PROJECTS = [
     "cover": "assets/cards/crm2.webp",
     "coverAlt": "Customer relationship management graphic on a laptop with floating sales, contact and analytics icons.",
     "overview": {
-      "whatItIs": "An AI-assisted customer acquisition system that combines market research, prospect intelligence, personalized demonstrations, intelligent outreach and automated follow-ups to help businesses identify and engage potential customers more effectively.",
+      "whatItIs": [
+        "Customer Acquisition finds the right buyers, builds each one a personalized demo, and follows up until they reply or book.",
+        "The system combines market research, prospect intelligence, personalized demonstrations, outreach and follow-ups to help the team identify and engage potential customers."
+      ],
       "challenges": [
         "Sales teams waste time researching unsuitable prospects.",
         "Generic outreach struggles to communicate relevant value.",
@@ -230,11 +233,11 @@ export const PROJECTS = [
   {
     "id": "h2ops",
     "num": "02",
-    "title": "Dispatch",
-    "fullTitle": "Service Dispatch & Contractor Operations",
-    "project": "H2Ops Dispatch",
+    "title": "H2Ops Dispatch",
+    "fullTitle": "H2Ops Dispatch — Service Dispatch & Contractor Operations",
+    "project": "H2Ops",
     "category": "Business & Operations",
-    "description": "A service operations platform connecting customer demand with contractor supply through coordinated matching, communication and booking management.",
+    "description": "Captures service requests, matches them to available contractors, and confirms the booking.",
     "capabilities": [
       "Supply & Demand Coordination",
       "Operations Automation",
@@ -244,9 +247,9 @@ export const PROJECTS = [
     "coverAlt": "Abstract Ottawa service coverage map connecting a central dispatch hub with local neighbourhoods.",
     "overview": {
       "whatItIs": [
-        "A service operations platform designed for businesses that connect customers with independent service providers.",
-        "The system combines customer intake, contractor acquisition and onboarding, service coverage, job matching, communication and booking confirmation into a coordinated operational process.",
-        "Its objective is to help businesses manage both sides of a service marketplace while reducing manual coordination and improving operational visibility."
+        "H2Ops Dispatch captures service requests, matches them to available contractors, and confirms the booking.",
+        "The system coordinates customer intake, contractor onboarding, service coverage, matching, communication and booking confirmation for businesses that connect customers with independent service providers.",
+        "It is designed to reduce manual coordination and give the operations team a clearer view of demand, available supply and outstanding decisions."
       ],
       "challenges": [
         "Time-consuming manual coordination between customers and contractors.",
@@ -514,7 +517,7 @@ export const PROJECTS = [
     "title": "AI Customer Communications",
     "project": "H2Ops",
     "category": "AI Solutions",
-    "description": "An AI-powered communication system that manages customer inquiries, conversational interactions, appointment scheduling and customer reactivation.",
+    "description": "Answers calls and texts, qualifies the request, and books, changes or cancels appointments.",
     "capabilities": [
       "Conversational AI",
       "Customer Experience",
@@ -524,8 +527,8 @@ export const PROJECTS = [
     "coverAlt": "AI customer-call illustration with a humanoid robot interacting with digital screens.",
     "overview": {
       "whatItIs": [
-        "An AI-powered customer communication system that combines intelligent inquiry management, conversational voice and SMS agents, appointment scheduling and customer reactivation.",
-        "The system helps businesses respond to customer needs, capture opportunities and manage routine conversations while reducing dependence on manual intervention."
+        "AI Customer Communications answers calls and texts, qualifies the request, and books, changes or cancels appointments.",
+        "It combines inquiry management, conversational voice and SMS workflows, scheduling and customer reactivation to reduce manual response work."
       ],
       "challenges": [
         "Missed calls and unanswered customer inquiries.",
@@ -760,9 +763,10 @@ export const PROJECTS = [
     "id": "knowledge",
     "num": "04",
     "title": "B.R.A.I.N.",
+    "subtitle": "Because Remembering Anything Is Nightmarish",
     "project": "H2Ops Brain",
     "category": "AI Solutions",
-    "description": "An organizational knowledge system that transforms business documentation, operating procedures and institutional knowledge into accessible, AI-powered business intelligence.",
+    "description": "A company knowledge assistant that answers employee questions from internal documents, SOPs and playbooks.",
     "capabilities": [
       "Knowledge Management",
       "Retrieval-Augmented Generation (RAG)",
@@ -772,9 +776,9 @@ export const PROJECTS = [
     "coverAlt": "Obsidian-style knowledge graph showing linked notes, tags and source topics on a dark canvas.",
     "overview": {
       "whatItIs": [
-        "An AI-powered organizational knowledge system designed to help businesses centralize, organize and access internal knowledge.",
-        "B.R.A.I.N. combines standard operating procedures, business documentation, playbooks and organizational memory with an AI knowledge assistant designed to retrieve relevant information and provide company-specific guidance.",
-        "Its objective is to make organizational knowledge more accessible, actionable and useful across the business."
+        "B.R.A.I.N. — Because Remembering Anything Is Nightmarish — is a company knowledge assistant that answers employee questions from internal documents, SOPs and playbooks.",
+        "It organizes standard operating procedures, business documentation and organizational memory into a structure the assistant can retrieve from, within document-access boundaries.",
+        "The goal is to make company knowledge easier to find, apply and preserve."
       ],
       "challenges": [
         "Business knowledge scattered across multiple documents and platforms.",
@@ -975,7 +979,7 @@ export const PROJECTS = [
     "title": "Safiy-Agent",
     "project": "Contextual AI",
     "category": "Product & Innovation",
-    "description": "A local-first AI workplace assistant that transforms conversations, professional context and knowledge into intelligent assistance and business actions.",
+    "description": "A Mac-based meeting assistant that records, transcribes and organizes conversations locally, then helps with follow-up.",
     "capabilities": [
       "Contextual AI",
       "Workplace Productivity",
@@ -985,9 +989,9 @@ export const PROJECTS = [
     "coverAlt": "Representative artwork for Safiy-Agent, a local-first contextual AI workplace assistant.",
     "overview": {
       "whatItIs": [
-        "Safiy-Agent is a local-first AI workplace assistant designed to capture conversations, organize professional knowledge, provide contextual assistance and support actions across connected applications.",
-        "By combining meeting intelligence, knowledge retrieval, real-time AI assistance and application integrations, Safiy-Agent bridges the gap between workplace conversations and business execution.",
-        "Its objective is to make AI a contextual part of everyday professional workflows rather than a separate tool users must repeatedly provide with information."
+        "Safiy-Agent is a Mac-based meeting assistant that records, transcribes and organizes conversations locally, then helps with follow-up.",
+        "It combines meeting intelligence, knowledge retrieval, real-time assistance and optional connected actions, while keeping recording and transcription on the Mac by default.",
+        "The goal is to make AI a contextual part of professional work without making privacy an afterthought."
       ],
       "provenance": "Builds on the open-source Meeting Transcriber project.",
       "challenges": [

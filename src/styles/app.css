@@ -1546,6 +1546,15 @@
     letter-spacing:-.045em;font-weight:650;color:#fff
   }
   .pw-overview-lead{margin:0;font-size:14px;line-height:1.62;color:rgba(248,251,252,.72);max-width:60ch}
+  .pw-overview-role{
+    margin:14px 0;padding:11px 13px 12px;border-left:2px solid rgba(255,210,161,.55);
+    background:rgba(255,255,255,.035);border-radius:0 10px 10px 0;
+    font-size:12.6px;line-height:1.55;color:rgba(248,251,252,.75)
+  }
+  .pw-overview-role span{
+    display:block;margin-bottom:4px;font-family:var(--mono);font-size:6.8px;line-height:1.4;
+    letter-spacing:.12em;text-transform:uppercase;color:rgba(255,210,161,.82)
+  }
   .pw-overview-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
   .pw-overview-list li{
     position:relative;padding-left:17px;font-size:12.7px;line-height:1.5;color:rgba(240,246,248,.68)
@@ -1712,6 +1721,7 @@
     #project.project-has-overview .pw-project-frame{margin:0 auto}
     .pw-overview-list li{font-size:13px}
     .pw-overview-lead{font-size:14px}
+    .pw-overview-role{font-size:13px}
   }
   @media(max-width:760px){
     .pw-flow-canvas{min-width:2060px;min-height:620px}

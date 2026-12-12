@@ -3,9 +3,9 @@
 export const CAREER_FACTS = Object.freeze({
   individualSales: Object.freeze({
     value: '$400K+',
-    enLabel: 'individual sales at Browns',
+    enLabel: 'individual sales at Browns in under a year',
     frValue: 'Plus de 400 k$',
-    frLabel: 'ventes individuelles chez Browns'
+    frLabel: 'ventes individuelles chez Browns en moins d’un an'
   }),
   associatesCoached: Object.freeze({
     value: '10+',

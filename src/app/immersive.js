@@ -1,5 +1,5 @@
-import { localizedProjects, localizedJourney } from '../i18n/content.js?v=9';
-import { getSiteLocale, siteText as t } from '../i18n/site-locale.js?v=6';
+import { localizedProjects, localizedJourney } from '../i18n/content.js?v=10';
+import { getSiteLocale, siteText as t } from '../i18n/site-locale.js?v=7';
 import { projectEvidenceFor } from '../data/project-evidence.js?v=1';
 import {
   PROFILE_POSITIONING, PROFILE_POSITIONING_FR,
@@ -9,11 +9,11 @@ import {
   SELECTED_WORK_TITLE, SELECTED_WORK_TITLE_FR, SELECTED_WORK_DESCRIPTION,
   SELECTED_WORK_DESCRIPTION_FR
 } from '../data/profile.js?v=6';
-import { parseRoute, normalizePath } from './routes.js?v=4';
+import { parseRoute, normalizePath } from './routes.js?v=5';
 import { createStore, initialState } from './store.js';
-import { installCommandApi } from './commands.js?v=4';
-import { createPresentationController } from './presentation.js?v=40';
-import { renderNupaCaseStudy, renderProfessionalQuickView } from './visitor-experience.js?v=3';
+import { installCommandApi } from './commands.js?v=5';
+import { createPresentationController } from './presentation.js?v=41';
+import { renderNupaCaseStudy, renderProfessionalQuickView } from './visitor-experience.js?v=4';
 
 const SITE_LOCALE=getSiteLocale();
 const PROJECTS=localizedProjects(SITE_LOCALE);
@@ -1433,11 +1433,17 @@ function projectDeckCard(id){
 function projectOverviewBriefHTML(p){
   const o=p.overview;
   const what=Array.isArray(o.whatItIs)?o.whatItIs:[o.whatItIs];
+  const [lead,...rest]=what;
+  const role=o.contribution?.lead
+    ? `<p class="pw-overview-role"><span>${t('project.overview.role',SITE_LOCALE)}</span>${escHTML(o.contribution.lead)}</p>`
+    : '';
   return `<div class="pw-overview-cta-slot" data-mobile-flow-slot></div>
   <section class="pw-window pw-overview-window pw-overview-what" aria-labelledby="pwOverviewWhatTitle">
     <div class="pw-overview-body" tabindex="0">
       <h2 id="pwOverviewWhatTitle">${t('project.overview.what',SITE_LOCALE)}</h2>
-      ${what.map(t=>`<p class="pw-overview-lead">${escHTML(t)}</p>`).join('')}
+      ${lead?`<p class="pw-overview-lead">${escHTML(lead)}</p>`:''}
+      ${role}
+      ${rest.map(t=>`<p class="pw-overview-lead">${escHTML(t)}</p>`).join('')}
       ${o.provenance?`<p class="pw-overview-provenance">${escHTML(o.provenance)}</p>`:''}
     </div>
   </section>
@@ -1445,6 +1451,7 @@ function projectOverviewBriefHTML(p){
     <div class="pw-overview-body">
       <h2 id="pwOverviewChallengesTitle">${t('project.overview.challenges',SITE_LOCALE)}</h2>
       <ul class="pw-overview-list">${o.challenges.map(item=>`<li>${escHTML(item)}</li>`).join('')}</ul>
+      ${projectContributionHTML(o)}
     </div>
   </section>`;
 }
@@ -1455,9 +1462,8 @@ function projectContributionHTML(o){
     <div class="pw-contribution-head">
       <h3 id="pwContributionTitle">${t('project.overview.contribution',SITE_LOCALE)}</h3>
     </div>
-    ${contribution.lead?`<p class="pw-contribution-lead">${escHTML(contribution.lead)}</p>`:''}
     <div class="pw-contribution-blocks">
-      ${(contribution.blocks||[]).map(block=>`<div class="pw-contribution-block">
+      ${(contribution.blocks||[]).filter(block=>!/^problem$/i.test(String(block.label||'').trim())).map(block=>`<div class="pw-contribution-block">
         <span>${escHTML(block.label)}</span>
         <p>${escHTML(block.text)}</p>
       </div>`).join('')}
@@ -1472,7 +1478,6 @@ function projectOverviewValueHTML(p){
       <h2 id="pwOverviewValueTitle">${t('project.overview.value',SITE_LOCALE)}</h2>
       <ul class="pw-overview-list pw-overview-list--value">${o.value.map(item=>`<li>${escHTML(item)}</li>`).join('')}</ul>
       ${evidence?`<p class="pw-overview-evidence">${escHTML(evidence.note)}</p>`:''}
-      ${projectContributionHTML(o)}
     </div>
     <div class="pw-overview-foot" role="group" aria-label="${t('project.overview.actions',SITE_LOCALE)}">
       <button class="pw-overview-cta" type="button" data-project-flow>${escHTML(o.cta)} <span aria-hidden="true">→</span></button>

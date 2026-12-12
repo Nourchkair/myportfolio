@@ -1,15 +1,18 @@
-import { PROJECTS as EN_PROJECTS } from '../data/projects.js?v=7';
+import { PROJECTS as EN_PROJECTS } from '../data/projects.js?v=8';
 import { PROFESSIONAL_CHAPTERS as EN_CHAPTERS, PROFESSIONAL_INTRO as EN_JOURNEY_INTRO, PROFESSIONAL_NOTE as EN_JOURNEY_NOTE, PROFESSIONAL_TAGLINE as EN_JOURNEY_TAGLINE } from '../data/journey.js?v=4';
 
 const PROJECTS_FR = {
   acquisition: {
     title: 'Acquisition de clients',
     category: 'Revenus et croissance',
-    description: 'Veille commerciale et automatisation de l’acquisition de clients par l’IA.',
+    description: 'Repère les bons acheteurs, crée pour chacun une démonstration personnalisée et assure le suivi jusqu’à la réponse ou la réservation.',
     capabilities: ['Stratégie commerciale', 'Automatisation par l’IA', 'Croissance des revenus'],
     coverAlt: 'Illustration d’un processus d’acquisition de clients, des signaux de ciblage à la démonstration personnalisée et au suivi dans le CRM.',
     overview: {
-      whatItIs: 'Un système d’acquisition de clients assisté par l’IA qui combine étude de marché, renseignements sur les prospects, démonstrations personnalisées, prospection intelligente et suivis automatisés afin d’aider les entreprises à repérer et à mobiliser plus efficacement des clients potentiels.',
+      whatItIs: [
+        'Acquisition de clients repère les bons acheteurs, crée pour chacun une démonstration personnalisée et assure le suivi jusqu’à la réponse ou la réservation.',
+        'Le système combine étude de marché, renseignements sur les prospects, démonstrations personnalisées, prospection et suivis pour aider l’équipe à repérer et à mobiliser les bons clients.'
+      ],
       challenges: [
         'Les équipes de vente perdent du temps à étudier des prospects peu pertinents.',
         'Les approches génériques communiquent difficilement une valeur adaptée.',
@@ -63,17 +66,17 @@ const PROJECTS_FR = {
     }
   },
   h2ops: {
-    title: 'Répartition des interventions',
-    fullTitle: 'Répartition des interventions et opérations des sous-traitants',
+    title: 'H2Ops Dispatch',
+    fullTitle: 'H2Ops Dispatch — Répartition des interventions et opérations des sous-traitants',
     category: 'Affaires et opérations',
-    description: 'Une plateforme d’opérations de service qui relie la demande des clients à l’offre des sous-traitants grâce à la coordination, aux communications et à la gestion des réservations.',
+    description: 'Prend en charge les demandes de service, les associe à des sous-traitants disponibles et confirme la réservation.',
     capabilities: ['Coordination de l’offre et de la demande', 'Automatisation des opérations', 'Gestion des services'],
     coverAlt: 'Illustration d’un processus de répartition, de la demande de service à l’offre d’un sous-traitant et à la confirmation du client.',
     overview: {
       whatItIs: [
-        'Une plateforme d’opérations de service conçue pour les entreprises qui mettent en relation des clients et des prestataires indépendants.',
-        'Le système réunit la prise en charge des clients, le recrutement et l’intégration des sous-traitants, la couverture des services, l’attribution des mandats, les communications et la confirmation des réservations dans un processus opérationnel coordonné.',
-        'L’objectif est d’aider les entreprises à gérer les deux côtés d’un marché de services, tout en réduisant la coordination manuelle et en améliorant la visibilité opérationnelle.'
+        'H2Ops Dispatch prend en charge les demandes de service, les associe à des sous-traitants disponibles et confirme la réservation.',
+        'Le système coordonne la prise en charge des clients, l’intégration des sous-traitants, la couverture des services, l’attribution des mandats, les communications et la confirmation des réservations pour les entreprises qui mettent en relation des clients et des prestataires indépendants.',
+        'Il vise à réduire la coordination manuelle et à donner à l’équipe des opérations une vue plus claire de la demande, de l’offre disponible et des décisions à prendre.'
       ],
       challenges: [
         'La coordination manuelle entre clients et sous-traitants prend beaucoup de temps.',
@@ -128,13 +131,13 @@ const PROJECTS_FR = {
   communications: {
     title: 'Communications clients par IA',
     category: 'Solutions d’IA',
-    description: 'Un système de communication par IA qui gère les demandes des clients, les échanges conversationnels, la prise de rendez-vous et la réactivation de clients.',
+    description: 'Répond aux appels et aux textos, qualifie la demande et réserve, modifie ou annule les rendez-vous.',
     capabilities: ['IA conversationnelle', 'Expérience client', 'Automatisation des communications'],
     coverAlt: 'Illustration de parcours distincts pour le traitement des demandes et les communications liées aux rendez-vous.',
     overview: {
       whatItIs: [
-        'Un système de communication client par IA qui combine la gestion intelligente des demandes, des agents conversationnels vocaux et SMS, la prise de rendez-vous et la réactivation de clients.',
-        'Le système aide les entreprises à répondre aux besoins des clients, à saisir des occasions et à gérer les échanges courants en réduisant le recours aux interventions manuelles.'
+        'Communications clients par IA répond aux appels et aux textos, qualifie la demande et réserve, modifie ou annule les rendez-vous.',
+        'Le système combine gestion des demandes, parcours vocaux et SMS, prise de rendez-vous et réactivation de clients pour réduire le travail de réponse manuel.'
       ],
       challenges: [
         'Des appels manqués et des demandes de clients sans réponse.',
@@ -187,15 +190,16 @@ const PROJECTS_FR = {
   },
   knowledge: {
     title: 'B.R.A.I.N.',
+    subtitle: 'Because Remembering Anything Is Nightmarish',
     category: 'Solutions d’IA',
-    description: 'Un système de connaissances organisationnelles qui transforme la documentation, les procédures et le savoir institutionnel en renseignements d’affaires accessibles grâce à l’IA.',
+    description: 'Un assistant de connaissances d’entreprise qui répond aux questions des employés à partir des documents internes, des procédures et des guides de travail.',
     capabilities: ['Gestion des connaissances', 'Génération augmentée par récupération (RAG)', 'Adoption de l’IA en entreprise'],
     coverAlt: 'Illustration d’une bibliothèque de procédures reliée à un assistant de recherche et à des sources documentaires.',
     overview: {
       whatItIs: [
-        'Un système de connaissances organisationnelles propulsé par l’IA, conçu pour aider les entreprises à centraliser, organiser et consulter leurs connaissances internes.',
-        'B.R.A.I.N. réunit procédures opérationnelles normalisées, documentation, guides de travail et mémoire organisationnelle à un assistant de connaissances qui repère l’information pertinente et fournit des conseils adaptés à l’entreprise.',
-        'L’objectif est de rendre les connaissances organisationnelles plus accessibles, exploitables et utiles dans l’ensemble de l’entreprise.'
+        'B.R.A.I.N. — Because Remembering Anything Is Nightmarish — est un assistant de connaissances d’entreprise qui répond aux questions des employés à partir des documents internes, des procédures et des guides de travail.',
+        'Il organise les procédures opérationnelles normalisées, la documentation et la mémoire organisationnelle dans une structure que l’assistant peut consulter, dans le respect des limites d’accès aux documents.',
+        'L’objectif est de rendre les connaissances de l’entreprise plus faciles à trouver, à appliquer et à préserver.'
       ],
       challenges: [
         'Les connaissances de l’entreprise sont dispersées dans plusieurs documents et plateformes.',
@@ -248,14 +252,14 @@ const PROJECTS_FR = {
   safiy: {
     title: 'Safiy-Agent',
     category: 'Produit et innovation',
-    description: 'Un assistant IA professionnel local d’abord qui transforme les conversations, le contexte professionnel et les connaissances en assistance intelligente et en actions d’affaires.',
+    description: 'Un assistant de réunion sur Mac qui enregistre, transcrit et organise les conversations localement, puis facilite le suivi.',
     capabilities: ['IA contextuelle', 'Productivité au travail', 'Innovation produit'],
     coverAlt: 'Illustration représentative de Safiy-Agent, un assistant IA contextuel pour le travail, conçu selon une approche locale d’abord.',
     overview: {
       whatItIs: [
-        'Safiy-Agent est un assistant IA professionnel conçu selon une approche locale d’abord. Il saisit les conversations, organise les connaissances professionnelles, fournit une aide contextuelle et soutient les actions dans les applications connectées.',
-        'En combinant l’intelligence des réunions, la recherche de connaissances, l’assistance IA en temps réel et les intégrations d’applications, Safiy-Agent réduit l’écart entre les conversations professionnelles et la réalisation du travail.',
-        'L’objectif est d’intégrer l’IA au quotidien professionnel plutôt que d’en faire un outil distinct auquel les utilisateurs doivent constamment retransmettre le contexte.'
+        'Safiy-Agent est un assistant de réunion sur Mac qui enregistre, transcrit et organise les conversations localement, puis facilite le suivi.',
+        'Il combine intelligence des réunions, recherche de connaissances, assistance en temps réel et actions connectées optionnelles, tout en gardant l’enregistrement et la transcription sur le Mac par défaut.',
+        'L’objectif est d’intégrer l’IA au travail professionnel sans faire de la confidentialité une réflexion secondaire.'
       ],
       provenance: 'S’appuie sur le projet libre Meeting Transcriber.',
       challenges: [
@@ -348,7 +352,7 @@ const JOURNEY_FR = {
       ],
       paragraphs: [
         'À MPN Capital Markets, j’ai appris à créer une conversation commerciale à partir de rien : étudier le marché, qualifier un prospect, trouver une raison de le contacter et obtenir une réponse. J’ai terminé avec le plus grand nombre de prospects qualifiés en deux semaines.',
-        'Chez Browns, la rétroaction était plus rapide et personnelle. J’y ai réalisé plus de 400 000 $ en ventes individuelles en tenant compte du budget, des goûts et de l’intention du client — et en étant assez direct pour l’aider à décider. Le produit comptait; comprendre la personne comptait davantage.',
+        'Chez Browns, la rétroaction était plus rapide et personnelle. J’y ai réalisé plus de 400 000 $ en ventes individuelles en moins d’un an, en tenant compte du budget, des goûts et de l’intention du client — et en étant assez direct pour l’aider à décider. Le produit comptait; comprendre la personne comptait davantage.',
         'Ces deux rôles m’ont fait passer de la vente d’un produit à l’étude du processus d’acquisition qui l’entoure : comment l’intérêt devient une conversation, la conversation une relation de confiance, puis la confiance des revenus.'
       ],
       milestonesTitle: 'Résultats commerciaux',

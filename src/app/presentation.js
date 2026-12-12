@@ -1,4 +1,4 @@
-import { PROJECTS, PROJECT_BY_ID } from '../data/projects.js?v=3';
+import { PROJECTS, PROJECT_BY_ID } from '../data/projects.js?v=4';
 import { PROFESSIONAL_CHAPTERS } from '../data/journey.js?v=4';
 
 const CHAPTER_BY_ID = Object.fromEntries(PROFESSIONAL_CHAPTERS.map((chapter) => [chapter.id, chapter]));
@@ -308,7 +308,7 @@ function buildTargets() {
       actions: ['highlight', 'spotlight', 'point', 'scroll'],
       relationships: [`project:${project.id}`],
       knowledgeRef: `project:${project.id}`,
-      element: () => projectTargetElement(project.id, '#projectGallery .pw-overview-contribution')
+      element: () => projectTargetElement(project.id, '#projectBrief .pw-overview-contribution')
     });
     (project.capabilities || []).slice(0, 8).forEach((capability) => {
       const key = stableSlug(capability);
@@ -338,7 +338,7 @@ function buildTargets() {
         relationships: [`project-contribution:${project.id}`],
         knowledgeRef: `project:${project.id}`,
         element: () => {
-          const root = projectTargetElement(project.id, '#projectGallery .pw-contribution-blocks');
+          const root = projectTargetElement(project.id, '#projectBrief .pw-contribution-blocks');
           if (!root) return null;
           return [...root.querySelectorAll('.pw-contribution-block')].find((element) => textNode('span', block.label || 'My contribution', element)) || null;
         }

@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-12-07T06:52:33.450Z",
+  "generatedAt": "2026-12-12T02:15:44.155Z",
   "source": "src/data/{projects,journey,profile,site}.js",
   "version": 1,
-  "contentHash": "d05808ecef401eb4",
+  "contentHash": "a7c29738627d92ae",
   "chunks": [
     {
       "id": "acquisition:identity",
       "type": "project",
       "title": "Customer Acquisition — H2Ops",
-      "text": "Customer Acquisition H2Ops Revenue & Growth AI-powered sales intelligence and customer acquisition automation. Sales Strategy AI Automation Revenue Growth",
+      "text": "Customer Acquisition H2Ops Revenue & Growth Finds the right buyers, builds each one a personalized demo, and follows up until they reply or book. Sales Strategy AI Automation Revenue Growth",
       "route": "/projects/acquisition",
       "tags": [
         "acquisition",
@@ -38,7 +38,7 @@
       "id": "acquisition:what",
       "type": "project",
       "title": "Customer Acquisition — what it is",
-      "text": "An AI-assisted customer acquisition system that combines market research, prospect intelligence, personalized demonstrations, intelligent outreach and automated follow-ups to help businesses identify and engage potential customers more effectively.",
+      "text": "Customer Acquisition finds the right buyers, builds each one a personalized demo, and follows up until they reply or book. The system combines market research, prospect intelligence, personalized demonstrations, outreach and follow-ups to help the team identify and engage potential customers.",
       "route": "/projects/acquisition",
       "tags": [
         "project",
@@ -381,12 +381,12 @@
     {
       "id": "h2ops:identity",
       "type": "project",
-      "title": "Dispatch — H2Ops Dispatch",
-      "text": "Dispatch H2Ops Dispatch Business & Operations A service operations platform connecting customer demand with contractor supply through coordinated matching, communication and booking management. Supply & Demand Coordination Operations Automation Service Management",
+      "title": "H2Ops Dispatch — H2Ops",
+      "text": "H2Ops Dispatch H2Ops Business & Operations Captures service requests, matches them to available contractors, and confirms the booking. Supply & Demand Coordination Operations Automation Service Management",
       "route": "/projects/h2ops",
       "tags": [
         "h2ops",
-        "H2Ops Dispatch",
+        "H2Ops",
         "Business & Operations",
         "Supply & Demand Coordination",
         "Operations Automation",
@@ -398,8 +398,8 @@
         "contrats"
       ],
       "keywords": [
-        "Dispatch",
         "H2Ops Dispatch",
+        "H2Ops",
         "h2ops",
         "dispatch",
         "repartition",
@@ -411,8 +411,8 @@
     {
       "id": "h2ops:what",
       "type": "project",
-      "title": "Dispatch — what it is",
-      "text": "A service operations platform designed for businesses that connect customers with independent service providers. The system combines customer intake, contractor acquisition and onboarding, service coverage, job matching, communication and booking confirmation into a coordinated operational process. Its objective is to help businesses manage both sides of a service marketplace while reducing manual coordination and improving operational visibility.",
+      "title": "H2Ops Dispatch — what it is",
+      "text": "H2Ops Dispatch captures service requests, matches them to available contractors, and confirms the booking. The system coordinates customer intake, contractor onboarding, service coverage, matching, communication and booking confirmation for businesses that connect customers with independent service providers. It is designed to reduce manual coordination and give the operations team a clearer view of demand, available supply and outstanding decisions.",
       "route": "/projects/h2ops",
       "tags": [
         "project",
@@ -430,7 +430,7 @@
     {
       "id": "h2ops:challenges",
       "type": "project",
-      "title": "Dispatch — challenges",
+      "title": "H2Ops Dispatch — challenges",
       "text": "Time-consuming manual coordination between customers and contractors. Difficulty identifying suitable and available service providers. Fragmented communication and inconsistent follow-ups. Limited visibility into contractor readiness and service coverage. Customer requests becoming delayed or unresolved. Difficulty scaling operations without increasing administrative workload.",
       "route": "/projects/h2ops",
       "tags": [
@@ -452,7 +452,7 @@
     {
       "id": "h2ops:value",
       "type": "project",
-      "title": "Dispatch — value",
+      "title": "H2Ops Dispatch — value",
       "text": "More efficient coordination of supply and demand. Reduced administrative and operational workload. Better utilization of contractor networks. Greater visibility into service requests and their progression. More consistent customer and contractor experiences. A more scalable service delivery model.",
       "route": "/projects/h2ops",
       "tags": [
@@ -474,7 +474,7 @@
     {
       "id": "h2ops:contribution",
       "type": "project",
-      "title": "Dispatch — contribution",
+      "title": "H2Ops Dispatch — contribution",
       "text": "I worked on the front door of the dispatch process: how a service request enters the system and how the customer receives a reference. Problem: A request creates an expectation, but dispatch can only fulfil it when coverage, contractor readiness and availability line up. What I did: Built and refined the public intake flow: which request details dispatch receives, how the request is validated, and how the customer receives a confirmation reference. Scope: I worked on the intake-to-queue handoff; coverage, contractor activation and offer/confirmation sat within the wider Dispatch system.",
       "route": "/projects/h2ops",
       "tags": [
@@ -497,7 +497,7 @@
     {
       "id": "h2ops:evidence",
       "type": "project",
-      "title": "Dispatch — evidence and scope",
+      "title": "H2Ops Dispatch — evidence and scope",
       "text": "Evidence note: Source-based description of the dispatch intake and coordination workflow. Coverage, contractor activation and offer/confirmation are presented as part of the wider process, not as a verified live integration. No measured dispatch outcome is claimed. Note sur les sources : description du formulaire de répartition et du processus de coordination, fondée sur les sources du portfolio. La couverture, l’activation des sous-traitants et les confirmations font partie du processus élargi; il ne s’agit pas d’une intégration en direct vérifiée. Aucun résultat de répartition mesuré n’est revendiqué. Evidence status: source-described. No measured outcome is claimed.",
       "route": "/projects/h2ops",
       "tags": [
@@ -525,7 +525,7 @@
     {
       "id": "h2ops:flow:intro",
       "type": "flow",
-      "title": "Dispatch — process overview",
+      "title": "H2Ops Dispatch — process overview",
       "text": "Customer demand and contractor supply converge at matching, then move through communication and booking, with a secondary path for exceptions.",
       "route": "/projects/h2ops/flow",
       "tags": [
@@ -548,7 +548,7 @@
     {
       "id": "h2ops:flow:customer",
       "type": "flow",
-      "title": "Dispatch — Customer request",
+      "title": "H2Ops Dispatch — Customer request",
       "text": "Customer request Understand what the customer needs. Customers submit a service request describing the work they need, their location and relevant preferences. This creates a structured starting point for the business instead of relying on scattered messages or phone conversations.",
       "route": "/projects/h2ops/flow/customer",
       "tags": [
@@ -571,7 +571,7 @@
     {
       "id": "h2ops:flow:assess",
       "type": "flow",
-      "title": "Dispatch — Assess requirements",
+      "title": "H2Ops Dispatch — Assess requirements",
       "text": "Assess requirements Understand the job requirements. Organize the customer’s request into actionable information, including the type of service, job scope, location and scheduling requirements. This helps the business understand what kind of contractor is needed.",
       "route": "/projects/h2ops/flow/assess",
       "tags": [
@@ -594,7 +594,7 @@
     {
       "id": "h2ops:flow:coverage",
       "type": "flow",
-      "title": "Dispatch — Check service coverage",
+      "title": "H2Ops Dispatch — Check service coverage",
       "text": "Check service coverage Determine whether demand can be served. Evaluate whether the business has suitable service coverage for the customer’s location and requirements. Requests outside current coverage can help identify opportunities for contractor recruitment and future market expansion.",
       "route": "/projects/h2ops/flow/coverage",
       "tags": [
@@ -617,7 +617,7 @@
     {
       "id": "h2ops:flow:acquire",
       "type": "flow",
-      "title": "Dispatch — Contractor acquisition",
+      "title": "H2Ops Dispatch — Contractor acquisition",
       "text": "Contractor acquisition Expand the service provider network. Identify and recruit contractors based on the services and geographic markets the business wants to support. This helps align contractor acquisition with actual or anticipated customer demand.",
       "route": "/projects/h2ops/flow/acquire",
       "tags": [
@@ -640,7 +640,7 @@
     {
       "id": "h2ops:flow:onboard",
       "type": "flow",
-      "title": "Dispatch — Contractor onboarding",
+      "title": "H2Ops Dispatch — Contractor onboarding",
       "text": "Contractor onboarding Understand each contractor’s capabilities. Collect relevant contractor information, including offered services, geographic coverage, availability and operating preferences. Structured contractor profiles provide the information needed to identify suitable service providers.",
       "route": "/projects/h2ops/flow/onboard",
       "tags": [
@@ -663,7 +663,7 @@
     {
       "id": "h2ops:flow:activate",
       "type": "flow",
-      "title": "Dispatch — Contractor activation",
+      "title": "H2Ops Dispatch — Contractor activation",
       "text": "Contractor activation Establish contractor readiness. Distinguish contractors who are potential partners from those who are ready to receive service opportunities. This helps the business understand its usable service capacity rather than relying solely on the size of its contractor database.",
       "route": "/projects/h2ops/flow/activate",
       "tags": [
@@ -686,7 +686,7 @@
     {
       "id": "h2ops:flow:match",
       "type": "flow",
-      "title": "Dispatch — Match supply & demand",
+      "title": "H2Ops Dispatch — Match supply & demand",
       "text": "Match supply & demand Connect the request with suitable contractors. Identify eligible contractors based on the customer’s service requirements, location and contractor readiness. This reduces manual searching and helps allocate available service capacity more effectively.",
       "route": "/projects/h2ops/flow/match",
       "tags": [
@@ -709,7 +709,7 @@
     {
       "id": "h2ops:flow:communicate",
       "type": "flow",
-      "title": "Dispatch — Coordinate communication",
+      "title": "H2Ops Dispatch — Coordinate communication",
       "text": "Coordinate communication Manage offers and responses. Coordinate communication between customers, contractors and the dispatch team. Contractors receive relevant opportunities and can respond, while the business tracks the progression of each request.",
       "route": "/projects/h2ops/flow/communicate",
       "tags": [
@@ -732,7 +732,7 @@
     {
       "id": "h2ops:flow:confirm",
       "type": "flow",
-      "title": "Dispatch — Confirm the booking",
+      "title": "H2Ops Dispatch — Confirm the booking",
       "text": "Confirm the booking Establish a clear service commitment. Track contractor acceptance and customer confirmation as distinct steps. This gives the business greater visibility into whether a service opportunity has progressed into a confirmed arrangement.",
       "route": "/projects/h2ops/flow/confirm",
       "tags": [
@@ -755,7 +755,7 @@
     {
       "id": "h2ops:flow:exception",
       "type": "flow",
-      "title": "Dispatch — Exception management",
+      "title": "H2Ops Dispatch — Exception management",
       "text": "Exception management Resolve requests that need attention. Identify requests that cannot progress because of unavailable contractors, expired offers, unanswered communications or coverage limitations. These requests can be reviewed, reassigned where appropriate or handled by the operations team.",
       "route": "/projects/h2ops/flow/exception",
       "tags": [
@@ -778,7 +778,7 @@
     {
       "id": "h2ops:flow:operations",
       "type": "flow",
-      "title": "Dispatch — Operations management",
+      "title": "H2Ops Dispatch — Operations management",
       "text": "Operations management Maintain visibility across the business. Centralize customer requests, contractor profiles, communication and booking progression. Give the operations team a clearer understanding of current demand, available supply and outstanding operational decisions.",
       "route": "/projects/h2ops/flow/operations",
       "tags": [
@@ -802,7 +802,7 @@
       "id": "communications:identity",
       "type": "project",
       "title": "AI Customer Communications — H2Ops",
-      "text": "AI Customer Communications H2Ops AI Solutions An AI-powered communication system that manages customer inquiries, conversational interactions, appointment scheduling and customer reactivation. Conversational AI Customer Experience Communication Automation",
+      "text": "AI Customer Communications H2Ops AI Solutions Answers calls and texts, qualifies the request, and books, changes or cancels appointments. Conversational AI Customer Experience Communication Automation",
       "route": "/projects/communications",
       "tags": [
         "communications",
@@ -832,7 +832,7 @@
       "id": "communications:what",
       "type": "project",
       "title": "AI Customer Communications — what it is",
-      "text": "An AI-powered customer communication system that combines intelligent inquiry management, conversational voice and SMS agents, appointment scheduling and customer reactivation. The system helps businesses respond to customer needs, capture opportunities and manage routine conversations while reducing dependence on manual intervention.",
+      "text": "AI Customer Communications answers calls and texts, qualifies the request, and books, changes or cancels appointments. It combines inquiry management, conversational voice and SMS workflows, scheduling and customer reactivation to reduce manual response work.",
       "route": "/projects/communications",
       "tags": [
         "project",
@@ -1176,7 +1176,7 @@
       "id": "knowledge:identity",
       "type": "project",
       "title": "B.R.A.I.N. — H2Ops Brain",
-      "text": "B.R.A.I.N. H2Ops Brain AI Solutions An organizational knowledge system that transforms business documentation, operating procedures and institutional knowledge into accessible, AI-powered business intelligence. Knowledge Management Retrieval-Augmented Generation (RAG) Enterprise AI Adoption",
+      "text": "B.R.A.I.N. H2Ops Brain AI Solutions A company knowledge assistant that answers employee questions from internal documents, SOPs and playbooks. Knowledge Management Retrieval-Augmented Generation (RAG) Enterprise AI Adoption",
       "route": "/projects/knowledge",
       "tags": [
         "knowledge",
@@ -1206,7 +1206,7 @@
       "id": "knowledge:what",
       "type": "project",
       "title": "B.R.A.I.N. — what it is",
-      "text": "An AI-powered organizational knowledge system designed to help businesses centralize, organize and access internal knowledge. B.R.A.I.N. combines standard operating procedures, business documentation, playbooks and organizational memory with an AI knowledge assistant designed to retrieve relevant information and provide company-specific guidance. Its objective is to make organizational knowledge more accessible, actionable and useful across the business.",
+      "text": "B.R.A.I.N. — Because Remembering Anything Is Nightmarish — is a company knowledge assistant that answers employee questions from internal documents, SOPs and playbooks. It organizes standard operating procedures, business documentation and organizational memory into a structure the assistant can retrieve from, within document-access boundaries. The goal is to make company knowledge easier to find, apply and preserve.",
       "route": "/projects/knowledge",
       "tags": [
         "project",
@@ -1527,7 +1527,7 @@
       "id": "safiy:identity",
       "type": "project",
       "title": "Safiy-Agent — Contextual AI",
-      "text": "Safiy-Agent Contextual AI Product & Innovation A local-first AI workplace assistant that transforms conversations, professional context and knowledge into intelligent assistance and business actions. Contextual AI Workplace Productivity Product Innovation",
+      "text": "Safiy-Agent Contextual AI Product & Innovation A Mac-based meeting assistant that records, transcribes and organizes conversations locally, then helps with follow-up. Contextual AI Workplace Productivity Product Innovation",
       "route": "/projects/safiy",
       "tags": [
         "safiy",
@@ -1556,7 +1556,7 @@
       "id": "safiy:what",
       "type": "project",
       "title": "Safiy-Agent — what it is",
-      "text": "Safiy-Agent is a local-first AI workplace assistant designed to capture conversations, organize professional knowledge, provide contextual assistance and support actions across connected applications. By combining meeting intelligence, knowledge retrieval, real-time AI assistance and application integrations, Safiy-Agent bridges the gap between workplace conversations and business execution. Its objective is to make AI a contextual part of everyday professional workflows rather than a separate tool users must repeatedly provide with information.",
+      "text": "Safiy-Agent is a Mac-based meeting assistant that records, transcribes and organizes conversations locally, then helps with follow-up. It combines meeting intelligence, knowledge retrieval, real-time assistance and optional connected actions, while keeping recording and transcription on the Mac by default. The goal is to make AI a contextual part of professional work without making privacy an afterthought.",
       "route": "/projects/safiy",
       "tags": [
         "project",
@@ -1877,7 +1877,7 @@
       "id": "journey:entry",
       "type": "journey",
       "title": "Entering the workforce — Entering",
-      "text": "Entering the workforce Entering 2022–2023 H&M was my first real lesson in commercial cause and effect. A busy floor shows you immediately whether someone understood the customer: the product they were shown, the question that was asked, the reason they came back. I learned to read people, handle pressure and take responsibility for an experience I did not control. The job was not strategic, but it taught me where strategy eventually has to prove itself — in a customer’s decision. Retail taught me that performance is built in small, repeated interactions. It made me want to understand what turns a good conversation into a repeatable result — which led me into coaching. Customer service Communication Reliability Adaptability Product knowledge First retail role Customer service and floor operations High school completed in 2023",
+      "text": "Entering the workforce Entering 2022–2024 H&M was my first real lesson in commercial cause and effect. A busy floor shows you immediately whether someone understood the customer: the product they were shown, the question that was asked, the reason they came back. I learned to read people, handle pressure and take responsibility for an experience I did not control. The job was not strategic, but it taught me where strategy eventually has to prove itself — in a customer’s decision. Retail taught me that performance is built in small, repeated interactions. It made me want to understand what turns a good conversation into a repeatable result — which led me into coaching. Customer service Communication Reliability Adaptability Product knowledge First retail role Customer service and floor operations High school completed in 2023",
       "route": "/journey/entry",
       "tags": [
         "journey",
@@ -1918,27 +1918,6 @@
         "role",
         "experience",
         "H&M"
-      ]
-    },
-    {
-      "id": "journey:entry:role:Longfields-Davidson Heights Secondary School",
-      "type": "journey",
-      "title": "Entering the workforce — Longfields-Davidson Heights Secondary School",
-      "text": "Longfields-Davidson Heights Secondary School High School Diploma 2023",
-      "route": "/journey/entry",
-      "tags": [
-        "journey",
-        "career",
-        "role",
-        "entry",
-        "Longfields-Davidson Heights Secondary School"
-      ],
-      "keywords": [
-        "parcours",
-        "emploi",
-        "role",
-        "experience",
-        "Longfields-Davidson Heights Secondary School"
       ]
     },
     {
@@ -2030,7 +2009,7 @@
       "id": "journey:commercial",
       "type": "journey",
       "title": "Developing commercial experience — Commercial",
-      "text": "Developing commercial experience Commercial 2024–2026 At MPN Capital Markets, I learned to create a commercial conversation from nothing: research the market, qualify a prospect, find a reason to reach out and earn a response. I finished with the highest number of qualified leads in a two-week period. At Browns, the feedback loop was shorter and more personal. I sold over $400,000 individually by reading budget, taste and intent — and by being direct enough to help someone decide. The product mattered; understanding the person mattered more. Together, the two roles moved me from selling a product to studying the acquisition process around it: how interest becomes a conversation, how a conversation becomes trust and how trust becomes revenue. I became more interested in the system around the sale than the transaction itself. That shift is what led me to study how incentives, information and technology shape commercial outcomes. Consultative selling Outbound prospecting Market research Negotiation Client relationships Commercial judgment Consultative selling Outbound prospecting and market research Client relationships and repeat business",
+      "text": "Developing commercial experience Commercial 2024–2026 At MPN Capital Markets, I learned to create a commercial conversation from nothing: research the market, qualify a prospect, find a reason to reach out and earn a response. I finished with the highest number of qualified leads in a two-week period. At Browns, the feedback loop was shorter and more personal. I sold over $400,000 individually in under a year by reading budget, taste and intent — and by being direct enough to help someone decide. The product mattered; understanding the person mattered more. Together, the two roles moved me from selling a product to studying the acquisition process around it: how interest becomes a conversation, how a conversation becomes trust and how trust becomes revenue. I became more interested in the system around the sale than the transaction itself. That shift is what led me to study how incentives, information and technology shape commercial outcomes. Consultative selling Outbound prospecting Market research Negotiation Client relationships Commercial judgment Consultative selling Outbound prospecting and market research Client relationships and repeat business",
       "route": "/journey/commercial",
       "tags": [
         "journey",
@@ -2096,10 +2075,10 @@
       ]
     },
     {
-      "id": "journey:commercial:milestone:individual sales at Browns",
+      "id": "journey:commercial:milestone:individual sales at Browns in under a year",
       "type": "journey",
-      "title": "Developing commercial experience — individual sales at Browns",
-      "text": "$400K+ individual sales at Browns",
+      "title": "Developing commercial experience — individual sales at Browns in under a year",
+      "text": "$400K+ individual sales at Browns in under a year",
       "route": "/journey/commercial",
       "tags": [
         "journey",
@@ -2111,14 +2090,14 @@
         "realisation",
         "resultat",
         "chiffre",
-        "individual sales at Browns"
+        "individual sales at Browns in under a year"
       ]
     },
     {
-      "id": "journey:commercial:milestone:qualified leads in a two-week period",
+      "id": "journey:commercial:milestone:qualified leads at MPN in a two-week period",
       "type": "journey",
-      "title": "Developing commercial experience — qualified leads in a two-week period",
-      "text": "Highest qualified leads in a two-week period",
+      "title": "Developing commercial experience — qualified leads at MPN in a two-week period",
+      "text": "Highest qualified leads at MPN in a two-week period",
       "route": "/journey/commercial",
       "tags": [
         "journey",
@@ -2130,7 +2109,7 @@
         "realisation",
         "resultat",
         "chiffre",
-        "qualified leads in a two-week period"
+        "qualified leads at MPN in a two-week period"
       ]
     },
     {
@@ -2179,6 +2158,27 @@
         "role",
         "experience",
         "University of Ottawa"
+      ]
+    },
+    {
+      "id": "journey:education:role:Longfields-Davidson Heights Secondary School",
+      "type": "journey",
+      "title": "Expanding my perspective — Longfields-Davidson Heights Secondary School",
+      "text": "Longfields-Davidson Heights Secondary School High School Diploma · Ottawa 2023",
+      "route": "/journey/education",
+      "tags": [
+        "journey",
+        "career",
+        "role",
+        "education",
+        "Longfields-Davidson Heights Secondary School"
+      ],
+      "keywords": [
+        "parcours",
+        "emploi",
+        "role",
+        "experience",
+        "Longfields-Davidson Heights Secondary School"
       ]
     },
     {
@@ -2330,10 +2330,10 @@
       ]
     },
     {
-      "id": "journey:technology:milestone:Safiy-Agent releases",
+      "id": "journey:technology:milestone:Safiy-Agent release preparation",
       "type": "journey",
-      "title": "Exploring business and technology — Safiy-Agent releases",
-      "text": "Beta Safiy-Agent releases",
+      "title": "Exploring business and technology — Safiy-Agent release preparation",
+      "text": "Beta Safiy-Agent release preparation",
       "route": "/journey/technology",
       "tags": [
         "journey",
@@ -2345,7 +2345,7 @@
         "realisation",
         "resultat",
         "chiffre",
-        "Safiy-Agent releases"
+        "Safiy-Agent release preparation"
       ]
     },
     {
@@ -2397,7 +2397,7 @@
       "id": "profile:positioning",
       "type": "profile",
       "title": "Positioning and proof",
-      "text": "I turn customer insight into commercial strategy, then use applied AI to put it into practice. Je transforme les besoins des clients en stratégie commerciale, puis je m’appuie sur l’IA appliquée pour la mettre en pratique. My work sits where sales, business strategy and applied AI meet. Mon travail se situe à la croisée de la vente, de la stratégie d’entreprise et de l’IA appliquée. $400K+ in individual sales · 10+ associates coached Plus de 400 k$ en ventes individuelles · plus de 10 collègues accompagnés",
+      "text": "I turn customer insight into commercial strategy, then use applied AI to put it into practice. Je transforme les besoins des clients en stratégie commerciale, puis je m’appuie sur l’IA appliquée pour la mettre en pratique. My work sits where sales, business strategy and applied AI meet. Mon travail se situe à la croisée de la vente, de la stratégie d’entreprise et de l’IA appliquée. Co-founder at H2Ops · $400K+ in sales at Browns · 10+ associates coached Cofondateur de H2Ops · Plus de 400 k$ en ventes chez Browns · plus de 10 collègues accompagnés",
       "route": "/me",
       "tags": [
         "profile",
@@ -2441,7 +2441,7 @@
       "id": "profile:intro",
       "type": "profile",
       "title": "About Nour",
-      "text": "I'm based in Ottawa and study political science and economics while working across sales, business systems and applied AI. I start with people and incentives: what customers need, how teams make decisions and where work breaks down. I bring commercial judgment, structured thinking and the technical fluency to turn a useful idea into a working process. Je suis établi à Ottawa et j’étudie les sciences politiques et l’économie, tout en travaillant en vente, en systèmes d’affaires et en IA appliquée. Je m’intéresse d’abord aux personnes et aux incitatifs : aux besoins des clients, aux décisions des équipes et aux points où le travail se bloque. J’apporte un regard commercial, une pensée structurée et assez de connaissances techniques pour transformer une bonne idée en processus concret.",
+      "text": "I'm based in Ottawa and work across sales, business systems and applied AI. I co-founded H2Ops and study political science and economics at the University of Ottawa. I start with people and incentives: what customers need, how teams make decisions and where work breaks down. I bring commercial judgment, structured thinking and the technical fluency to turn a useful idea into a working process. Je suis établi à Ottawa et je travaille en vente, en systèmes d’affaires et en IA appliquée. J’ai cofondé H2Ops et j’étudie les sciences politiques et l’économie à l’Université d’Ottawa. Je m’intéresse d’abord aux personnes et aux incitatifs : aux besoins des clients, aux décisions des équipes et aux points où le travail se bloque. J’apporte un regard commercial, une pensée structurée et assez de connaissances techniques pour transformer une bonne idée en processus concret.",
       "route": "/me",
       "tags": [
         "profile",

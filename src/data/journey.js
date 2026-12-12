@@ -95,7 +95,7 @@ export const PROFESSIONAL_CHAPTERS = [
     "period": "2024–2026",
     "paragraphs": [
       "At MPN Capital Markets, I learned to create a commercial conversation from nothing: research the market, qualify a prospect, find a reason to reach out and earn a response. I finished with the highest number of qualified leads in a two-week period.",
-      "At Browns, the feedback loop was shorter and more personal. I sold over $400,000 individually by reading budget, taste and intent — and by being direct enough to help someone decide. The product mattered; understanding the person mattered more.",
+      "At Browns, the feedback loop was shorter and more personal. I sold over $400,000 individually in under a year by reading budget, taste and intent — and by being direct enough to help someone decide. The product mattered; understanding the person mattered more.",
       "Together, the two roles moved me from selling a product to studying the acquisition process around it: how interest becomes a conversation, how a conversation becomes trust and how trust becomes revenue."
     ],
     "roles": [
