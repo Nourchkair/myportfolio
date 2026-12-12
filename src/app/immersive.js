@@ -1,6 +1,6 @@
-import { localizedProjects, localizedJourney } from '../i18n/content.js?v=19';
+import { localizedProjects, localizedJourney } from '../i18n/content.js?v=20';
 import { getSiteLocale, siteText as t } from '../i18n/site-locale.js?v=7';
-import { projectEvidenceFor } from '../data/project-evidence.js?v=9';
+import { projectEvidenceFor } from '../data/project-evidence.js?v=10';
 import {
   PROFILE_POSITIONING, PROFILE_POSITIONING_FR,
   PROFILE_PROOF, PROFILE_PROOF_FR,
@@ -8,12 +8,12 @@ import {
   ABOUT_ME_WORK, ABOUT_ME_WORK_FR, ABOUT_ME_DIRECTION, ABOUT_ME_DIRECTION_FR,
   SELECTED_WORK_TITLE, SELECTED_WORK_TITLE_FR, SELECTED_WORK_DESCRIPTION,
   SELECTED_WORK_DESCRIPTION_FR
-} from '../data/profile.js?v=7';
-import { parseRoute, normalizePath } from './routes.js?v=13';
+} from '../data/profile.js?v=8';
+import { parseRoute, normalizePath } from './routes.js?v=14';
 import { createStore, initialState } from './store.js';
-import { installCommandApi } from './commands.js?v=13';
-import { createPresentationController } from './presentation.js?v=49';
-import { renderProfessionalQuickView } from './visitor-experience.js?v=13';
+import { installCommandApi } from './commands.js?v=14';
+import { createPresentationController } from './presentation.js?v=50';
+import { renderProfessionalQuickView } from './visitor-experience.js?v=14';
 
 const SITE_LOCALE=getSiteLocale();
 const PROJECTS=localizedProjects(SITE_LOCALE);
