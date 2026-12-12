@@ -1,4 +1,4 @@
-import { PROJECTS as EN_PROJECTS } from '../data/projects.js?v=13';
+import { PROJECTS as EN_PROJECTS } from '../data/projects.js?v=14';
 import { PROFESSIONAL_CHAPTERS as EN_CHAPTERS, PROFESSIONAL_INTRO as EN_JOURNEY_INTRO, PROFESSIONAL_NOTE as EN_JOURNEY_NOTE, PROFESSIONAL_TAGLINE as EN_JOURNEY_TAGLINE } from '../data/journey.js?v=4';
 
 const PROJECTS_FR = {
@@ -255,7 +255,6 @@ const PROJECTS_FR = {
         'Il combine la capture des réunions, des banques de connaissances et des espaces de travail, la récupération de contexte, l’assistance en temps réel et des actions connectées optionnelles.',
         'L’enregistrement et la transcription se font sur le Mac par défaut; les services connectés sont des choix explicites.'
       ],
-      provenance: 'S’appuie sur le projet libre Meeting Transcriber.',
       challenges: [
         'Des renseignements utiles se perdent après les réunions.',
         'La prise de notes et la préparation de résumés prennent trop de temps.',
@@ -275,11 +274,11 @@ const PROJECTS_FR = {
         'Un meilleur contrôle sur les renseignements sensibles.'
       ],
       contribution: {
-        lead: 'J’ai travaillé sur la couche des connaissances et des versions : importations dans Knowledge Bank, amélioration de l’indexation pour la récupération et préparation des versions bêta, à partir du projet libre Meeting Transcriber.',
+        lead: 'J’ai construit Safiy-Agent comme un assistant de réunion local d’abord : capture des réunions, banques de connaissances et espaces de travail, récupération, assistance contextuelle et actions connectées optionnelles.',
         blocks: [
           { label: 'Problème', text: 'Le contexte des réunions se perd facilement, mais le téléversement d’enregistrements peut créer des obstacles liés à la confidentialité et à l’adoption.' },
-          { label: 'Mon rôle', text: 'J’ai ajouté les importations dans Knowledge Bank, amélioré l’indexation pour la récupération et préparé les versions bêta.' },
-          { label: 'Portée', text: 'J’ai travaillé dans une approche locale d’abord — enregistrement et transcription sur le Mac par défaut, avec des services connectés traités comme des choix explicites. L’assistant plus large, les actions connectées et les tâches suggérées dépassent les fonctionnalités que j’ai développées.' }
+          { label: 'Mon rôle', text: 'J’ai construit le produit : capture et transcription locales des réunions, importations dans Knowledge Bank et indexation pour la récupération, expérience d’assistance contextuelle, actions connectées optionnelles et préparation des versions bêta.' },
+          { label: 'Portée', text: 'J’ai construit le produit de bout en bout, avec l’enregistrement et la transcription sur le Mac par défaut et les services connectés traités comme des choix explicites.' }
         ]
       },
       cta: 'Comprendre le fonctionnement'
@@ -299,7 +298,7 @@ const PROJECTS_FR = {
       spine: { label: 'Les connaissances se transmettent au travail futur' },
       hint: 'Faites défiler dans toutes les directions · Survolez une étape ou sélectionnez-la au clavier',
       viewportLabel: 'Parcours produit horizontal de Safiy-Agent',
-      scopeNote: 'Concept produit · S’appuie sur le projet libre Meeting Transcriber · Approche locale d’abord; les services connectés optionnels peuvent recourir à un traitement externe. La contribution de Nour portait sur la couche des connaissances et des versions.'
+      scopeNote: 'Concept produit · Approche locale d’abord; les services connectés optionnels peuvent recourir à un traitement externe.'
     }
   }
 };

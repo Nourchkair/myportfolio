@@ -833,7 +833,6 @@ export const PROJECTS = [
         "It combines meeting capture, Knowledge Banks and workspaces, contextual retrieval, real-time assistance and optional connected actions.",
         "Recording and transcription happen on the Mac by default; connected services are explicit choices."
       ],
-      "provenance": "Builds on the open-source Meeting Transcriber project.",
       "challenges": [
         "Valuable information is lost after meetings.",
         "Note-taking and summaries take too much time.",
@@ -853,7 +852,7 @@ export const PROJECTS = [
         "Greater control over sensitive information."
       ],
       "contribution": {
-        "lead": "I worked on the knowledge and release layer: Knowledge Bank imports, retrieval indexing and beta release preparation, building on the open-source Meeting Transcriber project.",
+        "lead": "I built Safiy-Agent as a local-first meeting assistant: meeting capture, Knowledge Banks and workspaces, retrieval, contextual assistance and optional connected actions.",
         "blocks": [
           {
             "label": "Problem",
@@ -976,7 +975,7 @@ export const PROJECTS = [
       },
       "hint": "Scroll in any direction · Hover or focus a step",
       "viewportLabel": "Safiy-Agent horizontal product flow",
-      "scopeNote": "Product concept · Builds on the open-source Meeting Transcriber · Local-first; optional connected services may use external processing. Nour’s contribution was the knowledge and release layer.",
+      "scopeNote": "Product concept · Local-first; optional connected services may use external processing.",
       "start": "capture"
     }
   }

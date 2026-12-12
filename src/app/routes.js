@@ -1,4 +1,4 @@
-import { PROJECT_BY_ID } from '../data/projects.js?v=9';
+import { PROJECT_BY_ID } from '../data/projects.js?v=10';
 import { PROFESSIONAL_CHAPTERS } from '../data/journey.js?v=4';
 
 export const SECTION_ROUTES = Object.freeze({

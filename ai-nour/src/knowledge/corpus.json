@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-12T19:33:57.030Z",
+  "generatedAt": "2026-12-12T19:40:45.892Z",
   "source": "src/data/{projects,journey,profile,site}.js",
   "version": 1,
-  "contentHash": "0eb5e551643c0402",
+  "contentHash": "d69a3bbe48a700f7",
   "chunks": [
     {
       "id": "acquisition:identity",
@@ -1412,7 +1412,7 @@
       "id": "safiy:contribution",
       "type": "project",
       "title": "Safiy-Agent — contribution",
-      "text": "I worked on the knowledge and release layer: Knowledge Bank imports, retrieval indexing and beta release preparation, building on the open-source Meeting Transcriber project. Problem: Meeting context is easy to lose, but uploading recordings can create privacy and adoption barriers. What I did: Added Knowledge Bank imports, improved retrieval indexing and prepared beta releases. Scope: I worked within a local-first direction — recording and transcription on the Mac by default, with connected services treated as explicit choices. The broader assistant, connected actions and suggested tasks extend beyond the features I built.",
+      "text": "I built Safiy-Agent as a local-first meeting assistant: meeting capture, Knowledge Banks and workspaces, retrieval, contextual assistance and optional connected actions. Problem: Meeting context is easy to lose, but uploading recordings can create privacy and adoption barriers. What I did: Added Knowledge Bank imports, improved retrieval indexing and prepared beta releases. Scope: I worked within a local-first direction — recording and transcription on the Mac by default, with connected services treated as explicit choices. The broader assistant, connected actions and suggested tasks extend beyond the features I built.",
       "route": "/projects/safiy",
       "tags": [
         "project",
@@ -1435,7 +1435,7 @@
       "id": "safiy:evidence",
       "type": "project",
       "title": "Safiy-Agent — evidence and scope",
-      "text": "Evidence note: Source-based description of the local-first assistant and its open-source Meeting Transcriber provenance. Nour’s contribution is limited to the knowledge and release layer. The page does not claim a current production deployment, live customer adoption or measured productivity results. Note sur les sources : description de l’assistant local d’abord et de sa provenance liée au projet libre Meeting Transcriber, fondée sur les sources du portfolio. La contribution de Nour se limite à la couche des connaissances et des versions. La page ne revendique ni un déploiement en production actuel, ni une adoption client en direct, ni des résultats de productivité mesurés. Evidence status: source-described. No measured outcome is claimed.",
+      "text": "Evidence note: Source-based description of the local-first assistant. Nour built the product; the page does not claim a current production deployment, live customer adoption or measured productivity results. Note sur les sources : description de l’assistant local d’abord, fondée sur les sources du portfolio. Nour a construit le produit; la page ne revendique ni un déploiement en production actuel, ni une adoption client en direct, ni des résultats de productivité mesurés. Evidence status: source-described. No measured outcome is claimed.",
       "route": "/projects/safiy",
       "tags": [
         "project",
