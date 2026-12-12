@@ -79,7 +79,7 @@ test('every registered portfolio route, view and semantic target verifies throug
     ]),
     { type: 'openContact', waitForTarget: 'section:contact' }
   ];
-  assert.equal(actions.length, 68, 'expected every registered section, Journey, project, flow, and node action');
+  assert.equal(actions.length, 67, 'expected every registered section, Journey, project, flow, and node action');
 
   const state = {};
   const setRoute = (path, activeCardId = null) => {

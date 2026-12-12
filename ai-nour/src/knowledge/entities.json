@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T17:38:51.545Z",
+  "generatedAt": "2026-12-12T17:51:17.976Z",
   "sections": [
     "home",
     "me",
@@ -42,7 +42,7 @@
     {
       "id": "communications",
       "title": "AI Customer Communications",
-      "project": "H2Ops",
+      "project": "Customer Operations",
       "route": "/projects/communications",
       "flowNodes": [
         "inquiries",
@@ -51,8 +51,7 @@
         "voice",
         "sms",
         "next",
-        "appointment",
-        "followup",
+        "handoff",
         "crm"
       ]
     },
@@ -127,5 +126,5 @@
       "route": "/journey/direction"
     }
   ],
-  "contentHash": "fa130daaa361b951"
+  "contentHash": "e327a3eaf1896abc"
 }

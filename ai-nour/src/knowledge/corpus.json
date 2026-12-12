@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-12T17:38:51.547Z",
+  "generatedAt": "2026-12-12T17:51:17.979Z",
   "source": "src/data/{projects,journey,profile,site}.js",
   "version": 1,
-  "contentHash": "fa130daaa361b951",
+  "contentHash": "e327a3eaf1896abc",
   "chunks": [
     {
       "id": "acquisition:identity",
@@ -686,12 +686,12 @@
     {
       "id": "communications:identity",
       "type": "project",
-      "title": "AI Customer Communications — H2Ops",
-      "text": "AI Customer Communications H2Ops AI Solutions Answers calls and texts, qualifies the request, and books, changes or cancels appointments. Conversational AI Customer Experience Communication Automation",
+      "title": "AI Customer Communications — Customer Operations",
+      "text": "AI Customer Communications Customer Operations AI Solutions Answers calls and texts, qualifies the request, books or changes appointments, and hands security-sensitive or ambiguous conversations to a person. Conversational AI Customer Experience Communication Automation",
       "route": "/projects/communications",
       "tags": [
         "communications",
-        "H2Ops",
+        "Customer Operations",
         "AI Solutions",
         "Conversational AI",
         "Customer Experience",
@@ -704,7 +704,7 @@
       ],
       "keywords": [
         "AI Customer Communications",
-        "H2Ops",
+        "Customer Operations",
         "communications",
         "communications clients",
         "voix",
@@ -717,7 +717,7 @@
       "id": "communications:what",
       "type": "project",
       "title": "AI Customer Communications — what it is",
-      "text": "AI Customer Communications answers calls and texts, qualifies the request, and books, changes or cancels appointments. It combines inquiry management, conversational voice and SMS workflows, scheduling and customer reactivation to reduce manual response work.",
+      "text": "AI Customer Communications answers calls and texts, qualifies the request, books or changes appointments, and hands security-sensitive or ambiguous conversations to a person. The system combines inquiry management, voice and SMS agents, appointment actions, customer reactivation and a designed human-handoff path. The human-handoff path is the boundary of the automated workflow: routine requests complete automatically, while anything that needs identity checks, security judgment or a person leaves the automation with context intact.",
       "route": "/projects/communications",
       "tags": [
         "project",
@@ -736,7 +736,7 @@
       "id": "communications:challenges",
       "type": "project",
       "title": "AI Customer Communications — challenges",
-      "text": "Missed calls and unanswered customer inquiries. Slow response times resulting in missed opportunities. Repetitive conversations consuming employee time. Limited customer service availability outside business hours. Time-consuming manual appointment management. Underutilized customer databases. Fragmented communication across multiple channels.",
+      "text": "Missed calls and unanswered customer inquiries. Slow responses that lose the opportunity. Repetitive conversations consuming staff time. Limited customer service availability outside business hours. Appointment changes handled manually across channels. Underused customer databases. Context lost when a conversation moves from a call to a text. Automated workflows need a safe exit when identity, security or judgment is involved.",
       "route": "/projects/communications",
       "tags": [
         "project",
@@ -758,7 +758,7 @@
       "id": "communications:value",
       "type": "project",
       "title": "AI Customer Communications — value",
-      "text": "Faster and more consistent customer responses. Extended customer communication availability. Reduced administrative workload. Better utilization of existing customer databases. More efficient appointment management. Increased communication capacity without proportional staffing increases.",
+      "text": "Faster, more consistent customer responses. Voice and SMS coverage without proportional staffing increases. Less manual appointment work. More useful conversations with existing customers. A clear human-handoff path for security-sensitive or ambiguous requests. A visible record of conversations, decisions and handoffs. A more scalable communication model.",
       "route": "/projects/communications",
       "tags": [
         "project",
@@ -780,7 +780,7 @@
       "id": "communications:contribution",
       "type": "project",
       "title": "AI Customer Communications — contribution",
-      "text": "I led the project end-to-end, from the initial communication problem through planning, implementation, testing and release preparation. Problem: Slow or inconsistent responses were losing inquiries, while booking commitments needed to respect service duration and calendar availability. What I did: Defined the inquiry triage and appointment rules: how inquiries were captured, prioritized and routed, and when a voice or SMS response could offer or change a time. Built and tested the AI voice and SMS workflows, including booking, rescheduling and cancellation paths, then prepared the system for release. Scope: The voice, SMS and reactivation examples were separate workflows within one communication system; I owned the project from idea through release preparation.",
+      "text": "I led the project end-to-end: defining inquiry triage and appointment rules, building and testing the voice and SMS workflows, and adding a human-handoff path for security-sensitive or ambiguous requests before release. Problem: Slow or inconsistent responses were losing inquiries, while booking commitments needed to respect service duration and calendar availability. A conversation could move from a call to a text, and some requests needed a person rather than automation. What I did: Defined inquiry triage and appointment rules: how inquiries were captured, prioritized and routed, and when a voice or SMS response could offer or change a time. Built and tested the voice and SMS workflows, including booking, rescheduling and cancellation, and added a human-handoff path for requests that needed identity checks, security judgment or a person. Prepared the system for release. Scope: Voice, SMS, reactivation and human handoff were separate workflows within one communication project; I owned the project from idea through release preparation.",
       "route": "/projects/communications",
       "tags": [
         "project",
@@ -803,7 +803,7 @@
       "id": "communications:evidence",
       "type": "project",
       "title": "AI Customer Communications — evidence and scope",
-      "text": "Evidence note: Source-based description of the voice, SMS and appointment workflows and Nour’s stated project ownership. The voice and SMS examples are separate workflows, not a verified single live system. No call recording, deployment claim or measured response outcome is shown. Note sur les sources : description des processus vocaux, SMS et de prise de rendez-vous, ainsi que du rôle de Nour tel que déclaré. Les exemples vocaux et SMS sont des processus distincts, et non un système en direct unique et vérifié. Aucun enregistrement d’appel, déploiement ni résultat de réponse mesuré n’est présenté. Evidence status: source-described. No measured outcome is claimed.",
+      "text": "Evidence note: Source-based description of the voice, SMS, reactivation, appointment and human-handoff workflows and Nour’s stated project ownership. These are complementary workflows within one project, not a verified single live system. No call recording, deployment claim or measured response outcome is shown. Note sur les sources : description des processus vocaux, SMS et de prise de rendez-vous, ainsi que du rôle de Nour tel que déclaré. Les exemples vocaux et SMS sont des processus distincts, et non un système en direct unique et vérifié. Aucun enregistrement d’appel, déploiement ni résultat de réponse mesuré n’est présenté. Evidence status: source-described. No measured outcome is claimed.",
       "route": "/projects/communications",
       "tags": [
         "project",
@@ -831,7 +831,7 @@
       "id": "communications:flow:intro",
       "type": "flow",
       "title": "AI Customer Communications — process overview",
-      "text": "Incoming inquiries and customer reactivation converge into a shared understanding stage, then branch into parallel voice and SMS conversations before next actions and CRM tracking.",
+      "text": "Incoming inquiries and customer reactivation converge into a shared understanding step, then move into voice or SMS conversations. Routine requests complete through the next action; security-sensitive or ambiguous conversations move to a person.",
       "route": "/projects/communications/flow",
       "tags": [
         "project",
@@ -854,7 +854,7 @@
       "id": "communications:flow:inquiries",
       "type": "flow",
       "title": "AI Customer Communications — Incoming inquiries",
-      "text": "Incoming inquiries Capture new customer interest. Collect incoming customer inquiries and relevant contact information, including the source of the inquiry where available. This helps businesses organize incoming demand and reduce the likelihood of overlooking potential opportunities.",
+      "text": "Incoming inquiries Capture new customer interest. Collect incoming calls, texts and messages, including the source and contact details. Create a structured starting point instead of scattered conversations across channels.",
       "route": "/projects/communications/flow/inquiries",
       "tags": [
         "project",
@@ -877,7 +877,7 @@
       "id": "communications:flow:reactivation",
       "type": "flow",
       "title": "AI Customer Communications — Customer reactivation",
-      "text": "Customer reactivation Reconnect with existing prospects. Identify previous customers and inactive prospects who may still benefit from the business’s services. Initiate relevant conversations to uncover opportunities within the existing customer database instead of relying exclusively on new customer acquisition.",
+      "text": "Customer reactivation Reconnect with existing prospects. Identify previous customers and inactive prospects who may still benefit from the service. Start relevant conversations without relying only on new customer acquisition.",
       "route": "/projects/communications/flow/reactivation",
       "tags": [
         "project",
@@ -899,8 +899,8 @@
     {
       "id": "communications:flow:understand",
       "type": "flow",
-      "title": "AI Customer Communications — Understand customer needs",
-      "text": "Understand customer needs Qualify and prioritize inquiries. Evaluate the nature, intent and relevance of each inquiry. Determine what the customer needs and which communication or follow-up approach is appropriate, allowing the business to allocate attention more effectively.",
+      "title": "AI Customer Communications — Understand the request",
+      "text": "Understand the request Qualify intent, urgency and context. Evaluate the nature, urgency and relevance of each inquiry. Decide whether the request is routine, needs an appointment action, or should go to a person.",
       "route": "/projects/communications/flow/understand",
       "tags": [
         "project",
@@ -911,7 +911,7 @@
       "keywords": [
         "etape",
         "processus",
-        "Understand customer needs",
+        "Understand the request",
         "communications clients",
         "voix",
         "sms",
@@ -923,7 +923,7 @@
       "id": "communications:flow:voice",
       "type": "flow",
       "title": "AI Customer Communications — AI voice agent",
-      "text": "AI voice agent Handle natural phone conversations. Enable customers to interact with an AI-powered voice receptionist capable of understanding inquiries and supporting routine customer interactions, including appointment-related requests. This reduces dependence on staff availability for routine telephone conversations.",
+      "text": "AI voice agent Handle routine phone conversations. Handle routine phone conversations: understand the request, answer common questions and support appointment-related actions. Keep the conversation within the automated workflow’s boundaries.",
       "route": "/projects/communications/flow/voice",
       "tags": [
         "project",
@@ -946,7 +946,7 @@
       "id": "communications:flow:sms",
       "type": "flow",
       "title": "AI Customer Communications — AI SMS agent",
-      "text": "AI SMS agent Engage customers through text. Use conversational AI to interpret customer messages, provide relevant responses and continue interactions through SMS. Customers can communicate asynchronously while the business maintains a more consistent response process.",
+      "text": "AI SMS agent Continue the conversation by text. Interpret customer messages, respond and continue the conversation asynchronously. Apply the same triage and appointment rules as the voice workflow.",
       "route": "/projects/communications/flow/sms",
       "tags": [
         "project",
@@ -968,8 +968,8 @@
     {
       "id": "communications:flow:next",
       "type": "flow",
-      "title": "AI Customer Communications — Determine next action",
-      "text": "Determine next action Turn conversations into decisions. Identify the appropriate next step based on the customer’s request, conversation and available information. This may involve answering a question, managing an appointment, continuing the conversation or identifying a need for human assistance.",
+      "title": "AI Customer Communications — Next action & appointments",
+      "text": "Next action & appointments Answer, book, change or hand off. Decide the next action: answer, book, reschedule, cancel, continue the conversation or hand off. Appointment actions respect service duration and calendar availability.",
       "route": "/projects/communications/flow/next",
       "tags": [
         "project",
@@ -980,7 +980,7 @@
       "keywords": [
         "etape",
         "processus",
-        "Determine next action",
+        "Next action & appointments",
         "communications clients",
         "voix",
         "sms",
@@ -989,44 +989,21 @@
       ]
     },
     {
-      "id": "communications:flow:appointment",
+      "id": "communications:flow:handoff",
       "type": "flow",
-      "title": "AI Customer Communications — Appointment management",
-      "text": "Appointment management Book, reschedule or cancel. Support appointment-related requests by checking calendar availability and managing bookings, rescheduling or cancellations. This reduces administrative work and helps customers complete routine scheduling tasks more conveniently.",
-      "route": "/projects/communications/flow/appointment",
+      "title": "AI Customer Communications — Human handoff",
+      "text": "Human handoff Route sensitive or ambiguous requests to a person. Route security-sensitive, identity-related or ambiguous conversations to a person with the context already collected. The automated workflow stops rather than guessing.",
+      "route": "/projects/communications/flow/handoff",
       "tags": [
         "project",
         "communications",
         "flow",
-        "appointment"
+        "handoff"
       ],
       "keywords": [
         "etape",
         "processus",
-        "Appointment management",
-        "communications clients",
-        "voix",
-        "sms",
-        "service client",
-        "automatisation"
-      ]
-    },
-    {
-      "id": "communications:flow:followup",
-      "type": "flow",
-      "title": "AI Customer Communications — Follow-up & human handoff",
-      "text": "Follow-up & human handoff Continue or escalate conversations. Identify conversations requiring additional attention and determine whether further communication or human involvement is appropriate. The objective is to prevent opportunities from being overlooked while recognizing the limits of automated communication.",
-      "route": "/projects/communications/flow/followup",
-      "tags": [
-        "project",
-        "communications",
-        "flow",
-        "followup"
-      ],
-      "keywords": [
-        "etape",
-        "processus",
-        "Follow-up & human handoff",
+        "Human handoff",
         "communications clients",
         "voix",
         "sms",
@@ -1037,8 +1014,8 @@
     {
       "id": "communications:flow:crm",
       "type": "flow",
-      "title": "AI Customer Communications — CRM & communication tracking",
-      "text": "CRM & communication tracking Maintain customer interaction visibility. Organize customer information, inquiry status, communication history and appointment activity. Give the business a clearer understanding of ongoing conversations and outstanding customer needs.",
+      "title": "AI Customer Communications — CRM & follow-up",
+      "text": "CRM & follow-up Record the outcome and next action. Record the conversation, outcome, next action and handoff state. Keep follow-up and communication history visible to the team.",
       "route": "/projects/communications/flow/crm",
       "tags": [
         "project",
@@ -1049,7 +1026,7 @@
       "keywords": [
         "etape",
         "processus",
-        "CRM & communication tracking",
+        "CRM & follow-up",
         "communications clients",
         "voix",
         "sms",

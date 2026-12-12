@@ -1,4 +1,4 @@
-import { PROJECTS as EN_PROJECTS } from '../data/projects.js?v=10';
+import { PROJECTS as EN_PROJECTS } from '../data/projects.js?v=11';
 import { PROFESSIONAL_CHAPTERS as EN_CHAPTERS, PROFESSIONAL_INTRO as EN_JOURNEY_INTRO, PROFESSIONAL_NOTE as EN_JOURNEY_NOTE, PROFESSIONAL_TAGLINE as EN_JOURNEY_TAGLINE } from '../data/journey.js?v=4';
 
 const PROJECTS_FR = {
@@ -123,37 +123,40 @@ const PROJECTS_FR = {
   communications: {
     title: 'Communications clients par IA',
     category: 'Solutions d’IA',
-    description: 'Répond aux appels et aux textos, qualifie la demande et réserve, modifie ou annule les rendez-vous.',
+    description: 'Répond aux appels et aux textos, qualifie la demande, réserve ou modifie les rendez-vous et transfère les conversations sensibles ou ambiguës à une personne.',
     capabilities: ['IA conversationnelle', 'Expérience client', 'Automatisation des communications'],
     coverAlt: 'Illustration de parcours distincts pour le traitement des demandes et les communications liées aux rendez-vous.',
     overview: {
       whatItIs: [
-        'Communications clients par IA répond aux appels et aux textos, qualifie la demande et réserve, modifie ou annule les rendez-vous.',
-        'Le système combine gestion des demandes, parcours vocaux et SMS, prise de rendez-vous et réactivation de clients pour réduire le travail de réponse manuel.'
+        'Communications clients par IA répond aux appels et aux textos, qualifie la demande, réserve ou modifie les rendez-vous et transfère les conversations sensibles ou ambiguës à une personne.',
+        'Le système combine la gestion des demandes, des agents vocaux et SMS, les actions liées aux rendez-vous, la réactivation des clients et un parcours de transfert à une personne.',
+        'Le transfert à une personne marque la limite du parcours automatisé : les demandes courantes se terminent automatiquement, tandis que tout ce qui exige une vérification d’identité, un jugement de sécurité ou une intervention humaine quitte l’automatisation avec le contexte déjà recueilli.'
       ],
       challenges: [
         'Des appels manqués et des demandes de clients sans réponse.',
         'Des réponses tardives qui font perdre des occasions.',
         'Des échanges répétitifs qui mobilisent le temps du personnel.',
         'Un service client limité en dehors des heures d’ouverture.',
-        'Une gestion manuelle des rendez-vous qui prend du temps.',
+        'Une gestion manuelle des rendez-vous répartie entre plusieurs canaux.',
         'Des bases de données clients sous-utilisées.',
-        'Des communications dispersées entre plusieurs canaux.'
+        'Un contexte perdu lorsqu’une conversation passe d’un appel à un texto.',
+        'Un parcours automatisé a besoin d’une sortie sécuritaire lorsque l’identité, la sécurité ou le jugement sont en jeu.'
       ],
       value: [
         'Des réponses aux clients plus rapides et cohérentes.',
-        'Une disponibilité accrue pour communiquer avec les clients.',
-        'Une charge administrative réduite.',
-        'Une meilleure utilisation des bases de données clients existantes.',
-        'Une gestion plus efficace des rendez-vous.',
-        'Une capacité de communication accrue sans hausse proportionnelle des effectifs.'
+        'Une couverture vocale et SMS sans hausse proportionnelle des effectifs.',
+        'Moins de travail manuel lié aux rendez-vous.',
+        'Des échanges plus utiles avec les clients existants.',
+        'Un parcours clair de transfert à une personne pour les demandes sensibles ou ambiguës.',
+        'Un dossier visible des conversations, des décisions et des transferts.',
+        'Un modèle de communication plus évolutif.'
       ],
       contribution: {
-        lead: 'J’ai dirigé le projet de bout en bout, du problème de communication initial à la planification, la mise en œuvre, les essais et la préparation du lancement.',
+        lead: 'J’ai dirigé le projet de bout en bout : définition du tri des demandes et des règles de rendez-vous, développement et mise à l’essai des parcours vocaux et SMS, puis ajout d’un parcours de transfert à une personne pour les demandes sensibles ou ambiguës avant le lancement.',
         blocks: [
-          { label: 'Problème', text: 'Des réponses lentes ou irrégulières faisaient perdre des demandes, tandis que les réservations devaient respecter la durée des services et les disponibilités du calendrier.' },
-          { label: 'Mon rôle', text: 'J’ai défini les règles de tri des demandes et de prise de rendez-vous : comment recueillir, prioriser et acheminer les demandes, et quand une réponse vocale ou par SMS pouvait proposer ou modifier un horaire. J’ai développé et testé les parcours d’IA vocale et SMS, y compris la réservation, le report et l’annulation, puis préparé le système pour son lancement.' },
-          { label: 'Portée', text: 'Les exemples vocaux, SMS et de réactivation étaient des processus distincts au sein d’un même système de communication; j’ai pris en charge le projet de l’idée jusqu’à la préparation du lancement.' }
+          { label: 'Problème', text: 'Des réponses lentes ou irrégulières faisaient perdre des demandes, tandis que les réservations devaient respecter la durée des services et les disponibilités du calendrier. Une conversation pouvait passer d’un appel à un texto, et certaines demandes exigeaient une personne plutôt que l’automatisation.' },
+          { label: 'Mon rôle', text: 'J’ai défini les règles de tri et de prise de rendez-vous : comment recueillir, prioriser et acheminer les demandes, et quand une réponse vocale ou par SMS pouvait proposer ou modifier un horaire. J’ai développé et testé les parcours vocaux et SMS, y compris la réservation, le report et l’annulation, puis ajouté un parcours de transfert à une personne pour les demandes nécessitant une vérification d’identité, un jugement de sécurité ou une intervention humaine. J’ai préparé le système pour le lancement.' },
+          { label: 'Portée', text: 'Les parcours vocaux, SMS, de réactivation et de transfert à une personne étaient des processus distincts au sein d’un même projet de communication; j’ai pris en charge le projet de l’idée jusqu’à la préparation du lancement.' }
         ]
       },
       cta: 'Comprendre le fonctionnement'
@@ -161,23 +164,22 @@ const PROJECTS_FR = {
     flow: {
       eyebrow: 'Communications clients par IA / Processus d’affaires',
       title: 'Fonctionnement des communications clients par IA',
-      intro: 'Les demandes entrantes et la réactivation des clients convergent vers une étape commune de compréhension, puis se répartissent entre des échanges vocaux et SMS parallèles avant les prochaines actions et le suivi dans le CRM.',
+      intro: 'Les demandes entrantes et la réactivation des clients convergent vers une étape commune de compréhension, puis se répartissent entre des conversations vocales et SMS. Les demandes courantes se terminent par la prochaine action; les conversations sensibles ou ambiguës sont transférées à une personne.',
       nodes: [
-        { title: 'Demandes entrantes', visible: 'Recueillir l’intérêt de nouveaux clients.', explanation: 'Recueillir les demandes entrantes et les coordonnées pertinentes, dont la source de la demande lorsqu’elle est disponible. Les entreprises peuvent ainsi organiser la demande et réduire le risque de laisser passer des occasions.' },
-        { title: 'Réactivation des clients', visible: 'Reprendre contact avec d’anciens prospects.', explanation: 'Repérer d’anciens clients et des prospects inactifs qui pourraient encore bénéficier des services de l’entreprise. Amorcer des échanges pertinents pour découvrir les occasions dans la clientèle existante, sans dépendre uniquement de l’acquisition de nouveaux clients.' },
-        { title: 'Comprendre les besoins des clients', visible: 'Qualifier et prioriser les demandes.', explanation: 'Évaluer la nature, l’intention et la pertinence de chaque demande. Déterminer les besoins du client et le type de communication ou de suivi approprié afin de répartir l’attention plus efficacement.' },
-        { title: 'Agent vocal IA', visible: 'Gérer des conversations téléphoniques naturelles.', explanation: 'Permettre aux clients d’échanger avec une réceptionniste vocale propulsée par l’IA, capable de comprendre les demandes et de soutenir les interactions courantes, notamment celles liées aux rendez-vous. Le personnel est ainsi moins sollicité pour les appels courants.' },
-        { title: 'Agent SMS IA', visible: 'Échanger avec les clients par texto.', explanation: 'Utiliser l’IA conversationnelle pour comprendre les messages des clients, répondre de façon pertinente et poursuivre les échanges par SMS. Les clients peuvent communiquer à leur rythme, tandis que l’entreprise suit un processus de réponse plus cohérent.' },
-        { title: 'Déterminer la prochaine action', visible: 'Transformer les échanges en décisions.', explanation: 'Déterminer la prochaine étape selon la demande du client, la conversation et les renseignements disponibles. Il peut s’agir de répondre à une question, de gérer un rendez-vous, de poursuivre l’échange ou de demander l’aide d’une personne.' },
-        { title: 'Gestion des rendez-vous', visible: 'Réserver, reporter ou annuler.', explanation: 'Traiter les demandes de rendez-vous en vérifiant les disponibilités du calendrier et en gérant les réservations, les reports et les annulations. Cela réduit le travail administratif et simplifie les tâches de planification courantes pour les clients.' },
-        { title: 'Suivi et transfert à une personne', visible: 'Poursuivre ou faire remonter les échanges.', explanation: 'Repérer les conversations qui demandent une attention supplémentaire et déterminer si un suivi ou l’intervention d’une personne est approprié. L’objectif est de ne pas laisser passer d’occasions, tout en reconnaissant les limites des communications automatisées.' },
-        { title: 'CRM et suivi des communications', visible: 'Garder une vue claire des échanges avec les clients.', explanation: 'Organiser les renseignements sur les clients, l’état des demandes, l’historique des communications et l’activité liée aux rendez-vous. L’entreprise comprend mieux les échanges en cours et les besoins des clients auxquels il faut répondre.' }
+        { title: 'Demandes entrantes', visible: 'Recueillir l’intérêt de nouveaux clients.', explanation: 'Recueillir les appels, textos et messages entrants, y compris la source et les coordonnées. Créer un point de départ structuré plutôt que des conversations dispersées entre plusieurs canaux.' },
+        { title: 'Réactivation des clients', visible: 'Reprendre contact avec d’anciens prospects.', explanation: 'Repérer d’anciens clients et des prospects inactifs qui pourraient encore bénéficier des services de l’entreprise. Amorcer des échanges pertinents sans dépendre uniquement de l’acquisition de nouveaux clients.' },
+        { title: 'Comprendre la demande', visible: 'Qualifier l’intention, l’urgence et le contexte.', explanation: 'Évaluer la nature, l’urgence et la pertinence de chaque demande. Déterminer si la demande est courante, nécessite une action liée à un rendez-vous ou doit être confiée à une personne.' },
+        { title: 'Agent vocal IA', visible: 'Gérer les conversations téléphoniques courantes.', explanation: 'Gérer les appels courants : comprendre la demande, répondre aux questions fréquentes et soutenir les actions liées aux rendez-vous. Garder la conversation dans les limites du parcours automatisé.' },
+        { title: 'Agent SMS IA', visible: 'Poursuivre la conversation par texto.', explanation: 'Interpréter les messages des clients, répondre et poursuivre la conversation de façon asynchrone. Appliquer les mêmes règles de tri et de rendez-vous que le parcours vocal.' },
+        { title: 'Prochaine action et rendez-vous', visible: 'Répondre, réserver, modifier ou transférer.', explanation: 'Déterminer la prochaine action : répondre, réserver, reporter, annuler, poursuivre la conversation ou transférer à une personne. Les actions liées aux rendez-vous respectent la durée des services et les disponibilités du calendrier.' },
+        { title: 'Transfert à une personne', visible: 'Confier les demandes sensibles ou ambiguës à une personne.', explanation: 'Transférer les conversations liées à la sécurité, à l’identité ou ambiguës à une personne, avec le contexte déjà recueilli. Le parcours automatisé s’arrête plutôt que de deviner.' },
+        { title: 'CRM et suivi', visible: 'Consigner le résultat et la prochaine action.', explanation: 'Consigner la conversation, le résultat, la prochaine action et l’état du transfert. Garder le suivi et l’historique des communications visibles pour l’équipe.' }
       ],
-      labels: [{ text: 'Point d’entrée A' }, { text: 'Point d’entrée B' }, { text: 'Canaux conversationnels parallèles' }, { text: 'Parcours de résultat' }],
+      labels: [{ text: 'Point d’entrée A' }, { text: 'Point d’entrée B' }, { text: 'Canaux conversationnels parallèles' }],
       spine: { label: 'Le CRM soutient tout le cycle de communication' },
       hint: 'Faites défiler dans toutes les directions · Survolez une étape ou sélectionnez-la au clavier',
       viewportLabel: 'Processus horizontal de communication client par IA',
-      scopeNote: 'Vue du processus d’affaires · Des processus complémentaires, sans intégration unique vérifiée.'
+      scopeNote: 'Vue du processus d’affaires · Les parcours vocaux, SMS, de réactivation et de transfert à une personne sont complémentaires au sein d’un même projet, sans intégration unique vérifiée.'
     }
   },
   knowledge: {

@@ -34,7 +34,7 @@ export const PROJECT_EVIDENCE = Object.freeze({
     artifacts: Object.freeze([]),
     sourceRefs: Object.freeze(['src/data/projects.js', 'assets/Nour_Chkair-Resume.pdf']),
     note: Object.freeze({
-      en: 'Evidence note: Source-based description of the voice, SMS and appointment workflows and Nour’s stated project ownership. The voice and SMS examples are separate workflows, not a verified single live system. No call recording, deployment claim or measured response outcome is shown.',
+      en: 'Evidence note: Source-based description of the voice, SMS, reactivation, appointment and human-handoff workflows and Nour’s stated project ownership. These are complementary workflows within one project, not a verified single live system. No call recording, deployment claim or measured response outcome is shown.',
       fr: 'Note sur les sources : description des processus vocaux, SMS et de prise de rendez-vous, ainsi que du rôle de Nour tel que déclaré. Les exemples vocaux et SMS sont des processus distincts, et non un système en direct unique et vérifié. Aucun enregistrement d’appel, déploiement ni résultat de réponse mesuré n’est présenté.'
     })
   }),

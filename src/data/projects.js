@@ -415,9 +415,9 @@ export const PROJECTS = [
     "id": "communications",
     "num": "03",
     "title": "AI Customer Communications",
-    "project": "H2Ops",
+    "project": "Customer Operations",
     "category": "AI Solutions",
-    "description": "Answers calls and texts, qualifies the request, and books, changes or cancels appointments.",
+    "description": "Answers calls and texts, qualifies the request, books or changes appointments, and hands security-sensitive or ambiguous conversations to a person.",
     "capabilities": [
       "Conversational AI",
       "Customer Experience",
@@ -427,40 +427,43 @@ export const PROJECTS = [
     "coverAlt": "AI customer-call illustration with a humanoid robot interacting with digital screens.",
     "overview": {
       "whatItIs": [
-        "AI Customer Communications answers calls and texts, qualifies the request, and books, changes or cancels appointments.",
-        "It combines inquiry management, conversational voice and SMS workflows, scheduling and customer reactivation to reduce manual response work."
+        "AI Customer Communications answers calls and texts, qualifies the request, books or changes appointments, and hands security-sensitive or ambiguous conversations to a person.",
+        "The system combines inquiry management, voice and SMS agents, appointment actions, customer reactivation and a designed human-handoff path.",
+        "The human-handoff path is the boundary of the automated workflow: routine requests complete automatically, while anything that needs identity checks, security judgment or a person leaves the automation with context intact."
       ],
       "challenges": [
         "Missed calls and unanswered customer inquiries.",
-        "Slow response times resulting in missed opportunities.",
-        "Repetitive conversations consuming employee time.",
+        "Slow responses that lose the opportunity.",
+        "Repetitive conversations consuming staff time.",
         "Limited customer service availability outside business hours.",
-        "Time-consuming manual appointment management.",
-        "Underutilized customer databases.",
-        "Fragmented communication across multiple channels."
+        "Appointment changes handled manually across channels.",
+        "Underused customer databases.",
+        "Context lost when a conversation moves from a call to a text.",
+        "Automated workflows need a safe exit when identity, security or judgment is involved."
       ],
       "value": [
-        "Faster and more consistent customer responses.",
-        "Extended customer communication availability.",
-        "Reduced administrative workload.",
-        "Better utilization of existing customer databases.",
-        "More efficient appointment management.",
-        "Increased communication capacity without proportional staffing increases."
+        "Faster, more consistent customer responses.",
+        "Voice and SMS coverage without proportional staffing increases.",
+        "Less manual appointment work.",
+        "More useful conversations with existing customers.",
+        "A clear human-handoff path for security-sensitive or ambiguous requests.",
+        "A visible record of conversations, decisions and handoffs.",
+        "A more scalable communication model."
       ],
       "contribution": {
-        "lead": "I led the project end-to-end, from the initial communication problem through planning, implementation, testing and release preparation.",
+        "lead": "I led the project end-to-end: defining inquiry triage and appointment rules, building and testing the voice and SMS workflows, and adding a human-handoff path for security-sensitive or ambiguous requests before release.",
         "blocks": [
           {
             "label": "Problem",
-            "text": "Slow or inconsistent responses were losing inquiries, while booking commitments needed to respect service duration and calendar availability."
+            "text": "Slow or inconsistent responses were losing inquiries, while booking commitments needed to respect service duration and calendar availability. A conversation could move from a call to a text, and some requests needed a person rather than automation."
           },
           {
             "label": "What I did",
-            "text": "Defined the inquiry triage and appointment rules: how inquiries were captured, prioritized and routed, and when a voice or SMS response could offer or change a time. Built and tested the AI voice and SMS workflows, including booking, rescheduling and cancellation paths, then prepared the system for release."
+            "text": "Defined inquiry triage and appointment rules: how inquiries were captured, prioritized and routed, and when a voice or SMS response could offer or change a time. Built and tested the voice and SMS workflows, including booking, rescheduling and cancellation, and added a human-handoff path for requests that needed identity checks, security judgment or a person. Prepared the system for release."
           },
           {
             "label": "Scope",
-            "text": "The voice, SMS and reactivation examples were separate workflows within one communication system; I owned the project from idea through release preparation."
+            "text": "Voice, SMS, reactivation and human handoff were separate workflows within one communication project; I owned the project from idea through release preparation."
           }
         ]
       },
@@ -469,7 +472,7 @@ export const PROJECTS = [
     "flow": {
       "eyebrow": "AI Customer Communications / Business process",
       "title": "How AI Customer Communications works",
-      "intro": "Incoming inquiries and customer reactivation converge into a shared understanding stage, then branch into parallel voice and SMS conversations before next actions and CRM tracking.",
+      "intro": "Incoming inquiries and customer reactivation converge into a shared understanding step, then move into voice or SMS conversations. Routine requests complete through the next action; security-sensitive or ambiguous conversations move to a person.",
       "nodes": [
         {
           "id": "inquiries",
@@ -479,7 +482,7 @@ export const PROJECTS = [
           "icon": "message",
           "x": 60,
           "y": 80,
-          "explanation": "Collect incoming customer inquiries and relevant contact information, including the source of the inquiry where available. This helps businesses organize incoming demand and reduce the likelihood of overlooking potential opportunities."
+          "explanation": "Collect incoming calls, texts and messages, including the source and contact details. Create a structured starting point instead of scattered conversations across channels."
         },
         {
           "id": "reactivation",
@@ -489,79 +492,70 @@ export const PROJECTS = [
           "icon": "repeat",
           "x": 60,
           "y": 400,
-          "explanation": "Identify previous customers and inactive prospects who may still benefit from the business’s services. Initiate relevant conversations to uncover opportunities within the existing customer database instead of relying exclusively on new customer acquisition."
+          "explanation": "Identify previous customers and inactive prospects who may still benefit from the service. Start relevant conversations without relying only on new customer acquisition."
         },
         {
           "id": "understand",
           "num": "03",
-          "title": "Understand customer needs",
-          "visible": "Qualify and prioritize inquiries.",
+          "title": "Understand the request",
+          "visible": "Qualify intent, urgency and context.",
           "icon": "search",
           "x": 330,
           "y": 240,
-          "explanation": "Evaluate the nature, intent and relevance of each inquiry. Determine what the customer needs and which communication or follow-up approach is appropriate, allowing the business to allocate attention more effectively."
+          "explanation": "Evaluate the nature, urgency and relevance of each inquiry. Decide whether the request is routine, needs an appointment action, or should go to a person."
         },
         {
           "id": "voice",
           "num": "04",
           "title": "AI voice agent",
-          "visible": "Handle natural phone conversations.",
+          "visible": "Handle routine phone conversations.",
           "icon": "phone",
+          "tone": "channel",
           "x": 600,
           "y": 120,
-          "tone": "channel",
-          "explanation": "Enable customers to interact with an AI-powered voice receptionist capable of understanding inquiries and supporting routine customer interactions, including appointment-related requests. This reduces dependence on staff availability for routine telephone conversations."
+          "explanation": "Handle routine phone conversations: understand the request, answer common questions and support appointment-related actions. Keep the conversation within the automated workflow’s boundaries."
         },
         {
           "id": "sms",
           "num": "05",
           "title": "AI SMS agent",
-          "visible": "Engage customers through text.",
+          "visible": "Continue the conversation by text.",
           "icon": "message",
+          "tone": "channel",
           "x": 600,
           "y": 380,
-          "tone": "channel",
-          "explanation": "Use conversational AI to interpret customer messages, provide relevant responses and continue interactions through SMS. Customers can communicate asynchronously while the business maintains a more consistent response process."
+          "explanation": "Interpret customer messages, respond and continue the conversation asynchronously. Apply the same triage and appointment rules as the voice workflow."
         },
         {
           "id": "next",
           "num": "06",
-          "title": "Determine next action",
-          "visible": "Turn conversations into decisions.",
-          "icon": "filter",
+          "title": "Next action & appointments",
+          "visible": "Answer, book, change or hand off.",
+          "icon": "calendar",
           "x": 870,
           "y": 240,
-          "explanation": "Identify the appropriate next step based on the customer’s request, conversation and available information. This may involve answering a question, managing an appointment, continuing the conversation or identifying a need for human assistance."
+          "explanation": "Decide the next action: answer, book, reschedule, cancel, continue the conversation or hand off. Appointment actions respect service duration and calendar availability."
         },
         {
-          "id": "appointment",
+          "id": "handoff",
           "num": "07",
-          "title": "Appointment management",
-          "visible": "Book, reschedule or cancel.",
-          "icon": "calendar",
-          "x": 1140,
-          "y": 120,
-          "explanation": "Support appointment-related requests by checking calendar availability and managing bookings, rescheduling or cancellations. This reduces administrative work and helps customers complete routine scheduling tasks more conveniently."
-        },
-        {
-          "id": "followup",
-          "num": "08",
-          "title": "Follow-up & human handoff",
-          "visible": "Continue or escalate conversations.",
+          "title": "Human handoff",
+          "visible": "Route sensitive or ambiguous requests to a person.",
           "icon": "contact",
+          "tone": "exception",
           "x": 1140,
-          "y": 380,
-          "explanation": "Identify conversations requiring additional attention and determine whether further communication or human involvement is appropriate. The objective is to prevent opportunities from being overlooked while recognizing the limits of automated communication."
+          "y": 400,
+          "explanation": "Route security-sensitive, identity-related or ambiguous conversations to a person with the context already collected. The automated workflow stops rather than guessing."
         },
         {
           "id": "crm",
-          "num": "09",
-          "title": "CRM & communication tracking",
-          "visible": "Maintain customer interaction visibility.",
+          "num": "08",
+          "title": "CRM & follow-up",
+          "visible": "Record the outcome and next action.",
           "icon": "pipeline",
           "x": 1410,
           "y": 240,
-          "explanation": "Organize customer information, inquiry status, communication history and appointment activity. Give the business a clearer understanding of ongoing conversations and outstanding customer needs."
+          "explanation": "Record the conversation, outcome, next action and handoff state. Keep follow-up and communication history visible to the team."
         }
       ],
       "connections": [
@@ -597,27 +591,24 @@ export const PROJECTS = [
         },
         {
           "from": "next",
-          "to": "appointment",
-          "kind": "outcome"
+          "to": "handoff",
+          "kind": "exception",
+          "label": "Security or judgment"
         },
         {
           "from": "next",
-          "to": "followup",
-          "kind": "outcome"
+          "to": "crm",
+          "kind": "shortcut",
+          "label": "Resolved"
         },
         {
-          "from": "appointment",
+          "from": "handoff",
           "to": "crm",
-          "kind": "outcome"
-        },
-        {
-          "from": "followup",
-          "to": "crm",
-          "kind": "outcome"
+          "kind": "main"
         }
       ],
       "canvas": {
-        "width": 1720,
+        "width": 1680,
         "height": 720
       },
       "labels": [
@@ -638,12 +629,6 @@ export const PROJECTS = [
           "x": 705,
           "y": 104,
           "kind": "channel"
-        },
-        {
-          "text": "Outcome paths",
-          "x": 1245,
-          "y": 104,
-          "kind": "outcome"
         }
       ],
       "spine": {
@@ -654,9 +639,9 @@ export const PROJECTS = [
         "labelY": 615
       },
       "hint": "Scroll in any direction · Hover or focus a step",
-      "viewportLabel": "AI Customer Communications horizontal business process flow",
-      "scopeNote": "Business process view · Complementary workflows, not a single verified integration.",
-      "start": "understand"
+      "viewportLabel": "AI Customer Communications horizontal process flow",
+      "scopeNote": "Business process view · Voice, SMS, reactivation and human handoff are complementary workflows within one project, not a verified single live integration.",
+      "start": "inquiries"
     }
   },
   {

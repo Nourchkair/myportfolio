@@ -3,7 +3,7 @@ import {
   PROFILE_POSITIONING, PROFILE_POSITIONING_FR, PROFILE_PROOF, PROFILE_PROOF_FR
 } from '../data/profile.js?v=6';
 import { nupaCaseStudyCopy } from '../data/case-study.js';
-import { localizedJourney, localizedProjects } from '../i18n/content.js?v=12';
+import { localizedJourney, localizedProjects } from '../i18n/content.js?v=13';
 
 const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
