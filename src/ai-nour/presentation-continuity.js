@@ -8,7 +8,7 @@ export const PRESENTATION_INTEREST_TAGS = Object.freeze([
 ]);
 
 const allowedScopes = new Set(['intro', 'all', 'career', 'projects', 'highlights', 'personalized', 'me', 'brain', 'journey']);
-const safeRoute = /^\/(?:home|me(?:\/brain)?|journey(?:\/[a-z0-9-]+)?|professional-overview|case-study\/nour-os-nupa|projects\/[a-z0-9-]+(?:\/flow(?:\/[a-z0-9-]+)?)?|contact)$/;
+const safeRoute = /^\/(?:home|me(?:\/brain)?|journey(?:\/[a-z0-9-]+)?|professional-overview|projects\/[a-z0-9-]+(?:\/flow(?:\/[a-z0-9-]+)?)?|contact)$/;
 const safeDownloads = new Set(['assets/Nour_Chkair-Resume.pdf']);
 const safeExternalLinks = new Set([LINKEDIN_URL]);
 

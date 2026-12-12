@@ -13,7 +13,6 @@ import {
 } from '../../src/data/profile.js';
 import { SITE } from '../../src/data/site.js';
 import { PROJECT_EVIDENCE } from '../../src/data/project-evidence.js';
-import { NUPA_CASE_STUDY } from '../../src/data/case-study.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const outDir = path.resolve(here, '../src/knowledge');
@@ -235,19 +234,6 @@ add({
   tags: ['profile', 'journey', 'career', 'intro'],
   keywords: ['parcours', 'carriere', 'introduction']
 });
-for (const [index, [heading, body]] of NUPA_CASE_STUDY.en.sections.entries()) {
-  const [frHeading, frBody] = NUPA_CASE_STUDY.fr.sections[index] || [];
-  add({
-    id: `case-study:nupa:${index}`,
-    type: 'project',
-    title: `Nupa case study — ${heading}`,
-    text: [heading, body, frHeading, frBody].filter(Boolean).join(' '),
-    route: NUPA_CASE_STUDY.route,
-    tags: ['case study', 'nupa', 'nour os', 'architecture', 'portfolio', 'evidence', 'etude de cas'],
-    keywords: ['nupa', 'nour os', 'architecture', 'portfolio', 'case study', 'etude de cas', 'securite', 'budget', 'contact']
-  });
-}
-
 add({
   id: 'site:contact',
   type: 'contact',

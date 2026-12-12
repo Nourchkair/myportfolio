@@ -35,7 +35,7 @@ The public content is generated from `src/data/`, so run `npm run build` after c
 | `#/journey` | My Journey, default chapter |
 | `#/journey/:chapterId` | My Journey, selected chapter |
 | `#/professional-overview` | Bilingual Professional Quick View |
-| `#/case-study/nour-os-nupa` | Nupa visitor case study |
+| `#/projects/nupa` | Nour OS & Nupa project overview |
 | `#/projects` | Project deck |
 | `#/projects/:projectId` | Project overview |
 | `#/projects/:projectId/flow` | Process view |
@@ -122,13 +122,13 @@ await NourOS.openProjectFlow('safiy', 'context');
 
 ## Content and archive
 
-- Exactly five projects are public: Customer Acquisition, H2Ops Dispatch, AI Customer Communications, B.R.A.I.N. and Safiy.
+- Six projects are public: Customer Acquisition, H2Ops Dispatch, AI Customer Communications, B.R.A.I.N., Safiy-Agent and Nour OS & Nupa.
 - The public project model contains only overview and process data. Legacy Brief/System/Demonstrations/Technology fields and renderers were removed after dependency checks.
 - Retired projects (`WaterAir`, `Afuntime`, `Academia`, `ChefSkiss`, `TrackIt`) and legacy workshop/3D experiments live under `archive/`.
 - Project illustrations that may be useful as future evidence are preserved under `archive/assets/projects/`.
 - Active assets are limited to four scenes, five covers, two portraits and five foreground masks (16 files, about 2.1 MB). Archived assets are about 43 MB.
 
-Project visuals are illustrations or conceptual process views, not live product captures, and no measured business results are claimed. Project overviews label intended business value and include source/evidence notes; the Nupa case study separates repository-verifiable architecture from live deployment or measured-outcome claims. Stable career metrics are centralized in `src/data/professional-facts.js`, and project evidence records live in `src/data/project-evidence.js`.
+Project visuals are illustrations or conceptual process views, not live product captures, and no measured business results are claimed. Project overviews label intended business value and include source/evidence notes; the Nupa project separates repository-verifiable architecture from live deployment or measured-outcome claims. Stable career metrics are centralized in `src/data/professional-facts.js`, and project evidence records live in `src/data/project-evidence.js`.
 
 ## Validation
 

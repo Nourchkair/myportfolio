@@ -1,9 +1,8 @@
 import {
   GITHUB_URL, LINKEDIN_URL,
   PROFILE_POSITIONING, PROFILE_POSITIONING_FR, PROFILE_PROOF, PROFILE_PROOF_FR
-} from '../data/profile.js?v=6';
-import { nupaCaseStudyCopy } from '../data/case-study.js';
-import { localizedJourney, localizedProjects } from '../i18n/content.js?v=17';
+} from '../data/profile.js?v=7';
+import { localizedJourney, localizedProjects } from '../i18n/content.js?v=19';
 
 const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -30,7 +29,7 @@ export function renderProfessionalQuickView(locale = 'en') {
       capabilitySet.add(key);
       return true;
     }).slice(0, 9);
-  const selectedProjects = ['acquisition', 'h2ops', 'communications']
+  const selectedProjects = ['acquisition', 'h2ops', 'communications', 'nupa']
     .map((id) => projects.find((project) => project.id === id))
     .filter(Boolean);
   const copy = fr ? {
@@ -50,7 +49,6 @@ export function renderProfessionalQuickView(locale = 'en') {
     projectLink: 'Découvrir le projet',
     workflow: 'Voir le processus',
     journey: 'Voir le parcours complet',
-    caseStudy: 'Comment Nour OS et Nupa fonctionnent',
     outcomesNote: 'Les résultats sont présentés selon les sources du portfolio; consultez chaque étape pour le contexte.',
     projectsNote: 'Les descriptions de projets s’appuient sur les sources du portfolio. Les énoncés de valeur décrivent des bénéfices opérationnels visés, et non des résultats clients mesurés.',
     noRoles: 'Expérience'
@@ -71,7 +69,6 @@ export function renderProfessionalQuickView(locale = 'en') {
     projectLink: 'Explore project',
     workflow: 'View workflow',
     journey: 'Explore the full experience',
-    caseStudy: 'How Nour OS and Nupa work',
     outcomesNote: 'Results are presented from portfolio source material; open each chapter for context.',
     projectsNote: 'Project descriptions are source-based. Value statements describe intended operating benefits, not measured client outcomes.',
     noRoles: 'Experience'
@@ -144,7 +141,6 @@ export function renderProfessionalQuickView(locale = 'en') {
           <p>${escapeHTML(copy.projectsNote)}</p>
         </div>
         <div class="visitor-brief-project-grid">${projectMarkup}</div>
-        <a class="visitor-brief-text-link" href="${routeLink('/case-study/nour-os-nupa')}">${escapeHTML(copy.caseStudy)} ↗</a>
       </section>
       <footer class="visitor-brief-footer">
         <p>${escapeHTML(fr ? 'Pour discuter d’un rôle ou d’un mandat :' : 'For roles or consulting conversations:')}</p>
@@ -154,34 +150,6 @@ export function renderProfessionalQuickView(locale = 'en') {
           <a class="visitor-brief-text-link" href="${routeLink('/contact')}">${escapeHTML(copy.contact)} ↗</a>
           <a class="visitor-brief-text-link" href="assets/Nour_Chkair-Resume.pdf" download="Nour_Chkair-Resume.pdf">${escapeHTML(copy.resume)} ↓</a>
         </div>
-      </footer>
-    </article>`;
-}
-export function renderNupaCaseStudy(locale = 'en') {
-  const fr = locale === 'fr';
-  const copy = nupaCaseStudyCopy(locale);
-  return `
-    <article class="visitor-brief-content visitor-brief-content--case-study" aria-labelledby="visitorBriefTitle">
-      <header class="visitor-brief-hero">
-        <p class="visitor-brief-overline">${escapeHTML(copy.eyebrow)}</p>
-        <h1 id="visitorBriefTitle" tabindex="-1">${escapeHTML(copy.title)}</h1>
-        <p class="visitor-brief-positioning">${escapeHTML(copy.lede)}</p>
-        <div class="visitor-brief-actions">
-          <a class="visitor-brief-button visitor-brief-button--primary" href="${routeLink('/professional-overview')}">${escapeHTML(copy.explore)}</a>
-          <a class="visitor-brief-button" href="${routeLink('/projects/acquisition/flow')}">${escapeHTML(copy.acquisition)}</a>
-          <a class="visitor-brief-button" href="${routeLink('/contact')}">${escapeHTML(copy.contact)}</a>
-        </div>
-      </header>
-      <div class="visitor-brief-case-sections">
-        ${copy.sections.map(([heading, body], index) => `
-          <section class="visitor-brief-section" aria-labelledby="visitorBriefCase${index}">
-            <h2 id="visitorBriefCase${index}">${escapeHTML(heading)}</h2>
-            <p>${escapeHTML(body)}</p>
-          </section>`).join('')}
-      </div>
-      <p class="visitor-brief-source">${escapeHTML(copy.sourceNote)}</p>
-      <footer class="visitor-brief-footer">
-        <a class="visitor-brief-text-link" href="${routeLink('/home')}">${escapeHTML(fr ? 'Retour au portfolio' : 'Back to the portfolio')} ↗</a>
       </footer>
     </article>`;
 }

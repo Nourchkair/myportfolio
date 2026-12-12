@@ -1,4 +1,4 @@
-// Approved public projects. Exactly five. Retired project records are archived in archive/data/.
+// Approved public projects. Six public products. Retired project records are archived in archive/data/.
 export const PROJECTS = [
   {
     "id": "acquisition",
@@ -977,6 +977,172 @@ export const PROJECTS = [
       "viewportLabel": "Safiy-Agent horizontal product flow",
       "scopeNote": "Product concept · Local-first; optional connected services may use external processing.",
       "start": "capture"
+    }
+  },
+  {
+    "id": "nupa",
+    "num": "06",
+    "title": "Nour OS & Nupa",
+    "project": "Nour OS",
+    "category": "Website & AI",
+    "description": "An immersive portfolio with an optional AI guide for questions, guided presentations and contact.",
+    "capabilities": [
+      "Product Design",
+      "Conversational AI",
+      "Full-Stack Systems"
+    ],
+    "cover": "assets/cards/nupa.svg",
+    "coverAlt": "Abstract Nour OS interface with an assistant orb and portfolio, guide and contact panels.",
+    "overview": {
+      "whatItIs": [
+        "Nour OS is an immersive portfolio that stays fully browsable without an assistant. Nupa is its optional AI guide for questions, guided presentations and contact.",
+        "The site is a static, data-driven experience built with native ES modules. Nupa is a separate Cloudflare Worker with D1 storage, Gemini text and Live voice, and independently gated Google Workspace and Resend integrations.",
+        "It is deployed publicly. Voice, email, booking and connected actions remain gated by runtime configuration and authorization."
+      ],
+      "challenges": [
+        "A portfolio has to work for recruiters, clients and visitors who just want to explore.",
+        "A guided tour can help, but it must never become required or trap the visitor.",
+        "AI answers need verified portfolio context, not generic model guesses.",
+        "Voice and text need one coherent conversation across devices and sessions.",
+        "Contact and booking need explicit first-party confirmation before any external action.",
+        "AI usage needs cost, rate and concurrency boundaries.",
+        "The site must stay fast and accessible when the assistant is unavailable."
+      ],
+      "value": [
+        "Independent browsing remains the default.",
+        "Visitors can ask questions in text or voice and get portfolio-grounded answers.",
+        "Guided presentations adapt to interests without hiding the rest of the site.",
+        "Contact and booking stay explicit and auditable.",
+        "The assistant can be disabled or gated without breaking the portfolio.",
+        "Usage is bounded by budgets, rate limits and concurrency controls.",
+        "The public site remains usable when Nupa is unavailable."
+      ],
+      "contribution": {
+        "lead": "I designed and built Nour OS and Nupa end-to-end: the portfolio, the static data model, the AI assistant, the Worker, the tool and presentation layers, and the first-party contact and booking boundary.",
+        "blocks": [
+          {
+            "label": "Problem",
+            "text": "The portfolio needed to be useful without an assistant, while still offering a more personal guided experience for visitors who wanted one."
+          },
+          {
+            "label": "What I did",
+            "text": "Built the static portfolio and its data model, the Nupa text and voice assistant, the action and presentation system, portfolio knowledge retrieval, and the first-party contact and booking workflows. Added runtime controls for flags, budgets, rate limits, consent and confirmation."
+          },
+          {
+            "label": "Scope",
+            "text": "The system is deployed on Cloudflare Pages and Workers with D1, Gemini text and Live, Google Workspace and Resend integrations. Voice and external actions depend on runtime configuration and authorization."
+          }
+        ]
+      },
+      "cta": "Understand how it works"
+    },
+    "flow": {
+      "eyebrow": "Nour OS & Nupa / Visitor experience",
+      "title": "How Nour OS and Nupa work",
+      "intro": "The portfolio works independently. Nupa adds a text or voice guide that answers from verified portfolio knowledge, can present the work, and hands contact or booking to a first-party form.",
+      "nodes": [
+        {
+          "id": "explore",
+          "num": "01",
+          "title": "Explore the portfolio",
+          "visible": "Browse without an assistant.",
+          "icon": "layers",
+          "x": 60,
+          "y": 180,
+          "explanation": "Cards, Journey, Projects and Contact are available through independent navigation. The portfolio remains fully usable without Nupa."
+        },
+        {
+          "id": "ask",
+          "num": "02",
+          "title": "Ask Nupa",
+          "visible": "Use text or voice.",
+          "icon": "mic",
+          "x": 330,
+          "y": 180,
+          "explanation": "Visitors can ask a question in text or voice. Nupa receives the current view and relevant portfolio context, not the visitor’s screen, form values or credentials."
+        },
+        {
+          "id": "ground",
+          "num": "03",
+          "title": "Ground the answer",
+          "visible": "Use verified portfolio context.",
+          "icon": "search",
+          "x": 600,
+          "y": 180,
+          "explanation": "Nupa answers from verified portfolio knowledge, project dossiers and the current view. It uses tools to retrieve facts rather than inventing them."
+        },
+        {
+          "id": "guide",
+          "num": "04",
+          "title": "Guide the visit",
+          "visible": "Present or point to the relevant work.",
+          "icon": "spark",
+          "x": 870,
+          "y": 180,
+          "explanation": "For a tour or deeper question, Nupa can navigate the site, open project flows and use focused visual cues. The visitor can interrupt, browse away or stop at any time."
+        },
+        {
+          "id": "confirm",
+          "num": "05",
+          "title": "Confirm an action",
+          "visible": "Use the first-party form.",
+          "icon": "check",
+          "x": 1140,
+          "y": 180,
+          "explanation": "Contact and booking run through the first-party forms. Nupa can open a form and fill visible fields, but only the visitor’s explicit confirmation can submit an inquiry or booking."
+        }
+      ],
+      "connections": [
+        {
+          "from": "explore",
+          "to": "ask",
+          "kind": "main"
+        },
+        {
+          "from": "ask",
+          "to": "ground",
+          "kind": "main"
+        },
+        {
+          "from": "ground",
+          "to": "guide",
+          "kind": "main"
+        },
+        {
+          "from": "guide",
+          "to": "confirm",
+          "kind": "main"
+        }
+      ],
+      "canvas": {
+        "width": 1400,
+        "height": 520
+      },
+      "labels": [
+        {
+          "text": "Independent browsing",
+          "x": 165,
+          "y": 86,
+          "kind": "context"
+        },
+        {
+          "text": "First-party confirmation",
+          "x": 960,
+          "y": 86,
+          "kind": "outcome"
+        }
+      ],
+      "spine": {
+        "from": "explore",
+        "to": "confirm",
+        "label": "Consent, runtime flags and budgets bound every step",
+        "labelX": 600,
+        "labelY": 430
+      },
+      "hint": "Scroll in any direction · Hover or focus a step",
+      "viewportLabel": "Nour OS and Nupa visitor flow",
+      "scopeNote": "System view · Voice, email, booking and connected actions remain gated by runtime configuration and authorization.",
+      "start": "explore"
     }
   }
 ];

@@ -1245,24 +1245,23 @@ try {
     document.querySelector('#visitorBrief')?.getAttribute('aria-hidden') === 'false');
   assert.match(await page.locator('#visitorBriefTitle').innerText(), /Nour Chkair/);
   assert.match(await page.locator('#visitorBriefContent').innerText(), /Aperçu professionnel/i);
-  await page.locator('#visitorBriefContent a[href="#/case-study/nour-os-nupa"]').click();
-  await wait(() => window.NourOS?.getStatus().route === '/case-study/nour-os-nupa' &&
-    document.querySelector('#visitorBrief')?.getAttribute('aria-hidden') === 'false');
-  assert.match(await page.locator('#visitorBriefTitle').innerText(), /Nour OS et Nupa/);
-  assert.match(await page.locator('#visitorBriefContent').innerText(), /ni séance vocale en direct/);
-  await page.locator('#visitorBriefContent a[href="#/professional-overview"]').click();
+  await page.locator('#visitorBriefContent a[href="#/projects/nupa"]').click();
+  await wait(() => window.NourOS?.getStatus().route === '/projects/nupa' &&
+    window.NourOS?.getStatus().context.project.id === 'nupa');
+  assert.match(await page.locator('#projectHero').innerText(), /Nour OS (?:&|et) Nupa/);
+  await page.evaluate(() => { location.hash = '#/professional-overview'; });
   await wait(() => window.NourOS?.getStatus().route === '/professional-overview' &&
     document.querySelector('#visitorBrief')?.getAttribute('aria-hidden') === 'false');
   for (const [alias, canonical] of [
     ['/about', '/me'], ['/about-me', '/me'], ['/professional', '/journey'],
     ['/about/professional', '/journey'], ['/overview', '/professional-overview'],
-    ['/case-study/nupa', '/case-study/nour-os-nupa']
+    ['/case-study/nupa', '/projects/nupa']
   ]) {
     await page.evaluate((hash) => { location.hash = `#${hash}`; }, alias);
     await page.waitForFunction((route) => window.NourOS?.getStatus().route === route, canonical);
     assert.equal(await page.evaluate(() => window.NourOS.getStatus().section),
       canonical === '/me' ? 'me' : canonical === '/journey' ? 'journey'
-        : canonical === '/professional-overview' ? 'quickView' : 'caseStudy',
+        : canonical === '/professional-overview' ? 'quickView' : canonical === '/projects/nupa' ? 'projects' : 'caseStudy',
       `legacy alias ${alias} resolves to its supported view`);
   }
   await page.evaluate(() => { location.hash = '#/home'; });

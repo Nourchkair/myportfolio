@@ -1,4 +1,4 @@
-import { PROJECTS as EN_PROJECTS } from '../data/projects.js?v=15';
+import { PROJECTS as EN_PROJECTS } from '../data/projects.js?v=17';
 import { PROFESSIONAL_CHAPTERS as EN_CHAPTERS, PROFESSIONAL_INTRO as EN_JOURNEY_INTRO, PROFESSIONAL_NOTE as EN_JOURNEY_NOTE, PROFESSIONAL_TAGLINE as EN_JOURNEY_TAGLINE } from '../data/journey.js?v=4';
 
 const PROJECTS_FR = {
@@ -299,6 +299,64 @@ const PROJECTS_FR = {
       hint: 'Faites défiler dans toutes les directions · Survolez une étape ou sélectionnez-la au clavier',
       viewportLabel: 'Parcours produit horizontal de Safiy-Agent',
       scopeNote: 'Concept produit · Approche locale d’abord; les services connectés optionnels peuvent recourir à un traitement externe.'
+    }
+  },
+  nupa: {
+    title: 'Nour OS et Nupa',
+    category: 'Web et IA',
+    description: 'Un portfolio immersif avec un guide IA facultatif pour les questions, les présentations guidées et le contact.',
+    capabilities: ['Conception produit', 'IA conversationnelle', 'Systèmes full-stack'],
+    coverAlt: 'Interface abstraite de Nour OS avec un orbe d’assistant et des panneaux portfolio, guide et contact.',
+    overview: {
+      whatItIs: [
+        'Nour OS est un portfolio immersif qui reste entièrement navigable sans assistant. Nupa est son guide IA facultatif pour les questions, les présentations guidées et le contact.',
+        'Le site est une expérience statique pilotée par les données, construite avec des modules ES natifs. Nupa est un Worker Cloudflare distinct avec stockage D1, texte et voix Live Gemini, ainsi que des intégrations Google Workspace et Resend contrôlées séparément.',
+        'Il est déployé publiquement. La voix, les courriels, la réservation et les actions connectées restent conditionnés par la configuration d’exécution et les autorisations.'
+      ],
+      challenges: [
+        'Un portfolio doit fonctionner pour les recruteurs, les clients et les visiteurs qui veulent simplement explorer.',
+        'Une visite guidée peut aider, mais elle ne doit jamais devenir obligatoire ni emprisonner le visiteur.',
+        'Les réponses de l’IA doivent s’appuyer sur un contexte vérifié du portfolio, pas sur les suppositions d’un modèle générique.',
+        'La voix et le texte doivent former une conversation cohérente entre les appareils et les sessions.',
+        'Le contact et la réservation exigent une confirmation explicite du visiteur avant toute action externe.',
+        'L’usage de l’IA doit être encadré par des limites de coût, de débit et de concurrence.',
+        'Le site doit rester rapide et accessible lorsque l’assistant est indisponible.'
+      ],
+      value: [
+        'La navigation indépendante reste le mode par défaut.',
+        'Les visiteurs peuvent poser des questions en texte ou en voix et obtenir des réponses fondées sur le portfolio.',
+        'Les présentations guidées s’adaptent aux intérêts sans masquer le reste du site.',
+        'Le contact et la réservation restent explicites et auditables.',
+        'L’assistant peut être désactivé ou limité sans casser le portfolio.',
+        'L’usage est encadré par des budgets, des limites de débit et des contrôles de concurrence.',
+        'Le site public reste utilisable lorsque Nupa est indisponible.'
+      ],
+      contribution: {
+        lead: 'J’ai conçu et construit Nour OS et Nupa de bout en bout : le portfolio, le modèle de données statique, l’assistant IA, le Worker, les couches d’outils et de présentation, ainsi que la frontière de contact et de réservation first-party.',
+        blocks: [
+          { label: 'Problème', text: 'Le portfolio devait être utile sans assistant, tout en offrant une expérience guidée plus personnelle aux visiteurs qui la souhaitaient.' },
+          { label: 'Mon rôle', text: 'J’ai construit le portfolio statique et son modèle de données, l’assistant texte et voix Nupa, le système d’actions et de présentation, la récupération de connaissances du portfolio, ainsi que les parcours de contact et de réservation first-party. J’ai ajouté des contrôles d’exécution pour les drapeaux, les budgets, les limites de débit, le consentement et la confirmation.' },
+          { label: 'Portée', text: 'Le système est déployé sur Cloudflare Pages et Workers avec D1, Gemini texte et Live, ainsi que les intégrations Google Workspace et Resend. La voix et les actions externes dépendent de la configuration d’exécution et des autorisations.' }
+        ]
+      },
+      cta: 'Comprendre le fonctionnement'
+    },
+    flow: {
+      eyebrow: 'Nour OS et Nupa / Expérience visiteur',
+      title: 'Fonctionnement de Nour OS et Nupa',
+      intro: 'Le portfolio fonctionne de façon indépendante. Nupa ajoute un guide texte ou vocal qui répond à partir des connaissances vérifiées du portfolio, peut présenter le travail et confie le contact ou la réservation à un formulaire first-party.',
+      nodes: [
+        { title: 'Explorer le portfolio', visible: 'Naviguer sans assistant.', explanation: 'Les cartes, le parcours, les projets et le contact sont accessibles par navigation indépendante. Le portfolio reste entièrement utilisable sans Nupa.' },
+        { title: 'Demander à Nupa', visible: 'Utiliser le texte ou la voix.', explanation: 'Les visiteurs peuvent poser une question en texte ou en voix. Nupa reçoit la vue actuelle et le contexte pertinent du portfolio, pas l’écran du visiteur, les valeurs des formulaires ni les identifiants.' },
+        { title: 'Fonder la réponse', visible: 'Utiliser un contexte vérifié.', explanation: 'Nupa répond à partir des connaissances vérifiées du portfolio, des dossiers de projets et de la vue actuelle. Il utilise des outils pour récupérer les faits plutôt que de les inventer.' },
+        { title: 'Guider la visite', visible: 'Présenter ou pointer le travail pertinent.', explanation: 'Pour une visite ou une question plus approfondie, Nupa peut naviguer dans le site, ouvrir les processus de projet et utiliser des repères visuels ciblés. Le visiteur peut interrompre, naviguer ailleurs ou arrêter à tout moment.' },
+        { title: 'Confirmer une action', visible: 'Utiliser le formulaire first-party.', explanation: 'Le contact et la réservation passent par les formulaires first-party. Nupa peut ouvrir un formulaire et remplir les champs visibles, mais seule la confirmation explicite du visiteur peut envoyer une demande ou une réservation.' }
+      ],
+      labels: [{ text: 'Navigation indépendante' }, { text: 'Confirmation first-party' }],
+      spine: { label: 'Le consentement, les drapeaux et les budgets encadrent chaque étape' },
+      hint: 'Faites défiler dans toutes les directions · Survolez une étape ou sélectionnez-la au clavier',
+      viewportLabel: 'Parcours visiteur de Nour OS et Nupa',
+      scopeNote: 'Vue système · La voix, les courriels, la réservation et les actions connectées restent conditionnés par la configuration d’exécution et les autorisations.'
     }
   }
 };

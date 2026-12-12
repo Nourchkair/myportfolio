@@ -1,6 +1,6 @@
-import { localizedProjects, localizedJourney } from '../i18n/content.js?v=17';
+import { localizedProjects, localizedJourney } from '../i18n/content.js?v=19';
 import { getSiteLocale, siteText as t } from '../i18n/site-locale.js?v=7';
-import { projectEvidenceFor } from '../data/project-evidence.js?v=7';
+import { projectEvidenceFor } from '../data/project-evidence.js?v=9';
 import {
   PROFILE_POSITIONING, PROFILE_POSITIONING_FR,
   PROFILE_PROOF, PROFILE_PROOF_FR,
@@ -8,12 +8,12 @@ import {
   ABOUT_ME_WORK, ABOUT_ME_WORK_FR, ABOUT_ME_DIRECTION, ABOUT_ME_DIRECTION_FR,
   SELECTED_WORK_TITLE, SELECTED_WORK_TITLE_FR, SELECTED_WORK_DESCRIPTION,
   SELECTED_WORK_DESCRIPTION_FR
-} from '../data/profile.js?v=6';
-import { parseRoute, normalizePath } from './routes.js?v=12';
+} from '../data/profile.js?v=7';
+import { parseRoute, normalizePath } from './routes.js?v=13';
 import { createStore, initialState } from './store.js';
-import { installCommandApi } from './commands.js?v=12';
-import { createPresentationController } from './presentation.js?v=48';
-import { renderNupaCaseStudy, renderProfessionalQuickView } from './visitor-experience.js?v=11';
+import { installCommandApi } from './commands.js?v=13';
+import { createPresentationController } from './presentation.js?v=49';
+import { renderProfessionalQuickView } from './visitor-experience.js?v=13';
 
 const SITE_LOCALE=getSiteLocale();
 const PROJECTS=localizedProjects(SITE_LOCALE);
@@ -575,20 +575,17 @@ function resetToHomeChrome(){
   if(mode!=='home'){ mode='home'; document.body.dataset.mode='home'; }
 }
 function openQuickView(kind='professional',opts={}){
-  const isCaseStudy=kind==='caseStudy';
-  const target=isCaseStudy?'/case-study/nour-os-nupa':'/professional-overview';
+  const target='/professional-overview';
   const overlay=$('visitorBrief');
   if(!overlay) return;
   resetToHomeChrome();
   openMainDeck();
-  quickViewKind=isCaseStudy?'caseStudy':'professional';
+  quickViewKind='professional';
   quickViewReturnFocus=opts.restoreFocus===false?null:document.activeElement;
   $('visitorBriefKind').textContent=SITE_LOCALE==='fr'
-    ? (isCaseStudy?'Étude de cas':'Aperçu professionnel')
-    : (isCaseStudy?'Case study':'Professional Quick View');
-  $('visitorBriefContent').innerHTML=isCaseStudy
-    ? renderNupaCaseStudy(SITE_LOCALE)
-    : renderProfessionalQuickView(SITE_LOCALE);
+    ? 'Aperçu professionnel'
+    : 'Professional Quick View';
+  $('visitorBriefContent').innerHTML=renderProfessionalQuickView(SITE_LOCALE);
   quickViewOpen=true;
   overlay.inert=false;
   overlay.setAttribute('aria-hidden','false');
@@ -2845,7 +2842,6 @@ function applyRoute(input){
     else if(parsed.name==='brain') goMe({view:'brain'});
     else if(parsed.name==='journey') goAboutSection(parsed.chapterId||null);
     else if(parsed.name==='quickView') openQuickView('professional',{syncRoute:false,restoreFocus:false});
-    else if(parsed.name==='caseStudy') openQuickView('caseStudy',{syncRoute:false,restoreFocus:false});
     else if(parsed.name==='projects') goProjects();
     else if(parsed.name==='project'||parsed.name==='flow') openProjectRoute(parsed);
     else if(parsed.name==='contact') goContact({force:true});

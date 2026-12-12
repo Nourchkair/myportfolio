@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" role="img" aria-label="Nour OS and Nupa conceptual interface illustration">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#101d24"/>
+      <stop offset=".55" stop-color="#0a1319"/>
+      <stop offset="1" stop-color="#05090c"/>
+    </linearGradient>
+    <radialGradient id="amber" cx=".72" cy=".22" r=".58">
+      <stop offset="0" stop-color="#ffd2a1" stop-opacity=".38"/>
+      <stop offset="1" stop-color="#ffd2a1" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="blue" cx=".2" cy=".76" r=".55">
+      <stop offset="0" stop-color="#86b8d8" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#86b8d8" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="46" height="46" patternUnits="userSpaceOnUse">
+      <path d="M46 0H0V46" fill="none" stroke="rgba(255,255,255,.055)" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="900" height="1200" fill="url(#bg)"/>
+  <rect width="900" height="1200" fill="url(#amber)"/>
+  <rect width="900" height="1200" fill="url(#blue)"/>
+  <rect width="900" height="1200" fill="url(#grid)" opacity=".65"/>
+
+  <g fill="none" stroke="#ffd2a1">
+    <circle cx="690" cy="320" r="218" stroke-opacity=".16"/>
+    <circle cx="690" cy="320" r="154" stroke-opacity=".26"/>
+    <circle cx="690" cy="320" r="88" stroke-opacity=".42"/>
+    <circle cx="690" cy="320" r="34" stroke-opacity=".95"/>
+    <circle cx="690" cy="320" r="8" fill="#ffd2a1" stroke="none"/>
+  </g>
+  <g stroke="rgba(134,184,216,.32)" fill="none">
+    <path d="M690 320 C560 420, 520 520, 410 620"/>
+    <path d="M690 320 C760 440, 760 520, 820 600"/>
+    <path d="M690 320 C580 300, 520 260, 440 248"/>
+  </g>
+
+  <g font-family="SFMono-Regular, Menlo, monospace" font-size="19" letter-spacing="3.5" fill="#ffd2a1">
+    <text x="72" y="152">PROJECT 06</text>
+  </g>
+  <g font-family="SFMono-Regular, Menlo, monospace" font-size="16" letter-spacing="2.2" fill="rgba(255,255,255,.42)">
+    <text x="72" y="198">NOUR OS</text>
+  </g>
+  <text x="72" y="282" fill="#f7fbfc" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="80" font-weight="650" letter-spacing="-4">Nour OS</text>
+  <text x="72" y="364" fill="#f7fbfc" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="80" font-weight="650" letter-spacing="-4">and Nupa</text>
+  <text x="72" y="438" fill="rgba(255,255,255,.58)" font-family="Inter, -apple-system, sans-serif" font-size="25">Portfolio + AI guide</text>
+
+  <g font-family="SFMono-Regular, Menlo, monospace" font-size="14" letter-spacing="2.4" fill="rgba(255,210,161,.78)">
+    <text x="72" y="520">INDEPENDENT BROWSING</text>
+  </g>
+  <g font-family="Inter, -apple-system, sans-serif" font-size="23" fill="rgba(255,255,255,.86)">
+    <text x="72" y="558">Cards · Journey · Projects · Contact</text>
+  </g>
+  <g font-family="SFMono-Regular, Menlo, monospace" font-size="14" letter-spacing="2.4" fill="rgba(134,184,216,.88)">
+    <text x="72" y="624">OPTIONAL AI GUIDE</text>
+  </g>
+  <g font-family="Inter, -apple-system, sans-serif" font-size="23" fill="rgba(255,255,255,.86)">
+    <text x="72" y="662">Text + voice · grounded answers · guided visits</text>
+  </g>
+
+  <g font-family="SFMono-Regular, Menlo, monospace" font-size="13" letter-spacing="2.4" fill="rgba(255,255,255,.36)">
+    <text x="72" y="924">ASK · GROUND · GUIDE · CONFIRM</text>
+  </g>
+  <line x1="72" y1="948" x2="828" y2="948" stroke="rgba(255,255,255,.12)"/>
+  <g font-family="SFMono-Regular, Menlo, monospace" font-size="13" letter-spacing="2" fill="rgba(255,255,255,.28)">
+    <text x="72" y="1134">CLOUDFLARE PAGES + WORKERS · GEMINI TEXT / LIVE · D1</text>
+  </g>
+</svg>

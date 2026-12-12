@@ -94,7 +94,7 @@ At 390×844:
 - the complete Me-card introduction and both About/Journey actions fit in the profile card;
 - project overview has no horizontal overflow;
 - the overview is an internally scrollable workspace (canvas `scrollHeight` 2088 / client 710);
-- the obsolete mobile tab bar was removed; all five projects use the overview layout, so it was never visible;
+- the obsolete mobile tab bar was removed; all six projects use the overview layout, so it was never visible;
 - process view has no horizontal overflow and a deliberately horizontally scrollable flow viewport (2244 / 366);
 
 The mocked browser regression also passes across five viewport profiles (390×844, 320×640, short landscape, and two tablet sizes); the complete Me-card introduction is verified unclipped at phone and short-landscape sizes. Desktop mock checks verify the Me-card actions are visible.

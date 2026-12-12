@@ -6,9 +6,8 @@ import { PROFESSIONAL_CHAPTERS } from '../src/data/journey.js';
 import { SCENES } from '../src/data/environments.js';
 import { parseRoute, normalizePath, routeForSection } from '../src/app/routes.js';
 import { localizedProjects, localizedJourney } from '../src/i18n/content.js';
-import { renderNupaCaseStudy, renderProfessionalQuickView } from '../src/app/visitor-experience.js';
+import { renderProfessionalQuickView } from '../src/app/visitor-experience.js';
 import { PROJECT_EVIDENCE } from '../src/data/project-evidence.js';
-import { NUPA_CASE_STUDY } from '../src/data/case-study.js';
 import { CAREER_FACTS, PROFILE_PROOF, PROFILE_PROOF_FR } from '../src/data/professional-facts.js';
 import { presentationSummary } from '../src/ai-nour/presentation-copy.js';
 import { createStore, initialState } from '../src/app/store.js';
@@ -43,9 +42,9 @@ const productionRuntime = loadConfig({
 /* ---------- data contracts ---------- */
 const retiredIds=['waterair','afuntime','academia','chefskiss','trackit'];
 const legacyProjectKeys=['brief','system','demonstrations','visual','technology','impact'];
-check('exactly five projects',PROJECTS.length===5,`found ${PROJECTS.length}`);
+check('exactly six projects',PROJECTS.length===6,`found ${PROJECTS.length}`);
 check('project ids are unique',new Set(PROJECTS.map(p=>p.id)).size===PROJECTS.length);
-check('project numbers are 01–05',PROJECTS.map(p=>p.num).join(',')==='01,02,03,04,05');
+check('project numbers are 01–06',PROJECTS.map(p=>p.num).join(',')==='01,02,03,04,05,06');
 check('retired projects are not public',PROJECTS.every(p=>!retiredIds.includes(p.id)));
 const brainProject=PROJECT_BY_ID.knowledge;
 check('B.R.A.I.N. uses the supplied connection image as the card cover',brainProject?.cover==='assets/cards/connection.png'&&exists(brainProject.cover)&&/knowledge graph/i.test(brainProject.coverAlt));
@@ -91,8 +90,8 @@ for(const project of PROJECTS){
   check(`${project.id} value list contains no measured metric`,
     project.overview.value.every(item=>!/\$\s?\d|\d+(?:\.\d+)?\s?%/.test(item)));
 }
-check('the evidence catalog covers exactly the five public projects',
-  Object.keys(PROJECT_EVIDENCE).length===5&&PROJECTS.every(project=>PROJECT_EVIDENCE[project.id]));
+check('the evidence catalog covers exactly the six public projects',
+  Object.keys(PROJECT_EVIDENCE).length===6&&PROJECTS.every(project=>PROJECT_EVIDENCE[project.id]));
 check('project evidence is rendered in the overview value panel',
   /projectEvidenceFor/.test(read('src/app/immersive.js'))&&
   /pw-overview-evidence/.test(read('src/app/immersive.js'))&&
@@ -117,33 +116,10 @@ check('résumé remains available and is a non-empty PDF',
   fs.readFileSync(path.join(root,'assets/Nour_Chkair-Resume.pdf')).subarray(0,5).toString()==='%PDF-'&&
   fs.statSync(path.join(root,'assets/Nour_Chkair-Resume.pdf')).size>10_000);
 
-check('Nupa case study stays a separate section rather than a sixth project',
-  NUPA_CASE_STUDY.decision==='separate-section'&&PROJECTS.length===5&&
-  NUPA_CASE_STUDY.route==='/case-study/nour-os-nupa');
-check('Nupa case study has the required public-safe sections in both languages',
-  NUPA_CASE_STUDY.en.sections.length>=6&&NUPA_CASE_STUDY.en.sections.length===NUPA_CASE_STUDY.fr.sections.length&&
-  NUPA_CASE_STUDY.en.sections.every(([heading,body])=>heading.length>10&&body.length>80)&&
-  NUPA_CASE_STUDY.fr.sections.every(([heading,body])=>heading.length>10&&body.length>80));
-const caseStudyText=[...NUPA_CASE_STUDY.en.sections,...NUPA_CASE_STUDY.fr.sections]
-  .map(([heading,body])=>`${heading} ${body}`).join(' ');
-check('Nupa case study covers architecture, presentation, contact, spending and evidence limits',
-  /architecture/i.test(caseStudyText)&&/navigation|presentation/i.test(caseStudyText)&&
-  /contact/i.test(caseStudyText)&&/spending|budget|dépenses/i.test(caseStudyText)&&
-  /evidence|preuves/i.test(caseStudyText)&&/limits|limites/i.test(caseStudyText));
-check('Nupa case study records owner-confirmed deployment and avoids measured or current-live claims',
-  NUPA_CASE_STUDY.ownerApproved===true&&
-  /developed and deployed/i.test(caseStudyText)&&/développé et déployé/i.test(caseStudyText)&&
-  /current availability|disponibilité actuelle/i.test(caseStudyText)&&
-  /No measured visitor outcome|Aucun résultat de visite mesuré/i.test(`${NUPA_CASE_STUDY.en.sourceNote} ${NUPA_CASE_STUDY.fr.sourceNote}`)&&
-  !/\$\s?\d|\d+(?:\.\d+)?\s?%/.test(caseStudyText));
-check('Nupa case study source references exist',NUPA_CASE_STUDY.sourceRefs.length>=6&&NUPA_CASE_STUDY.sourceRefs.every(exists));
-
 const corpus=JSON.parse(read('ai-nour/src/knowledge/corpus.json'));
 const corpusIds=new Set(corpus.chunks.map(({id})=>id));
-check('knowledge corpus includes evidence chunks for all five projects',
+check('knowledge corpus includes evidence chunks for all six projects',
   PROJECTS.every(project=>corpusIds.has(`${project.id}:evidence`)));
-check('knowledge corpus includes the Nupa architecture and boundary sections',
-  NUPA_CASE_STUDY.en.sections.every((_,index)=>corpusIds.has(`case-study:nupa:${index}`)));
 check('knowledge corpus and entities share a content hash',
   corpus.contentHash===JSON.parse(read('ai-nour/src/knowledge/entities.json')).contentHash);
 
@@ -158,7 +134,7 @@ for(const chapter of PROFESSIONAL_CHAPTERS){
 }
 const frenchProjects=localizedProjects('fr');
 const frenchJourney=localizedJourney('fr');
-check('French project set preserves all five projects',frenchProjects.length===5&&frenchProjects.every((project,index)=>project.id===PROJECTS[index].id));
+check('French project set preserves all six projects',frenchProjects.length===6&&frenchProjects.every((project,index)=>project.id===PROJECTS[index].id));
 check('French journey preserves all six chapters',frenchJourney.chapters.length===6&&frenchJourney.chapters.every((chapter,index)=>chapter.id===PROFESSIONAL_CHAPTERS[index].id));
 check('French project workflows localize their labels',frenchProjects.every((project,index)=>project.flow.labels.every((label,labelIndex)=>typeof label.text==='string'&&label.text!==PROJECTS[index].flow.labels[labelIndex]?.text)));
 check('French journey chapters have localized labels',frenchJourney.chapters.every(chapter=>chapter.label!=='Entering'&&chapter.label!=='Sales & Leadership'&&chapter.label!=='Commercial'&&chapter.label!=='Perspective'&&chapter.label!=='Business & Tech'&&chapter.label!=='Direction'));
@@ -182,7 +158,7 @@ const routes=[
   [`/projects/${PROJECTS[0].id}/flow/${PROJECTS[0].flow.nodes[0].id}`,'flow','projects',`/projects/${PROJECTS[0].id}/flow/${PROJECTS[0].flow.nodes[0].id}`],
   ['/contact','contact','contact','/contact'],
   ['/professional-overview','quickView','quickView','/professional-overview'],
-  ['/case-study/nour-os-nupa','caseStudy','caseStudy','/case-study/nour-os-nupa']
+  ['/projects/nupa','project','projects','/projects/nupa']
 ];
 for(const [input,name,section,canonical] of routes){
   const parsed=parseRoute(input);
@@ -190,9 +166,9 @@ for(const [input,name,section,canonical] of routes){
 }
 check('legacy /about alias',normalizePath('/about')==='/me');
 check('legacy /professional alias',normalizePath('/professional')==='/journey');
-check('overview and Nupa case-study aliases resolve to the new canonical routes',
+check('legacy Nupa case-study aliases resolve to the Nupa project',
   normalizePath('/overview')==='/professional-overview'&&
-  parseRoute('/case-study/nupa')?.canonical==='/case-study/nour-os-nupa');
+  parseRoute('/case-study/nupa')?.canonical==='/projects/nupa'&&parseRoute('/case-study/nour-os-nupa')?.canonical==='/projects/nupa');
 check('retired Read routes rejected',parseRoute('/read')===null&&parseRoute('/read/experience')===null&&parseRoute('/simple')===null&&parseRoute('/simple/experience')===null&&normalizePath('/simple')==='/simple');
 check('invalid project route rejected',parseRoute('/projects/not-a-project')===null);
 check('invalid flow node rejected',parseRoute(`/projects/${PROJECTS[0].id}/flow/not-a-node`)===null);
@@ -204,9 +180,7 @@ check('Quick View routes do not replace the existing professional Journey alias'
 /* ---------- visitor experience ---------- */
 for(const locale of ['en','fr']){
   const quickView=renderProfessionalQuickView(locale);
-  const caseStudy=renderNupaCaseStudy(locale);
   const routeLinks=[...quickView.matchAll(/href="#(\/[^"]+)"/g)].map(([,route])=>route);
-  const caseLinks=[...caseStudy.matchAll(/href="#(\/[^"]+)"/g)].map(([,route])=>route);
   check(`${locale} Quick View renders positioning, milestones and résumé access`,
     quickView.includes(locale==='fr'?'Aperçu professionnel':'Professional Quick View')&&
     quickView.includes(locale==='fr'?'Nour Chkair':'Nour Chkair')&&
@@ -214,10 +188,8 @@ for(const locale of ['en','fr']){
     quickView.includes('visitorBriefAchievements')&&quickView.includes('visitorBriefProjects'));
   check(`${locale} Quick View routes resolve through the canonical route table`,
     routeLinks.length>=10&&routeLinks.every(route=>parseRoute(route)));
-  check(`${locale} Nupa case study links to first-party journeys and accurately states boundaries`,
-    caseStudy.includes('visitorBriefCase0')&&caseStudy.includes('visitorBriefCase5')&&
-    /No measured visitor outcome|Aucun résultat de visite mesuré/.test(caseStudy)&&
-    caseLinks.length===4&&caseLinks.every(route=>parseRoute(route)));
+  check(`${locale} Quick View links to Nour OS and Nupa as a project`,
+    quickView.includes('href="#/projects/nupa"')&&quickView.includes(locale==='fr'?'Nour OS et Nupa':'Nour OS &amp; Nupa'));
 }
 check('visitor entry offers independent browsing and Explore with Nupa before optional Nupa',
   /data-explore="independent"/.test(read('index.html'))&&
@@ -339,7 +311,7 @@ const activeAssets=[];
     if(entry.isDirectory()) walk(rel); else activeAssets.push(rel);
   }
 })('assets');
-check('active asset set stays bounded with the résumé and responsive image variants',activeAssets.length<=29,`${activeAssets.length} files`);
+check('active asset set stays bounded with the résumé and responsive image variants',activeAssets.length<=30,`${activeAssets.length} files`);
 check('retired covers not active',activeAssets.every(file=>!/(waterair|afuntime|academia|chefskiss|trackit)\./.test(file)));
 
 /* ---------- dist allowlist ---------- */

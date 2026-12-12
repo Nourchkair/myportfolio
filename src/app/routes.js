@@ -1,4 +1,4 @@
-import { PROJECT_BY_ID } from '../data/projects.js?v=11';
+import { PROJECT_BY_ID } from '../data/projects.js?v=13';
 import { PROFESSIONAL_CHAPTERS } from '../data/journey.js?v=4';
 
 export const SECTION_ROUTES = Object.freeze({
@@ -8,8 +8,7 @@ export const SECTION_ROUTES = Object.freeze({
   journey: '/journey',
   projects: '/projects',
   contact: '/contact',
-  quickView: '/professional-overview',
-  caseStudy: '/case-study/nour-os-nupa'
+  quickView: '/professional-overview'
 });
 
 const chapterIds = new Set(PROFESSIONAL_CHAPTERS.map(chapter => chapter.id));
@@ -23,7 +22,7 @@ export function normalizePath(input){
   if(path==='/about'||path==='/about-me') return '/me';
   if(path==='/professional'||path==='/about/professional') return '/journey';
   if(path==='/overview') return '/professional-overview';
-  if(path==='/case-study/nupa') return '/case-study/nour-os-nupa';
+  if(path==='/case-study/nupa'||path==='/case-study/nour-os-nupa') return '/projects/nupa';
   return path;
 }
 
@@ -57,7 +56,6 @@ export function parseRoute(input){
   }
   if(path==='/contact') return route('contact','contact','/contact');
   if(path==='/professional-overview') return route('quickView','quickView','/professional-overview');
-  if(path==='/case-study/nour-os-nupa') return route('caseStudy','caseStudy','/case-study/nour-os-nupa');
   return null;
 }
 
@@ -67,6 +65,5 @@ export function routeForSection(section, extra={}){
     return `/projects/${extra.projectId}/flow${extra.nodeId?`/${extra.nodeId}`:''}`;
   }
   if(section==='journey'&&extra.chapterId) return `/journey/${extra.chapterId}`;
-  if(section==='caseStudy') return SECTION_ROUTES.caseStudy;
   return SECTION_ROUTES[section]||null;
 }

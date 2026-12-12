@@ -1,4 +1,4 @@
-// Public evidence labels for the five selected projects. These labels keep the
+// Public evidence labels for the six selected projects. These labels keep the
 // source-described contribution separate from measured outcomes and authorized
 // product artifacts. Owner confirmation is tracked in the Phase 4 record.
 export const PROJECT_EVIDENCE = Object.freeze({
@@ -60,6 +60,29 @@ export const PROJECT_EVIDENCE = Object.freeze({
     note: Object.freeze({
       en: 'Evidence note: Source-based description of the local-first assistant. Nour built the product; the page does not claim a current production deployment, live customer adoption or measured productivity results.',
       fr: 'Note sur les sources : description de l’assistant local d’abord, fondée sur les sources du portfolio. Nour a construit le produit; la page ne revendique ni un déploiement en production actuel, ni une adoption client en direct, ni des résultats de productivité mesurés.'
+    })
+  }),
+  nupa: Object.freeze({
+    id: 'nupa',
+    status: 'source-described',
+    contributionConfirmed: true,
+    outcomesMeasured: false,
+    artifacts: Object.freeze([]),
+    sourceRefs: Object.freeze([
+      'src/data/projects.js',
+      'README.md',
+      'docs/architecture.md',
+      'docs/nupa-interactive-agent.md',
+      'src/ai-nour/portfolio-actions.js',
+      'src/ai-nour/portfolio-presentation.js',
+      'ai-nour/src/live/gateway.js',
+      'ai-nour/src/controls/flags.js',
+      'ai-nour/src/cost/service.js',
+      'assets/Nour_Chkair-Resume.pdf'
+    ]),
+    note: Object.freeze({
+      en: 'Evidence note: Source-based description of the deployed portfolio and Nupa assistant. Voice, email, booking and connected actions depend on runtime configuration and authorization. No measured visitor outcome, adoption or performance result is claimed. The cover is illustrative.',
+      fr: 'Note sur les sources : description du portfolio déployé et de l’assistant Nupa, fondée sur les sources du portfolio. La voix, les courriels, la réservation et les actions connectées dépendent de la configuration d’exécution et des autorisations. Aucun résultat de visite, d’adoption ou de performance mesuré n’est revendiqué. La couverture est illustrative.'
     })
   })
 });

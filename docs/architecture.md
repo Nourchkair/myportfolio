@@ -20,12 +20,11 @@ src/data/*.js
 
 | Module | Responsibility |
 | --- | --- |
-| `src/data/projects.js` | Exactly five public projects, their overviews and process flows. |
+| `src/data/projects.js` | Exactly six public projects, their overviews and process flows. |
 | `src/data/journey.js` | Six career chapters, roles, milestones and direction. |
 | `src/data/profile.js` | About copy used by Me; re-exports the canonical profile proof facts. |
 | `src/data/professional-facts.js` | Canonical career metrics shared by the profile, Journey and résumé references. |
 | `src/data/project-evidence.js` | Per-project source/evidence labels and contribution/outcome boundaries. |
-| `src/data/case-study.js` | Bilingual public-safe Nupa case-study copy and source references. |
 | `src/data/environments.js` | Four scenes used by the immersive background. |
 | `src/data/site.js` | Site title, description, links and contact copy. |
 | `src/i18n/content.js`, `src/i18n/site-locale.js` | Bilingual portfolio content and shared document-locale behavior. |
@@ -60,7 +59,7 @@ Canonical routes:
 - `/projects`, `/projects/:projectId`, `/projects/:projectId/flow` and `/projects/:projectId/flow/:nodeId`
 - `/contact`
 - `/professional-overview`
-- `/case-study/nour-os-nupa`
+- `/projects/nupa` and the legacy `/case-study/nour-os-nupa` alias
 
 Legacy paths (`/about`, `/about-me`, `/professional`, `/about/professional`) are normalized and the URL is replaced with the canonical path. Unknown routes, project, chapter or node IDs fail parsing and fall back to `/home` with a non-blocking message; the fallback uses `replaceState` so the browser Back button is not polluted.
 
@@ -120,7 +119,7 @@ The homepage uses a root canonical URL, absolute social preview URLs and Person/
 `npm run validate` runs `scripts/build.mjs` and checks covering:
 
 - data invariants, unique IDs and valid flow graphs;
-- five projects and six chapters;
+- six projects and six chapters;
 - route parsing, canonical paths, alias handling and removal of the retired Read route;
 - canonical, social and structured metadata; sitemap, headers and favicon;
 - removal of legacy renderers and legacy CSS selectors;

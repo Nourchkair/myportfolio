@@ -13,7 +13,7 @@ test('corpus is built and structured', () => {
   assert.ok(meta.chunks >= 100);
   assert.match(meta.contentHash, /^[a-f0-9]{16}$/);
   const entities = getEntities();
-  assert.equal(entities.projects.length, 5);
+  assert.equal(entities.projects.length, 6);
   assert.ok(entities.chapters.length >= 6);
 });
 
@@ -30,10 +30,10 @@ test('French and paraphrase queries retrieve expected chunks', () => {
   assert.ok(search('Quels projets couvrent acquisition de clients et opérations de service ?', { limit: 3 }).some((result) => result.id === 'profile:selected-work'));
 });
 
-test('evidence and case-study boundaries are retrievable', () => {
+test('evidence and Nupa project boundaries are retrievable', () => {
   assert.equal(search('What evidence supports the Customer Acquisition project?', { limit: 3 })[0]?.id, 'acquisition:evidence');
-  assert.equal(search('How does Nupa protect spending and authorization?', { limit: 3 })[0]?.id, 'case-study:nupa:4');
-  assert.equal(search('How is Nour OS and Nupa built?', { limit: 3 })[0]?.id, 'case-study:nupa:1');
+  assert.equal(search('How does Nupa protect spending and authorization?', { limit: 3 })[0]?.id, 'nupa:what');
+  assert.equal(search('How is Nour OS and Nupa built?', { limit: 3 })[0]?.id, 'nupa:identity');
 });
 
 test('published knowledge overrides are searchable alongside the corpus', () => {

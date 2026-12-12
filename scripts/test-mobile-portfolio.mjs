@@ -643,7 +643,7 @@ async function main() {
       .evaluateAll(cards => cards.map(card => Number(card.dataset.deckIndex)));
     const activeProjectIndex = async () => Number(await page.locator('#cardStage .os-card.pos-0[data-deck="projects"]')
       .getAttribute('data-deck-index'));
-    assert.deepEqual(await visibleProjectIndexes(), [0, 1, 2, 3, 4],
+    assert.deepEqual(await visibleProjectIndexes(), [0, 1, 2, 4, 5],
       'The mobile Projects deck should expose its cards on a horizontal track');
     assert.equal(await activeProjectIndex(), 0);
     await page.waitForFunction(() => {
@@ -717,7 +717,7 @@ async function main() {
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: profiles[0].insets });
     await page.evaluate(() => window.dispatchEvent(new Event('orientationchange')));
     await page.waitForTimeout(180);
-    assert.deepEqual(await visibleProjectIndexes(), [0, 1, 2, 3, 4]);
+    assert.deepEqual(await visibleProjectIndexes(), [0, 1, 2, 4, 5]);
     const restoredProjectState=await page.evaluate(()=>{
       const stage=document.querySelector('#cardStage'),active=stage.querySelector('.os-card.pos-0[data-deck="projects"]');
       const stageBox=stage.getBoundingClientRect(),box=active.getBoundingClientRect();
@@ -942,12 +942,10 @@ async function main() {
     });
     assert.ok(quickViewGeometry.documentWidth <= quickViewGeometry.viewportWidth,
       `Mobile Quick View overflowed the page: ${JSON.stringify(quickViewGeometry)}`);
-    await page.locator('#visitorBriefContent a[href="#/case-study/nour-os-nupa"]').tap();
-    await page.waitForFunction(() => window.NourOS?.getStatus().route === '/case-study/nour-os-nupa' &&
-      document.querySelector('#visitorBrief')?.getAttribute('aria-hidden') === 'false');
-    assert.match(await page.locator('#visitorBriefTitle').innerText(), /Nour OS et Nupa/);
-    await page.locator('#visitorBriefClose').tap();
-    await page.waitForFunction(() => document.querySelector('#visitorBrief')?.getAttribute('aria-hidden') === 'true');
+    await page.locator('#visitorBriefContent a[href="#/projects/nupa"]').tap();
+    await page.waitForFunction(() => window.NourOS?.getStatus().route === '/projects/nupa' &&
+      window.NourOS?.getStatus().context.project.id === 'nupa');
+    assert.match(await page.locator('#projectHero').innerText(), /Nour OS et Nupa/);
     await routeTo('/projects/acquisition/flow');
 
     report.pageErrors = [...new Set(report.pageErrors)];

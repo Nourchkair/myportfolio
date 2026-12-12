@@ -39,7 +39,7 @@ function plainText(value) {
     .trim();
 }
 
-const SOURCE_ROUTE = /^\/(?:home|me(?:\/brain)?|journey(?:\/[a-z0-9-]+)?|professional-overview|case-study\/nour-os-nupa|projects(?:\/[a-z0-9-]+(?:\/flow(?:\/[a-z0-9-]+)?)?)?|contact)$/;
+const SOURCE_ROUTE = /^\/(?:home|me(?:\/brain)?|journey(?:\/[a-z0-9-]+)?|professional-overview|projects(?:\/[a-z0-9-]+(?:\/flow(?:\/[a-z0-9-]+)?)?)?|contact)$/;
 
 // When an answer is conversational rather than navigational, keep a small
 // first-party route so the client can offer "Open in portfolio" without

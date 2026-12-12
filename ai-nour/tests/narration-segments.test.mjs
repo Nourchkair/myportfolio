@@ -14,26 +14,26 @@ test('prepared surfaces get one audible-boundary pointer only while rendered', (
     [{ type: 'pointToElement', targetId: 'journey-chapter:sales' }]);
 });
 
-test('the shared portfolio tour covers About, Brain, all Journey chapters, five projects and Contact in both locales', () => {
+test('the shared portfolio tour covers About, Brain, all Journey chapters, six projects and Contact in both locales', () => {
   const plans = new Map(['en', 'fr'].map((locale) => [locale, createPortfolioPresentation({ locale })]));
   for (const [locale, steps] of plans) {
-    assert.equal(steps.length, 32);
+    assert.equal(steps.length, 36);
     assert.equal(steps.at(-1).id, 'contact');
     assert.deepEqual(createPortfolioPresentation({ locale, scope: 'me' }).map(({ id }) => id), ['me:intro']);
     assert.deepEqual(createPortfolioPresentation({ locale, scope: 'brain' }).map(({ id }) => id),
       ['brain:thinking', 'brain:work', 'brain:direction']);
     assert.equal(createPortfolioPresentation({ locale, scope: 'journey' }).length, 6);
-    assert.equal(createPortfolioPresentation({ locale, scope: 'projects' }).length, 21);
+    assert.equal(createPortfolioPresentation({ locale, scope: 'projects' }).length, 25);
     assert.deepEqual(steps.filter(({ id }) => id.startsWith('journey:')).map(({ id }) => id.split(':')[1]),
       ['entry', 'sales', 'commercial', 'education', 'technology', 'direction']);
-    const projects = ['acquisition', 'h2ops', 'communications', 'knowledge', 'safiy'];
+    const projects = ['acquisition', 'h2ops', 'communications', 'knowledge', 'safiy', 'nupa'];
     assert.deepEqual([...new Set(steps.filter(({ projectId }) => projectId).map(({ projectId }) => projectId))], projects);
     for (const [index, step] of steps.entries()) {
       assert.ok(step.facts.length > 0, `${locale} ${step.id} has grounded facts`);
       assert.ok(step.targetId);
       if (step.projectId && step.navigation) assert.equal(step.navigation.route, `/projects/${step.projectId}`);
       const numbered = portfolioStepPrompt(step, { locale, progress: index + 1, total: steps.length });
-      assert.ok(numbered.startsWith(`[Portfolio presentation segment ${index + 1}/32:`), `${locale} ${step.id} has ordered progress`);
+      assert.ok(numbered.startsWith(`[Portfolio presentation segment ${index + 1}/36:`), `${locale} ${step.id} has ordered progress`);
       assert.match(numbered, locale === 'fr' ? /Speak in French/ : /Speak in English/);
       const opening = portfolioStepPrompt(step, { locale, progress: 1, total: steps.length, opening: true });
       assert.match(opening, locale === 'fr' ? /French/ : /English/);
@@ -50,7 +50,7 @@ test('the shared portfolio tour covers About, Brain, all Journey chapters, five 
 });
 
 test('all project segments point to the narrated target and only use existing graph edges', () => {
-  assert.equal(PROJECTS.length, 5);
+  assert.equal(PROJECTS.length, 6);
   for (const project of PROJECTS) {
     assert.equal(narrationSegment(project, null, 'problem')[0].targetId, `project-overview:${project.id}:challenges`);
     assert.equal(narrationSegment(project, null, 'contribution')[0].targetId, `project-contribution:${project.id}`);
