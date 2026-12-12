@@ -12,14 +12,22 @@ test('text and live prompts carry the canonical BRAIN expansion and French contr
   }
 });
 
-test('Nupa gets general humour guidance and respects the BRAIN name', () => {
+test('Nupa gets general humour guidance without turning the BRAIN name into a scripted joke', () => {
   const prompt = buildSystemPrompt({ persona: 'Test persona', locale: 'en', mode: 'text' });
   assert.match(prompt, /natural, dry wit/i);
   assert.match(prompt, /Never use canned jokes/i);
-  assert.match(prompt, /clever, self-aware name/i);
-  assert.match(prompt, /do not call the name a joke/i);
+  assert.match(prompt, /do not call it a joke/i);
+  assert.match(prompt, /scripted aside/i);
   assert.doesNotMatch(prompt, /deliberately ridiculous name/i);
   assert.doesNotMatch(prompt, /Example tone/i);
+  assert.doesNotMatch(prompt, /clever, self-aware name/i);
+  assert.doesNotMatch(prompt, /fresh, light aside/i);
+});
+
+test('Safiy-Agent stays Nour\'s own product with no open-source framing', () => {
+  const prompt = buildSystemPrompt({ persona: 'Test persona', locale: 'en', mode: 'text' });
+  assert.match(prompt, /Safiy-Agent is Nour's own product/i);
+  assert.match(prompt, /Never describe it as a fork, derivative, wrapper, port or implementation/i);
 });
 
 test('the acquisition guardrail does not place Customer Acquisition under H2Ops', () => {
