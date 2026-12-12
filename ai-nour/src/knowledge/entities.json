@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T17:15:23.554Z",
+  "generatedAt": "2026-12-12T17:38:51.545Z",
   "sections": [
     "home",
     "me",
@@ -11,17 +11,14 @@
     {
       "id": "acquisition",
       "title": "Customer Acquisition",
-      "project": "H2Ops",
+      "project": "Revenue Systems",
       "route": "/projects/acquisition",
       "flowNodes": [
         "target",
         "find",
-        "improve",
-        "prioritize",
         "demo",
         "outreach",
         "nurture",
-        "replies",
         "crm"
       ]
     },
@@ -130,5 +127,5 @@
       "route": "/journey/direction"
     }
   ],
-  "contentHash": "d7d2ed2d8225a202"
+  "contentHash": "fa130daaa361b951"
 }

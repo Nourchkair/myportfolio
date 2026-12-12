@@ -129,7 +129,7 @@ test('knowledge tools return verified project and step content', async () => {
   assert.match(dossier.modelResponse.content, /Nour's contribution/i);
   const step = await executeToolCall('getProjectStep', { projectId: 'acquisition', nodeId: 'demo' }, { db });
   assert.equal(step.ok, true);
-  assert.match(step.modelResponse.content, /AI-powered demonstrations/);
+  assert.match(step.modelResponse.content, /Personalize the demo/);
   const search = await executeToolCall('searchPortfolio', { query: 'Safiy-Agent contextual assistant' }, { db });
   assert.equal(search.ok, true);
   assert.ok(search.modelResponse.results.length > 0);
@@ -195,16 +195,16 @@ test('visible element tools use only the registered portfolio targets', async ()
 test('presentation steps carry render readiness and progress metadata', () => {
   const start = validateToolCall('presentProject', { projectId: 'acquisition', includeFlow: true, startNodeId: 'demo' });
   assert.equal(start.ok, true);
-  assert.equal(start.actions[0].stepIndex, 5);
-  assert.equal(start.actions[0].totalSteps, 9);
+  assert.equal(start.actions[0].stepIndex, 3);
+  assert.equal(start.actions[0].totalSteps, 6);
   assert.equal(start.actions[1].waitForTarget, 'project:acquisition');
   assert.equal(start.actions[2].waitForTarget, 'flow-node:acquisition:demo');
   assert.equal(start.actions[3].type, 'highlightElement');
   assert.equal(start.actions[3].targetIds[0], 'flow-node:acquisition:demo');
   const step = validateToolCall('presentProjectStep', { projectId: 'acquisition', nodeId: 'outreach' });
   assert.equal(step.ok, true);
-  assert.equal(step.actions[0].stepIndex, 6);
-  assert.equal(step.actions[0].totalSteps, 9);
+  assert.equal(step.actions[0].stepIndex, 4);
+  assert.equal(step.actions[0].totalSteps, 6);
   assert.equal(step.actions[1].waitForTarget, 'flow-node:acquisition:outreach');
   assert.equal(step.actions[2].type, 'highlightElement');
   assert.equal(step.actions[2].targetIds[0], 'flow-node:acquisition:outreach');

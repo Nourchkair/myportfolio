@@ -1,4 +1,4 @@
-import { PROJECTS, PROJECT_BY_ID } from '../data/projects.js?v=5';
+import { PROJECTS, PROJECT_BY_ID } from '../data/projects.js?v=6';
 import { PROFESSIONAL_CHAPTERS } from '../data/journey.js?v=4';
 
 const CHAPTER_BY_ID = Object.fromEntries(PROFESSIONAL_CHAPTERS.map((chapter) => [chapter.id, chapter]));

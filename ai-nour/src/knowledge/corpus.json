@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-12-12T17:15:23.558Z",
+  "generatedAt": "2026-12-12T17:38:51.547Z",
   "source": "src/data/{projects,journey,profile,site}.js",
   "version": 1,
-  "contentHash": "d7d2ed2d8225a202",
+  "contentHash": "fa130daaa361b951",
   "chunks": [
     {
       "id": "acquisition:identity",
       "type": "project",
-      "title": "Customer Acquisition — H2Ops",
-      "text": "Customer Acquisition H2Ops Revenue & Growth Finds the right buyers, builds each one a personalized demo, and follows up until they reply or book. Sales Strategy AI Automation Revenue Growth",
+      "title": "Customer Acquisition — Revenue Systems",
+      "text": "Customer Acquisition Revenue Systems Revenue & Growth A repeatable customer acquisition flow: find the right buyers, build each one a personalized demo, and follow up until they reply or book. Sales Strategy AI Automation Revenue Growth",
       "route": "/projects/acquisition",
       "tags": [
         "acquisition",
-        "H2Ops",
+        "Revenue Systems",
         "Revenue & Growth",
         "Sales Strategy",
         "AI Automation",
@@ -25,7 +25,7 @@
       ],
       "keywords": [
         "Customer Acquisition",
-        "H2Ops",
+        "Revenue Systems",
         "acquisition",
         "acquisition client",
         "prospection",
@@ -38,7 +38,7 @@
       "id": "acquisition:what",
       "type": "project",
       "title": "Customer Acquisition — what it is",
-      "text": "Customer Acquisition finds the right buyers, builds each one a personalized demo, and follows up until they reply or book. The system combines market research, prospect intelligence, personalized demonstrations, outreach and follow-ups to help the team identify and engage potential customers.",
+      "text": "Customer Acquisition is a repeatable flow: find the right buyers, build each one a personalized demo, and follow up until they reply or book. This version was tailored to contractors: the demo and follow-up reflect a contractor-facing service, while the underlying phases can be adapted to other offers. The system connects targeting, qualification, personalized demonstrations, outreach and follow-up with CRM visibility.",
       "route": "/projects/acquisition",
       "tags": [
         "project",
@@ -57,7 +57,7 @@
       "id": "acquisition:challenges",
       "type": "project",
       "title": "Customer Acquisition — challenges",
-      "text": "Sales teams waste time researching unsuitable prospects. Generic outreach struggles to communicate relevant value. Manual prospecting limits sales capacity. Inconsistent follow-ups result in missed opportunities. Fragmented customer information reduces pipeline visibility.",
+      "text": "Sales teams waste time researching prospects that do not fit the target profile. Generic outreach makes it hard for a prospect to see how the offer applies to their business. Manual prospecting and enrichment limit sales capacity. Follow-ups are inconsistent when replies, demo activity and bookings live in different places. Fragmented customer information reduces pipeline visibility. A one-off campaign is hard to repeat without a defined flow.",
       "route": "/projects/acquisition",
       "tags": [
         "project",
@@ -79,7 +79,7 @@
       "id": "acquisition:value",
       "type": "project",
       "title": "Customer Acquisition — value",
-      "text": "Better allocation of sales resources. More relevant and personalized customer engagement. Reduced repetitive prospecting work. More consistent follow-up and opportunity management. A more scalable customer acquisition process.",
+      "text": "Better allocation of sales effort toward prospects that fit. More relevant engagement because the demo reflects the prospect’s business. Less repetitive research and enrichment work. Follow-up that responds to actual engagement rather than a fixed cadence. A clearer record of replies, bookings and pipeline status. A reusable acquisition flow that can be adapted to other offers.",
       "route": "/projects/acquisition",
       "tags": [
         "project",
@@ -101,7 +101,7 @@
       "id": "acquisition:contribution",
       "type": "project",
       "title": "Customer Acquisition — contribution",
-      "text": "I worked across the commercial logic and the demo/follow-up layer, from defining who to target to connecting demo engagement with the next sales action. Problem: Generic outreach made it difficult for a prospect to see how the offer applied to their business, while the team needed replies and bookings to drive the next step. What I did: Defined the target segments, qualification criteria and follow-up rules used to prioritize prospects. Built parts of the H2Ops demo follow-up engine, including inbox sync and booking detection, and set up the contractor demo interface. Scope: I worked across strategy and implementation within a wider H2Ops acquisition workflow that also included lead sourcing, enrichment and outreach.",
+      "text": "I worked across the targeting logic and the demo/follow-up layer: defining who to pursue, connecting demo engagement to the next sales action, and building parts of the follow-up engine. Problem: Generic outreach made it difficult for a prospect to see how the offer applied to their business, while the team needed replies and bookings to drive the next step. What I did: Defined the target segments, qualification criteria and follow-up rules used to prioritize prospects. Built parts of the demo follow-up engine, including inbox sync and booking detection, and set up the contractor demo interface. Scope: I worked across strategy and implementation within a wider acquisition workflow that also included lead sourcing, enrichment and outreach. This version was tailored to contractors; the flow itself is reusable.",
       "route": "/projects/acquisition",
       "tags": [
         "project",
@@ -124,7 +124,7 @@
       "id": "acquisition:evidence",
       "type": "project",
       "title": "Customer Acquisition — evidence and scope",
-      "text": "Evidence note: Source-based description of the acquisition workflow and Nour’s stated contribution. Value statements describe intended operating benefits, not measured client results. The card image is illustrative. Note sur les sources : description du processus d’acquisition et du rôle déclaré de Nour, fondée sur les sources du portfolio. Les énoncés de valeur décrivent des bénéfices opérationnels visés, et non des résultats clients mesurés. L’image de couverture est illustrative. Evidence status: source-described. No measured outcome is claimed.",
+      "text": "Evidence note: Source-based description of the acquisition workflow and Nour’s stated contribution. This version is tailored to contractors; the underlying flow is a reusable template. Value statements describe intended operating benefits, not measured client results. The card image is illustrative. Note sur les sources : description du processus d’acquisition et du rôle déclaré de Nour, fondée sur les sources du portfolio. Cette version est adaptée aux sous-traitants; le parcours sous-jacent est un modèle réutilisable. Les énoncés de valeur décrivent des bénéfices opérationnels visés, et non des résultats clients mesurés. L’image de couverture est illustrative. Evidence status: source-described. No measured outcome is claimed.",
       "route": "/projects/acquisition",
       "tags": [
         "project",
@@ -152,7 +152,7 @@
       "id": "acquisition:flow:intro",
       "type": "flow",
       "title": "Customer Acquisition — process overview",
-      "text": "A connected sales process from target definition to pipeline visibility. Replies and bookings can happen during initial outreach or later follow-up.",
+      "text": "A repeatable acquisition flow built around a personalized demo. This version is tailored to contractors; the same phases can be adapted to other offers. After the demo, the process moves into outreach and follow-up; replies and bookings can happen during initial outreach or later follow-up.",
       "route": "/projects/acquisition/flow",
       "tags": [
         "project",
@@ -174,8 +174,8 @@
     {
       "id": "acquisition:flow:target",
       "type": "flow",
-      "title": "Customer Acquisition — Define the target customer",
-      "text": "Define the target customer Identify the ideal customer. Define the ideal customer based on industry, location, company characteristics and business needs. This establishes where the sales team should focus its resources.",
+      "title": "Customer Acquisition — Define the target",
+      "text": "Define the target Identify the ideal customer. Define the ideal customer based on industry, location, company characteristics and business needs. This establishes where the team should focus. This version was tailored to contractors, but the targeting step can be adapted to another offer.",
       "route": "/projects/acquisition/flow/target",
       "tags": [
         "project",
@@ -186,7 +186,7 @@
       "keywords": [
         "etape",
         "processus",
-        "Define the target customer",
+        "Define the target",
         "acquisition client",
         "prospection",
         "ventes",
@@ -197,8 +197,8 @@
     {
       "id": "acquisition:flow:find",
       "type": "flow",
-      "title": "Customer Acquisition — Find new prospects",
-      "text": "Find new prospects Discover potential buyers. Identify businesses that match the target customer profile, creating a structured list of potential sales opportunities without relying exclusively on manual research.",
+      "title": "Customer Acquisition — Find & qualify",
+      "text": "Find & qualify Source, enrich and prioritize prospects. Identify businesses that match the target profile, enrich existing records with decision-makers and relevant details, and prioritize the strongest opportunities using fit and signals such as hiring activity.",
       "route": "/projects/acquisition/flow/find",
       "tags": [
         "project",
@@ -209,53 +209,7 @@
       "keywords": [
         "etape",
         "processus",
-        "Find new prospects",
-        "acquisition client",
-        "prospection",
-        "ventes",
-        "automatisation",
-        "revenus"
-      ]
-    },
-    {
-      "id": "acquisition:flow:improve",
-      "type": "flow",
-      "title": "Customer Acquisition — Improve existing prospect data",
-      "text": "Improve existing prospect data Identify who to contact. Improve existing company records by identifying decision-makers, contact information and relevant business details, while reducing incomplete or duplicate records.",
-      "route": "/projects/acquisition/flow/improve",
-      "tags": [
-        "project",
-        "acquisition",
-        "flow",
-        "improve"
-      ],
-      "keywords": [
-        "etape",
-        "processus",
-        "Improve existing prospect data",
-        "acquisition client",
-        "prospection",
-        "ventes",
-        "automatisation",
-        "revenus"
-      ]
-    },
-    {
-      "id": "acquisition:flow:prioritize",
-      "type": "flow",
-      "title": "Customer Acquisition — Prioritize opportunities",
-      "text": "Prioritize opportunities Focus on promising prospects. Evaluate prospects against the target profile and available business signals, such as relevant hiring activity, to determine which opportunities warrant greater attention.",
-      "route": "/projects/acquisition/flow/prioritize",
-      "tags": [
-        "project",
-        "acquisition",
-        "flow",
-        "prioritize"
-      ],
-      "keywords": [
-        "etape",
-        "processus",
-        "Prioritize opportunities",
+        "Find & qualify",
         "acquisition client",
         "prospection",
         "ventes",
@@ -266,8 +220,8 @@
     {
       "id": "acquisition:flow:demo",
       "type": "flow",
-      "title": "Customer Acquisition — AI-powered demonstrations",
-      "text": "AI-powered demonstrations Show personalized business value. Generate personalized demonstration websites and AI experiences based on the prospect’s business, helping them understand how the proposed solution could work in their own environment.",
+      "title": "Customer Acquisition — Personalize the demo",
+      "text": "Personalize the demo Show the offer in their own context. Generate a personalized demonstration website or AI experience based on the prospect’s business. The contractor demo interface showed how the service would work in their environment.",
       "route": "/projects/acquisition/flow/demo",
       "tags": [
         "project",
@@ -278,7 +232,7 @@
       "keywords": [
         "etape",
         "processus",
-        "AI-powered demonstrations",
+        "Personalize the demo",
         "acquisition client",
         "prospection",
         "ventes",
@@ -289,8 +243,8 @@
     {
       "id": "acquisition:flow:outreach",
       "type": "flow",
-      "title": "Customer Acquisition — Intelligent outreach",
-      "text": "Intelligent outreach Create relevant sales messages. Use business information and prospect context to prepare personalized messages that communicate relevant value rather than relying on generic sales pitches.",
+      "title": "Customer Acquisition — Outreach & engagement",
+      "text": "Outreach & engagement Start a relevant sales conversation. After the demo, use business context to prepare personalized outreach. Track replies, demo activity and booking signals so the next action is based on what the prospect actually does.",
       "route": "/projects/acquisition/flow/outreach",
       "tags": [
         "project",
@@ -301,7 +255,7 @@
       "keywords": [
         "etape",
         "processus",
-        "Intelligent outreach",
+        "Outreach & engagement",
         "acquisition client",
         "prospection",
         "ventes",
@@ -312,8 +266,8 @@
     {
       "id": "acquisition:flow:nurture",
       "type": "flow",
-      "title": "Customer Acquisition — Nurturing & follow-ups",
-      "text": "Nurturing & follow-ups Adapt to customer engagement. Adapt subsequent communication based on demo activity, engagement and responses. Avoid unnecessary follow-ups when a prospect replies or books.",
+      "title": "Customer Acquisition — Follow up if no reply",
+      "text": "Follow up if no reply Continue only when it makes sense. Continue appropriate follow-up when there is no response. Avoid sending the same message again; use engagement and context to decide whether and when to follow up.",
       "route": "/projects/acquisition/flow/nurture",
       "tags": [
         "project",
@@ -324,30 +278,7 @@
       "keywords": [
         "etape",
         "processus",
-        "Nurturing & follow-ups",
-        "acquisition client",
-        "prospection",
-        "ventes",
-        "automatisation",
-        "revenus"
-      ]
-    },
-    {
-      "id": "acquisition:flow:replies",
-      "type": "flow",
-      "title": "Customer Acquisition — Replies & bookings",
-      "text": "Replies & bookings Capture sales opportunities. Identify replies and scheduled appointments so promising conversations can be handed to the sales team and the appropriate next action can be recorded.",
-      "route": "/projects/acquisition/flow/replies",
-      "tags": [
-        "project",
-        "acquisition",
-        "flow",
-        "replies"
-      ],
-      "keywords": [
-        "etape",
-        "processus",
-        "Replies & bookings",
+        "Follow up if no reply",
         "acquisition client",
         "prospection",
         "ventes",
@@ -358,8 +289,8 @@
     {
       "id": "acquisition:flow:crm",
       "type": "flow",
-      "title": "Customer Acquisition — CRM & pipeline management",
-      "text": "CRM & pipeline management Maintain sales visibility. Centralize prospect information, outreach history, engagement and opportunity status. Give the sales team a clearer understanding of where prospects stand and what requires attention.",
+      "title": "Customer Acquisition — Convert & improve",
+      "text": "Convert & improve Turn replies and bookings into pipeline. Route replies and booked conversations to the sales team, record the next action and keep pipeline visibility. The outcome informs which targets and messages are worth repeating.",
       "route": "/projects/acquisition/flow/crm",
       "tags": [
         "project",
@@ -370,7 +301,7 @@
       "keywords": [
         "etape",
         "processus",
-        "CRM & pipeline management",
+        "Convert & improve",
         "acquisition client",
         "prospection",
         "ventes",

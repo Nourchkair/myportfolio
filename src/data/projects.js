@@ -4,9 +4,9 @@ export const PROJECTS = [
     "id": "acquisition",
     "num": "01",
     "title": "Customer Acquisition",
-    "project": "H2Ops",
+    "project": "Revenue Systems",
     "category": "Revenue & Growth",
-    "description": "Finds the right buyers, builds each one a personalized demo, and follows up until they reply or book.",
+    "description": "A repeatable customer acquisition flow: find the right buyers, build each one a personalized demo, and follow up until they reply or book.",
     "capabilities": [
       "Sales Strategy",
       "AI Automation",
@@ -16,25 +16,28 @@ export const PROJECTS = [
     "coverAlt": "Customer relationship management graphic on a laptop with floating sales, contact and analytics icons.",
     "overview": {
       "whatItIs": [
-        "Customer Acquisition finds the right buyers, builds each one a personalized demo, and follows up until they reply or book.",
-        "The system combines market research, prospect intelligence, personalized demonstrations, outreach and follow-ups to help the team identify and engage potential customers."
+        "Customer Acquisition is a repeatable flow: find the right buyers, build each one a personalized demo, and follow up until they reply or book.",
+        "This version was tailored to contractors: the demo and follow-up reflect a contractor-facing service, while the underlying phases can be adapted to other offers.",
+        "The system connects targeting, qualification, personalized demonstrations, outreach and follow-up with CRM visibility."
       ],
       "challenges": [
-        "Sales teams waste time researching unsuitable prospects.",
-        "Generic outreach struggles to communicate relevant value.",
-        "Manual prospecting limits sales capacity.",
-        "Inconsistent follow-ups result in missed opportunities.",
-        "Fragmented customer information reduces pipeline visibility."
+        "Sales teams waste time researching prospects that do not fit the target profile.",
+        "Generic outreach makes it hard for a prospect to see how the offer applies to their business.",
+        "Manual prospecting and enrichment limit sales capacity.",
+        "Follow-ups are inconsistent when replies, demo activity and bookings live in different places.",
+        "Fragmented customer information reduces pipeline visibility.",
+        "A one-off campaign is hard to repeat without a defined flow."
       ],
       "value": [
-        "Better allocation of sales resources.",
-        "More relevant and personalized customer engagement.",
-        "Reduced repetitive prospecting work.",
-        "More consistent follow-up and opportunity management.",
-        "A more scalable customer acquisition process."
+        "Better allocation of sales effort toward prospects that fit.",
+        "More relevant engagement because the demo reflects the prospect’s business.",
+        "Less repetitive research and enrichment work.",
+        "Follow-up that responds to actual engagement rather than a fixed cadence.",
+        "A clearer record of replies, bookings and pipeline status.",
+        "A reusable acquisition flow that can be adapted to other offers."
       ],
       "contribution": {
-        "lead": "I worked across the commercial logic and the demo/follow-up layer, from defining who to target to connecting demo engagement with the next sales action.",
+        "lead": "I worked across the targeting logic and the demo/follow-up layer: defining who to pursue, connecting demo engagement to the next sales action, and building parts of the follow-up engine.",
         "blocks": [
           {
             "label": "Problem",
@@ -42,11 +45,11 @@ export const PROJECTS = [
           },
           {
             "label": "What I did",
-            "text": "Defined the target segments, qualification criteria and follow-up rules used to prioritize prospects. Built parts of the H2Ops demo follow-up engine, including inbox sync and booking detection, and set up the contractor demo interface."
+            "text": "Defined the target segments, qualification criteria and follow-up rules used to prioritize prospects. Built parts of the demo follow-up engine, including inbox sync and booking detection, and set up the contractor demo interface."
           },
           {
             "label": "Scope",
-            "text": "I worked across strategy and implementation within a wider H2Ops acquisition workflow that also included lead sourcing, enrichment and outreach."
+            "text": "I worked across strategy and implementation within a wider acquisition workflow that also included lead sourcing, enrichment and outreach. This version was tailored to contractors; the flow itself is reusable."
           }
         ]
       },
@@ -55,122 +58,77 @@ export const PROJECTS = [
     "flow": {
       "eyebrow": "Customer Acquisition / Business process",
       "title": "How Customer Acquisition works",
-      "intro": "A connected sales process from target definition to pipeline visibility. Replies and bookings can happen during initial outreach or later follow-up.",
+      "intro": "A repeatable acquisition flow built around a personalized demo. This version is tailored to contractors; the same phases can be adapted to other offers. After the demo, the process moves into outreach and follow-up; replies and bookings can happen during initial outreach or later follow-up.",
       "nodes": [
         {
           "id": "target",
           "num": "01",
-          "title": "Define the target customer",
+          "title": "Define the target",
           "visible": "Identify the ideal customer.",
           "icon": "target",
           "x": 60,
-          "y": 260,
-          "explanation": "Define the ideal customer based on industry, location, company characteristics and business needs. This establishes where the sales team should focus its resources."
+          "y": 180,
+          "explanation": "Define the ideal customer based on industry, location, company characteristics and business needs. This establishes where the team should focus. This version was tailored to contractors, but the targeting step can be adapted to another offer."
         },
         {
           "id": "find",
           "num": "02",
-          "title": "Find new prospects",
-          "visible": "Discover potential buyers.",
+          "title": "Find & qualify",
+          "visible": "Source, enrich and prioritize prospects.",
           "icon": "search",
           "x": 330,
-          "y": 135,
-          "explanation": "Identify businesses that match the target customer profile, creating a structured list of potential sales opportunities without relying exclusively on manual research."
-        },
-        {
-          "id": "improve",
-          "num": "03",
-          "title": "Improve existing prospect data",
-          "visible": "Identify who to contact.",
-          "icon": "contact",
-          "x": 330,
-          "y": 385,
-          "explanation": "Improve existing company records by identifying decision-makers, contact information and relevant business details, while reducing incomplete or duplicate records."
-        },
-        {
-          "id": "prioritize",
-          "num": "04",
-          "title": "Prioritize opportunities",
-          "visible": "Focus on promising prospects.",
-          "icon": "filter",
-          "x": 600,
-          "y": 260,
-          "explanation": "Evaluate prospects against the target profile and available business signals, such as relevant hiring activity, to determine which opportunities warrant greater attention."
+          "y": 180,
+          "explanation": "Identify businesses that match the target profile, enrich existing records with decision-makers and relevant details, and prioritize the strongest opportunities using fit and signals such as hiring activity."
         },
         {
           "id": "demo",
-          "num": "05",
-          "title": "AI-powered demonstrations",
-          "visible": "Show personalized business value.",
+          "num": "03",
+          "title": "Personalize the demo",
+          "visible": "Show the offer in their own context.",
           "icon": "spark",
-          "x": 870,
-          "y": 260,
-          "explanation": "Generate personalized demonstration websites and AI experiences based on the prospect’s business, helping them understand how the proposed solution could work in their own environment."
+          "x": 600,
+          "y": 180,
+          "explanation": "Generate a personalized demonstration website or AI experience based on the prospect’s business. The contractor demo interface showed how the service would work in their environment."
         },
         {
           "id": "outreach",
-          "num": "06",
-          "title": "Intelligent outreach",
-          "visible": "Create relevant sales messages.",
+          "num": "04",
+          "title": "Outreach & engagement",
+          "visible": "Start a relevant sales conversation.",
           "icon": "message",
-          "x": 1140,
-          "y": 260,
-          "explanation": "Use business information and prospect context to prepare personalized messages that communicate relevant value rather than relying on generic sales pitches."
+          "x": 870,
+          "y": 180,
+          "explanation": "After the demo, use business context to prepare personalized outreach. Track replies, demo activity and booking signals so the next action is based on what the prospect actually does."
         },
         {
           "id": "nurture",
-          "num": "07",
-          "title": "Nurturing & follow-ups",
-          "visible": "Adapt to customer engagement.",
+          "num": "05",
+          "title": "Follow up if no reply",
+          "visible": "Continue only when it makes sense.",
           "icon": "repeat",
-          "x": 1410,
-          "y": 260,
-          "explanation": "Adapt subsequent communication based on demo activity, engagement and responses. Avoid unnecessary follow-ups when a prospect replies or books."
-        },
-        {
-          "id": "replies",
-          "num": "08",
-          "title": "Replies & bookings",
-          "visible": "Capture sales opportunities.",
-          "icon": "calendar",
-          "x": 1680,
-          "y": 260,
-          "explanation": "Identify replies and scheduled appointments so promising conversations can be handed to the sales team and the appropriate next action can be recorded."
+          "x": 1140,
+          "y": 180,
+          "explanation": "Continue appropriate follow-up when there is no response. Avoid sending the same message again; use engagement and context to decide whether and when to follow up."
         },
         {
           "id": "crm",
-          "num": "09",
-          "title": "CRM & pipeline management",
-          "visible": "Maintain sales visibility.",
+          "num": "06",
+          "title": "Convert & improve",
+          "visible": "Turn replies and bookings into pipeline.",
           "icon": "pipeline",
-          "x": 1950,
-          "y": 260,
-          "explanation": "Centralize prospect information, outreach history, engagement and opportunity status. Give the sales team a clearer understanding of where prospects stand and what requires attention."
+          "x": 1410,
+          "y": 180,
+          "explanation": "Route replies and booked conversations to the sales team, record the next action and keep pipeline visibility. The outcome informs which targets and messages are worth repeating."
         }
       ],
       "connections": [
         {
           "from": "target",
           "to": "find",
-          "kind": "branch"
-        },
-        {
-          "from": "target",
-          "to": "improve",
-          "kind": "branch"
+          "kind": "main"
         },
         {
           "from": "find",
-          "to": "prioritize",
-          "kind": "branch"
-        },
-        {
-          "from": "improve",
-          "to": "prioritize",
-          "kind": "branch"
-        },
-        {
-          "from": "prioritize",
           "to": "demo",
           "kind": "main"
         },
@@ -187,47 +145,45 @@ export const PROJECTS = [
         },
         {
           "from": "nurture",
-          "to": "replies",
+          "to": "crm",
           "kind": "main"
         },
         {
           "from": "outreach",
-          "to": "replies",
+          "to": "crm",
           "kind": "shortcut",
           "label": "Reply or booking"
-        },
-        {
-          "from": "replies",
-          "to": "crm",
-          "kind": "main"
         }
       ],
       "canvas": {
-        "width": 2220,
-        "height": 640
+        "width": 1680,
+        "height": 520
       },
       "labels": [
         {
           "text": "If no reply",
-          "x": 1380,
-          "y": 250,
+          "x": 990,
+          "y": 340,
           "kind": "conditional"
         },
         {
           "text": "Reply or booking",
-          "x": 1515,
-          "y": 132,
+          "x": 1160,
+          "y": 110,
           "kind": "shortcut"
         }
       ],
       "spine": {
         "from": "target",
         "to": "crm",
-        "label": "CRM context supports the full process"
+        "label": "CRM context supports the full process",
+        "labelX": 600,
+        "labelY": 430
       },
       "hint": "Scroll in any direction · Hover or focus a step",
       "viewportLabel": "Customer Acquisition horizontal process flow",
-      "scopeNote": "Business process view · Underlying components may operate as separate workflows."
+      "scopeNote": "Business process view · A reusable acquisition flow tailored here to contractors. Underlying components may operate as separate workflows.",
+      "start": "target"
     }
   },
   {

@@ -10,8 +10,8 @@ export const PROJECT_EVIDENCE = Object.freeze({
     artifacts: Object.freeze([]),
     sourceRefs: Object.freeze(['src/data/projects.js', 'assets/Nour_Chkair-Resume.pdf']),
     note: Object.freeze({
-      en: 'Evidence note: Source-based description of the acquisition workflow and Nour’s stated contribution. Value statements describe intended operating benefits, not measured client results. The card image is illustrative.',
-      fr: 'Note sur les sources : description du processus d’acquisition et du rôle déclaré de Nour, fondée sur les sources du portfolio. Les énoncés de valeur décrivent des bénéfices opérationnels visés, et non des résultats clients mesurés. L’image de couverture est illustrative.'
+      en: 'Evidence note: Source-based description of the acquisition workflow and Nour’s stated contribution. This version is tailored to contractors; the underlying flow is a reusable template. Value statements describe intended operating benefits, not measured client results. The card image is illustrative.',
+      fr: 'Note sur les sources : description du processus d’acquisition et du rôle déclaré de Nour, fondée sur les sources du portfolio. Cette version est adaptée aux sous-traitants; le parcours sous-jacent est un modèle réutilisable. Les énoncés de valeur décrivent des bénéfices opérationnels visés, et non des résultats clients mesurés. L’image de couverture est illustrative.'
     })
   }),
   h2ops: Object.freeze({

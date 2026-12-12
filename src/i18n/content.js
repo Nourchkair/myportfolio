@@ -1,38 +1,41 @@
-import { PROJECTS as EN_PROJECTS } from '../data/projects.js?v=9';
+import { PROJECTS as EN_PROJECTS } from '../data/projects.js?v=10';
 import { PROFESSIONAL_CHAPTERS as EN_CHAPTERS, PROFESSIONAL_INTRO as EN_JOURNEY_INTRO, PROFESSIONAL_NOTE as EN_JOURNEY_NOTE, PROFESSIONAL_TAGLINE as EN_JOURNEY_TAGLINE } from '../data/journey.js?v=4';
 
 const PROJECTS_FR = {
   acquisition: {
     title: 'Acquisition de clients',
     category: 'Revenus et croissance',
-    description: 'Repère les bons acheteurs, crée pour chacun une démonstration personnalisée et assure le suivi jusqu’à la réponse ou la réservation.',
+    description: 'Un parcours d’acquisition client réutilisable : repérer les bons acheteurs, créer pour chacun une démonstration personnalisée et assurer le suivi jusqu’à la réponse ou la réservation.',
     capabilities: ['Stratégie commerciale', 'Automatisation par l’IA', 'Croissance des revenus'],
     coverAlt: 'Illustration d’un processus d’acquisition de clients, des signaux de ciblage à la démonstration personnalisée et au suivi dans le CRM.',
     overview: {
       whatItIs: [
-        'Acquisition de clients repère les bons acheteurs, crée pour chacun une démonstration personnalisée et assure le suivi jusqu’à la réponse ou la réservation.',
-        'Le système combine étude de marché, renseignements sur les prospects, démonstrations personnalisées, prospection et suivis pour aider l’équipe à repérer et à mobiliser les bons clients.'
+        'Acquisition de clients est un parcours réutilisable : repérer les bons acheteurs, créer pour chacun une démonstration personnalisée et assurer le suivi jusqu’à la réponse ou la réservation.',
+        'Cette version est adaptée aux sous-traitants : la démonstration et le suivi reflètent une offre destinée aux sous-traitants, tandis que les étapes peuvent être adaptées à d’autres offres.',
+        'Le système relie le ciblage, la qualification, les démonstrations personnalisées, la prospection et le suivi à la visibilité du pipeline.'
       ],
       challenges: [
-        'Les équipes de vente perdent du temps à étudier des prospects peu pertinents.',
-        'Les approches génériques communiquent difficilement une valeur adaptée.',
-        'La prospection manuelle limite la capacité de vente.',
-        'Des suivis irréguliers font manquer des occasions.',
-        'Des renseignements clients dispersés réduisent la visibilité sur le pipeline.'
+        'Les équipes de vente perdent du temps à étudier des prospects qui ne correspondent pas au profil cible.',
+        'Les approches génériques empêchent le prospect de voir comment l’offre s’applique à son entreprise.',
+        'La prospection et l’enrichissement manuels limitent la capacité de vente.',
+        'Les suivis sont irréguliers lorsque les réponses, l’activité autour de la démonstration et les réservations sont dispersées.',
+        'Des renseignements clients fragmentés réduisent la visibilité sur le pipeline.',
+        'Une campagne ponctuelle est difficile à répéter sans processus défini.'
       ],
       value: [
-        'Une meilleure répartition des ressources commerciales.',
-        'Des échanges plus pertinents et personnalisés avec les clients.',
-        'Moins de tâches répétitives de prospection.',
-        'Un suivi et une gestion des occasions plus cohérents.',
-        'Un processus d’acquisition de clients plus évolutif.'
+        'Une meilleure répartition de l’effort commercial vers les prospects qui correspondent.',
+        'Des échanges plus pertinents parce que la démonstration reflète l’entreprise du prospect.',
+        'Moins de recherche et d’enrichissement répétitifs.',
+        'Un suivi qui répond à l’engagement réel plutôt qu’à un rythme fixe.',
+        'Un dossier plus clair des réponses, des réservations et de l’état du pipeline.',
+        'Un parcours d’acquisition réutilisable et adaptable à d’autres offres.'
       ],
       contribution: {
-        lead: 'J’ai travaillé sur la logique commerciale et sur les démonstrations et suivis, de la définition des cibles jusqu’au lien entre l’engagement dans une démonstration et la prochaine action commerciale.',
+        lead: 'J’ai travaillé sur la logique de ciblage et sur la couche de démonstration et de suivi : définir qui poursuivre, relier l’engagement dans la démonstration à la prochaine action commerciale et développer une partie du moteur de suivi.',
         blocks: [
           { label: 'Problème', text: 'Les approches génériques empêchaient les prospects de voir comment l’offre s’appliquait à leur entreprise, alors que l’équipe avait besoin de réponses et de réservations pour faire avancer les échanges.' },
-          { label: 'Mon rôle', text: 'J’ai défini les segments cibles, les critères de qualification et les règles de suivi servant à prioriser les prospects. J’ai développé une partie du moteur de suivi des démonstrations H2Ops, notamment la synchronisation de la boîte de réception et la détection des réservations, puis configuré l’interface de démonstration destinée aux sous-traitants.' },
-          { label: 'Portée', text: 'J’ai contribué à la stratégie et à la mise en œuvre d’un processus d’acquisition H2Ops plus large, qui comprenait aussi la recherche, l’enrichissement et la prospection de clients potentiels.' }
+          { label: 'Mon rôle', text: 'J’ai défini les segments cibles, les critères de qualification et les règles de suivi servant à prioriser les prospects. J’ai développé une partie du moteur de suivi des démonstrations, notamment la synchronisation de la boîte de réception et la détection des réservations, puis configuré l’interface de démonstration destinée aux sous-traitants.' },
+          { label: 'Portée', text: 'J’ai contribué à la stratégie et à la mise en œuvre d’un processus d’acquisition plus large, qui comprenait aussi la recherche, l’enrichissement et la prospection de clients potentiels. Cette version était adaptée aux sous-traitants; le parcours lui-même est réutilisable.' }
         ]
       },
       cta: 'Comprendre le fonctionnement'
@@ -40,29 +43,20 @@ const PROJECTS_FR = {
     flow: {
       eyebrow: 'Acquisition de clients / Processus d’affaires',
       title: 'Fonctionnement de l’acquisition de clients',
-      intro: 'Un processus commercial intégré, de la définition des cibles à la visibilité sur le pipeline. Les réponses et les réservations peuvent survenir pendant la première prise de contact ou lors d’un suivi ultérieur.',
+      intro: 'Un parcours d’acquisition réutilisable construit autour d’une démonstration personnalisée. Cette version est adaptée aux sous-traitants; les mêmes étapes peuvent être adaptées à d’autres offres. Après la démonstration, le processus passe à la prospection et au suivi; les réponses et les réservations peuvent survenir pendant la première prise de contact ou lors d’un suivi ultérieur.',
       nodes: [
-        { title: 'Définir le client cible', visible: 'Cerner le client idéal.', explanation: 'Définir le client idéal selon le secteur, l’emplacement, les caractéristiques de l’entreprise et ses besoins. L’équipe de vente peut ainsi concentrer ses ressources aux bons endroits.' },
-        { title: 'Trouver de nouveaux prospects', visible: 'Repérer des acheteurs potentiels.', explanation: 'Repérer les entreprises correspondant au profil du client cible et créer une liste structurée d’occasions commerciales, sans dépendre uniquement de recherches manuelles.' },
-        { title: 'Enrichir les données des prospects', visible: 'Déterminer qui contacter.', explanation: 'Enrichir les dossiers d’entreprise en repérant les décideurs, leurs coordonnées et les renseignements commerciaux pertinents, tout en réduisant les dossiers incomplets ou en double.' },
-        { title: 'Prioriser les occasions', visible: 'Miser sur les prospects prometteurs.', explanation: 'Évaluer les prospects selon le profil cible et les signaux commerciaux disponibles, comme les activités de recrutement pertinentes, afin de déterminer quelles occasions méritent le plus d’attention.' },
-        { title: 'Démonstrations propulsées par l’IA', visible: 'Illustrer une valeur adaptée à l’entreprise.', explanation: 'Créer des sites de démonstration et des expériences d’IA personnalisés selon l’entreprise du prospect, pour lui montrer comment la solution proposée pourrait s’intégrer à son environnement.' },
-        { title: 'Prospection intelligente', visible: 'Rédiger des messages commerciaux pertinents.', explanation: 'Utiliser les renseignements sur l’entreprise et le contexte du prospect pour préparer des messages personnalisés qui communiquent une valeur pertinente plutôt que des arguments de vente génériques.' },
-        { title: 'Suivi et accompagnement', visible: 'Adapter les échanges à l’engagement du client.', explanation: 'Adapter les communications ultérieures selon l’activité liée à la démonstration, l’engagement et les réponses. Éviter les suivis inutiles lorsqu’un prospect répond ou réserve un rendez-vous.' },
-        { title: 'Réponses et réservations', visible: 'Repérer les occasions commerciales.', explanation: 'Repérer les réponses et les rendez-vous planifiés afin de transmettre les échanges prometteurs à l’équipe commerciale et de consigner la prochaine action appropriée.' },
-        { title: 'CRM et gestion du pipeline', visible: 'Garder une vue claire des ventes.', explanation: 'Centraliser les renseignements sur les prospects, l’historique des échanges, l’engagement et l’état des occasions. L’équipe de vente voit plus clairement où en sont les prospects et ce qui demande son attention.' }
-      ],
-      connections: [
-        null, null, null, null, null, null,
-        { label: 'En l’absence de réponse' },
-        null,
-        { label: 'Réponse ou réservation' }
+        { title: 'Définir la cible', visible: 'Cerner le client idéal.', explanation: 'Définir le client idéal selon le secteur, l’emplacement, les caractéristiques de l’entreprise et ses besoins. Cela établit où l’équipe doit concentrer ses efforts. Cette version était adaptée aux sous-traitants, mais l’étape de ciblage peut être adaptée à une autre offre.' },
+        { title: 'Trouver et qualifier', visible: 'Repérer, enrichir et prioriser les prospects.', explanation: 'Repérer les entreprises qui correspondent au profil cible, enrichir les dossiers existants avec les décideurs et les renseignements pertinents, puis prioriser les meilleures occasions selon leur adéquation et des signaux comme l’activité de recrutement.' },
+        { title: 'Personnaliser la démonstration', visible: 'Montrer l’offre dans son contexte.', explanation: 'Créer un site de démonstration ou une expérience d’IA personnalisés selon l’entreprise du prospect. L’interface de démonstration destinée aux sous-traitants montrait comment le service fonctionnerait dans leur environnement.' },
+        { title: 'Prospection et engagement', visible: 'Amorcer une conversation commerciale pertinente.', explanation: 'Utiliser le contexte de l’entreprise pour préparer une prospection personnalisée. Suivre les réponses, l’activité autour de la démonstration et les signaux de réservation afin que la prochaine action repose sur ce que le prospect fait réellement.' },
+        { title: 'Relancer si aucune réponse', visible: 'Poursuivre seulement lorsque c’est pertinent.', explanation: 'Poursuivre un suivi approprié en l’absence de réponse. Éviter d’envoyer le même message de nouveau; utiliser l’engagement et le contexte pour décider si et quand relancer.' },
+        { title: 'Convertir et améliorer', visible: 'Transformer les réponses et réservations en pipeline.', explanation: 'Acheminer les réponses et les conversations réservées à l’équipe de vente, consigner la prochaine action et garder la visibilité sur le pipeline. Le résultat indique quelles cibles et quels messages valent la peine d’être répétés.' }
       ],
       labels: [{ text: 'En l’absence de réponse' }, { text: 'Réponse ou réservation' }],
       spine: { label: 'Le CRM soutient l’ensemble du processus' },
       hint: 'Faites défiler dans toutes les directions · Survolez une étape ou sélectionnez-la au clavier',
       viewportLabel: 'Processus horizontal d’acquisition de clients',
-      scopeNote: 'Vue du processus d’affaires · Les composantes sous-jacentes peuvent fonctionner dans des processus distincts.'
+      scopeNote: 'Vue du processus d’affaires · Un parcours d’acquisition réutilisable, adapté ici aux sous-traitants. Les composantes sous-jacentes peuvent fonctionner dans des processus distincts.'
     }
   },
   h2ops: {
