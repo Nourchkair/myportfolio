@@ -109,7 +109,7 @@ EMAIL_INTERNAL_TO
 public/ prototype UI ──► Worker /api
                            ├─ auth: prototype key + owner token + admin token
                            ├─ sessions: D1 messages, summary, recovery
-                           ├─ retrieval: 107 structured chunks, bilingual aliases
+                           ├─ retrieval: 113 structured chunks, bilingual aliases
                            ├─ text: Gemini Flash-Lite
                            ├─ Live: one-use token, configurable 600s lifetime, prepaid reservation
                            ├─ tools: allowlisted NourOS navigation
