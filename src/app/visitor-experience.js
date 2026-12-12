@@ -1,8 +1,8 @@
 import {
   GITHUB_URL, LINKEDIN_URL,
   PROFILE_POSITIONING, PROFILE_POSITIONING_FR, PROFILE_PROOF, PROFILE_PROOF_FR
-} from '../data/profile.js?v=9';
-import { localizedJourney, localizedProjects } from '../i18n/content.js?v=21';
+} from '../data/profile.js?v=10';
+import { localizedJourney, localizedProjects } from '../i18n/content.js?v=22';
 
 const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
