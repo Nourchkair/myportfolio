@@ -1089,7 +1089,8 @@
     width:100%;max-width:1240px;margin:0 auto;
     padding:26px clamp(20px,3vw,36px) 34px
   }
-  .pro-tagline{margin:0 0 13px;font-size:15px;line-height:1.45;color:rgba(255,222,189,.9)}
+  .pro-tagline{margin:0 0 8px;font-size:15px;line-height:1.45;color:rgba(255,222,189,.9)}
+  .pro-note{margin:0 0 13px;max-width:78ch;font:500 10px/1.6 var(--mono);letter-spacing:.015em;color:rgba(255,255,255,.52)}
 
   .pro-timeline{
     position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
@@ -1184,6 +1185,7 @@
   }
   @media(max-width:900px){
     .pro-tagline{font-size:13.4px}
+    .pro-note{font-size:9px}
     .pro-step{padding:24px 4px 8px}
     .pro-step-label{font-size:9.6px;max-width:12ch}
     .pro-step-period{font-size:5.8px;letter-spacing:.03em}
@@ -1296,6 +1298,10 @@
     margin:0;max-width:42ch;font-size:clamp(15px,1.25vw,18px);line-height:1.4;
     letter-spacing:-.012em;font-weight:500;color:rgba(255,224,196,.92)
   }
+  .me-proof{
+    margin:10px 0 0;max-width:56ch;color:rgba(255,224,194,.9);
+    font:600 8.8px/1.6 var(--mono);letter-spacing:.055em;text-transform:uppercase
+  }
   .me-intro-copy{
     margin-top:clamp(22px,3vw,34px);padding-top:clamp(18px,2.4vw,26px);
     border-top:1px solid rgba(255,255,255,.11)
@@ -1395,6 +1401,7 @@
     .me-panel--intro{max-width:none;margin-block:0}
     .me-intro-head h1{font-size:clamp(36px,9vw,44px);margin-bottom:11px}
     .me-subtitle{font-size:14px}
+    .me-proof{font-size:7.6px;letter-spacing:.04em}
     .me-intro-copy p{font-size:13.4px;line-height:1.64}
     .me-intro-copy p:first-child{font-size:13.9px}
     .me-intro-next{margin-top:20px}

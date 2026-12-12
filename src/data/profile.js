@@ -1,4 +1,4 @@
-export { PROFILE_PROOF, PROFILE_PROOF_FR } from './professional-facts.js';
+export { PROFILE_PROOF, PROFILE_PROOF_FR } from './professional-facts.js?v=2';
 
 export const PROFILE_POSITIONING = "I turn customer insight into commercial strategy, then use applied AI to put it into practice.";
 export const PROFILE_POSITIONING_FR = "Je transforme les besoins des clients en stratégie commerciale, puis je m’appuie sur l’IA appliquée pour la mettre en pratique.";
@@ -9,12 +9,12 @@ export const PROFILE_INTERSECTION = "My work sits where sales, business strategy
 export const PROFILE_INTERSECTION_FR = "Mon travail se situe à la croisée de la vente, de la stratégie d’entreprise et de l’IA appliquée.";
 
 export const ABOUT_ME_INTRO = [
-  "I'm based in Ottawa and study political science and economics while working across sales, business systems and applied AI.",
+  "I'm based in Ottawa and work across sales, business systems and applied AI. I co-founded H2Ops and study political science and economics at the University of Ottawa.",
   "I start with people and incentives: what customers need, how teams make decisions and where work breaks down.",
   "I bring commercial judgment, structured thinking and the technical fluency to turn a useful idea into a working process."
 ];
 export const ABOUT_ME_INTRO_FR = [
-  "Je suis établi à Ottawa et j’étudie les sciences politiques et l’économie, tout en travaillant en vente, en systèmes d’affaires et en IA appliquée.",
+  "Je suis établi à Ottawa et je travaille en vente, en systèmes d’affaires et en IA appliquée. J’ai cofondé H2Ops et j’étudie les sciences politiques et l’économie à l’Université d’Ottawa.",
   "Je m’intéresse d’abord aux personnes et aux incitatifs : aux besoins des clients, aux décisions des équipes et aux points où le travail se bloque.",
   "J’apporte un regard commercial, une pensée structurée et assez de connaissances techniques pour transformer une bonne idée en processus concret."
 ];

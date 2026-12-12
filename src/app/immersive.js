@@ -1,4 +1,4 @@
-import { localizedProjects, localizedJourney } from '../i18n/content.js?v=8';
+import { localizedProjects, localizedJourney } from '../i18n/content.js?v=9';
 import { getSiteLocale, siteText as t } from '../i18n/site-locale.js?v=6';
 import { projectEvidenceFor } from '../data/project-evidence.js?v=1';
 import {
@@ -8,18 +8,19 @@ import {
   ABOUT_ME_WORK, ABOUT_ME_WORK_FR, ABOUT_ME_DIRECTION, ABOUT_ME_DIRECTION_FR,
   SELECTED_WORK_TITLE, SELECTED_WORK_TITLE_FR, SELECTED_WORK_DESCRIPTION,
   SELECTED_WORK_DESCRIPTION_FR
-} from '../data/profile.js?v=5';
-import { parseRoute, normalizePath } from './routes.js?v=3';
+} from '../data/profile.js?v=6';
+import { parseRoute, normalizePath } from './routes.js?v=4';
 import { createStore, initialState } from './store.js';
-import { installCommandApi } from './commands.js?v=3';
-import { createPresentationController } from './presentation.js?v=39';
-import { renderNupaCaseStudy, renderProfessionalQuickView } from './visitor-experience.js?v=2';
+import { installCommandApi } from './commands.js?v=4';
+import { createPresentationController } from './presentation.js?v=40';
+import { renderNupaCaseStudy, renderProfessionalQuickView } from './visitor-experience.js?v=3';
 
 const SITE_LOCALE=getSiteLocale();
 const PROJECTS=localizedProjects(SITE_LOCALE);
 const PROJECT_BY_ID=Object.fromEntries(PROJECTS.map(project=>[project.id,project]));
 const JOURNEY=localizedJourney(SITE_LOCALE);
 const PROFESSIONAL_TAGLINE=JOURNEY.tagline;
+const PROFESSIONAL_NOTE=JOURNEY.note;
 const PROFESSIONAL_CHAPTERS=JOURNEY.chapters;
 const PROFILE_POSITIONING_COPY=SITE_LOCALE==='fr'?PROFILE_POSITIONING_FR:PROFILE_POSITIONING;
 const PROFILE_PROOF_COPY=SITE_LOCALE==='fr'?PROFILE_PROOF_FR:PROFILE_PROOF;
@@ -667,6 +668,7 @@ function meIntroHTML(){
       <span class="me-eyebrow">${t('about.me',SITE_LOCALE)}</span>
       <h1 id="meIntroTitle" tabindex="-1">${t('about.greeting',SITE_LOCALE)}</h1>
       <p class="me-subtitle">${escHTML(PROFILE_POSITIONING_COPY)}</p>
+      <p class="me-proof">${escHTML(PROFILE_PROOF_COPY)}</p>
     </header>
     <div class="me-intro-copy">${meParagraphs(ABOUT_ME_INTRO_COPY)}</div>
     <div class="me-intro-next">
@@ -896,6 +898,7 @@ function renderProfessionalView(body){
       <span class="pro-eyebrow">${t('about.journey',SITE_LOCALE)} / ${t('about.professional',SITE_LOCALE)}</span>
       <h1>${t('about.journey',SITE_LOCALE)}</h1>
       <p class="pro-tagline">${escHTML(PROFESSIONAL_TAGLINE)}</p>
+      <p class="pro-note">${escHTML(PROFESSIONAL_NOTE)}</p>
     </header>
     <div class="pro-timeline-panel">
       <div class="pro-timeline-top">

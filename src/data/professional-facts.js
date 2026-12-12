@@ -21,14 +21,14 @@ export const CAREER_FACTS = Object.freeze({
   }),
   qualifiedLeads: Object.freeze({
     value: 'Highest',
-    enLabel: 'qualified leads in a two-week period',
+    enLabel: 'qualified leads at MPN in a two-week period',
     frValue: 'Le plus élevé',
-    frLabel: 'nombre de prospects qualifiés en deux semaines'
+    frLabel: 'prospects qualifiés chez MPN en deux semaines'
   })
 });
 
-export const PROFILE_PROOF = `${CAREER_FACTS.individualSales.value} in individual sales · ${CAREER_FACTS.associatesCoached.value} associates coached`;
-export const PROFILE_PROOF_FR = `${CAREER_FACTS.individualSales.frValue} en ventes individuelles · ${CAREER_FACTS.associatesCoached.frValue.toLowerCase()} collègues accompagnés`;
+export const PROFILE_PROOF = `Co-founder at H2Ops · ${CAREER_FACTS.individualSales.value} in sales at Browns · ${CAREER_FACTS.associatesCoached.value} associates coached`;
+export const PROFILE_PROOF_FR = `Cofondateur de H2Ops · ${CAREER_FACTS.individualSales.frValue} en ventes chez Browns · ${CAREER_FACTS.associatesCoached.frValue.toLowerCase()} collègues accompagnés`;
 
 export const CAREER_FACT_REFS = Object.freeze({
   individualSales: 'src/data/professional-facts.js#individualSales',

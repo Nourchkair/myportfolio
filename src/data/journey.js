@@ -1,6 +1,8 @@
-import { CAREER_FACTS } from './professional-facts.js';
+import { CAREER_FACTS } from './professional-facts.js?v=2';
 
 export const PROFESSIONAL_TAGLINE = "From reading customers to reading the systems behind them.";
+
+export const PROFESSIONAL_NOTE = "Six thematic chapters; some periods overlap because work, study and product building ran in parallel.";
 
 export const PROFESSIONAL_INTRO = [
   "My career has moved through customers, commerce and systems, but the thread is a widening field of view: from a single sale to the systems that make sales repeatable, from a team’s performance to the incentives and technology behind it.",
@@ -13,7 +15,7 @@ export const PROFESSIONAL_CHAPTERS = [
     "num": "01",
     "label": "Entering",
     "title": "Entering the workforce",
-    "period": "2022–2023",
+    "period": "2022–2024",
     "paragraphs": [
       "H&M was my first real lesson in commercial cause and effect. A busy floor shows you immediately whether someone understood the customer: the product they were shown, the question that was asked, the reason they came back.",
       "I learned to read people, handle pressure and take responsibility for an experience I did not control. The job was not strategic, but it taught me where strategy eventually has to prove itself — in a customer’s decision."
@@ -23,11 +25,6 @@ export const PROFESSIONAL_CHAPTERS = [
         "org": "H&M",
         "role": "Sales Advisor · Ottawa",
         "period": "03/2022–02/2024"
-      },
-      {
-        "org": "Longfields-Davidson Heights Secondary School",
-        "role": "High School Diploma",
-        "period": "2023"
       }
     ],
     "detailsTitle": "At a glance",
@@ -156,6 +153,11 @@ export const PROFESSIONAL_CHAPTERS = [
         "org": "University of Ottawa",
         "role": "Bachelor of Social Science · Joint Honours in Political Science and Economics",
         "period": "2023–present · expected 2028"
+      },
+      {
+        "org": "Longfields-Davidson Heights Secondary School",
+        "role": "High School Diploma · Ottawa",
+        "period": "2023"
       }
     ],
     "milestonesTitle": "Academic path",
@@ -221,7 +223,7 @@ export const PROFESSIONAL_CHAPTERS = [
       },
       {
         "value": "Beta",
-        "label": "Safiy-Agent releases"
+        "label": "Safiy-Agent release preparation"
       },
       {
         "value": "Applied AI",

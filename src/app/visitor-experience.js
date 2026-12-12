@@ -1,9 +1,9 @@
 import {
   GITHUB_URL, LINKEDIN_URL,
   PROFILE_POSITIONING, PROFILE_POSITIONING_FR, PROFILE_PROOF, PROFILE_PROOF_FR
-} from '../data/profile.js';
+} from '../data/profile.js?v=6';
 import { nupaCaseStudyCopy } from '../data/case-study.js';
-import { localizedJourney, localizedProjects } from '../i18n/content.js';
+import { localizedJourney, localizedProjects } from '../i18n/content.js?v=9';
 
 const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'

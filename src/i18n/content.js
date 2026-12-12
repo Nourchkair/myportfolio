@@ -1,5 +1,5 @@
 import { PROJECTS as EN_PROJECTS } from '../data/projects.js?v=7';
-import { PROFESSIONAL_CHAPTERS as EN_CHAPTERS, PROFESSIONAL_INTRO as EN_JOURNEY_INTRO, PROFESSIONAL_TAGLINE as EN_JOURNEY_TAGLINE } from '../data/journey.js';
+import { PROFESSIONAL_CHAPTERS as EN_CHAPTERS, PROFESSIONAL_INTRO as EN_JOURNEY_INTRO, PROFESSIONAL_NOTE as EN_JOURNEY_NOTE, PROFESSIONAL_TAGLINE as EN_JOURNEY_TAGLINE } from '../data/journey.js?v=4';
 
 const PROJECTS_FR = {
   acquisition: {
@@ -310,6 +310,7 @@ const PROJECTS_FR = {
 
 const JOURNEY_FR = {
   tagline: 'Des clients aux systèmes qui rendent leur expérience possible.',
+  note: 'Six chapitres thématiques; certaines périodes se chevauchent parce que le travail, les études et le développement de produits ont avancé en parallèle.',
   intro: [
     'Mon parcours m’a fait passer des clients au commerce, puis aux systèmes. Le fil conducteur est un regard qui s’élargit : d’une vente aux systèmes qui permettent de la répéter, du rendement d’une équipe aux incitatifs et aux technologies qui le façonnent.',
     'Chaque étape a changé ce que je pouvais voir et la façon dont je pouvais contribuer. Aujourd’hui, je travaille à la croisée du jugement commercial, de la stratégie d’entreprise et de l’IA appliquée.'
@@ -321,7 +322,7 @@ const JOURNEY_FR = {
         'H&M a été ma première véritable leçon sur les liens de cause à effet en commerce. Dans un magasin achalandé, on voit tout de suite si quelqu’un a compris le client : le produit présenté, la question posée et la raison de son retour.',
         'J’y ai appris à comprendre les gens, à composer avec la pression et à prendre la responsabilité d’une expérience que je ne contrôlais pas. Le travail n’était pas stratégique, mais il m’a montré où la stratégie doit finir par faire ses preuves : dans la décision du client.'
       ],
-      roles: [{ role: 'Conseiller aux ventes · Ottawa' }, { role: 'Diplôme d’études secondaires' }],
+      roles: [{ role: 'Conseiller aux ventes · Ottawa' }],
       detailsTitle: 'En bref', details: ['Premier emploi dans le commerce de détail', 'Service à la clientèle et opérations en magasin', 'Études secondaires terminées en 2023'],
       capabilitiesLabel: 'Compétences clés', capabilities: ['Service à la clientèle', 'Communication', 'Fiabilité', 'Adaptabilité', 'Connaissance des produits'],
       direction: 'Le commerce de détail m’a appris que le rendement se construit par de petites interactions répétées. J’ai voulu comprendre comment transformer une bonne conversation en résultat reproductible — ce qui m’a mené vers l’accompagnement.'
@@ -351,7 +352,7 @@ const JOURNEY_FR = {
         'Ces deux rôles m’ont fait passer de la vente d’un produit à l’étude du processus d’acquisition qui l’entoure : comment l’intérêt devient une conversation, la conversation une relation de confiance, puis la confiance des revenus.'
       ],
       milestonesTitle: 'Résultats commerciaux',
-      milestones: [{ label: 'ventes individuelles chez Browns' }, { value: 'Le plus élevé', label: 'nombre de prospects qualifiés en deux semaines' }],
+      milestones: [{ label: 'ventes individuelles chez Browns' }, { value: 'Le plus élevé', label: 'prospects qualifiés chez MPN en deux semaines' }],
       detailsTitle: 'Priorités commerciales', details: ['Vente-conseil', 'Prospection et étude de marché', 'Relations clients et fidélisation'],
       capabilitiesLabel: 'Compétences clés', capabilities: ['Vente-conseil', 'Prospection', 'Étude de marché', 'Négociation', 'Relations clients', 'Jugement commercial'],
       direction: 'Le système autour de la vente m’intéressait de plus en plus, davantage que la transaction elle-même. Ce changement m’a amené à étudier comment les incitatifs, l’information et la technologie façonnent les résultats commerciaux.'
@@ -363,7 +364,10 @@ const JOURNEY_FR = {
         'Mes études m’ont appris à remettre en question les hypothèses, à structurer les problèmes ambigus et à défendre un point de vue fondé sur des faits. Elles m’ont donné les mots pour exprimer les questions stratégiques que je posais déjà au travail.'
       ],
       milestonesTitle: 'Parcours universitaire',
-      roles: [{ org: 'Université d’Ottawa', role: 'Baccalauréat en sciences sociales · double majeure en sciences politiques et économie', period: '2023–aujourd’hui · diplomation prévue en 2028' }],
+      roles: [
+        { org: 'Université d’Ottawa', role: 'Baccalauréat en sciences sociales · double majeure en sciences politiques et économie', period: '2023–aujourd’hui · diplomation prévue en 2028' },
+        { org: 'Longfields-Davidson Heights Secondary School', role: 'Diplôme d’études secondaires · Ottawa', period: '2023' }
+      ],
       milestones: [{ label: 'diplôme prévu' }, { value: 'Double majeure', label: 'sciences politiques et économie' }],
       detailsTitle: 'Formation universitaire', details: ['Université d’Ottawa', 'Sciences politiques et économie', 'Recherche, analyse et stratégie'],
       capabilitiesLabel: 'Compétences clés', capabilities: ['Recherche', 'Esprit critique', 'Raisonnement économique', 'Pensée systémique', 'Communication écrite', 'Stratégie'],
@@ -381,7 +385,7 @@ const JOURNEY_FR = {
         { org: 'Projets de produits indépendants', role: 'Projets d’IA et d’automatisation', period: '2025–aujourd’hui' }
       ],
       milestonesTitle: 'Produit et opérations',
-      milestones: [{ value: 'Cofondateur', label: 'H2Ops' }, { value: 'Bêta', label: 'Versions de Safiy-Agent' }, { value: 'IA appliquée', label: 'Agents et automatisation' }],
+      milestones: [{ value: 'Cofondateur', label: 'H2Ops' }, { value: 'Bêta', label: 'Préparation des versions de Safiy-Agent' }, { value: 'IA appliquée', label: 'Agents et automatisation' }],
       detailsTitle: 'Affaires et technologie', details: ['Agents d’IA et automatisation', 'Systèmes et opérations d’affaires', 'Stratégie produit et lancement'],
       capabilitiesLabel: 'Compétences clés', capabilities: ['IA appliquée', 'Conception de processus', 'Automatisation', 'Stratégie produit', 'Pensée systémique', 'Aisance technique', 'Confidentialité et jugement opérationnel'],
       direction: 'La technologie est devenue une façon d’agir sur les problèmes commerciaux, et non une identité distincte. Elle a ajouté une troisième perspective — ce qui peut réellement être adopté et maintenu — aux perspectives commerciale et stratégique.'
@@ -418,9 +422,10 @@ export function localizedProjects(locale = 'en') {
 }
 
 export function localizedJourney(locale = 'en') {
-  if (locale !== 'fr') return { tagline: EN_JOURNEY_TAGLINE, intro: EN_JOURNEY_INTRO, chapters: EN_CHAPTERS };
+  if (locale !== 'fr') return { tagline: EN_JOURNEY_TAGLINE, note: EN_JOURNEY_NOTE, intro: EN_JOURNEY_INTRO, chapters: EN_CHAPTERS };
   return {
     tagline: JOURNEY_FR.tagline,
+    note: JOURNEY_FR.note,
     intro: JOURNEY_FR.intro,
     chapters: EN_CHAPTERS.map((chapter, index) => merge(chapter, JOURNEY_FR.chapters[index]))
   };
