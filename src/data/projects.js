@@ -830,18 +830,18 @@ export const PROJECTS = [
     "overview": {
       "whatItIs": [
         "Safiy-Agent is a Mac-based meeting assistant that records, transcribes and organizes conversations locally, then helps with follow-up.",
-        "It combines meeting intelligence, knowledge retrieval, real-time assistance and optional connected actions, while keeping recording and transcription on the Mac by default.",
-        "The goal is to make AI a contextual part of professional work without making privacy an afterthought."
+        "It combines meeting capture, Knowledge Banks and workspaces, contextual retrieval, real-time assistance and optional connected actions.",
+        "Recording and transcription happen on the Mac by default; connected services are explicit choices."
       ],
       "provenance": "Builds on the open-source Meeting Transcriber project.",
       "challenges": [
-        "Valuable information lost after meetings.",
-        "Excessive time spent taking notes and preparing summaries.",
-        "Difficulty retrieving information from previous conversations.",
-        "Frequent switching between business applications.",
-        "Manual execution of post-meeting administrative tasks.",
-        "Generic AI assistants lacking relevant workplace context.",
-        "Privacy concerns surrounding sensitive business conversations."
+        "Valuable information is lost after meetings.",
+        "Note-taking and summaries take too much time.",
+        "Retrieving information from previous conversations is difficult.",
+        "People switch between too many business applications.",
+        "Post-meeting administrative tasks are handled manually.",
+        "Generic AI assistants lack relevant workplace context.",
+        "Uploading recordings creates privacy and adoption barriers."
       ],
       "value": [
         "Improved meeting productivity.",
@@ -849,11 +849,11 @@ export const PROJECTS = [
         "Reduced post-meeting administrative workload.",
         "More informed professional conversations.",
         "Greater continuity between discussions and business actions.",
-        "Reduced application switching.",
+        "Less application switching.",
         "Greater control over sensitive information."
       ],
       "contribution": {
-        "lead": "I worked on the knowledge and release layer of Safiy-Agent, building on the open-source Meeting Transcriber project.",
+        "lead": "I worked on the knowledge and release layer: Knowledge Bank imports, retrieval indexing and beta release preparation, building on the open-source Meeting Transcriber project.",
         "blocks": [
           {
             "label": "Problem",
@@ -872,174 +872,112 @@ export const PROJECTS = [
       "cta": "Understand how it works"
     },
     "flow": {
-      "eyebrow": "Safiy-Agent / Continuous intelligence",
+      "eyebrow": "Safiy-Agent / Product flow",
       "title": "How Safiy-Agent works",
-      "intro": "Conversations and connected knowledge create context for the assistant, which supports real-time help and business actions. Preserved knowledge feeds continuous intelligence back into future context.",
+      "intro": "A meeting is captured and transcribed locally, connected to the knowledge the user chooses, then used to provide context and support follow-up. Preserved knowledge feeds future work.",
       "nodes": [
         {
           "id": "capture",
           "num": "01",
           "title": "Capture conversations",
-          "visible": "Capture workplace discussions.",
+          "visible": "Record and transcribe meetings on the Mac.",
           "icon": "mic",
           "x": 60,
-          "y": 50,
-          "explanation": "Record and transcribe professional conversations across virtual and in-person meetings. Transform spoken information into searchable content that can be reviewed and used beyond the original conversation."
+          "y": 180,
+          "explanation": "Record and transcribe professional conversations across virtual and in-person meetings. Recording and transcription happen on the Mac by default, turning spoken information into searchable content."
         },
         {
           "id": "knowledge",
           "num": "02",
           "title": "Connect knowledge",
           "visible": "Bring relevant information together.",
-          "icon": "book",
-          "x": 60,
-          "y": 300,
-          "explanation": "Organize documents, reference materials, previous conversations and project-specific information through Knowledge Banks and Workspaces. Give the AI assistant access to relevant professional context rather than relying exclusively on general knowledge."
+          "icon": "layers",
+          "x": 330,
+          "y": 180,
+          "explanation": "Organize documents, reference material, previous conversations and project-specific information through Knowledge Banks and Workspaces. Give the assistant relevant professional context rather than relying only on general knowledge."
         },
         {
           "id": "context",
           "num": "03",
-          "title": "Understand context",
-          "visible": "Identify relevant workplace information.",
+          "title": "Retrieve context",
+          "visible": "Find the information that matters now.",
           "icon": "search",
-          "x": 330,
-          "y": 175,
-          "explanation": "Use conversation content, meeting history and available knowledge to establish context around the user’s current activity. Retrieve relevant information to support more meaningful assistance."
+          "x": 600,
+          "y": 180,
+          "explanation": "Use the current conversation, meeting history and connected knowledge to retrieve the most relevant context. The goal is to avoid making the user repeat information the system already has."
         },
         {
           "id": "assistant",
           "num": "04",
-          "title": "Contextual AI assistant",
-          "visible": "Provide intelligence around your work.",
+          "title": "Contextual assistance",
+          "visible": "Support the conversation in the moment.",
           "icon": "spark",
-          "x": 600,
-          "y": 175,
-          "tone": "focus",
-          "explanation": "Combine available professional context with AI capabilities to help users understand information, explore ideas, answer questions and identify potential next steps. Reduce the need to repeatedly explain the same business context to an AI assistant."
-        },
-        {
-          "id": "realtime",
-          "num": "05",
-          "title": "Real-time assistance",
-          "visible": "Support conversations as they happen.",
-          "icon": "message",
           "x": 870,
-          "y": 50,
-          "explanation": "Provide contextual suggestions, relevant answers, preparation guidance and potential action recommendations during professional conversations. Help users remain focused and better informed without constantly switching between applications."
-        },
-        {
-          "id": "actions",
-          "num": "06",
-          "title": "Business action execution",
-          "visible": "Turn discussions into business actions.",
-          "icon": "check",
-          "x": 870,
-          "y": 300,
-          "explanation": "Support actions across connected applications such as Gmail, Google Calendar, Google Docs, Sheets and Drive. Help translate meeting discussions into practical tasks, documents, email drafts and scheduled activities, subject to supported integrations and user permissions."
-        },
-        {
-          "id": "preserve",
-          "num": "07",
-          "title": "Preserve workplace knowledge",
-          "visible": "Retain valuable professional context.",
-          "icon": "layers",
-          "x": 1140,
-          "y": 175,
-          "explanation": "Organize meeting transcripts, conversation history and related information within accessible workspaces. Allow users to retrieve previous discussions and relevant knowledge without manually reconstructing past events."
+          "y": 180,
+          "explanation": "Combine professional context with AI assistance to answer questions, prepare for conversations and support real-time work. The assistant is meant to fit the workflow rather than become another tool to manage."
         },
         {
           "id": "continuous",
-          "num": "08",
-          "title": "Continuous intelligence",
-          "visible": "Carry knowledge into future work.",
+          "num": "05",
+          "title": "Act & carry forward",
+          "visible": "Turn context into follow-up and future knowledge.",
           "icon": "repeat",
-          "x": 1410,
-          "y": 175,
-          "explanation": "Make accumulated professional knowledge available to support future conversations, questions and activities. Create continuity between past discussions and present work while maintaining user control over stored information."
+          "x": 1140,
+          "y": 180,
+          "explanation": "Support optional connected actions such as email drafts, calendar updates and documents, subject to permissions. Preserve transcripts and useful knowledge so context carries into future conversations and work."
         }
       ],
       "connections": [
         {
           "from": "capture",
-          "to": "context",
-          "kind": "context"
+          "to": "knowledge",
+          "kind": "main"
         },
         {
           "from": "knowledge",
           "to": "context",
-          "kind": "context"
+          "kind": "main"
         },
         {
           "from": "context",
           "to": "assistant",
-          "kind": "assist"
+          "kind": "main"
         },
         {
           "from": "assistant",
-          "to": "realtime",
-          "kind": "assist"
-        },
-        {
-          "from": "assistant",
-          "to": "actions",
-          "kind": "assist"
-        },
-        {
-          "from": "realtime",
-          "to": "preserve",
-          "kind": "assist"
-        },
-        {
-          "from": "actions",
-          "to": "preserve",
-          "kind": "assist"
-        },
-        {
-          "from": "preserve",
           "to": "continuous",
-          "kind": "assist"
-        },
-        {
-          "from": "continuous",
-          "to": "context",
-          "kind": "feedback",
-          "path": "M1515 325 C1515 520, 1490 560, 1390 560 H540 C470 560, 435 520, 435 325"
+          "kind": "main"
         }
       ],
       "canvas": {
-        "width": 1720,
-        "height": 680
+        "width": 1400,
+        "height": 520
       },
       "labels": [
         {
-          "text": "Context sources",
+          "text": "Local-first capture",
           "x": 165,
-          "y": 36,
+          "y": 86,
           "kind": "context"
         },
         {
-          "text": "Assistance & action",
-          "x": 975,
-          "y": 36,
-          "kind": "assist"
-        },
-        {
-          "text": "Contextual AI Assistant",
-          "x": 705,
-          "y": 154,
-          "kind": "focus"
-        },
-        {
-          "text": "Continuous context",
+          "text": "Optional connected services",
           "x": 900,
-          "y": 548,
-          "kind": "feedback"
+          "y": 86,
+          "kind": "assist"
         }
       ],
+      "spine": {
+        "from": "capture",
+        "to": "continuous",
+        "label": "Knowledge carries into future work",
+        "labelX": 600,
+        "labelY": 430
+      },
       "hint": "Scroll in any direction · Hover or focus a step",
-      "viewportLabel": "Safiy-Agent continuous intelligence product flow",
-      "scopeNote": "Product concept · Builds on open-source Meeting Transcriber · Local-first; optional connected services may use external processing.",
-      "start": "assistant"
+      "viewportLabel": "Safiy-Agent horizontal product flow",
+      "scopeNote": "Product concept · Builds on the open-source Meeting Transcriber · Local-first; optional connected services may use external processing. Nour’s contribution was the knowledge and release layer.",
+      "start": "capture"
     }
   }
 ];

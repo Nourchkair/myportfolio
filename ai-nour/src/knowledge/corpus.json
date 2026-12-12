@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-12T19:20:38.370Z",
+  "generatedAt": "2026-12-12T19:33:57.030Z",
   "source": "src/data/{projects,journey,profile,site}.js",
   "version": 1,
-  "contentHash": "fb63f233172d8b9b",
+  "contentHash": "0eb5e551643c0402",
   "chunks": [
     {
       "id": "acquisition:identity",
@@ -1349,7 +1349,7 @@
       "id": "safiy:what",
       "type": "project",
       "title": "Safiy-Agent — what it is",
-      "text": "Safiy-Agent is a Mac-based meeting assistant that records, transcribes and organizes conversations locally, then helps with follow-up. It combines meeting intelligence, knowledge retrieval, real-time assistance and optional connected actions, while keeping recording and transcription on the Mac by default. The goal is to make AI a contextual part of professional work without making privacy an afterthought.",
+      "text": "Safiy-Agent is a Mac-based meeting assistant that records, transcribes and organizes conversations locally, then helps with follow-up. It combines meeting capture, Knowledge Banks and workspaces, contextual retrieval, real-time assistance and optional connected actions. Recording and transcription happen on the Mac by default; connected services are explicit choices.",
       "route": "/projects/safiy",
       "tags": [
         "project",
@@ -1368,7 +1368,7 @@
       "id": "safiy:challenges",
       "type": "project",
       "title": "Safiy-Agent — challenges",
-      "text": "Valuable information lost after meetings. Excessive time spent taking notes and preparing summaries. Difficulty retrieving information from previous conversations. Frequent switching between business applications. Manual execution of post-meeting administrative tasks. Generic AI assistants lacking relevant workplace context. Privacy concerns surrounding sensitive business conversations.",
+      "text": "Valuable information is lost after meetings. Note-taking and summaries take too much time. Retrieving information from previous conversations is difficult. People switch between too many business applications. Post-meeting administrative tasks are handled manually. Generic AI assistants lack relevant workplace context. Uploading recordings creates privacy and adoption barriers.",
       "route": "/projects/safiy",
       "tags": [
         "project",
@@ -1390,7 +1390,7 @@
       "id": "safiy:value",
       "type": "project",
       "title": "Safiy-Agent — value",
-      "text": "Improved meeting productivity. Better retention and accessibility of business knowledge. Reduced post-meeting administrative workload. More informed professional conversations. Greater continuity between discussions and business actions. Reduced application switching. Greater control over sensitive information.",
+      "text": "Improved meeting productivity. Better retention and accessibility of business knowledge. Reduced post-meeting administrative workload. More informed professional conversations. Greater continuity between discussions and business actions. Less application switching. Greater control over sensitive information.",
       "route": "/projects/safiy",
       "tags": [
         "project",
@@ -1412,7 +1412,7 @@
       "id": "safiy:contribution",
       "type": "project",
       "title": "Safiy-Agent — contribution",
-      "text": "I worked on the knowledge and release layer of Safiy-Agent, building on the open-source Meeting Transcriber project. Problem: Meeting context is easy to lose, but uploading recordings can create privacy and adoption barriers. What I did: Added Knowledge Bank imports, improved retrieval indexing and prepared beta releases. Scope: I worked within a local-first direction — recording and transcription on the Mac by default, with connected services treated as explicit choices. The broader assistant, connected actions and suggested tasks extend beyond the features I built.",
+      "text": "I worked on the knowledge and release layer: Knowledge Bank imports, retrieval indexing and beta release preparation, building on the open-source Meeting Transcriber project. Problem: Meeting context is easy to lose, but uploading recordings can create privacy and adoption barriers. What I did: Added Knowledge Bank imports, improved retrieval indexing and prepared beta releases. Scope: I worked within a local-first direction — recording and transcription on the Mac by default, with connected services treated as explicit choices. The broader assistant, connected actions and suggested tasks extend beyond the features I built.",
       "route": "/projects/safiy",
       "tags": [
         "project",
@@ -1435,7 +1435,7 @@
       "id": "safiy:evidence",
       "type": "project",
       "title": "Safiy-Agent — evidence and scope",
-      "text": "Evidence note: Source-based description of the local-first assistant and its open-source Meeting Transcriber provenance. The page does not claim a current production deployment, live customer adoption or measured productivity results. Note sur les sources : description de l’assistant local d’abord et de sa provenance liée au projet libre Meeting Transcriber, fondée sur les sources du portfolio. La page ne revendique ni un déploiement en production actuel, ni une adoption client en direct, ni des résultats de productivité mesurés. Evidence status: source-described. No measured outcome is claimed.",
+      "text": "Evidence note: Source-based description of the local-first assistant and its open-source Meeting Transcriber provenance. Nour’s contribution is limited to the knowledge and release layer. The page does not claim a current production deployment, live customer adoption or measured productivity results. Note sur les sources : description de l’assistant local d’abord et de sa provenance liée au projet libre Meeting Transcriber, fondée sur les sources du portfolio. La contribution de Nour se limite à la couche des connaissances et des versions. La page ne revendique ni un déploiement en production actuel, ni une adoption client en direct, ni des résultats de productivité mesurés. Evidence status: source-described. No measured outcome is claimed.",
       "route": "/projects/safiy",
       "tags": [
         "project",
@@ -1463,7 +1463,7 @@
       "id": "safiy:flow:intro",
       "type": "flow",
       "title": "Safiy-Agent — process overview",
-      "text": "Conversations and connected knowledge create context for the assistant, which supports real-time help and business actions. Preserved knowledge feeds continuous intelligence back into future context.",
+      "text": "A meeting is captured and transcribed locally, connected to the knowledge the user chooses, then used to provide context and support follow-up. Preserved knowledge feeds future work.",
       "route": "/projects/safiy/flow",
       "tags": [
         "project",
@@ -1486,7 +1486,7 @@
       "id": "safiy:flow:capture",
       "type": "flow",
       "title": "Safiy-Agent — Capture conversations",
-      "text": "Capture conversations Capture workplace discussions. Record and transcribe professional conversations across virtual and in-person meetings. Transform spoken information into searchable content that can be reviewed and used beyond the original conversation.",
+      "text": "Capture conversations Record and transcribe meetings on the Mac. Record and transcribe professional conversations across virtual and in-person meetings. Recording and transcription happen on the Mac by default, turning spoken information into searchable content.",
       "route": "/projects/safiy/flow/capture",
       "tags": [
         "project",
@@ -1509,7 +1509,7 @@
       "id": "safiy:flow:knowledge",
       "type": "flow",
       "title": "Safiy-Agent — Connect knowledge",
-      "text": "Connect knowledge Bring relevant information together. Organize documents, reference materials, previous conversations and project-specific information through Knowledge Banks and Workspaces. Give the AI assistant access to relevant professional context rather than relying exclusively on general knowledge.",
+      "text": "Connect knowledge Bring relevant information together. Organize documents, reference material, previous conversations and project-specific information through Knowledge Banks and Workspaces. Give the assistant relevant professional context rather than relying only on general knowledge.",
       "route": "/projects/safiy/flow/knowledge",
       "tags": [
         "project",
@@ -1531,8 +1531,8 @@
     {
       "id": "safiy:flow:context",
       "type": "flow",
-      "title": "Safiy-Agent — Understand context",
-      "text": "Understand context Identify relevant workplace information. Use conversation content, meeting history and available knowledge to establish context around the user’s current activity. Retrieve relevant information to support more meaningful assistance.",
+      "title": "Safiy-Agent — Retrieve context",
+      "text": "Retrieve context Find the information that matters now. Use the current conversation, meeting history and connected knowledge to retrieve the most relevant context. The goal is to avoid making the user repeat information the system already has.",
       "route": "/projects/safiy/flow/context",
       "tags": [
         "project",
@@ -1543,7 +1543,7 @@
       "keywords": [
         "etape",
         "processus",
-        "Understand context",
+        "Retrieve context",
         "assistant contextuel",
         "conversations",
         "connaissances",
@@ -1554,8 +1554,8 @@
     {
       "id": "safiy:flow:assistant",
       "type": "flow",
-      "title": "Safiy-Agent — Contextual AI assistant",
-      "text": "Contextual AI assistant Provide intelligence around your work. Combine available professional context with AI capabilities to help users understand information, explore ideas, answer questions and identify potential next steps. Reduce the need to repeatedly explain the same business context to an AI assistant.",
+      "title": "Safiy-Agent — Contextual assistance",
+      "text": "Contextual assistance Support the conversation in the moment. Combine professional context with AI assistance to answer questions, prepare for conversations and support real-time work. The assistant is meant to fit the workflow rather than become another tool to manage.",
       "route": "/projects/safiy/flow/assistant",
       "tags": [
         "project",
@@ -1566,76 +1566,7 @@
       "keywords": [
         "etape",
         "processus",
-        "Contextual AI assistant",
-        "assistant contextuel",
-        "conversations",
-        "connaissances",
-        "reunions",
-        "assistant ia"
-      ]
-    },
-    {
-      "id": "safiy:flow:realtime",
-      "type": "flow",
-      "title": "Safiy-Agent — Real-time assistance",
-      "text": "Real-time assistance Support conversations as they happen. Provide contextual suggestions, relevant answers, preparation guidance and potential action recommendations during professional conversations. Help users remain focused and better informed without constantly switching between applications.",
-      "route": "/projects/safiy/flow/realtime",
-      "tags": [
-        "project",
-        "safiy",
-        "flow",
-        "realtime"
-      ],
-      "keywords": [
-        "etape",
-        "processus",
-        "Real-time assistance",
-        "assistant contextuel",
-        "conversations",
-        "connaissances",
-        "reunions",
-        "assistant ia"
-      ]
-    },
-    {
-      "id": "safiy:flow:actions",
-      "type": "flow",
-      "title": "Safiy-Agent — Business action execution",
-      "text": "Business action execution Turn discussions into business actions. Support actions across connected applications such as Gmail, Google Calendar, Google Docs, Sheets and Drive. Help translate meeting discussions into practical tasks, documents, email drafts and scheduled activities, subject to supported integrations and user permissions.",
-      "route": "/projects/safiy/flow/actions",
-      "tags": [
-        "project",
-        "safiy",
-        "flow",
-        "actions"
-      ],
-      "keywords": [
-        "etape",
-        "processus",
-        "Business action execution",
-        "assistant contextuel",
-        "conversations",
-        "connaissances",
-        "reunions",
-        "assistant ia"
-      ]
-    },
-    {
-      "id": "safiy:flow:preserve",
-      "type": "flow",
-      "title": "Safiy-Agent — Preserve workplace knowledge",
-      "text": "Preserve workplace knowledge Retain valuable professional context. Organize meeting transcripts, conversation history and related information within accessible workspaces. Allow users to retrieve previous discussions and relevant knowledge without manually reconstructing past events.",
-      "route": "/projects/safiy/flow/preserve",
-      "tags": [
-        "project",
-        "safiy",
-        "flow",
-        "preserve"
-      ],
-      "keywords": [
-        "etape",
-        "processus",
-        "Preserve workplace knowledge",
+        "Contextual assistance",
         "assistant contextuel",
         "conversations",
         "connaissances",
@@ -1646,8 +1577,8 @@
     {
       "id": "safiy:flow:continuous",
       "type": "flow",
-      "title": "Safiy-Agent — Continuous intelligence",
-      "text": "Continuous intelligence Carry knowledge into future work. Make accumulated professional knowledge available to support future conversations, questions and activities. Create continuity between past discussions and present work while maintaining user control over stored information.",
+      "title": "Safiy-Agent — Act & carry forward",
+      "text": "Act & carry forward Turn context into follow-up and future knowledge. Support optional connected actions such as email drafts, calendar updates and documents, subject to permissions. Preserve transcripts and useful knowledge so context carries into future conversations and work.",
       "route": "/projects/safiy/flow/continuous",
       "tags": [
         "project",
@@ -1658,7 +1589,7 @@
       "keywords": [
         "etape",
         "processus",
-        "Continuous intelligence",
+        "Act & carry forward",
         "assistant contextuel",
         "conversations",
         "connaissances",

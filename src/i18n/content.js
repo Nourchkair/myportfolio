@@ -1,4 +1,4 @@
-import { PROJECTS as EN_PROJECTS } from '../data/projects.js?v=12';
+import { PROJECTS as EN_PROJECTS } from '../data/projects.js?v=13';
 import { PROFESSIONAL_CHAPTERS as EN_CHAPTERS, PROFESSIONAL_INTRO as EN_JOURNEY_INTRO, PROFESSIONAL_NOTE as EN_JOURNEY_NOTE, PROFESSIONAL_TAGLINE as EN_JOURNEY_TAGLINE } from '../data/journey.js?v=4';
 
 const PROJECTS_FR = {
@@ -252,56 +252,54 @@ const PROJECTS_FR = {
     overview: {
       whatItIs: [
         'Safiy-Agent est un assistant de réunion sur Mac qui enregistre, transcrit et organise les conversations localement, puis facilite le suivi.',
-        'Il combine intelligence des réunions, recherche de connaissances, assistance en temps réel et actions connectées optionnelles, tout en gardant l’enregistrement et la transcription sur le Mac par défaut.',
-        'L’objectif est d’intégrer l’IA au travail professionnel sans faire de la confidentialité une réflexion secondaire.'
+        'Il combine la capture des réunions, des banques de connaissances et des espaces de travail, la récupération de contexte, l’assistance en temps réel et des actions connectées optionnelles.',
+        'L’enregistrement et la transcription se font sur le Mac par défaut; les services connectés sont des choix explicites.'
       ],
       provenance: 'S’appuie sur le projet libre Meeting Transcriber.',
       challenges: [
         'Des renseignements utiles se perdent après les réunions.',
         'La prise de notes et la préparation de résumés prennent trop de temps.',
-        'Il est difficile de retrouver l’information d’anciennes conversations.',
-        'Les utilisateurs passent souvent d’une application d’affaires à l’autre.',
-        'Les tâches administratives après les réunions sont exécutées manuellement.',
-        'Les assistants IA génériques manquent de contexte professionnel pertinent.',
-        'Les conversations professionnelles sensibles soulèvent des enjeux de confidentialité.'
+        'Il est difficile de retrouver l’information dans les conversations précédentes.',
+        'Les gens passent d’une application d’affaires à l’autre.',
+        'Les tâches administratives après les réunions sont faites manuellement.',
+        'Les assistants d’IA génériques manquent de contexte professionnel pertinent.',
+        'Le téléversement d’enregistrements crée des obstacles liés à la confidentialité et à l’adoption.'
       ],
       value: [
         'Une meilleure productivité en réunion.',
-        'Des connaissances d’affaires mieux conservées et plus accessibles.',
-        'Moins de tâches administratives après les réunions.',
-        'Des conversations professionnelles mieux éclairées.',
-        'Une continuité accrue entre les discussions et les actions d’affaires.',
+        'Une meilleure conservation et accessibilité des connaissances d’affaires.',
+        'Une charge administrative réduite après les réunions.',
+        'Des conversations professionnelles mieux informées.',
+        'Une plus grande continuité entre les discussions et les actions.',
         'Moins de changements d’application.',
-        'Un meilleur contrôle des renseignements sensibles.'
+        'Un meilleur contrôle sur les renseignements sensibles.'
       ],
       contribution: {
-        lead: 'J’ai travaillé sur la gestion des connaissances et les versions de Safiy-Agent, en m’appuyant sur le projet libre Meeting Transcriber.',
+        lead: 'J’ai travaillé sur la couche des connaissances et des versions : importations dans Knowledge Bank, amélioration de l’indexation pour la récupération et préparation des versions bêta, à partir du projet libre Meeting Transcriber.',
         blocks: [
-          { label: 'Problème', text: 'Le contexte des réunions se perd facilement, mais le téléversement des enregistrements peut créer des obstacles liés à la confidentialité et à l’adoption.' },
-          { label: 'Mon rôle', text: 'J’ai ajouté l’importation dans Knowledge Bank, amélioré l’indexation de la recherche et préparé les versions bêta.' },
-          { label: 'Portée', text: 'J’ai contribué à une approche locale d’abord : enregistrement et transcription sur Mac par défaut, avec les services connectés comme choix explicites. L’assistant plus large, les actions connectées et les tâches suggérées dépassent les fonctions que j’ai développées.' }
+          { label: 'Problème', text: 'Le contexte des réunions se perd facilement, mais le téléversement d’enregistrements peut créer des obstacles liés à la confidentialité et à l’adoption.' },
+          { label: 'Mon rôle', text: 'J’ai ajouté les importations dans Knowledge Bank, amélioré l’indexation pour la récupération et préparé les versions bêta.' },
+          { label: 'Portée', text: 'J’ai travaillé dans une approche locale d’abord — enregistrement et transcription sur le Mac par défaut, avec des services connectés traités comme des choix explicites. L’assistant plus large, les actions connectées et les tâches suggérées dépassent les fonctionnalités que j’ai développées.' }
         ]
       },
       cta: 'Comprendre le fonctionnement'
     },
     flow: {
-      eyebrow: 'Safiy-Agent / Intelligence continue',
+      eyebrow: 'Safiy-Agent / Parcours produit',
       title: 'Fonctionnement de Safiy-Agent',
-      intro: 'Les conversations et les connaissances connectées fournissent un contexte à l’assistant, qui soutient l’aide en temps réel et les actions d’affaires. Les connaissances conservées enrichissent le contexte futur et alimentent l’intelligence continue.',
+      intro: 'Une réunion est captée et transcrite localement, reliée aux connaissances que l’utilisateur choisit, puis utilisée pour fournir du contexte et soutenir le suivi. Les connaissances conservées alimentent le travail futur.',
       nodes: [
-        { title: 'Saisir les conversations', visible: 'Consigner les discussions professionnelles.', explanation: 'Enregistrer et transcrire les conversations professionnelles lors de réunions virtuelles ou en personne. Transformer la parole en contenu consultable qui peut être révisé et réutilisé après la conversation.' },
-        { title: 'Relier les connaissances', visible: 'Rassembler les renseignements pertinents.', explanation: 'Organiser les documents, les références, les conversations précédentes et les renseignements propres aux projets dans Knowledge Banks et Workspaces. Donner à l’assistant IA accès au contexte professionnel pertinent au lieu de s’appuyer uniquement sur des connaissances générales.' },
-        { title: 'Comprendre le contexte', visible: 'Repérer l’information pertinente au travail.', explanation: 'Utiliser le contenu des conversations, l’historique des réunions et les connaissances accessibles pour situer l’activité en cours de l’utilisateur. Retrouver les renseignements pertinents pour offrir une aide plus utile.' },
-        { title: 'Assistant IA contextuel', visible: 'Mettre l’intelligence au service du travail.', explanation: 'Combiner le contexte professionnel accessible aux capacités de l’IA pour aider les utilisateurs à comprendre l’information, explorer des idées, répondre à leurs questions et repérer les prochaines étapes possibles. Réduire le besoin de répéter le même contexte d’affaires à un assistant IA.' },
-        { title: 'Assistance en temps réel', visible: 'Soutenir les échanges pendant qu’ils ont lieu.', explanation: 'Fournir des suggestions contextuelles, des réponses pertinentes, des conseils de préparation et des recommandations d’action pendant les conversations professionnelles. Aider les utilisateurs à rester concentrés et bien informés sans passer constamment d’une application à l’autre.' },
-        { title: 'Exécuter des actions d’affaires', visible: 'Transformer les discussions en actions concrètes.', explanation: 'Soutenir les actions dans des applications connectées comme Gmail, Google Agenda, Google Docs, Sheets et Drive. Transformer les discussions de réunion en tâches concrètes, documents, brouillons de courriel et activités planifiées, selon les intégrations disponibles et les autorisations accordées.' },
-        { title: 'Préserver les connaissances professionnelles', visible: 'Conserver le contexte professionnel utile.', explanation: 'Organiser les transcriptions, l’historique des conversations et les renseignements connexes dans des espaces de travail accessibles. Permettre aux utilisateurs de retrouver les discussions antérieures et les connaissances pertinentes sans devoir reconstituer manuellement les événements passés.' },
-        { title: 'Intelligence continue', visible: 'Transmettre les connaissances au travail futur.', explanation: 'Rendre les connaissances professionnelles accumulées accessibles aux conversations, aux questions et aux activités à venir. Assurer une continuité entre les échanges passés et le travail actuel, tout en laissant à l’utilisateur le contrôle des renseignements conservés.' }
+        { title: 'Capturer les conversations', visible: 'Enregistrer et transcrire les réunions sur le Mac.', explanation: 'Enregistrer et transcrire des conversations professionnelles en visioconférence ou en personne. L’enregistrement et la transcription se font sur le Mac par défaut, ce qui transforme l’information parlée en contenu consultable.' },
+        { title: 'Relier les connaissances', visible: 'Rassembler l’information pertinente.', explanation: 'Organiser les documents, les références, les conversations précédentes et l’information propre aux projets dans des banques de connaissances et des espaces de travail. Donner à l’assistant un contexte professionnel pertinent plutôt que de s’appuyer uniquement sur des connaissances générales.' },
+        { title: 'Récupérer le contexte', visible: 'Trouver l’information utile maintenant.', explanation: 'Utiliser la conversation en cours, l’historique des réunions et les connaissances connectées pour récupérer le contexte le plus pertinent. L’objectif est d’éviter à l’utilisateur de répéter une information que le système possède déjà.' },
+        { title: 'Assistance contextuelle', visible: 'Soutenir la conversation en temps réel.', explanation: 'Combiner le contexte professionnel et l’assistance par IA pour répondre aux questions, préparer les conversations et soutenir le travail en temps réel. L’assistant doit s’intégrer au flux de travail plutôt que devenir un outil de plus à gérer.' },
+        { title: 'Agir et transmettre', visible: 'Transformer le contexte en suivi et en connaissances futures.', explanation: 'Soutenir des actions connectées optionnelles comme les brouillons de courriel, les mises à jour de calendrier et les documents, selon les autorisations. Conserver les transcriptions et les connaissances utiles afin que le contexte se transmette aux conversations et au travail futurs.' }
       ],
-      labels: [{ text: 'Sources de contexte' }, { text: 'Assistance et actions' }, { text: 'Assistant IA contextuel' }, { text: 'Contexte continu' }],
+      labels: [{ text: 'Capture locale d’abord' }, { text: 'Services connectés optionnels' }],
+      spine: { label: 'Les connaissances se transmettent au travail futur' },
       hint: 'Faites défiler dans toutes les directions · Survolez une étape ou sélectionnez-la au clavier',
-      viewportLabel: 'Processus d’intelligence continue de Safiy-Agent',
-      scopeNote: 'Concept de produit · S’appuie sur le projet libre Meeting Transcriber · Approche locale d’abord; les services connectés facultatifs peuvent traiter des données à l’externe.'
+      viewportLabel: 'Parcours produit horizontal de Safiy-Agent',
+      scopeNote: 'Concept produit · S’appuie sur le projet libre Meeting Transcriber · Approche locale d’abord; les services connectés optionnels peuvent recourir à un traitement externe. La contribution de Nour portait sur la couche des connaissances et des versions.'
     }
   }
 };

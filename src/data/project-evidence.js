@@ -58,8 +58,8 @@ export const PROJECT_EVIDENCE = Object.freeze({
     artifacts: Object.freeze([]),
     sourceRefs: Object.freeze(['src/data/projects.js', 'assets/Nour_Chkair-Resume.pdf']),
     note: Object.freeze({
-      en: 'Evidence note: Source-based description of the local-first assistant and its open-source Meeting Transcriber provenance. The page does not claim a current production deployment, live customer adoption or measured productivity results.',
-      fr: 'Note sur les sources : description de l’assistant local d’abord et de sa provenance liée au projet libre Meeting Transcriber, fondée sur les sources du portfolio. La page ne revendique ni un déploiement en production actuel, ni une adoption client en direct, ni des résultats de productivité mesurés.'
+      en: 'Evidence note: Source-based description of the local-first assistant and its open-source Meeting Transcriber provenance. Nour’s contribution is limited to the knowledge and release layer. The page does not claim a current production deployment, live customer adoption or measured productivity results.',
+      fr: 'Note sur les sources : description de l’assistant local d’abord et de sa provenance liée au projet libre Meeting Transcriber, fondée sur les sources du portfolio. La contribution de Nour se limite à la couche des connaissances et des versions. La page ne revendique ni un déploiement en production actuel, ni une adoption client en direct, ni des résultats de productivité mesurés.'
     })
   })
 });
