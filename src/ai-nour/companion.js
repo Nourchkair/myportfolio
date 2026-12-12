@@ -1,4 +1,4 @@
-import { PROJECT_BY_ID } from '../data/projects.js?v=17';
+import { PROJECT_BY_ID } from '../data/projects.js?v=18';
 import { PROFESSIONAL_CHAPTERS } from '../data/journey.js?v=4';
 import { buildContextDelta } from './context-delta.js?v=1';
 import {
@@ -25,13 +25,13 @@ import { base64FromInt16, base64ToInt16, MIC_TARGET_RATE, parseAudioFormat, resa
 import { usageDelta as computeUsageDelta, usageTotals } from './live-usage.js?v=1';
 import { createPortfolioPresentation, fullPortfolioPresentation, leanPortfolioPresentation, portfolioStepPrompt, presentationCheckInFor,
   presentationControlFor, prioritizePresentationSteps, personalizePresentation, portfolioRecap, projectConnection,
-  portfolioPresentationForScope, presentationCheckInCount } from './portfolio-presentation.js?v=25';
+  portfolioPresentationForScope, presentationCheckInCount } from './portfolio-presentation.js?v=26';
 import { presentationProjectPreferences } from './project-fit.js?v=3';
 import { estimatePresentationDuration } from './presentation-estimates.js?v=2';
 import { clearPresentationContinuity, PRESENTATION_INTEREST_TAGS, readPresentationContinuity, writePresentationContinuity } from './presentation-continuity.js?v=8';
 import { presentationAudience, presentationBriefing, presentationContactChoice, presentationDeferred,
   presentationHandover, presentationHandoverDeferred, presentationHandoverReplies, presentationIntakeQuestion,
-  presentationNextSteps, presentationOpening, presentationReadyQuestion, presentationReadyReplies } from './presentation-copy.js?v=17';
+  presentationNextSteps, presentationOpening, presentationReadyQuestion, presentationReadyReplies } from './presentation-copy.js?v=18';
 import { setSiteLocale } from '../i18n/site-locale.js?v=7';
 import { executePortfolioAction } from './portfolio-actions.js';
 import { SECTION_ROUTES } from '../app/routes.js';

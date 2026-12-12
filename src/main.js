@@ -1,4 +1,4 @@
-import './app/immersive.js?v=108';
+import './app/immersive.js?v=109';
 
 const aiNourParams = new URLSearchParams(location.search);
 const aiNourMode = aiNourParams.get('ainour');
@@ -13,7 +13,7 @@ import('./ai-nour/contact-receptionist.js?v=15')
   .catch((error) => console.warn('Contact forms could not start', error));
 
 if (aiNourEnabled) {
-  import('./ai-nour/companion.js?v=193')
+  import('./ai-nour/companion.js?v=194')
     .then((module) => module.mountCompanion())
     .catch((error) => console.warn('Nupa companion could not start', error));
 } else {
