@@ -33,4 +33,6 @@ test('Safiy-Agent stays Nour\'s own product with no open-source framing', () => 
 test('the acquisition guardrail does not place Customer Acquisition under H2Ops', () => {
   assert.doesNotMatch(FACT_GUARDRAILS, /Customer Acquisition is H2Ops/i);
   assert.match(FACT_GUARDRAILS, /repeatable customer\/sales acquisition project/i);
+  assert.match(FACT_GUARDRAILS, /B\.R\.A\.I\.N\. is a company knowledge assistant/i);
+  assert.match(FACT_GUARDRAILS, /Safiy-Agent is Nour's own product/i);
 });

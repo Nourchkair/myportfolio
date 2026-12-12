@@ -33,7 +33,8 @@ const RELATED_JOURNEY = {
 
 export const FACT_GUARDRAILS = [
   'Customer Acquisition is a repeatable customer/sales acquisition project. It is never mergers and acquisitions (M&A).',
-  'The canonical expansion of B.R.A.I.N. is "Because Remembering Anything Is Nightmarish."',
+  'The canonical expansion of B.R.A.I.N. is "Because Remembering Anything Is Nightmarish." B.R.A.I.N. is a company knowledge assistant that answers employee questions from internal documents, SOPs and playbooks within access boundaries; it is not Nour\'s personal notes or the portfolio\'s own memory.',
+  'Safiy-Agent is Nour\'s own product, built independently. It is never a fork, derivative, wrapper, port or implementation of an open-source project.',
   'In French, a contractor is a "sous-traitant" (plural "sous-traitants"), not an "entrepreneur" in Dispatch workflows.',
   'Statements about Nour\'s contribution describe Nour\'s individual work. Statements about what a system can do describe the broader product/team capability.'
 ].join(' ');
