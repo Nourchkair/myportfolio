@@ -48,10 +48,10 @@ for (const project of PROJECTS) {
     id: `${project.id}:identity`,
     type: 'project',
     title: `${project.title} — ${project.project}`,
-    text: [project.title, project.project, project.category, project.description, ...project.capabilities].join(' '),
+    text: [project.title, project.subtitle, project.project, project.category, project.description, ...project.capabilities].filter(Boolean).join(' '),
     route: `/projects/${project.id}`,
     tags: baseTags,
-    keywords: [project.title, project.project, project.id, ...(projectFrench[project.id] || [])]
+    keywords: [project.title, project.subtitle, project.project, project.id, ...(projectFrench[project.id] || [])].filter(Boolean)
   });
   add({
     id: `${project.id}:what`,

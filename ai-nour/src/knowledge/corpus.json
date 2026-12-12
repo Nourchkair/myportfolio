@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-12T19:40:45.892Z",
+  "generatedAt": "2026-12-12T19:47:24.379Z",
   "source": "src/data/{projects,journey,profile,site}.js",
   "version": 1,
-  "contentHash": "d69a3bbe48a700f7",
+  "contentHash": "3d29e26dc1e99b48",
   "chunks": [
     {
       "id": "acquisition:identity",
@@ -1038,7 +1038,7 @@
       "id": "knowledge:identity",
       "type": "project",
       "title": "B.R.A.I.N. — Knowledge Systems",
-      "text": "B.R.A.I.N. Knowledge Systems AI Solutions A company knowledge assistant that answers employee questions from internal documents, SOPs and playbooks, within the access boundaries that apply to them. Knowledge Management Retrieval-Augmented Generation (RAG) Enterprise AI Adoption",
+      "text": "B.R.A.I.N. Because Remembering Anything Is Nightmarish Knowledge Systems AI Solutions A company knowledge assistant that answers employee questions from internal documents, SOPs and playbooks. Knowledge Management Retrieval-Augmented Generation (RAG) Enterprise AI Adoption",
       "route": "/projects/knowledge",
       "tags": [
         "knowledge",
@@ -1055,6 +1055,7 @@
       ],
       "keywords": [
         "B.R.A.I.N.",
+        "Because Remembering Anything Is Nightmarish",
         "Knowledge Systems",
         "knowledge",
         "brain",
@@ -1068,7 +1069,7 @@
       "id": "knowledge:what",
       "type": "project",
       "title": "B.R.A.I.N. — what it is",
-      "text": "B.R.A.I.N. answers employee questions from internal documents, SOPs and playbooks, within the access boundaries that apply to them. It combines an operating library of procedures, policies, playbooks and organizational memory with an assistant that retrieves the relevant material and answers in company-specific terms. The access boundary is part of the design: the assistant answers from the documents the employee is allowed to use, not from a generic model’s memory.",
+      "text": "B.R.A.I.N. (Because Remembering Anything Is Nightmarish) is a company knowledge assistant that answers employee questions from internal documents, SOPs and playbooks, within the access boundaries that apply to them. It combines an operating library of procedures, policies, playbooks and organizational memory with an assistant that retrieves the relevant material and answers in company-specific terms. The access boundary is part of the design: the assistant answers from the documents the employee is allowed to use, not from a generic model’s memory.",
       "route": "/projects/knowledge",
       "tags": [
         "project",

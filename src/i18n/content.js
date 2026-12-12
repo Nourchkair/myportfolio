@@ -1,4 +1,4 @@
-import { PROJECTS as EN_PROJECTS } from '../data/projects.js?v=14';
+import { PROJECTS as EN_PROJECTS } from '../data/projects.js?v=15';
 import { PROFESSIONAL_CHAPTERS as EN_CHAPTERS, PROFESSIONAL_INTRO as EN_JOURNEY_INTRO, PROFESSIONAL_NOTE as EN_JOURNEY_NOTE, PROFESSIONAL_TAGLINE as EN_JOURNEY_TAGLINE } from '../data/journey.js?v=4';
 
 const PROJECTS_FR = {
@@ -104,7 +104,7 @@ const PROJECTS_FR = {
       intro: 'Une demande client passe par l’attribution, l’engagement du sous-traitant et l’acceptation du devis par le client avant que les opérations consignent la réservation. L’offre des sous-traitants alimente l’attribution.',
       nodes: [
         { title: 'Demande du client', visible: 'Soumettre le besoin de service.', explanation: 'Les clients soumettent une demande de service décrivant le travail, l’emplacement et les préférences. Cela crée un point de départ structuré pour l’entreprise, plutôt que des messages ou des appels dispersés.' },
-        { title: 'Attribuer l’offre', visible: 'Trouver un sous-traitant prêt à recevoir le mandat.', explanation: 'H2Ops valide la demande, vérifie la couverture du service et repère un sous-traitant prêt à recevoir le travail. Le sous-traitant reçoit les renseignements de base nécessaires pour décider s’il accepte le mandat.' },
+        { title: 'Jumeler l’offre et la demande', visible: 'Trouver un sous-traitant prêt à recevoir le mandat.', explanation: 'H2Ops valide la demande, vérifie la couverture du service et repère un sous-traitant prêt à recevoir le travail. Le sous-traitant reçoit les renseignements de base nécessaires pour décider s’il accepte le mandat.' },
         { title: 'Le sous-traitant accepte le mandat', visible: 'Examiner les renseignements de base et s’engager.', explanation: 'Le sous-traitant examine les renseignements de base et accepte le mandat. Il s’engage à réaliser le travail avant que les détails commerciaux soient finalisés.' },
         { title: 'Devis et disponibilité', visible: 'Transmettre le prix, la portée et l’horaire.', explanation: 'Le sous-traitant transmet le devis, le prix, la portée et les disponibilités au client. Le devis transforme le mandat accepté en une offre commerciale claire.' },
         { title: 'Le client accepte le devis', visible: 'Approuver le devis et confirmer.', explanation: 'Le client examine le devis et l’accepte. La réservation est confirmée dès que le client accepte.' },
@@ -186,12 +186,12 @@ const PROJECTS_FR = {
     title: 'B.R.A.I.N.',
     subtitle: 'Because Remembering Anything Is Nightmarish',
     category: 'Solutions d’IA',
-    description: 'Un assistant de connaissances d’entreprise qui répond aux questions des employés à partir des documents internes, des procédures et des guides de travail, dans les limites d’accès qui s’appliquent.',
+    description: 'Un assistant de connaissances d’entreprise qui répond aux questions des employés à partir des documents internes, des procédures et des guides de travail.',
     capabilities: ['Gestion des connaissances', 'Génération augmentée par récupération (RAG)', 'Adoption de l’IA en entreprise'],
     coverAlt: 'Illustration d’une bibliothèque de procédures reliée à un assistant de recherche et à des sources documentaires.',
     overview: {
       whatItIs: [
-        'B.R.A.I.N. répond aux questions des employés à partir des documents internes, des procédures et des guides de travail, dans les limites d’accès qui s’appliquent.',
+        'B.R.A.I.N. (Because Remembering Anything Is Nightmarish) est un assistant de connaissances d’entreprise qui répond aux questions des employés à partir des documents internes, des procédures et des guides de travail, dans les limites d’accès qui s’appliquent.',
         'Il combine une bibliothèque opérationnelle de procédures, de politiques, de guides et de mémoire organisationnelle avec un assistant qui récupère les documents pertinents et répond dans les termes de l’entreprise.',
         'La limite d’accès fait partie de la conception : l’assistant répond à partir des documents que l’employé est autorisé à consulter, et non à partir de la mémoire générale d’un modèle.'
       ],

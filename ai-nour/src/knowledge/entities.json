@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T19:40:45.889Z",
+  "generatedAt": "2026-12-12T19:47:24.376Z",
   "sections": [
     "home",
     "me",
@@ -120,5 +120,5 @@
       "route": "/journey/direction"
     }
   ],
-  "contentHash": "d69a3bbe48a700f7"
+  "contentHash": "3d29e26dc1e99b48"
 }

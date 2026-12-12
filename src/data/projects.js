@@ -651,7 +651,7 @@ export const PROJECTS = [
     "subtitle": "Because Remembering Anything Is Nightmarish",
     "project": "Knowledge Systems",
     "category": "AI Solutions",
-    "description": "A company knowledge assistant that answers employee questions from internal documents, SOPs and playbooks, within the access boundaries that apply to them.",
+    "description": "A company knowledge assistant that answers employee questions from internal documents, SOPs and playbooks.",
     "capabilities": [
       "Knowledge Management",
       "Retrieval-Augmented Generation (RAG)",
@@ -661,7 +661,7 @@ export const PROJECTS = [
     "coverAlt": "Obsidian-style knowledge graph showing linked notes, tags and source topics on a dark canvas.",
     "overview": {
       "whatItIs": [
-        "B.R.A.I.N. answers employee questions from internal documents, SOPs and playbooks, within the access boundaries that apply to them.",
+        "B.R.A.I.N. (Because Remembering Anything Is Nightmarish) is a company knowledge assistant that answers employee questions from internal documents, SOPs and playbooks, within the access boundaries that apply to them.",
         "It combines an operating library of procedures, policies, playbooks and organizational memory with an assistant that retrieves the relevant material and answers in company-specific terms.",
         "The access boundary is part of the design: the assistant answers from the documents the employee is allowed to use, not from a generic model’s memory."
       ],
