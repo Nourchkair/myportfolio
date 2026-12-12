@@ -649,9 +649,9 @@ export const PROJECTS = [
     "num": "04",
     "title": "B.R.A.I.N.",
     "subtitle": "Because Remembering Anything Is Nightmarish",
-    "project": "H2Ops Brain",
+    "project": "Knowledge Systems",
     "category": "AI Solutions",
-    "description": "A company knowledge assistant that answers employee questions from internal documents, SOPs and playbooks.",
+    "description": "A company knowledge assistant that answers employee questions from internal documents, SOPs and playbooks, within the access boundaries that apply to them.",
     "capabilities": [
       "Knowledge Management",
       "Retrieval-Augmented Generation (RAG)",
@@ -661,34 +661,36 @@ export const PROJECTS = [
     "coverAlt": "Obsidian-style knowledge graph showing linked notes, tags and source topics on a dark canvas.",
     "overview": {
       "whatItIs": [
-        "B.R.A.I.N. — Because Remembering Anything Is Nightmarish — is a company knowledge assistant that answers employee questions from internal documents, SOPs and playbooks.",
-        "It organizes standard operating procedures, business documentation and organizational memory into a structure the assistant can retrieve from, within document-access boundaries.",
-        "The goal is to make company knowledge easier to find, apply and preserve."
+        "B.R.A.I.N. answers employee questions from internal documents, SOPs and playbooks, within the access boundaries that apply to them.",
+        "It combines an operating library of procedures, policies, playbooks and organizational memory with an assistant that retrieves the relevant material and answers in company-specific terms.",
+        "The access boundary is part of the design: the assistant answers from the documents the employee is allowed to use, not from a generic model’s memory."
       ],
       "challenges": [
-        "Business knowledge scattered across multiple documents and platforms.",
-        "Employees spending excessive time searching for information.",
-        "Repeated questions consuming management time.",
-        "Inconsistent execution of business procedures.",
-        "Loss of institutional knowledge when employees leave.",
-        "Time-consuming employee onboarding.",
-        "Generic AI assistants lacking company-specific context."
+        "Business knowledge is scattered across multiple documents and platforms.",
+        "Employees spend too much time searching for information.",
+        "Repeated questions consume management time.",
+        "Procedures are applied inconsistently.",
+        "Institutional knowledge leaves when employees leave.",
+        "Employee onboarding takes too long.",
+        "Generic AI assistants lack company-specific context.",
+        "Centralizing knowledge can blur who is allowed to see what."
       ],
       "value": [
         "Centralized organizational intelligence.",
         "Faster access to relevant business information.",
         "More consistent execution of company procedures.",
-        "Reduced dependence on individual employees’ knowledge.",
+        "Less dependence on individual employees’ knowledge.",
         "More efficient employee training and onboarding.",
         "Company-specific AI assistance.",
-        "Better preservation of institutional knowledge."
+        "Better preservation of institutional knowledge.",
+        "Answers that respect document-access boundaries."
       ],
       "contribution": {
-        "lead": "I worked across the knowledge structure and the assistant experience, from defining how guidance was organized to building onboarding, chat, playbooks and organizational memory.",
+        "lead": "I defined the operating-library structure and document-access boundaries, then built the assistant’s onboarding, chat and organization-scoped retrieval, along with playbooks and organizational memory.",
         "blocks": [
           {
             "label": "Problem",
-            "text": "Knowledge was scattered across documents and platforms, slowing onboarding and making routine answers depend on whoever was available."
+            "text": "Knowledge was scattered across documents and platforms, slowing onboarding and making routine answers depend on whoever was available. A generic assistant could not respect company-specific access boundaries."
           },
           {
             "label": "What I did",
@@ -705,157 +707,110 @@ export const PROJECTS = [
     "flow": {
       "eyebrow": "B.R.A.I.N. / Business process",
       "title": "How B.R.A.I.N. works",
-      "intro": "Organizational knowledge is captured, organized and maintained so the AI assistant can retrieve relevant context and support informed decisions. The library and retrieval prototype are complementary.",
+      "intro": "Knowledge is captured and organized in an operating library, then retrieved when an employee asks a question. The assistant answers from company sources within the applicable access boundaries, and the answer supports a decision or action.",
       "nodes": [
         {
-          "id": "documentation",
+          "id": "capture",
           "num": "01",
-          "title": "Business documentation",
-          "visible": "Capture how the business operates.",
-          "icon": "clipboard",
-          "x": 60,
-          "y": 50,
-          "explanation": "Collect standard operating procedures, company policies, sales playbooks and operational guidelines. Transform scattered business documentation into a structured organizational resource."
-        },
-        {
-          "id": "memory",
-          "num": "02",
-          "title": "Organizational memory",
-          "visible": "Preserve business knowledge and experience.",
+          "title": "Capture knowledge",
+          "visible": "Collect how the business operates.",
           "icon": "book",
           "x": 60,
-          "y": 300,
-          "explanation": "Document important decisions, established practices, business strategies and lessons learned. Preserve valuable institutional knowledge so that it does not remain exclusively with individual employees or managers."
+          "y": 180,
+          "explanation": "Collect standard operating procedures, company policies, sales playbooks, important decisions and operational lessons. Turn scattered documents and institutional memory into a structured source."
         },
         {
           "id": "organize",
-          "num": "03",
-          "title": "Organize business knowledge",
-          "visible": "Create a structured knowledge library.",
+          "num": "02",
+          "title": "Organize & maintain",
+          "visible": "Create a usable library.",
           "icon": "layers",
           "x": 330,
-          "y": 175,
-          "tone": "focus",
-          "explanation": "Organize business information into relevant categories, departments, procedures and playbooks. Establish a consistent structure that makes information easier to maintain, locate and understand."
+          "y": 180,
+          "explanation": "Organize knowledge by category, department, procedure and playbook. Keep it current as the business changes, and distinguish active practices from outdated information."
         },
         {
-          "id": "maintain",
-          "num": "04",
-          "title": "Maintain & update knowledge",
-          "visible": "Keep organizational information relevant.",
-          "icon": "repeat",
+          "id": "ask",
+          "num": "03",
+          "title": "Ask a question",
+          "visible": "Use natural language.",
+          "icon": "search",
           "x": 600,
-          "y": 175,
-          "explanation": "Track changes to business documentation and maintain updated procedures as the organization evolves. Help distinguish established operating practices from outdated information."
-        },
-        {
-          "id": "question",
-          "num": "05",
-          "title": "Employee question",
-          "visible": "Ask questions in natural language.",
-          "icon": "message",
-          "x": 60,
-          "y": 480,
-          "explanation": "Allow employees to ask questions about company procedures, responsibilities, sales practices or operational requirements without manually searching through multiple documents."
+          "y": 180,
+          "explanation": "An employee asks a question about a procedure, responsibility, sales practice or operational requirement. They do not need to know which document contains the answer."
         },
         {
           "id": "retrieve",
-          "num": "06",
-          "title": "Retrieve relevant knowledge",
-          "visible": "Find the information that matters.",
-          "icon": "search",
-          "x": 330,
-          "y": 480,
-          "explanation": "Identify relevant passages within the assistant’s available knowledge sources based on the employee’s question. Retrieval-augmented generation helps provide company-specific context rather than relying exclusively on a general AI model’s knowledge."
-        },
-        {
-          "id": "assistant",
-          "num": "07",
-          "title": "AI-powered business assistance",
-          "visible": "Provide contextual business guidance.",
+          "num": "04",
+          "title": "Retrieve & answer",
+          "visible": "Ground the answer in company sources.",
           "icon": "spark",
-          "x": 600,
-          "y": 480,
-          "tone": "focus",
-          "explanation": "Generate responses grounded in retrieved organizational information, within the appropriate organizational access boundaries. Help employees understand procedures, locate relevant guidance and navigate business processes."
+          "x": 870,
+          "y": 180,
+          "explanation": "Find the relevant passages in the available company sources and generate an answer grounded in them. Apply the organization and document-access boundaries that apply to the employee."
         },
         {
-          "id": "decisions",
-          "num": "08",
-          "title": "Informed decisions & execution",
-          "visible": "Turn knowledge into practical action.",
+          "id": "act",
+          "num": "05",
+          "title": "Act with context",
+          "visible": "Turn knowledge into a decision or action.",
           "icon": "check",
-          "x": 870,
-          "y": 480,
-          "explanation": "Help employees make better-informed decisions, follow established procedures and complete routine tasks with greater independence. The objective is to improve organizational consistency while reducing dependence on management for routine guidance."
+          "x": 1140,
+          "y": 180,
+          "explanation": "Use the answer to follow a procedure, make a decision or complete a task with more independence. The goal is consistency without making every routine question depend on management."
         }
       ],
       "connections": [
         {
-          "from": "documentation",
+          "from": "capture",
           "to": "organize",
-          "kind": "knowledge"
-        },
-        {
-          "from": "memory",
-          "to": "organize",
-          "kind": "knowledge"
+          "kind": "main"
         },
         {
           "from": "organize",
-          "to": "maintain",
-          "kind": "knowledge"
+          "to": "ask",
+          "kind": "main"
         },
         {
-          "from": "organize",
+          "from": "ask",
           "to": "retrieve",
-          "kind": "conceptual",
-          "path": "M435 325 V480"
-        },
-        {
-          "from": "question",
-          "to": "retrieve",
-          "kind": "assistance"
+          "kind": "main"
         },
         {
           "from": "retrieve",
-          "to": "assistant",
-          "kind": "assistance"
-        },
-        {
-          "from": "assistant",
-          "to": "decisions",
-          "kind": "assistance"
+          "to": "act",
+          "kind": "main"
         }
       ],
       "canvas": {
-        "width": 1140,
-        "height": 720
+        "width": 1400,
+        "height": 520
       },
       "labels": [
         {
-          "text": "Knowledge management",
+          "text": "Knowledge library",
           "x": 165,
-          "y": 36,
+          "y": 86,
           "kind": "knowledge"
         },
         {
-          "text": "AI assistance",
-          "x": 165,
-          "y": 466,
+          "text": "Assistant experience",
+          "x": 810,
+          "y": 86,
           "kind": "assistance"
-        },
-        {
-          "text": "Conceptual knowledge link",
-          "x": 435,
-          "y": 420,
-          "kind": "conceptual"
         }
       ],
+      "spine": {
+        "from": "capture",
+        "to": "act",
+        "label": "Access boundaries apply to every answer",
+        "labelX": 600,
+        "labelY": 430
+      },
       "hint": "Scroll in any direction · Hover or focus a step",
-      "viewportLabel": "B.R.A.I.N. horizontal business knowledge flow",
-      "scopeNote": "Business process view · The knowledge library and retrieval assistant are complementary; no automatic synchronization is verified.",
-      "start": "organize"
+      "viewportLabel": "B.R.A.I.N. horizontal knowledge flow",
+      "scopeNote": "Business process view · The knowledge library and assistant are complementary; no automatic synchronization is verified.",
+      "start": "capture"
     }
   },
   {

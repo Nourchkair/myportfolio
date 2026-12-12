@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T17:51:17.976Z",
+  "generatedAt": "2026-12-12T19:20:38.366Z",
   "sections": [
     "home",
     "me",
@@ -58,17 +58,14 @@
     {
       "id": "knowledge",
       "title": "B.R.A.I.N.",
-      "project": "H2Ops Brain",
+      "project": "Knowledge Systems",
       "route": "/projects/knowledge",
       "flowNodes": [
-        "documentation",
-        "memory",
+        "capture",
         "organize",
-        "maintain",
-        "question",
+        "ask",
         "retrieve",
-        "assistant",
-        "decisions"
+        "act"
       ]
     },
     {
@@ -126,5 +123,5 @@
       "route": "/journey/direction"
     }
   ],
-  "contentHash": "e327a3eaf1896abc"
+  "contentHash": "fb63f233172d8b9b"
 }

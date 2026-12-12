@@ -17,7 +17,7 @@
   { "q": "How does Dispatch match customers and contractors?", "expected": ["h2ops:flow:match", "h2ops:flow:coverage"] },
   { "q": "What is the exception path in Dispatch?", "expected": ["h2ops:flow:operations"] },
   { "q": "How does AI Customer Communications assess needs?", "expected": ["communications:flow:understand", "communications:flow:inquiries"] },
-  { "q": "What is the knowledge library process?", "expected": ["knowledge:flow:organize", "knowledge:flow:maintain", "knowledge:flow:intro"] },
+  { "q": "What is the knowledge library process?", "expected": ["knowledge:flow:capture", "knowledge:flow:organize", "knowledge:flow:intro"] },
   { "q": "How does Safiy capture conversations?", "expected": ["safiy:flow:capture", "safiy:flow:intro"] },
   { "q": "What did Nour do at Browns?", "expected": ["journey:commercial", "journey:commercial:role:Browns"] },
   { "q": "What did Nour learn in retail?", "expected": ["journey:entry"] },

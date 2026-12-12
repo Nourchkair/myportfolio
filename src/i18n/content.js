@@ -1,4 +1,4 @@
-import { PROJECTS as EN_PROJECTS } from '../data/projects.js?v=11';
+import { PROJECTS as EN_PROJECTS } from '../data/projects.js?v=12';
 import { PROFESSIONAL_CHAPTERS as EN_CHAPTERS, PROFESSIONAL_INTRO as EN_JOURNEY_INTRO, PROFESSIONAL_NOTE as EN_JOURNEY_NOTE, PROFESSIONAL_TAGLINE as EN_JOURNEY_TAGLINE } from '../data/journey.js?v=4';
 
 const PROJECTS_FR = {
@@ -186,14 +186,14 @@ const PROJECTS_FR = {
     title: 'B.R.A.I.N.',
     subtitle: 'Because Remembering Anything Is Nightmarish',
     category: 'Solutions d’IA',
-    description: 'Un assistant de connaissances d’entreprise qui répond aux questions des employés à partir des documents internes, des procédures et des guides de travail.',
+    description: 'Un assistant de connaissances d’entreprise qui répond aux questions des employés à partir des documents internes, des procédures et des guides de travail, dans les limites d’accès qui s’appliquent.',
     capabilities: ['Gestion des connaissances', 'Génération augmentée par récupération (RAG)', 'Adoption de l’IA en entreprise'],
     coverAlt: 'Illustration d’une bibliothèque de procédures reliée à un assistant de recherche et à des sources documentaires.',
     overview: {
       whatItIs: [
-        'B.R.A.I.N. — Because Remembering Anything Is Nightmarish — est un assistant de connaissances d’entreprise qui répond aux questions des employés à partir des documents internes, des procédures et des guides de travail.',
-        'Il organise les procédures opérationnelles normalisées, la documentation et la mémoire organisationnelle dans une structure que l’assistant peut consulter, dans le respect des limites d’accès aux documents.',
-        'L’objectif est de rendre les connaissances de l’entreprise plus faciles à trouver, à appliquer et à préserver.'
+        'B.R.A.I.N. répond aux questions des employés à partir des documents internes, des procédures et des guides de travail, dans les limites d’accès qui s’appliquent.',
+        'Il combine une bibliothèque opérationnelle de procédures, de politiques, de guides et de mémoire organisationnelle avec un assistant qui récupère les documents pertinents et répond dans les termes de l’entreprise.',
+        'La limite d’accès fait partie de la conception : l’assistant répond à partir des documents que l’employé est autorisé à consulter, et non à partir de la mémoire générale d’un modèle.'
       ],
       challenges: [
         'Les connaissances de l’entreprise sont dispersées dans plusieurs documents et plateformes.',
@@ -202,7 +202,8 @@ const PROJECTS_FR = {
         'Les procédures de l’entreprise sont appliquées de façon inégale.',
         'Le départ d’employés entraîne une perte de savoir institutionnel.',
         'L’intégration du personnel prend beaucoup de temps.',
-        'Les assistants d’IA génériques manquent de contexte propre à l’entreprise.'
+        'Les assistants d’IA génériques manquent de contexte propre à l’entreprise.',
+        'Centraliser les connaissances peut brouiller les règles sur qui peut voir quoi.'
       ],
       value: [
         'Une intelligence organisationnelle centralisée.',
@@ -211,13 +212,14 @@ const PROJECTS_FR = {
         'Une moindre dépendance aux connaissances détenues par certaines personnes.',
         'Une formation et une intégration du personnel plus efficaces.',
         'Une assistance par IA adaptée à l’entreprise.',
-        'Une meilleure préservation du savoir institutionnel.'
+        'Une meilleure préservation du savoir institutionnel.',
+        'Des réponses qui respectent les limites d’accès aux documents.'
       ],
       contribution: {
-        lead: 'J’ai travaillé sur la structure des connaissances et l’expérience de l’assistant, de l’organisation des conseils à la création de l’intégration, du clavardage, des guides de travail et de la mémoire organisationnelle.',
+        lead: 'J’ai défini la structure de la bibliothèque opérationnelle et les limites d’accès aux documents, puis développé l’intégration, le clavardage et la récupération limitée à l’organisation, ainsi que les guides de travail et la mémoire organisationnelle.',
         blocks: [
-          { label: 'Problème', text: 'Les connaissances étaient dispersées dans des documents et des plateformes, ce qui ralentissait l’intégration et rendait les réponses courantes dépendantes des personnes disponibles.' },
-          { label: 'Mon rôle', text: 'J’ai défini la structure de la bibliothèque opérationnelle et les règles d’accès aux documents de procédures, de décisions et de guides de travail. J’ai mis en œuvre l’intégration et le clavardage de l’assistant, y compris le parcours limité à l’organisation qui récupérait les documents et la mémoire disponibles, puis ajouté les fonctions de guides et de mémoire organisationnelle.' },
+          { label: 'Problème', text: 'Les connaissances étaient dispersées dans des documents et des plateformes, ce qui ralentissait l’intégration et rendait les réponses courantes dépendantes des personnes disponibles. Un assistant générique ne pouvait pas respecter les limites d’accès propres à l’entreprise.' },
+          { label: 'Mon rôle', text: 'J’ai défini la structure de la bibliothèque opérationnelle et les limites d’accès aux documents de procédures, de décisions et de guides de travail. J’ai mis en œuvre l’intégration et le clavardage de l’assistant, y compris le parcours limité à l’organisation qui récupérait les documents et la mémoire disponibles, puis ajouté les fonctions de guides et de mémoire organisationnelle.' },
           { label: 'Portée', text: 'La bibliothèque opérationnelle et le prototype de récupération sont restés des systèmes distincts; j’ai contribué à leur structure de connaissances et à l’expérience de l’assistant.' }
         ]
       },
@@ -226,21 +228,19 @@ const PROJECTS_FR = {
     flow: {
       eyebrow: 'B.R.A.I.N. / Processus d’affaires',
       title: 'Fonctionnement de B.R.A.I.N.',
-      intro: 'Les connaissances organisationnelles sont recueillies, organisées et tenues à jour afin que l’assistant IA puisse retrouver le contexte pertinent et éclairer les décisions. La bibliothèque et le prototype de récupération sont complémentaires.',
+      intro: 'Les connaissances sont recueillies et organisées dans une bibliothèque opérationnelle, puis récupérées lorsqu’un employé pose une question. L’assistant répond à partir des sources de l’entreprise, dans les limites d’accès applicables, et la réponse soutient une décision ou une action.',
       nodes: [
-        { title: 'Documentation de l’entreprise', visible: 'Consigner le fonctionnement de l’entreprise.', explanation: 'Recueillir les procédures opérationnelles normalisées, les politiques, les guides de vente et les directives opérationnelles. Transformer la documentation dispersée en une ressource organisationnelle structurée.' },
-        { title: 'Mémoire organisationnelle', visible: 'Préserver le savoir et l’expérience de l’entreprise.', explanation: 'Consigner les décisions importantes, les pratiques établies, les stratégies et les leçons apprises. Préserver le précieux savoir institutionnel afin qu’il ne reste pas uniquement dans la mémoire de certains employés ou gestionnaires.' },
-        { title: 'Organiser les connaissances', visible: 'Créer une bibliothèque structurée.', explanation: 'Organiser les renseignements de l’entreprise par catégories, services, procédures et guides pertinents. Établir une structure cohérente qui facilite la mise à jour, la recherche et la compréhension de l’information.' },
-        { title: 'Tenir les connaissances à jour', visible: 'Garder les renseignements pertinents.', explanation: 'Suivre les changements apportés à la documentation et actualiser les procédures au fil de l’évolution de l’organisation. Distinguer les pratiques en vigueur des renseignements périmés.' },
-        { title: 'Questions des employés', visible: 'Poser des questions en langage naturel.', explanation: 'Permettre aux employés de poser des questions sur les procédures, les responsabilités, les pratiques de vente ou les exigences opérationnelles sans devoir chercher manuellement dans plusieurs documents.' },
-        { title: 'Retrouver les connaissances pertinentes', visible: 'Trouver les renseignements utiles.', explanation: 'Repérer dans les sources accessibles à l’assistant les passages pertinents à la question de l’employé. La génération augmentée par récupération fournit un contexte propre à l’entreprise au lieu de s’appuyer uniquement sur les connaissances générales d’un modèle d’IA.' },
-        { title: 'Assistance d’affaires par IA', visible: 'Fournir des conseils adaptés au contexte.', explanation: 'Générer des réponses fondées sur les renseignements organisationnels récupérés, dans les limites d’accès appropriées. Aider les employés à comprendre les procédures, à trouver des conseils utiles et à suivre les processus de l’entreprise.' },
-        { title: 'Décisions éclairées et mise en œuvre', visible: 'Transformer les connaissances en actions concrètes.', explanation: 'Aider les employés à prendre des décisions mieux éclairées, à suivre les procédures établies et à réaliser les tâches courantes avec plus d’autonomie. L’objectif est d’améliorer la cohérence organisationnelle et de réduire le recours à la direction pour les conseils courants.' }
+        { title: 'Recueillir les connaissances', visible: 'Consigner le fonctionnement de l’entreprise.', explanation: 'Recueillir les procédures opérationnelles normalisées, les politiques, les guides de vente, les décisions importantes et les leçons opérationnelles. Transformer les documents dispersés et la mémoire institutionnelle en une source structurée.' },
+        { title: 'Organiser et tenir à jour', visible: 'Créer une bibliothèque utilisable.', explanation: 'Organiser les connaissances par catégorie, service, procédure et guide de travail. Les tenir à jour au fil de l’évolution de l’entreprise et distinguer les pratiques en vigueur des renseignements périmés.' },
+        { title: 'Poser une question', visible: 'Utiliser le langage naturel.', explanation: 'Un employé pose une question sur une procédure, une responsabilité, une pratique de vente ou une exigence opérationnelle. Il n’a pas besoin de savoir quel document contient la réponse.' },
+        { title: 'Récupérer et répondre', visible: 'Fonder la réponse sur les sources de l’entreprise.', explanation: 'Repérer les passages pertinents dans les sources accessibles de l’entreprise et générer une réponse fondée sur eux. Appliquer les limites d’accès à l’organisation et aux documents qui s’appliquent à l’employé.' },
+        { title: 'Agir avec le contexte', visible: 'Transformer les connaissances en décision ou en action.', explanation: 'Utiliser la réponse pour suivre une procédure, prendre une décision ou réaliser une tâche avec plus d’autonomie. L’objectif est la cohérence sans faire dépendre chaque question courante de la direction.' }
       ],
-      labels: [{ text: 'Gestion des connaissances' }, { text: 'Assistance par IA' }, { text: 'Lien conceptuel entre les connaissances' }],
+      labels: [{ text: 'Bibliothèque de connaissances' }, { text: 'Expérience de l’assistant' }],
+      spine: { label: 'Les limites d’accès s’appliquent à chaque réponse' },
       hint: 'Faites défiler dans toutes les directions · Survolez une étape ou sélectionnez-la au clavier',
-      viewportLabel: 'Processus horizontal de gestion des connaissances d’entreprise',
-      scopeNote: 'Vue du processus d’affaires · La bibliothèque de connaissances et l’assistant de récupération sont complémentaires; aucune synchronisation automatique n’est vérifiée.'
+      viewportLabel: 'Processus horizontal de connaissances de B.R.A.I.N.',
+      scopeNote: 'Vue du processus d’affaires · La bibliothèque de connaissances et l’assistant sont complémentaires; aucune synchronisation automatique n’est vérifiée.'
     }
   },
   safiy: {

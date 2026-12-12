@@ -1,6 +1,6 @@
-import { localizedProjects, localizedJourney } from '../i18n/content.js?v=13';
+import { localizedProjects, localizedJourney } from '../i18n/content.js?v=14';
 import { getSiteLocale, siteText as t } from '../i18n/site-locale.js?v=7';
-import { projectEvidenceFor } from '../data/project-evidence.js?v=4';
+import { projectEvidenceFor } from '../data/project-evidence.js?v=5';
 import {
   PROFILE_POSITIONING, PROFILE_POSITIONING_FR,
   PROFILE_PROOF, PROFILE_PROOF_FR,
@@ -9,11 +9,11 @@ import {
   SELECTED_WORK_TITLE, SELECTED_WORK_TITLE_FR, SELECTED_WORK_DESCRIPTION,
   SELECTED_WORK_DESCRIPTION_FR
 } from '../data/profile.js?v=6';
-import { parseRoute, normalizePath } from './routes.js?v=8';
+import { parseRoute, normalizePath } from './routes.js?v=9';
 import { createStore, initialState } from './store.js';
-import { installCommandApi } from './commands.js?v=8';
-import { createPresentationController } from './presentation.js?v=44';
-import { renderNupaCaseStudy, renderProfessionalQuickView } from './visitor-experience.js?v=7';
+import { installCommandApi } from './commands.js?v=9';
+import { createPresentationController } from './presentation.js?v=45';
+import { renderNupaCaseStudy, renderProfessionalQuickView } from './visitor-experience.js?v=8';
 
 const SITE_LOCALE=getSiteLocale();
 const PROJECTS=localizedProjects(SITE_LOCALE);

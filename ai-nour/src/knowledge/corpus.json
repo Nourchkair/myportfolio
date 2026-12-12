@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-12T17:51:17.979Z",
+  "generatedAt": "2026-12-12T19:20:38.370Z",
   "source": "src/data/{projects,journey,profile,site}.js",
   "version": 1,
-  "contentHash": "e327a3eaf1896abc",
+  "contentHash": "fb63f233172d8b9b",
   "chunks": [
     {
       "id": "acquisition:identity",
@@ -1037,12 +1037,12 @@
     {
       "id": "knowledge:identity",
       "type": "project",
-      "title": "B.R.A.I.N. — H2Ops Brain",
-      "text": "B.R.A.I.N. H2Ops Brain AI Solutions A company knowledge assistant that answers employee questions from internal documents, SOPs and playbooks. Knowledge Management Retrieval-Augmented Generation (RAG) Enterprise AI Adoption",
+      "title": "B.R.A.I.N. — Knowledge Systems",
+      "text": "B.R.A.I.N. Knowledge Systems AI Solutions A company knowledge assistant that answers employee questions from internal documents, SOPs and playbooks, within the access boundaries that apply to them. Knowledge Management Retrieval-Augmented Generation (RAG) Enterprise AI Adoption",
       "route": "/projects/knowledge",
       "tags": [
         "knowledge",
-        "H2Ops Brain",
+        "Knowledge Systems",
         "AI Solutions",
         "Knowledge Management",
         "Retrieval-Augmented Generation (RAG)",
@@ -1055,7 +1055,7 @@
       ],
       "keywords": [
         "B.R.A.I.N.",
-        "H2Ops Brain",
+        "Knowledge Systems",
         "knowledge",
         "brain",
         "connaissances",
@@ -1068,7 +1068,7 @@
       "id": "knowledge:what",
       "type": "project",
       "title": "B.R.A.I.N. — what it is",
-      "text": "B.R.A.I.N. — Because Remembering Anything Is Nightmarish — is a company knowledge assistant that answers employee questions from internal documents, SOPs and playbooks. It organizes standard operating procedures, business documentation and organizational memory into a structure the assistant can retrieve from, within document-access boundaries. The goal is to make company knowledge easier to find, apply and preserve.",
+      "text": "B.R.A.I.N. answers employee questions from internal documents, SOPs and playbooks, within the access boundaries that apply to them. It combines an operating library of procedures, policies, playbooks and organizational memory with an assistant that retrieves the relevant material and answers in company-specific terms. The access boundary is part of the design: the assistant answers from the documents the employee is allowed to use, not from a generic model’s memory.",
       "route": "/projects/knowledge",
       "tags": [
         "project",
@@ -1087,7 +1087,7 @@
       "id": "knowledge:challenges",
       "type": "project",
       "title": "B.R.A.I.N. — challenges",
-      "text": "Business knowledge scattered across multiple documents and platforms. Employees spending excessive time searching for information. Repeated questions consuming management time. Inconsistent execution of business procedures. Loss of institutional knowledge when employees leave. Time-consuming employee onboarding. Generic AI assistants lacking company-specific context.",
+      "text": "Business knowledge is scattered across multiple documents and platforms. Employees spend too much time searching for information. Repeated questions consume management time. Procedures are applied inconsistently. Institutional knowledge leaves when employees leave. Employee onboarding takes too long. Generic AI assistants lack company-specific context. Centralizing knowledge can blur who is allowed to see what.",
       "route": "/projects/knowledge",
       "tags": [
         "project",
@@ -1109,7 +1109,7 @@
       "id": "knowledge:value",
       "type": "project",
       "title": "B.R.A.I.N. — value",
-      "text": "Centralized organizational intelligence. Faster access to relevant business information. More consistent execution of company procedures. Reduced dependence on individual employees’ knowledge. More efficient employee training and onboarding. Company-specific AI assistance. Better preservation of institutional knowledge.",
+      "text": "Centralized organizational intelligence. Faster access to relevant business information. More consistent execution of company procedures. Less dependence on individual employees’ knowledge. More efficient employee training and onboarding. Company-specific AI assistance. Better preservation of institutional knowledge. Answers that respect document-access boundaries.",
       "route": "/projects/knowledge",
       "tags": [
         "project",
@@ -1131,7 +1131,7 @@
       "id": "knowledge:contribution",
       "type": "project",
       "title": "B.R.A.I.N. — contribution",
-      "text": "I worked across the knowledge structure and the assistant experience, from defining how guidance was organized to building onboarding, chat, playbooks and organizational memory. Problem: Knowledge was scattered across documents and platforms, slowing onboarding and making routine answers depend on whoever was available. What I did: Defined the operating-library structure and document-access boundaries for procedures, decisions and playbooks. Implemented the assistant’s onboarding and chat experience, including the organization-scoped path that retrieved available documents and memory, and added playbook and organizational-memory features. Scope: The operating library and retrieval prototype remained separate systems; I worked across their knowledge structure and the assistant experience.",
+      "text": "I defined the operating-library structure and document-access boundaries, then built the assistant’s onboarding, chat and organization-scoped retrieval, along with playbooks and organizational memory. Problem: Knowledge was scattered across documents and platforms, slowing onboarding and making routine answers depend on whoever was available. A generic assistant could not respect company-specific access boundaries. What I did: Defined the operating-library structure and document-access boundaries for procedures, decisions and playbooks. Implemented the assistant’s onboarding and chat experience, including the organization-scoped path that retrieved available documents and memory, and added playbook and organizational-memory features. Scope: The operating library and retrieval prototype remained separate systems; I worked across their knowledge structure and the assistant experience.",
       "route": "/projects/knowledge",
       "tags": [
         "project",
@@ -1154,7 +1154,7 @@
       "id": "knowledge:evidence",
       "type": "project",
       "title": "B.R.A.I.N. — evidence and scope",
-      "text": "Evidence note: Source-based description of the operating-library structure and the assistant experience. The library and retrieval prototype are complementary; no automatic synchronization or measured adoption result is claimed. Note sur les sources : description de la structure de la bibliothèque opérationnelle et de l’expérience de l’assistant, fondée sur les sources du portfolio. La bibliothèque et le prototype de récupération sont complémentaires; aucune synchronisation automatique ni résultat d’adoption mesuré n’est revendiqué. Evidence status: source-described. No measured outcome is claimed.",
+      "text": "Evidence note: Source-based description of the operating-library structure and the assistant experience. The library and retrieval prototype are complementary; access boundaries are part of the described design. No automatic synchronization or measured adoption result is claimed. Note sur les sources : description de la structure de la bibliothèque opérationnelle et de l’expérience de l’assistant, fondée sur les sources du portfolio. La bibliothèque et le prototype de récupération sont complémentaires; les limites d’accès font partie de la conception décrite. Aucune synchronisation automatique ni résultat d’adoption mesuré n’est revendiqué. Evidence status: source-described. No measured outcome is claimed.",
       "route": "/projects/knowledge",
       "tags": [
         "project",
@@ -1182,7 +1182,7 @@
       "id": "knowledge:flow:intro",
       "type": "flow",
       "title": "B.R.A.I.N. — process overview",
-      "text": "Organizational knowledge is captured, organized and maintained so the AI assistant can retrieve relevant context and support informed decisions. The library and retrieval prototype are complementary.",
+      "text": "Knowledge is captured and organized in an operating library, then retrieved when an employee asks a question. The assistant answers from company sources within the applicable access boundaries, and the answer supports a decision or action.",
       "route": "/projects/knowledge/flow",
       "tags": [
         "project",
@@ -1202,44 +1202,21 @@
       ]
     },
     {
-      "id": "knowledge:flow:documentation",
+      "id": "knowledge:flow:capture",
       "type": "flow",
-      "title": "B.R.A.I.N. — Business documentation",
-      "text": "Business documentation Capture how the business operates. Collect standard operating procedures, company policies, sales playbooks and operational guidelines. Transform scattered business documentation into a structured organizational resource.",
-      "route": "/projects/knowledge/flow/documentation",
+      "title": "B.R.A.I.N. — Capture knowledge",
+      "text": "Capture knowledge Collect how the business operates. Collect standard operating procedures, company policies, sales playbooks, important decisions and operational lessons. Turn scattered documents and institutional memory into a structured source.",
+      "route": "/projects/knowledge/flow/capture",
       "tags": [
         "project",
         "knowledge",
         "flow",
-        "documentation"
+        "capture"
       ],
       "keywords": [
         "etape",
         "processus",
-        "Business documentation",
-        "brain",
-        "connaissances",
-        "memoire",
-        "bibliotheque",
-        "recherche"
-      ]
-    },
-    {
-      "id": "knowledge:flow:memory",
-      "type": "flow",
-      "title": "B.R.A.I.N. — Organizational memory",
-      "text": "Organizational memory Preserve business knowledge and experience. Document important decisions, established practices, business strategies and lessons learned. Preserve valuable institutional knowledge so that it does not remain exclusively with individual employees or managers.",
-      "route": "/projects/knowledge/flow/memory",
-      "tags": [
-        "project",
-        "knowledge",
-        "flow",
-        "memory"
-      ],
-      "keywords": [
-        "etape",
-        "processus",
-        "Organizational memory",
+        "Capture knowledge",
         "brain",
         "connaissances",
         "memoire",
@@ -1250,8 +1227,8 @@
     {
       "id": "knowledge:flow:organize",
       "type": "flow",
-      "title": "B.R.A.I.N. — Organize business knowledge",
-      "text": "Organize business knowledge Create a structured knowledge library. Organize business information into relevant categories, departments, procedures and playbooks. Establish a consistent structure that makes information easier to maintain, locate and understand.",
+      "title": "B.R.A.I.N. — Organize & maintain",
+      "text": "Organize & maintain Create a usable library. Organize knowledge by category, department, procedure and playbook. Keep it current as the business changes, and distinguish active practices from outdated information.",
       "route": "/projects/knowledge/flow/organize",
       "tags": [
         "project",
@@ -1262,7 +1239,7 @@
       "keywords": [
         "etape",
         "processus",
-        "Organize business knowledge",
+        "Organize & maintain",
         "brain",
         "connaissances",
         "memoire",
@@ -1271,44 +1248,21 @@
       ]
     },
     {
-      "id": "knowledge:flow:maintain",
+      "id": "knowledge:flow:ask",
       "type": "flow",
-      "title": "B.R.A.I.N. — Maintain & update knowledge",
-      "text": "Maintain & update knowledge Keep organizational information relevant. Track changes to business documentation and maintain updated procedures as the organization evolves. Help distinguish established operating practices from outdated information.",
-      "route": "/projects/knowledge/flow/maintain",
+      "title": "B.R.A.I.N. — Ask a question",
+      "text": "Ask a question Use natural language. An employee asks a question about a procedure, responsibility, sales practice or operational requirement. They do not need to know which document contains the answer.",
+      "route": "/projects/knowledge/flow/ask",
       "tags": [
         "project",
         "knowledge",
         "flow",
-        "maintain"
+        "ask"
       ],
       "keywords": [
         "etape",
         "processus",
-        "Maintain & update knowledge",
-        "brain",
-        "connaissances",
-        "memoire",
-        "bibliotheque",
-        "recherche"
-      ]
-    },
-    {
-      "id": "knowledge:flow:question",
-      "type": "flow",
-      "title": "B.R.A.I.N. — Employee question",
-      "text": "Employee question Ask questions in natural language. Allow employees to ask questions about company procedures, responsibilities, sales practices or operational requirements without manually searching through multiple documents.",
-      "route": "/projects/knowledge/flow/question",
-      "tags": [
-        "project",
-        "knowledge",
-        "flow",
-        "question"
-      ],
-      "keywords": [
-        "etape",
-        "processus",
-        "Employee question",
+        "Ask a question",
         "brain",
         "connaissances",
         "memoire",
@@ -1319,8 +1273,8 @@
     {
       "id": "knowledge:flow:retrieve",
       "type": "flow",
-      "title": "B.R.A.I.N. — Retrieve relevant knowledge",
-      "text": "Retrieve relevant knowledge Find the information that matters. Identify relevant passages within the assistant’s available knowledge sources based on the employee’s question. Retrieval-augmented generation helps provide company-specific context rather than relying exclusively on a general AI model’s knowledge.",
+      "title": "B.R.A.I.N. — Retrieve & answer",
+      "text": "Retrieve & answer Ground the answer in company sources. Find the relevant passages in the available company sources and generate an answer grounded in them. Apply the organization and document-access boundaries that apply to the employee.",
       "route": "/projects/knowledge/flow/retrieve",
       "tags": [
         "project",
@@ -1331,7 +1285,7 @@
       "keywords": [
         "etape",
         "processus",
-        "Retrieve relevant knowledge",
+        "Retrieve & answer",
         "brain",
         "connaissances",
         "memoire",
@@ -1340,44 +1294,21 @@
       ]
     },
     {
-      "id": "knowledge:flow:assistant",
+      "id": "knowledge:flow:act",
       "type": "flow",
-      "title": "B.R.A.I.N. — AI-powered business assistance",
-      "text": "AI-powered business assistance Provide contextual business guidance. Generate responses grounded in retrieved organizational information, within the appropriate organizational access boundaries. Help employees understand procedures, locate relevant guidance and navigate business processes.",
-      "route": "/projects/knowledge/flow/assistant",
+      "title": "B.R.A.I.N. — Act with context",
+      "text": "Act with context Turn knowledge into a decision or action. Use the answer to follow a procedure, make a decision or complete a task with more independence. The goal is consistency without making every routine question depend on management.",
+      "route": "/projects/knowledge/flow/act",
       "tags": [
         "project",
         "knowledge",
         "flow",
-        "assistant"
+        "act"
       ],
       "keywords": [
         "etape",
         "processus",
-        "AI-powered business assistance",
-        "brain",
-        "connaissances",
-        "memoire",
-        "bibliotheque",
-        "recherche"
-      ]
-    },
-    {
-      "id": "knowledge:flow:decisions",
-      "type": "flow",
-      "title": "B.R.A.I.N. — Informed decisions & execution",
-      "text": "Informed decisions & execution Turn knowledge into practical action. Help employees make better-informed decisions, follow established procedures and complete routine tasks with greater independence. The objective is to improve organizational consistency while reducing dependence on management for routine guidance.",
-      "route": "/projects/knowledge/flow/decisions",
-      "tags": [
-        "project",
-        "knowledge",
-        "flow",
-        "decisions"
-      ],
-      "keywords": [
-        "etape",
-        "processus",
-        "Informed decisions & execution",
+        "Act with context",
         "brain",
         "connaissances",
         "memoire",

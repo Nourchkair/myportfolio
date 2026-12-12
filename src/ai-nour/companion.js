@@ -1,4 +1,4 @@
-import { PROJECT_BY_ID } from '../data/projects.js?v=7';
+import { PROJECT_BY_ID } from '../data/projects.js?v=8';
 import { PROFESSIONAL_CHAPTERS } from '../data/journey.js?v=4';
 import { buildContextDelta } from './context-delta.js?v=1';
 import {

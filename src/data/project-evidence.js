@@ -46,8 +46,8 @@ export const PROJECT_EVIDENCE = Object.freeze({
     artifacts: Object.freeze([]),
     sourceRefs: Object.freeze(['src/data/projects.js', 'assets/Nour_Chkair-Resume.pdf']),
     note: Object.freeze({
-      en: 'Evidence note: Source-based description of the operating-library structure and the assistant experience. The library and retrieval prototype are complementary; no automatic synchronization or measured adoption result is claimed.',
-      fr: 'Note sur les sources : description de la structure de la bibliothèque opérationnelle et de l’expérience de l’assistant, fondée sur les sources du portfolio. La bibliothèque et le prototype de récupération sont complémentaires; aucune synchronisation automatique ni résultat d’adoption mesuré n’est revendiqué.'
+      en: 'Evidence note: Source-based description of the operating-library structure and the assistant experience. The library and retrieval prototype are complementary; access boundaries are part of the described design. No automatic synchronization or measured adoption result is claimed.',
+      fr: 'Note sur les sources : description de la structure de la bibliothèque opérationnelle et de l’expérience de l’assistant, fondée sur les sources du portfolio. La bibliothèque et le prototype de récupération sont complémentaires; les limites d’accès font partie de la conception décrite. Aucune synchronisation automatique ni résultat d’adoption mesuré n’est revendiqué.'
     })
   }),
   safiy: Object.freeze({
