@@ -982,22 +982,22 @@ export const PROJECTS = [
   {
     "id": "nupa",
     "num": "06",
-    "title": "Nour OS & Nupa",
-    "project": "Nour OS",
+    "title": "Nupa",
+    "project": "Portfolio Assistant",
     "category": "Website & AI",
-    "description": "An immersive portfolio with an optional AI guide for questions, guided presentations and contact.",
+    "description": "Nour’s Unique Portfolio Assistant: an optional AI guide for questions, guided presentations and contact.",
     "capabilities": [
       "Product Design",
       "Conversational AI",
       "Full-Stack Systems"
     ],
-    "cover": "assets/cards/nupa.svg",
-    "coverAlt": "Abstract Nour OS interface with an assistant orb and portfolio, guide and contact panels.",
+    "cover": "assets/cards/nupa-assistant.svg",
+    "coverAlt": "Abstract Nupa assistant interface with an assistant orb and portfolio, guide and contact details.",
     "overview": {
       "whatItIs": [
-        "Nour OS is an immersive portfolio that stays fully browsable without an assistant. Nupa is its optional AI guide for questions, guided presentations and contact.",
-        "The site is a static, data-driven experience built with native ES modules. Nupa is a separate Cloudflare Worker with D1 storage, Gemini text and Live voice, and independently gated Google Workspace and Resend integrations.",
-        "It is deployed publicly. Voice, email, booking and connected actions remain gated by runtime configuration and authorization."
+        "Nupa — Nour’s Unique Portfolio Assistant — is the optional AI guide inside Nour’s portfolio. It answers questions, presents the work and helps visitors move from interest to contact.",
+        "The portfolio remains a static, data-driven experience built with native ES modules and works fully without Nupa. Nupa runs as a separate Cloudflare Worker with D1 storage, Gemini text and Live voice, and independently gated Google Workspace and Resend integrations.",
+        "Nupa is deployed publicly. Voice, email, booking and connected actions remain gated by runtime configuration and authorization."
       ],
       "challenges": [
         "A portfolio has to work for recruiters, clients and visitors who just want to explore.",
@@ -1006,19 +1006,19 @@ export const PROJECTS = [
         "Voice and text need one coherent conversation across devices and sessions.",
         "Contact and booking need explicit first-party confirmation before any external action.",
         "AI usage needs cost, rate and concurrency boundaries.",
-        "The site must stay fast and accessible when the assistant is unavailable."
+        "The portfolio must stay fast and accessible when Nupa is unavailable."
       ],
       "value": [
         "Independent browsing remains the default.",
         "Visitors can ask questions in text or voice and get portfolio-grounded answers.",
         "Guided presentations adapt to interests without hiding the rest of the site.",
         "Contact and booking stay explicit and auditable.",
-        "The assistant can be disabled or gated without breaking the portfolio.",
+        "Nupa can be disabled or gated without breaking the portfolio.",
         "Usage is bounded by budgets, rate limits and concurrency controls.",
-        "The public site remains usable when Nupa is unavailable."
+        "The portfolio remains usable when Nupa is unavailable."
       ],
       "contribution": {
-        "lead": "I designed and built Nour OS and Nupa end-to-end: the portfolio, the static data model, the AI assistant, the Worker, the tool and presentation layers, and the first-party contact and booking boundary.",
+        "lead": "I designed and built Nupa end-to-end: the assistant, its portfolio knowledge and retrieval, the tools and presentation layer, the Cloudflare Worker, and the first-party contact and booking boundary.",
         "blocks": [
           {
             "label": "Problem",
@@ -1026,19 +1026,19 @@ export const PROJECTS = [
           },
           {
             "label": "What I did",
-            "text": "Built the static portfolio and its data model, the Nupa text and voice assistant, the action and presentation system, portfolio knowledge retrieval, and the first-party contact and booking workflows. Added runtime controls for flags, budgets, rate limits, consent and confirmation."
+            "text": "Built Nupa as the assistant layer: text and voice conversation, portfolio knowledge retrieval, the action and presentation system, and the first-party contact and booking workflows. Added runtime controls for flags, budgets, rate limits, consent and confirmation."
           },
           {
             "label": "Scope",
-            "text": "The system is deployed on Cloudflare Pages and Workers with D1, Gemini text and Live, Google Workspace and Resend integrations. Voice and external actions depend on runtime configuration and authorization."
+            "text": "Nupa runs on Cloudflare Workers with D1, Gemini text and Live, Google Workspace and Resend integrations. Voice and external actions depend on runtime configuration and authorization."
           }
         ]
       },
       "cta": "Understand how it works"
     },
     "flow": {
-      "eyebrow": "Nour OS & Nupa / Visitor experience",
-      "title": "How Nour OS and Nupa work",
+      "eyebrow": "Nupa / Visitor experience",
+      "title": "How Nupa works",
       "intro": "The portfolio works independently. Nupa adds a text or voice guide that answers from verified portfolio knowledge, can present the work, and hands contact or booking to a first-party form.",
       "nodes": [
         {
@@ -1140,7 +1140,7 @@ export const PROJECTS = [
         "labelY": 430
       },
       "hint": "Scroll in any direction · Hover or focus a step",
-      "viewportLabel": "Nour OS and Nupa visitor flow",
+      "viewportLabel": "Nupa visitor flow",
       "scopeNote": "System view · Voice, email, booking and connected actions remain gated by runtime configuration and authorization.",
       "start": "explore"
     }

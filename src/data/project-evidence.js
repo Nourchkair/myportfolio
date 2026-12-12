@@ -81,8 +81,8 @@ export const PROJECT_EVIDENCE = Object.freeze({
       'assets/Nour_Chkair-Resume.pdf'
     ]),
     note: Object.freeze({
-      en: 'Evidence note: Source-based description of the deployed portfolio and Nupa assistant. Voice, email, booking and connected actions depend on runtime configuration and authorization. No measured visitor outcome, adoption or performance result is claimed. The cover is illustrative.',
-      fr: 'Note sur les sources : description du portfolio déployé et de l’assistant Nupa, fondée sur les sources du portfolio. La voix, les courriels, la réservation et les actions connectées dépendent de la configuration d’exécution et des autorisations. Aucun résultat de visite, d’adoption ou de performance mesuré n’est revendiqué. La couverture est illustrative.'
+      en: 'Evidence note: Source-based description of the deployed Nupa assistant and the portfolio it runs in. Voice, email, booking and connected actions depend on runtime configuration and authorization. No measured visitor outcome, adoption or performance result is claimed. The cover is illustrative.',
+      fr: 'Note sur les sources : description de l’assistant Nupa déployé et du portfolio dans lequel il fonctionne, fondée sur les sources du portfolio. La voix, les courriels, la réservation et les actions connectées dépendent de la configuration d’exécution et des autorisations. Aucun résultat de visite, d’adoption ou de performance mesuré n’est revendiqué. La couverture est illustrative.'
     })
   })
 });

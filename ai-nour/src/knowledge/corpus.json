@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-12T21:24:23.238Z",
+  "generatedAt": "2026-12-12T22:16:59.824Z",
   "source": "src/data/{projects,journey,profile,site}.js",
   "version": 1,
-  "contentHash": "3c2d006e1791ab34",
+  "contentHash": "5947db75c433d20c",
   "chunks": [
     {
       "id": "acquisition:identity",
@@ -1601,28 +1601,28 @@
     {
       "id": "nupa:identity",
       "type": "project",
-      "title": "Nour OS & Nupa — Nour OS",
-      "text": "Nour OS & Nupa Nour OS Website & AI An immersive portfolio with an optional AI guide for questions, guided presentations and contact. Product Design Conversational AI Full-Stack Systems",
+      "title": "Nupa — Portfolio Assistant",
+      "text": "Nupa Portfolio Assistant Website & AI Nour’s Unique Portfolio Assistant: an optional AI guide for questions, guided presentations and contact. Product Design Conversational AI Full-Stack Systems",
       "route": "/projects/nupa",
       "tags": [
         "nupa",
-        "Nour OS",
+        "Portfolio Assistant",
         "Website & AI",
         "Product Design",
         "Conversational AI",
         "Full-Stack Systems"
       ],
       "keywords": [
-        "Nour OS & Nupa",
-        "Nour OS",
+        "Nupa",
+        "Portfolio Assistant",
         "nupa"
       ]
     },
     {
       "id": "nupa:what",
       "type": "project",
-      "title": "Nour OS & Nupa — what it is",
-      "text": "Nour OS is an immersive portfolio that stays fully browsable without an assistant. Nupa is its optional AI guide for questions, guided presentations and contact. The site is a static, data-driven experience built with native ES modules. Nupa is a separate Cloudflare Worker with D1 storage, Gemini text and Live voice, and independently gated Google Workspace and Resend integrations. It is deployed publicly. Voice, email, booking and connected actions remain gated by runtime configuration and authorization.",
+      "title": "Nupa — what it is",
+      "text": "Nupa — Nour’s Unique Portfolio Assistant — is the optional AI guide inside Nour’s portfolio. It answers questions, presents the work and helps visitors move from interest to contact. The portfolio remains a static, data-driven experience built with native ES modules and works fully without Nupa. Nupa runs as a separate Cloudflare Worker with D1 storage, Gemini text and Live voice, and independently gated Google Workspace and Resend integrations. Nupa is deployed publicly. Voice, email, booking and connected actions remain gated by runtime configuration and authorization.",
       "route": "/projects/nupa",
       "tags": [
         "project",
@@ -1634,8 +1634,8 @@
     {
       "id": "nupa:challenges",
       "type": "project",
-      "title": "Nour OS & Nupa — challenges",
-      "text": "A portfolio has to work for recruiters, clients and visitors who just want to explore. A guided tour can help, but it must never become required or trap the visitor. AI answers need verified portfolio context, not generic model guesses. Voice and text need one coherent conversation across devices and sessions. Contact and booking need explicit first-party confirmation before any external action. AI usage needs cost, rate and concurrency boundaries. The site must stay fast and accessible when the assistant is unavailable.",
+      "title": "Nupa — challenges",
+      "text": "A portfolio has to work for recruiters, clients and visitors who just want to explore. A guided tour can help, but it must never become required or trap the visitor. AI answers need verified portfolio context, not generic model guesses. Voice and text need one coherent conversation across devices and sessions. Contact and booking need explicit first-party confirmation before any external action. AI usage needs cost, rate and concurrency boundaries. The portfolio must stay fast and accessible when Nupa is unavailable.",
       "route": "/projects/nupa",
       "tags": [
         "project",
@@ -1651,8 +1651,8 @@
     {
       "id": "nupa:value",
       "type": "project",
-      "title": "Nour OS & Nupa — value",
-      "text": "Independent browsing remains the default. Visitors can ask questions in text or voice and get portfolio-grounded answers. Guided presentations adapt to interests without hiding the rest of the site. Contact and booking stay explicit and auditable. The assistant can be disabled or gated without breaking the portfolio. Usage is bounded by budgets, rate limits and concurrency controls. The public site remains usable when Nupa is unavailable.",
+      "title": "Nupa — value",
+      "text": "Independent browsing remains the default. Visitors can ask questions in text or voice and get portfolio-grounded answers. Guided presentations adapt to interests without hiding the rest of the site. Contact and booking stay explicit and auditable. Nupa can be disabled or gated without breaking the portfolio. Usage is bounded by budgets, rate limits and concurrency controls. The portfolio remains usable when Nupa is unavailable.",
       "route": "/projects/nupa",
       "tags": [
         "project",
@@ -1668,8 +1668,8 @@
     {
       "id": "nupa:contribution",
       "type": "project",
-      "title": "Nour OS & Nupa — contribution",
-      "text": "I designed and built Nour OS and Nupa end-to-end: the portfolio, the static data model, the AI assistant, the Worker, the tool and presentation layers, and the first-party contact and booking boundary. Problem: The portfolio needed to be useful without an assistant, while still offering a more personal guided experience for visitors who wanted one. What I did: Built the static portfolio and its data model, the Nupa text and voice assistant, the action and presentation system, portfolio knowledge retrieval, and the first-party contact and booking workflows. Added runtime controls for flags, budgets, rate limits, consent and confirmation. Scope: The system is deployed on Cloudflare Pages and Workers with D1, Gemini text and Live, Google Workspace and Resend integrations. Voice and external actions depend on runtime configuration and authorization.",
+      "title": "Nupa — contribution",
+      "text": "I designed and built Nupa end-to-end: the assistant, its portfolio knowledge and retrieval, the tools and presentation layer, the Cloudflare Worker, and the first-party contact and booking boundary. Problem: The portfolio needed to be useful without an assistant, while still offering a more personal guided experience for visitors who wanted one. What I did: Built Nupa as the assistant layer: text and voice conversation, portfolio knowledge retrieval, the action and presentation system, and the first-party contact and booking workflows. Added runtime controls for flags, budgets, rate limits, consent and confirmation. Scope: Nupa runs on Cloudflare Workers with D1, Gemini text and Live, Google Workspace and Resend integrations. Voice and external actions depend on runtime configuration and authorization.",
       "route": "/projects/nupa",
       "tags": [
         "project",
@@ -1686,8 +1686,8 @@
     {
       "id": "nupa:evidence",
       "type": "project",
-      "title": "Nour OS & Nupa — evidence and scope",
-      "text": "Evidence note: Source-based description of the deployed portfolio and Nupa assistant. Voice, email, booking and connected actions depend on runtime configuration and authorization. No measured visitor outcome, adoption or performance result is claimed. The cover is illustrative. Note sur les sources : description du portfolio déployé et de l’assistant Nupa, fondée sur les sources du portfolio. La voix, les courriels, la réservation et les actions connectées dépendent de la configuration d’exécution et des autorisations. Aucun résultat de visite, d’adoption ou de performance mesuré n’est revendiqué. La couverture est illustrative. Evidence status: source-described. No measured outcome is claimed.",
+      "title": "Nupa — evidence and scope",
+      "text": "Evidence note: Source-based description of the deployed Nupa assistant and the portfolio it runs in. Voice, email, booking and connected actions depend on runtime configuration and authorization. No measured visitor outcome, adoption or performance result is claimed. The cover is illustrative. Note sur les sources : description de l’assistant Nupa déployé et du portfolio dans lequel il fonctionne, fondée sur les sources du portfolio. La voix, les courriels, la réservation et les actions connectées dépendent de la configuration d’exécution et des autorisations. Aucun résultat de visite, d’adoption ou de performance mesuré n’est revendiqué. La couverture est illustrative. Evidence status: source-described. No measured outcome is claimed.",
       "route": "/projects/nupa",
       "tags": [
         "project",
@@ -1709,7 +1709,7 @@
     {
       "id": "nupa:flow:intro",
       "type": "flow",
-      "title": "Nour OS & Nupa — process overview",
+      "title": "Nupa — process overview",
       "text": "The portfolio works independently. Nupa adds a text or voice guide that answers from verified portfolio knowledge, can present the work, and hands contact or booking to a first-party form.",
       "route": "/projects/nupa/flow",
       "tags": [
@@ -1727,7 +1727,7 @@
     {
       "id": "nupa:flow:explore",
       "type": "flow",
-      "title": "Nour OS & Nupa — Explore the portfolio",
+      "title": "Nupa — Explore the portfolio",
       "text": "Explore the portfolio Browse without an assistant. Cards, Journey, Projects and Contact are available through independent navigation. The portfolio remains fully usable without Nupa.",
       "route": "/projects/nupa/flow/explore",
       "tags": [
@@ -1745,7 +1745,7 @@
     {
       "id": "nupa:flow:ask",
       "type": "flow",
-      "title": "Nour OS & Nupa — Ask Nupa",
+      "title": "Nupa — Ask Nupa",
       "text": "Ask Nupa Use text or voice. Visitors can ask a question in text or voice. Nupa receives the current view and relevant portfolio context, not the visitor’s screen, form values or credentials.",
       "route": "/projects/nupa/flow/ask",
       "tags": [
@@ -1763,7 +1763,7 @@
     {
       "id": "nupa:flow:ground",
       "type": "flow",
-      "title": "Nour OS & Nupa — Ground the answer",
+      "title": "Nupa — Ground the answer",
       "text": "Ground the answer Use verified portfolio context. Nupa answers from verified portfolio knowledge, project dossiers and the current view. It uses tools to retrieve facts rather than inventing them.",
       "route": "/projects/nupa/flow/ground",
       "tags": [
@@ -1781,7 +1781,7 @@
     {
       "id": "nupa:flow:guide",
       "type": "flow",
-      "title": "Nour OS & Nupa — Guide the visit",
+      "title": "Nupa — Guide the visit",
       "text": "Guide the visit Present or point to the relevant work. For a tour or deeper question, Nupa can navigate the site, open project flows and use focused visual cues. The visitor can interrupt, browse away or stop at any time.",
       "route": "/projects/nupa/flow/guide",
       "tags": [
@@ -1799,7 +1799,7 @@
     {
       "id": "nupa:flow:confirm",
       "type": "flow",
-      "title": "Nour OS & Nupa — Confirm an action",
+      "title": "Nupa — Confirm an action",
       "text": "Confirm an action Use the first-party form. Contact and booking run through the first-party forms. Nupa can open a form and fill visible fields, but only the visitor’s explicit confirmation can submit an inquiry or booking.",
       "route": "/projects/nupa/flow/confirm",
       "tags": [
@@ -2464,7 +2464,7 @@
       "id": "profile:selected-work",
       "type": "profile",
       "title": "Selected work. / Projets choisis.",
-      "text": "Five projects showing how I turn customer insight into growth, strengthen service operations and apply AI to build practical systems. Cinq projets où je transforme les besoins des clients en croissance, améliore les opérations de service et applique l’IA à des systèmes concrets.",
+      "text": "Six projects showing how I turn customer insight into growth, strengthen service operations, apply AI to practical systems and build the portfolio experience itself. Six projets où je transforme les besoins des clients en croissance, améliore les opérations de service, applique l’IA à des systèmes concrets et construis l’expérience du portfolio elle-même.",
       "route": "/projects",
       "tags": [
         "projects",

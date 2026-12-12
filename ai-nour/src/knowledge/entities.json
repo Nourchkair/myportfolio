@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T21:24:23.236Z",
+  "generatedAt": "2026-12-12T22:16:59.820Z",
   "sections": [
     "home",
     "me",
@@ -83,8 +83,8 @@
     },
     {
       "id": "nupa",
-      "title": "Nour OS & Nupa",
-      "project": "Nour OS",
+      "title": "Nupa",
+      "project": "Portfolio Assistant",
       "route": "/projects/nupa",
       "flowNodes": [
         "explore",
@@ -133,5 +133,5 @@
       "route": "/journey/direction"
     }
   ],
-  "contentHash": "3c2d006e1791ab34"
+  "contentHash": "5947db75c433d20c"
 }

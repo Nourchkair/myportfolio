@@ -1,6 +1,6 @@
 # Nour OS
 
-**Nour OS** is Nour Chkair's bilingual immersive portfolio: floating glass cards over four generated landscapes, a profile workspace, a six-chapter career journey, five project case studies and process views.
+**Nour OS** is Nour Chkair's bilingual immersive portfolio: floating glass cards over four generated landscapes, a profile workspace, a six-chapter career journey, six project case studies and process views.
 
 The portfolio is a static, data-driven site built with native ES modules—no frontend framework or bundler. Nupa is an optional visitor-controlled assistant backed by a separate Cloudflare Worker and Gemini. Google Workspace and Resend operations are independently gated; source configuration is not proof that a production capability is currently enabled.
 
@@ -35,7 +35,7 @@ The public content is generated from `src/data/`, so run `npm run build` after c
 | `#/journey` | My Journey, default chapter |
 | `#/journey/:chapterId` | My Journey, selected chapter |
 | `#/professional-overview` | Bilingual Professional Quick View |
-| `#/projects/nupa` | Nour OS & Nupa project overview |
+| `#/projects/nupa` | Nupa project overview |
 | `#/projects` | Project deck |
 | `#/projects/:projectId` | Project overview |
 | `#/projects/:projectId/flow` | Process view |
@@ -122,7 +122,7 @@ await NourOS.openProjectFlow('safiy', 'context');
 
 ## Content and archive
 
-- Six projects are public: Customer Acquisition, H2Ops Dispatch, AI Customer Communications, B.R.A.I.N., Safiy-Agent and Nour OS & Nupa.
+- Six projects are public: Customer Acquisition, H2Ops Dispatch, AI Customer Communications, B.R.A.I.N., Safiy-Agent and Nupa.
 - The public project model contains only overview and process data. Legacy Brief/System/Demonstrations/Technology fields and renderers were removed after dependency checks.
 - Retired projects (`WaterAir`, `Afuntime`, `Academia`, `ChefSkiss`, `TrackIt`) and legacy workshop/3D experiments live under `archive/`.
 - Project illustrations that may be useful as future evidence are preserved under `archive/assets/projects/`.

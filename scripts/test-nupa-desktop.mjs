@@ -1248,7 +1248,7 @@ try {
   await page.locator('#visitorBriefContent a[href="#/projects/nupa"]').click();
   await wait(() => window.NourOS?.getStatus().route === '/projects/nupa' &&
     window.NourOS?.getStatus().context.project.id === 'nupa');
-  assert.match(await page.locator('#projectHero').innerText(), /Nour OS (?:&|et) Nupa/);
+  assert.match(await page.locator('#projectHero').innerText(), /Nupa/);
   await page.evaluate(() => { location.hash = '#/professional-overview'; });
   await wait(() => window.NourOS?.getStatus().route === '/professional-overview' &&
     document.querySelector('#visitorBrief')?.getAttribute('aria-hidden') === 'false');

@@ -945,7 +945,7 @@ async function main() {
     await page.locator('#visitorBriefContent a[href="#/projects/nupa"]').tap();
     await page.waitForFunction(() => window.NourOS?.getStatus().route === '/projects/nupa' &&
       window.NourOS?.getStatus().context.project.id === 'nupa');
-    assert.match(await page.locator('#projectHero').innerText(), /Nour OS et Nupa/);
+    assert.match(await page.locator('#projectHero').innerText(), /Nupa/);
     await routeTo('/projects/acquisition/flow');
 
     report.pageErrors = [...new Set(report.pageErrors)];

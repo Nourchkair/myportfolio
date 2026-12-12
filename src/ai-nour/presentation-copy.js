@@ -30,8 +30,8 @@ const summaries = {
     'Nour a travaillé sur la structure des connaissances, l’accueil des utilisateurs, le clavardage, les guides et la mémoire organisationnelle.'],
   safiy: ['Nour built Safiy-Agent as a local-first meeting assistant that captures conversations, connects knowledge, retrieves context and supports follow-up.',
     'Nour a construit Safiy-Agent comme un assistant de réunion local d’abord qui capture les conversations, relie les connaissances, récupère le contexte et soutient le suivi.'],
-  nupa: ['Nour designed and built Nour OS and Nupa end-to-end: the portfolio, the AI guide, the Worker and the first-party contact boundary.',
-    'Nour a conçu et construit Nour OS et Nupa de bout en bout : le portfolio, le guide IA, le Worker et la frontière de contact first-party.'],
+  nupa: ['Nour designed and built Nupa, Nour’s Unique Portfolio Assistant, end-to-end: the assistant, its portfolio knowledge and retrieval, the Worker and the first-party contact boundary.',
+    'Nour a conçu et construit Nupa, Nour’s Unique Portfolio Assistant, de bout en bout : l’assistant, ses connaissances et sa récupération d’informations sur le portfolio, le Worker et la frontière de contact first-party.'],
   contact: ['Nour is open to career opportunities, consulting engagements and conversations across business, sales and technology. LinkedIn is the best channel for roles and consulting; the résumé is available from Contact.',
     'Nour est ouvert aux occasions de carrière, aux mandats de conseil et aux échanges en affaires, en vente et en technologie. LinkedIn est le meilleur canal pour les rôles et le conseil; le CV est disponible dans la section Contact.']
 };

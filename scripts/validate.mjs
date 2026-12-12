@@ -188,8 +188,8 @@ for(const locale of ['en','fr']){
     quickView.includes('visitorBriefAchievements')&&quickView.includes('visitorBriefProjects'));
   check(`${locale} Quick View routes resolve through the canonical route table`,
     routeLinks.length>=10&&routeLinks.every(route=>parseRoute(route)));
-  check(`${locale} Quick View links to Nour OS and Nupa as a project`,
-    quickView.includes('href="#/projects/nupa"')&&quickView.includes(locale==='fr'?'Nour OS et Nupa':'Nour OS &amp; Nupa'));
+  check(`${locale} Quick View links to Nupa as a project`,
+    quickView.includes('href="#/projects/nupa"')&&quickView.includes('<h3>Nupa</h3>'));
 }
 check('visitor entry offers independent browsing and Explore with Nupa before optional Nupa',
   /data-explore="independent"/.test(read('index.html'))&&

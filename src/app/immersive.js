@@ -1,4 +1,4 @@
-import { localizedProjects, localizedJourney } from '../i18n/content.js?v=22';
+import { localizedProjects, localizedJourney } from '../i18n/content.js?v=23';
 import { getSiteLocale, siteText as t } from '../i18n/site-locale.js?v=7';
 import { projectEvidenceFor } from '../data/project-evidence.js?v=12';
 import {
@@ -9,11 +9,11 @@ import {
   SELECTED_WORK_TITLE, SELECTED_WORK_TITLE_FR, SELECTED_WORK_DESCRIPTION,
   SELECTED_WORK_DESCRIPTION_FR
 } from '../data/profile.js?v=10';
-import { parseRoute, normalizePath } from './routes.js?v=16';
+import { parseRoute, normalizePath } from './routes.js?v=17';
 import { createStore, initialState } from './store.js';
-import { installCommandApi } from './commands.js?v=16';
-import { createPresentationController } from './presentation.js?v=52';
-import { renderProfessionalQuickView } from './visitor-experience.js?v=16';
+import { installCommandApi } from './commands.js?v=17';
+import { createPresentationController } from './presentation.js?v=53';
+import { renderProfessionalQuickView } from './visitor-experience.js?v=17';
 
 const SITE_LOCALE=getSiteLocale();
 const PROJECTS=localizedProjects(SITE_LOCALE);

@@ -1,4 +1,4 @@
-# Nour OS & Nupa — Phase completion roadmap
+# Nour OS — Phase completion roadmap
 
 - **Updated:** 2026-12-09
 - **Repository:** `feature/nupa-interactive-agent`

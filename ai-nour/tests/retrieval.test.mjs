@@ -33,7 +33,7 @@ test('French and paraphrase queries retrieve expected chunks', () => {
 test('evidence and Nupa project boundaries are retrievable', () => {
   assert.equal(search('What evidence supports the Customer Acquisition project?', { limit: 3 })[0]?.id, 'acquisition:evidence');
   assert.equal(search('How does Nupa protect spending and authorization?', { limit: 3 })[0]?.id, 'nupa:what');
-  assert.equal(search('How is Nour OS and Nupa built?', { limit: 3 })[0]?.id, 'nupa:identity');
+  assert.equal(search('How is Nupa built?', { limit: 3 })[0]?.id, 'nupa:contribution');
 });
 
 test('published knowledge overrides are searchable alongside the corpus', () => {

@@ -13,7 +13,7 @@
 
 ## Outcome
 
-Implemented the first-visit choices, bilingual Professional Quick View, source-fact-only Nour OS/Nupa visitor page, recap improvements, visitor-controlled recap copy/download, bounded session continuity, and direct routes. Existing immersive browsing remains available without Nupa, consent, or a required presentation.
+Implemented the first-visit choices, bilingual Professional Quick View, source-fact-only Nupa visitor page, recap improvements, visitor-controlled recap copy/download, bounded session continuity, and direct routes. Existing immersive browsing remains available without Nupa, consent, or a required presentation.
 
 The case-study route is now backed by the Phase 4 owner-approved content. It labels Nupa as developed and deployed in a restricted private beta, without claiming current availability, live-session behavior or measured visitor outcomes. The five-project structure and current spending/integration safeguards are unchanged.
 
