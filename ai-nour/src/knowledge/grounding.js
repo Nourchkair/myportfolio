@@ -32,7 +32,9 @@ const RELATED_JOURNEY = {
 };
 
 export const FACT_GUARDRAILS = [
-  'Customer Acquisition is H2Ops\'s customer/sales acquisition project. It is never mergers and acquisitions (M&A).',
+  'Customer Acquisition is a repeatable customer/sales acquisition project. It is never mergers and acquisitions (M&A).',
+  'The canonical expansion of B.R.A.I.N. is "Because Remembering Anything Is Nightmarish."',
+  'In French, a contractor is a "sous-traitant" (plural "sous-traitants"), not an "entrepreneur" in Dispatch workflows.',
   'Statements about Nour\'s contribution describe Nour\'s individual work. Statements about what a system can do describe the broader product/team capability.'
 ].join(' ');
 
