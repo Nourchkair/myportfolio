@@ -22,8 +22,8 @@ export const PROJECT_EVIDENCE = Object.freeze({
     artifacts: Object.freeze([]),
     sourceRefs: Object.freeze(['src/data/projects.js', 'assets/Nour_Chkair-Resume.pdf']),
     note: Object.freeze({
-      en: 'Evidence note: Source-based description of the dispatch intake and coordination workflow. Coverage, contractor activation and offer/confirmation are presented as part of the wider process, not as a verified live integration. No measured dispatch outcome is claimed.',
-      fr: 'Note sur les sources : description du formulaire de répartition et du processus de coordination, fondée sur les sources du portfolio. La couverture, l’activation des sous-traitants et les confirmations font partie du processus élargi; il ne s’agit pas d’une intégration en direct vérifiée. Aucun résultat de répartition mesuré n’est revendiqué.'
+      en: 'Evidence note: Source-based description of the dispatch intake and coordination workflow. Coverage, contractor commitment, quoting and customer confirmation are presented as part of the wider process, not as a verified live integration. No measured dispatch outcome is claimed.',
+      fr: 'Note sur les sources : description du formulaire de répartition et du processus de coordination, fondée sur les sources du portfolio. La couverture, l’engagement du sous-traitant, le devis et la confirmation du client font partie du processus élargi; il ne s’agit pas d’une intégration en direct vérifiée. Aucun résultat de répartition mesuré n’est revendiqué.'
     })
   }),
   communications: Object.freeze({

@@ -1,4 +1,4 @@
-import { PROJECTS as EN_PROJECTS } from '../data/projects.js?v=8';
+import { PROJECTS as EN_PROJECTS } from '../data/projects.js?v=9';
 import { PROFESSIONAL_CHAPTERS as EN_CHAPTERS, PROFESSIONAL_INTRO as EN_JOURNEY_INTRO, PROFESSIONAL_NOTE as EN_JOURNEY_NOTE, PROFESSIONAL_TAGLINE as EN_JOURNEY_TAGLINE } from '../data/journey.js?v=4';
 
 const PROJECTS_FR = {
@@ -69,62 +69,60 @@ const PROJECTS_FR = {
     title: 'H2Ops Dispatch',
     fullTitle: 'H2Ops Dispatch — Répartition des interventions et opérations des sous-traitants',
     category: 'Affaires et opérations',
-    description: 'Prend en charge les demandes de service, les associe à des sous-traitants disponibles et confirme la réservation.',
+    description: 'Prend en charge une demande de service, l’associe à un sous-traitant qui s’engage sur le mandat, puis confirme la réservation après l’acceptation du devis par le client.',
     capabilities: ['Coordination de l’offre et de la demande', 'Automatisation des opérations', 'Gestion des services'],
     coverAlt: 'Illustration d’un processus de répartition, de la demande de service à l’offre d’un sous-traitant et à la confirmation du client.',
     overview: {
       whatItIs: [
-        'H2Ops Dispatch prend en charge les demandes de service, les associe à des sous-traitants disponibles et confirme la réservation.',
-        'Le système coordonne la prise en charge des clients, l’intégration des sous-traitants, la couverture des services, l’attribution des mandats, les communications et la confirmation des réservations pour les entreprises qui mettent en relation des clients et des prestataires indépendants.',
-        'Il vise à réduire la coordination manuelle et à donner à l’équipe des opérations une vue plus claire de la demande, de l’offre disponible et des décisions à prendre.'
+        'H2Ops Dispatch prend en charge une demande de service, l’associe à un sous-traitant qui s’engage sur le mandat, puis confirme la réservation après l’acceptation du devis par le client.',
+        'Le processus va de la prise en charge et de la vérification de la couverture jusqu’à l’engagement du sous-traitant, au devis et à l’approbation du client. Le recrutement et l’intégration des sous-traitants alimentent l’offre disponible.',
+        'Il vise à réduire la coordination manuelle et à donner aux opérations une vue plus claire de la demande, de l’offre engagée, des devis et des décisions à prendre.'
       ],
       challenges: [
-        'La coordination manuelle entre clients et sous-traitants prend beaucoup de temps.',
-        'Il est difficile de repérer des prestataires compétents et disponibles.',
-        'Les communications sont dispersées et les suivis irréguliers.',
-        'La préparation des sous-traitants et la couverture des services sont peu visibles.',
-        'Les demandes des clients sont retardées ou restent sans réponse.',
-        'Il est difficile de faire croître les opérations sans alourdir le travail administratif.'
+        'Les demandes sont retardées lorsque la couverture, l’engagement du sous-traitant et le prix sont traités dans des conversations séparées.',
+        'Les sous-traitants ont besoin des renseignements de base avant de pouvoir accepter un mandat.',
+        'Les devis et les approbations des clients sont difficiles à suivre lorsqu’ils restent dans les messages.',
+        'Les opérations n’ont pas une vue unique de la demande, de l’offre engagée et des décisions à prendre.',
+        'Les demandes peuvent rester bloquées lorsqu’un sous-traitant refuse ou qu’un client rejette le devis.',
+        'La croissance ajoute du travail de coordination plus vite que l’équipe peut l’absorber.'
       ],
       value: [
-        'Une coordination plus efficace de l’offre et de la demande.',
-        'Une réduction de la charge administrative et opérationnelle.',
-        'Une meilleure utilisation du réseau de sous-traitants.',
-        'Une meilleure visibilité sur les demandes de service et leur progression.',
+        'Une demande structurée sur laquelle l’équipe des opérations peut agir.',
+        'Un parcours clair de l’attribution à l’engagement du sous-traitant et à l’approbation du client.',
+        'Moins de coordination manuelle entre le client, le sous-traitant et les opérations.',
+        'Un dossier visible des devis, des confirmations et des exceptions.',
         'Des expériences plus cohérentes pour les clients et les sous-traitants.',
         'Un modèle de prestation de services plus évolutif.'
       ],
       contribution: {
-        lead: 'J’ai travaillé à l’entrée du processus de répartition : comment une demande de service arrive dans le système et comment le client reçoit une référence.',
+        lead: 'J’ai travaillé à l’entrée de Dispatch : comment une demande arrive dans le système, ce qui est demandé au client, comment la demande est validée et comment le client reçoit une référence. Le système plus large couvrait la préparation de l’offre, l’attribution, l’engagement du sous-traitant, le devis et la confirmation du client.',
         blocks: [
-          { label: 'Problème', text: 'Une demande crée une attente, mais la répartition ne peut y répondre que si la couverture, la préparation des sous-traitants et leurs disponibilités concordent.' },
+          { label: 'Problème', text: 'Une demande crée une attente, mais la répartition ne peut y répondre que si la couverture, l’engagement du sous-traitant, le prix et l’approbation du client concordent.' },
           { label: 'Mon rôle', text: 'J’ai développé et amélioré le formulaire public : les renseignements transmis à l’équipe de répartition, la validation de la demande et la façon dont le client reçoit une référence de confirmation.' },
-          { label: 'Portée', text: 'J’ai travaillé sur le transfert entre la prise en charge et la file d’attente; la couverture, l’activation des sous-traitants et les offres et confirmations relevaient du système de répartition plus large.' }
+          { label: 'Portée', text: 'J’ai travaillé sur le transfert entre la prise en charge et la file d’attente; la couverture, l’engagement du sous-traitant, le devis et la confirmation du client relevaient du système de répartition plus large.' }
         ]
       },
       cta: 'Comprendre le fonctionnement'
     },
     flow: {
-      eyebrow: 'Répartition des interventions / Processus d’affaires',
-      title: 'Fonctionnement de la répartition des interventions',
-      intro: 'La demande des clients et l’offre des sous-traitants se rejoignent lors de l’attribution, puis passent à la communication et à la réservation. Un parcours secondaire permet de gérer les exceptions.',
+      eyebrow: 'H2Ops Dispatch / Processus d’affaires',
+      title: 'Fonctionnement de H2Ops Dispatch',
+      intro: 'Une demande client passe par l’attribution, l’engagement du sous-traitant et l’acceptation du devis par le client avant que les opérations consignent la réservation. L’offre des sous-traitants alimente l’attribution.',
       nodes: [
-        { title: 'Demande du client', visible: 'Comprendre les besoins du client.', explanation: 'Les clients soumettent une demande de service décrivant le travail requis, leur emplacement et leurs préférences. On obtient ainsi un point de départ structuré plutôt que des messages ou des appels dispersés.' },
-        { title: 'Évaluer les exigences', visible: 'Comprendre les exigences du mandat.', explanation: 'Transformer la demande du client en renseignements exploitables, notamment le type de service, la portée du travail, l’emplacement et les contraintes d’horaire. L’entreprise peut alors déterminer le type de sous-traitant requis.' },
-        { title: 'Vérifier la couverture du service', visible: 'Déterminer si la demande peut être prise en charge.', explanation: 'Évaluer si l’entreprise offre une couverture de service adaptée à l’emplacement et aux besoins du client. Les demandes hors zone peuvent révéler des possibilités de recrutement et d’expansion future.' },
-        { title: 'Recruter des sous-traitants', visible: 'Élargir le réseau de prestataires.', explanation: 'Repérer et recruter des sous-traitants selon les services et les marchés géographiques visés par l’entreprise. Le recrutement peut ainsi suivre la demande réelle ou prévue des clients.' },
-        { title: 'Intégrer les sous-traitants', visible: 'Comprendre les compétences de chaque sous-traitant.', explanation: 'Recueillir les renseignements pertinents sur chaque sous-traitant, dont les services offerts, la zone desservie, les disponibilités et les préférences opérationnelles. Des profils structurés facilitent le repérage des bons prestataires.' },
-        { title: 'Activer les sous-traitants', visible: 'Confirmer leur disponibilité opérationnelle.', explanation: 'Distinguer les partenaires potentiels de ceux qui sont prêts à recevoir des occasions de service. L’entreprise peut ainsi évaluer sa capacité réellement disponible, plutôt que de se fier uniquement au nombre de profils dans sa base de données.' },
-        { title: 'Faire correspondre l’offre et la demande', visible: 'Associer la demande à des sous-traitants pertinents.', explanation: 'Repérer les sous-traitants admissibles selon les besoins de service du client, son emplacement et l’état de préparation des prestataires. Cela réduit les recherches manuelles et améliore l’affectation de la capacité disponible.' },
-        { title: 'Coordonner les communications', visible: 'Gérer les offres et les réponses.', explanation: 'Coordonner les communications entre les clients, les sous-traitants et l’équipe de répartition. Les prestataires reçoivent des occasions pertinentes et peuvent y répondre, tandis que l’entreprise suit l’évolution de chaque demande.' },
-        { title: 'Confirmer la réservation', visible: 'Convenir clairement du service.', explanation: 'Suivre séparément l’acceptation du sous-traitant et la confirmation du client. L’entreprise peut ainsi mieux voir si une occasion de service a abouti à une entente confirmée.' },
-        { title: 'Gérer les exceptions', visible: 'Résoudre les demandes qui exigent une intervention.', explanation: 'Repérer les demandes bloquées par l’indisponibilité de sous-traitants, l’expiration d’une offre, l’absence de réponse ou une couverture insuffisante. Elles peuvent être examinées, réattribuées au besoin ou confiées à l’équipe des opérations.' },
-        { title: 'Gérer les opérations', visible: 'Garder une vue d’ensemble de l’activité.', explanation: 'Centraliser les demandes des clients, les profils des sous-traitants, les communications et l’avancement des réservations. L’équipe des opérations voit plus clairement la demande actuelle, l’offre disponible et les décisions encore à prendre.' }
+        { title: 'Demande du client', visible: 'Soumettre le besoin de service.', explanation: 'Les clients soumettent une demande de service décrivant le travail, l’emplacement et les préférences. Cela crée un point de départ structuré pour l’entreprise, plutôt que des messages ou des appels dispersés.' },
+        { title: 'Attribuer l’offre', visible: 'Trouver un sous-traitant prêt à recevoir le mandat.', explanation: 'H2Ops valide la demande, vérifie la couverture du service et repère un sous-traitant prêt à recevoir le travail. Le sous-traitant reçoit les renseignements de base nécessaires pour décider s’il accepte le mandat.' },
+        { title: 'Le sous-traitant accepte le mandat', visible: 'Examiner les renseignements de base et s’engager.', explanation: 'Le sous-traitant examine les renseignements de base et accepte le mandat. Il s’engage à réaliser le travail avant que les détails commerciaux soient finalisés.' },
+        { title: 'Devis et disponibilité', visible: 'Transmettre le prix, la portée et l’horaire.', explanation: 'Le sous-traitant transmet le devis, le prix, la portée et les disponibilités au client. Le devis transforme le mandat accepté en une offre commerciale claire.' },
+        { title: 'Le client accepte le devis', visible: 'Approuver le devis et confirmer.', explanation: 'Le client examine le devis et l’accepte. La réservation est confirmée dès que le client accepte.' },
+        { title: 'Opérations', visible: 'Consigner la réservation et gérer les exceptions.', explanation: 'Consigner la réservation confirmée, suivre les exceptions et garder une vue d’ensemble des demandes, des sous-traitants et des décisions à prendre. Les demandes sans attribution, sans acceptation du sous-traitant ou sans approbation du devis reviennent aux opérations pour examen.' },
+        { title: 'Recrutement des sous-traitants', visible: 'Trouver des prestataires.', explanation: 'Repérer et recruter des sous-traitants selon les services et les zones géographiques que l’entreprise veut couvrir.' },
+        { title: 'Intégration', visible: 'Recueillir services, couverture et disponibilités.', explanation: 'Recueillir les services, la couverture, les disponibilités et les préférences opérationnelles du sous-traitant.' },
+        { title: 'Prêt à recevoir du travail', visible: 'Confirmer la capacité réellement disponible.', explanation: 'Distinguer les sous-traitants prêts à recevoir du travail de ceux qui restent des partenaires potentiels. Il s’agit de la capacité réellement disponible, et non de la taille de la base de données.' }
       ],
-      labels: [{ text: 'Demande des clients' }, { text: 'Offre des sous-traitants' }, { text: 'Parcours d’exception' }],
+      labels: [{ text: 'Demande des clients' }, { text: 'Offre des sous-traitants' }],
       spine: { label: 'Les opérations soutiennent l’ensemble du processus' },
       hint: 'Faites défiler dans toutes les directions · Survolez une étape ou sélectionnez-la au clavier',
-      viewportLabel: 'Processus horizontal de répartition des services',
+      viewportLabel: 'Processus horizontal de H2Ops Dispatch',
       scopeNote: 'Vue du processus d’affaires · Il ne s’agit pas d’une intégration en temps réel vérifiée.'
     }
   },

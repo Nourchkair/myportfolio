@@ -237,7 +237,7 @@ export const PROJECTS = [
     "fullTitle": "H2Ops Dispatch — Service Dispatch & Contractor Operations",
     "project": "H2Ops",
     "category": "Business & Operations",
-    "description": "Captures service requests, matches them to available contractors, and confirms the booking.",
+    "description": "Takes a service request, matches it to a contractor who commits to the job, and confirms the booking after the customer accepts the quote.",
     "capabilities": [
       "Supply & Demand Coordination",
       "Operations Automation",
@@ -247,32 +247,32 @@ export const PROJECTS = [
     "coverAlt": "Abstract Ottawa service coverage map connecting a central dispatch hub with local neighbourhoods.",
     "overview": {
       "whatItIs": [
-        "H2Ops Dispatch captures service requests, matches them to available contractors, and confirms the booking.",
-        "The system coordinates customer intake, contractor onboarding, service coverage, matching, communication and booking confirmation for businesses that connect customers with independent service providers.",
-        "It is designed to reduce manual coordination and give the operations team a clearer view of demand, available supply and outstanding decisions."
+        "H2Ops Dispatch takes a service request, matches it to a contractor who commits to the job, and confirms the booking after the customer accepts the quote.",
+        "The process runs from customer intake and coverage checks through contractor commitment, quoting and customer approval. Contractor acquisition and onboarding feed the available supply.",
+        "It is designed to reduce manual coordination and give operations a clearer view of demand, committed supply, quotes and outstanding decisions."
       ],
       "challenges": [
-        "Time-consuming manual coordination between customers and contractors.",
-        "Difficulty identifying suitable and available service providers.",
-        "Fragmented communication and inconsistent follow-ups.",
-        "Limited visibility into contractor readiness and service coverage.",
-        "Customer requests becoming delayed or unresolved.",
-        "Difficulty scaling operations without increasing administrative workload."
+        "Requests get delayed when coverage, contractor commitment and pricing are handled across separate conversations.",
+        "Contractors need the basic request details before they can decide whether to accept a job.",
+        "Quotes and customer approvals are hard to track when they live in messages.",
+        "Operations lacks a single view of demand, committed supply and outstanding decisions.",
+        "Requests can stall when a contractor declines or a customer rejects the quote.",
+        "Scaling the business adds coordination work faster than the team can absorb it."
       ],
       "value": [
-        "More efficient coordination of supply and demand.",
-        "Reduced administrative and operational workload.",
-        "Better utilization of contractor networks.",
-        "Greater visibility into service requests and their progression.",
+        "A structured request the operations team can act on.",
+        "A clear path from match to contractor commitment and customer approval.",
+        "Less manual coordination across customer, contractor and operations.",
+        "A visible record of quotes, confirmations and exceptions.",
         "More consistent customer and contractor experiences.",
         "A more scalable service delivery model."
       ],
       "contribution": {
-        "lead": "I worked on the front door of the dispatch process: how a service request enters the system and how the customer receives a reference.",
+        "lead": "I worked on the front door of Dispatch: how a request enters the system, what the customer is asked, how the request is validated, and how the customer receives a reference. The wider system covered supply readiness, matching, contractor commitment, quoting and customer confirmation.",
         "blocks": [
           {
             "label": "Problem",
-            "text": "A request creates an expectation, but dispatch can only fulfil it when coverage, contractor readiness and availability line up."
+            "text": "A request creates an expectation, but dispatch can only fulfil it when coverage, contractor commitment, pricing and customer approval line up."
           },
           {
             "label": "What I did",
@@ -280,144 +280,133 @@ export const PROJECTS = [
           },
           {
             "label": "Scope",
-            "text": "I worked on the intake-to-queue handoff; coverage, contractor activation and offer/confirmation sat within the wider Dispatch system."
+            "text": "I worked on the intake-to-queue handoff; coverage, contractor commitment, quoting and customer confirmation sat within the wider Dispatch system."
           }
         ]
       },
       "cta": "Understand how it works"
     },
     "flow": {
-      "eyebrow": "Service Dispatch / Business process",
-      "title": "How Service Dispatch works",
-      "intro": "Customer demand and contractor supply converge at matching, then move through communication and booking, with a secondary path for exceptions.",
+      "eyebrow": "H2Ops Dispatch / Business process",
+      "title": "How H2Ops Dispatch works",
+      "intro": "A customer request moves through matching, contractor commitment and a customer-approved quote before Operations records the booking. Contractor supply feeds the match.",
       "nodes": [
         {
           "id": "customer",
           "num": "01",
           "title": "Customer request",
-          "visible": "Understand what the customer needs.",
+          "visible": "Submit the service need.",
           "icon": "message",
           "x": 60,
-          "y": 100,
-          "explanation": "Customers submit a service request describing the work they need, their location and relevant preferences. This creates a structured starting point for the business instead of relying on scattered messages or phone conversations."
-        },
-        {
-          "id": "assess",
-          "num": "02",
-          "title": "Assess requirements",
-          "visible": "Understand the job requirements.",
-          "icon": "clipboard",
-          "x": 330,
-          "y": 100,
-          "explanation": "Organize the customer’s request into actionable information, including the type of service, job scope, location and scheduling requirements. This helps the business understand what kind of contractor is needed."
-        },
-        {
-          "id": "coverage",
-          "num": "03",
-          "title": "Check service coverage",
-          "visible": "Determine whether demand can be served.",
-          "icon": "map",
-          "x": 600,
-          "y": 100,
-          "explanation": "Evaluate whether the business has suitable service coverage for the customer’s location and requirements. Requests outside current coverage can help identify opportunities for contractor recruitment and future market expansion."
-        },
-        {
-          "id": "acquire",
-          "num": "04",
-          "title": "Contractor acquisition",
-          "visible": "Expand the service provider network.",
-          "icon": "contact",
-          "x": 60,
-          "y": 390,
-          "explanation": "Identify and recruit contractors based on the services and geographic markets the business wants to support. This helps align contractor acquisition with actual or anticipated customer demand."
-        },
-        {
-          "id": "onboard",
-          "num": "05",
-          "title": "Contractor onboarding",
-          "visible": "Understand each contractor’s capabilities.",
-          "icon": "id",
-          "x": 330,
-          "y": 390,
-          "explanation": "Collect relevant contractor information, including offered services, geographic coverage, availability and operating preferences. Structured contractor profiles provide the information needed to identify suitable service providers."
-        },
-        {
-          "id": "activate",
-          "num": "06",
-          "title": "Contractor activation",
-          "visible": "Establish contractor readiness.",
-          "icon": "check",
-          "x": 600,
-          "y": 390,
-          "explanation": "Distinguish contractors who are potential partners from those who are ready to receive service opportunities. This helps the business understand its usable service capacity rather than relying solely on the size of its contractor database."
+          "y": 180,
+          "explanation": "Customers submit a service request describing the work, location and preferences. This creates a structured starting point for the business instead of scattered messages or phone calls."
         },
         {
           "id": "match",
-          "num": "07",
-          "title": "Match supply & demand",
-          "visible": "Connect the request with suitable contractors.",
+          "num": "02",
+          "title": "Match supply",
+          "visible": "Find a contractor ready to receive work.",
           "icon": "link",
+          "x": 330,
+          "y": 180,
+          "explanation": "H2Ops validates the request, checks service coverage and identifies a contractor who is ready to receive the work. The contractor receives the basic request details needed to decide whether to accept the job."
+        },
+        {
+          "id": "accept",
+          "num": "03",
+          "title": "Contractor accepts job",
+          "visible": "Review the basics and commit.",
+          "icon": "check",
+          "x": 600,
+          "y": 180,
+          "explanation": "The contractor reviews the basics and accepts the job. This is a commitment to do the work before the commercial details are finalized."
+        },
+        {
+          "id": "quote",
+          "num": "04",
+          "title": "Quote & availability",
+          "visible": "Send pricing, scope and timing.",
+          "icon": "clipboard",
           "x": 870,
-          "y": 245,
-          "explanation": "Identify eligible contractors based on the customer’s service requirements, location and contractor readiness. This reduces manual searching and helps allocate available service capacity more effectively."
+          "y": 180,
+          "explanation": "The contractor shares the quote, pricing, scope and availability with the customer. The quote turns the committed job into a clear commercial offer."
         },
         {
-          "id": "communicate",
-          "num": "08",
-          "title": "Coordinate communication",
-          "visible": "Manage offers and responses.",
-          "icon": "message",
-          "x": 1140,
-          "y": 245,
-          "explanation": "Coordinate communication between customers, contractors and the dispatch team. Contractors receive relevant opportunities and can respond, while the business tracks the progression of each request."
-        },
-        {
-          "id": "confirm",
-          "num": "09",
-          "title": "Confirm the booking",
-          "visible": "Establish a clear service commitment.",
+          "id": "customerAccept",
+          "num": "05",
+          "title": "Customer accepts quote",
+          "visible": "Approve the quote and confirm.",
           "icon": "calendar",
-          "x": 1410,
-          "y": 245,
-          "explanation": "Track contractor acceptance and customer confirmation as distinct steps. This gives the business greater visibility into whether a service opportunity has progressed into a confirmed arrangement."
-        },
-        {
-          "id": "exception",
-          "num": "10",
-          "title": "Exception management",
-          "visible": "Resolve requests that need attention.",
-          "icon": "alert",
-          "x": 1275,
-          "y": 540,
-          "tone": "exception",
-          "explanation": "Identify requests that cannot progress because of unavailable contractors, expired offers, unanswered communications or coverage limitations. These requests can be reviewed, reassigned where appropriate or handled by the operations team."
+          "x": 1140,
+          "y": 180,
+          "explanation": "The customer reviews the quote and accepts. The booking is confirmed once the customer accepts."
         },
         {
           "id": "operations",
-          "num": "11",
-          "title": "Operations management",
-          "visible": "Maintain visibility across the business.",
+          "num": "06",
+          "title": "Operations",
+          "visible": "Record the booking and manage exceptions.",
           "icon": "pipeline",
-          "x": 1680,
-          "y": 245,
-          "explanation": "Centralize customer requests, contractor profiles, communication and booking progression. Give the operations team a clearer understanding of current demand, available supply and outstanding operational decisions."
+          "x": 1410,
+          "y": 180,
+          "explanation": "Record the confirmed booking, track exceptions and keep visibility across requests, contractors and outstanding decisions. Requests without a match, contractor acceptance or quote approval return to Operations for review."
+        },
+        {
+          "id": "acquire",
+          "num": "S1",
+          "title": "Contractor acquisition",
+          "visible": "Find service providers.",
+          "icon": "contact",
+          "x": 60,
+          "y": 430,
+          "explanation": "Identify and recruit contractors based on the services and geographic areas the business wants to cover."
+        },
+        {
+          "id": "onboard",
+          "num": "S2",
+          "title": "Onboarding",
+          "visible": "Capture services, coverage and availability.",
+          "icon": "id",
+          "x": 330,
+          "y": 430,
+          "explanation": "Collect the contractor’s services, coverage, availability and operating preferences."
+        },
+        {
+          "id": "ready",
+          "num": "S3",
+          "title": "Ready to receive work",
+          "visible": "Confirm usable service capacity.",
+          "icon": "check",
+          "x": 600,
+          "y": 430,
+          "explanation": "Distinguish contractors who are ready to receive work from those who are still potential partners. This is usable service capacity, not the size of the contractor database."
         }
       ],
       "connections": [
         {
           "from": "customer",
-          "to": "assess",
-          "kind": "demand"
-        },
-        {
-          "from": "assess",
-          "to": "coverage",
-          "kind": "demand"
-        },
-        {
-          "from": "coverage",
           "to": "match",
           "kind": "demand"
+        },
+        {
+          "from": "match",
+          "to": "accept",
+          "kind": "main"
+        },
+        {
+          "from": "accept",
+          "to": "quote",
+          "kind": "main"
+        },
+        {
+          "from": "quote",
+          "to": "customerAccept",
+          "kind": "main"
+        },
+        {
+          "from": "customerAccept",
+          "to": "operations",
+          "kind": "main"
         },
         {
           "from": "acquire",
@@ -426,57 +415,18 @@ export const PROJECTS = [
         },
         {
           "from": "onboard",
-          "to": "activate",
+          "to": "ready",
           "kind": "supply"
         },
         {
-          "from": "activate",
+          "from": "ready",
           "to": "match",
           "kind": "supply"
-        },
-        {
-          "from": "match",
-          "to": "communicate",
-          "kind": "main"
-        },
-        {
-          "from": "communicate",
-          "to": "confirm",
-          "kind": "main"
-        },
-        {
-          "from": "confirm",
-          "to": "operations",
-          "kind": "main"
-        },
-        {
-          "from": "communicate",
-          "to": "exception",
-          "kind": "exception",
-          "path": "M1245 395 C1245 480, 1330 480, 1330 540"
-        },
-        {
-          "from": "confirm",
-          "to": "exception",
-          "kind": "exception",
-          "path": "M1515 395 C1515 480, 1430 480, 1430 540"
-        },
-        {
-          "from": "exception",
-          "to": "match",
-          "kind": "exception",
-          "path": "M1275 615 C1090 615, 975 520, 975 395"
-        },
-        {
-          "from": "exception",
-          "to": "operations",
-          "kind": "exception",
-          "path": "M1485 615 C1600 615, 1600 320, 1680 320"
         }
       ],
       "canvas": {
-        "width": 2130,
-        "height": 800
+        "width": 1680,
+        "height": 720
       },
       "labels": [
         {
@@ -490,25 +440,19 @@ export const PROJECTS = [
           "x": 165,
           "y": 376,
           "kind": "supply"
-        },
-        {
-          "text": "Exception path",
-          "x": 1380,
-          "y": 526,
-          "kind": "exception"
         }
       ],
       "spine": {
         "from": "customer",
         "to": "operations",
         "label": "Operations supports the full process",
-        "labelX": 975,
-        "labelY": 695
+        "labelX": 600,
+        "labelY": 690
       },
       "hint": "Scroll in any direction · Hover or focus a step",
-      "viewportLabel": "Service Dispatch horizontal business process flow",
+      "viewportLabel": "H2Ops Dispatch horizontal process flow",
       "scopeNote": "Business process view · Not a verified live integration.",
-      "start": "match"
+      "start": "customer"
     }
   },
   {

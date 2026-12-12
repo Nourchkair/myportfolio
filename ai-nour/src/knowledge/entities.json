@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T02:15:44.153Z",
+  "generatedAt": "2026-12-12T17:15:23.554Z",
   "sections": [
     "home",
     "me",
@@ -32,16 +32,14 @@
       "route": "/projects/h2ops",
       "flowNodes": [
         "customer",
-        "assess",
-        "coverage",
+        "match",
+        "accept",
+        "quote",
+        "customerAccept",
+        "operations",
         "acquire",
         "onboard",
-        "activate",
-        "match",
-        "communicate",
-        "confirm",
-        "exception",
-        "operations"
+        "ready"
       ]
     },
     {
@@ -132,5 +130,5 @@
       "route": "/journey/direction"
     }
   ],
-  "contentHash": "a7c29738627d92ae"
+  "contentHash": "d7d2ed2d8225a202"
 }

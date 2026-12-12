@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-12T02:15:44.155Z",
+  "generatedAt": "2026-12-12T17:15:23.558Z",
   "source": "src/data/{projects,journey,profile,site}.js",
   "version": 1,
-  "contentHash": "a7c29738627d92ae",
+  "contentHash": "d7d2ed2d8225a202",
   "chunks": [
     {
       "id": "acquisition:identity",
@@ -382,7 +382,7 @@
       "id": "h2ops:identity",
       "type": "project",
       "title": "H2Ops Dispatch — H2Ops",
-      "text": "H2Ops Dispatch H2Ops Business & Operations Captures service requests, matches them to available contractors, and confirms the booking. Supply & Demand Coordination Operations Automation Service Management",
+      "text": "H2Ops Dispatch H2Ops Business & Operations Takes a service request, matches it to a contractor who commits to the job, and confirms the booking after the customer accepts the quote. Supply & Demand Coordination Operations Automation Service Management",
       "route": "/projects/h2ops",
       "tags": [
         "h2ops",
@@ -412,7 +412,7 @@
       "id": "h2ops:what",
       "type": "project",
       "title": "H2Ops Dispatch — what it is",
-      "text": "H2Ops Dispatch captures service requests, matches them to available contractors, and confirms the booking. The system coordinates customer intake, contractor onboarding, service coverage, matching, communication and booking confirmation for businesses that connect customers with independent service providers. It is designed to reduce manual coordination and give the operations team a clearer view of demand, available supply and outstanding decisions.",
+      "text": "H2Ops Dispatch takes a service request, matches it to a contractor who commits to the job, and confirms the booking after the customer accepts the quote. The process runs from customer intake and coverage checks through contractor commitment, quoting and customer approval. Contractor acquisition and onboarding feed the available supply. It is designed to reduce manual coordination and give operations a clearer view of demand, committed supply, quotes and outstanding decisions.",
       "route": "/projects/h2ops",
       "tags": [
         "project",
@@ -431,7 +431,7 @@
       "id": "h2ops:challenges",
       "type": "project",
       "title": "H2Ops Dispatch — challenges",
-      "text": "Time-consuming manual coordination between customers and contractors. Difficulty identifying suitable and available service providers. Fragmented communication and inconsistent follow-ups. Limited visibility into contractor readiness and service coverage. Customer requests becoming delayed or unresolved. Difficulty scaling operations without increasing administrative workload.",
+      "text": "Requests get delayed when coverage, contractor commitment and pricing are handled across separate conversations. Contractors need the basic request details before they can decide whether to accept a job. Quotes and customer approvals are hard to track when they live in messages. Operations lacks a single view of demand, committed supply and outstanding decisions. Requests can stall when a contractor declines or a customer rejects the quote. Scaling the business adds coordination work faster than the team can absorb it.",
       "route": "/projects/h2ops",
       "tags": [
         "project",
@@ -453,7 +453,7 @@
       "id": "h2ops:value",
       "type": "project",
       "title": "H2Ops Dispatch — value",
-      "text": "More efficient coordination of supply and demand. Reduced administrative and operational workload. Better utilization of contractor networks. Greater visibility into service requests and their progression. More consistent customer and contractor experiences. A more scalable service delivery model.",
+      "text": "A structured request the operations team can act on. A clear path from match to contractor commitment and customer approval. Less manual coordination across customer, contractor and operations. A visible record of quotes, confirmations and exceptions. More consistent customer and contractor experiences. A more scalable service delivery model.",
       "route": "/projects/h2ops",
       "tags": [
         "project",
@@ -475,7 +475,7 @@
       "id": "h2ops:contribution",
       "type": "project",
       "title": "H2Ops Dispatch — contribution",
-      "text": "I worked on the front door of the dispatch process: how a service request enters the system and how the customer receives a reference. Problem: A request creates an expectation, but dispatch can only fulfil it when coverage, contractor readiness and availability line up. What I did: Built and refined the public intake flow: which request details dispatch receives, how the request is validated, and how the customer receives a confirmation reference. Scope: I worked on the intake-to-queue handoff; coverage, contractor activation and offer/confirmation sat within the wider Dispatch system.",
+      "text": "I worked on the front door of Dispatch: how a request enters the system, what the customer is asked, how the request is validated, and how the customer receives a reference. The wider system covered supply readiness, matching, contractor commitment, quoting and customer confirmation. Problem: A request creates an expectation, but dispatch can only fulfil it when coverage, contractor commitment, pricing and customer approval line up. What I did: Built and refined the public intake flow: which request details dispatch receives, how the request is validated, and how the customer receives a confirmation reference. Scope: I worked on the intake-to-queue handoff; coverage, contractor commitment, quoting and customer confirmation sat within the wider Dispatch system.",
       "route": "/projects/h2ops",
       "tags": [
         "project",
@@ -498,7 +498,7 @@
       "id": "h2ops:evidence",
       "type": "project",
       "title": "H2Ops Dispatch — evidence and scope",
-      "text": "Evidence note: Source-based description of the dispatch intake and coordination workflow. Coverage, contractor activation and offer/confirmation are presented as part of the wider process, not as a verified live integration. No measured dispatch outcome is claimed. Note sur les sources : description du formulaire de répartition et du processus de coordination, fondée sur les sources du portfolio. La couverture, l’activation des sous-traitants et les confirmations font partie du processus élargi; il ne s’agit pas d’une intégration en direct vérifiée. Aucun résultat de répartition mesuré n’est revendiqué. Evidence status: source-described. No measured outcome is claimed.",
+      "text": "Evidence note: Source-based description of the dispatch intake and coordination workflow. Coverage, contractor commitment, quoting and customer confirmation are presented as part of the wider process, not as a verified live integration. No measured dispatch outcome is claimed. Note sur les sources : description du formulaire de répartition et du processus de coordination, fondée sur les sources du portfolio. La couverture, l’engagement du sous-traitant, le devis et la confirmation du client font partie du processus élargi; il ne s’agit pas d’une intégration en direct vérifiée. Aucun résultat de répartition mesuré n’est revendiqué. Evidence status: source-described. No measured outcome is claimed.",
       "route": "/projects/h2ops",
       "tags": [
         "project",
@@ -526,7 +526,7 @@
       "id": "h2ops:flow:intro",
       "type": "flow",
       "title": "H2Ops Dispatch — process overview",
-      "text": "Customer demand and contractor supply converge at matching, then move through communication and booking, with a secondary path for exceptions.",
+      "text": "A customer request moves through matching, contractor commitment and a customer-approved quote before Operations records the booking. Contractor supply feeds the match.",
       "route": "/projects/h2ops/flow",
       "tags": [
         "project",
@@ -549,7 +549,7 @@
       "id": "h2ops:flow:customer",
       "type": "flow",
       "title": "H2Ops Dispatch — Customer request",
-      "text": "Customer request Understand what the customer needs. Customers submit a service request describing the work they need, their location and relevant preferences. This creates a structured starting point for the business instead of relying on scattered messages or phone conversations.",
+      "text": "Customer request Submit the service need. Customers submit a service request describing the work, location and preferences. This creates a structured starting point for the business instead of scattered messages or phone calls.",
       "route": "/projects/h2ops/flow/customer",
       "tags": [
         "project",
@@ -569,21 +569,21 @@
       ]
     },
     {
-      "id": "h2ops:flow:assess",
+      "id": "h2ops:flow:match",
       "type": "flow",
-      "title": "H2Ops Dispatch — Assess requirements",
-      "text": "Assess requirements Understand the job requirements. Organize the customer’s request into actionable information, including the type of service, job scope, location and scheduling requirements. This helps the business understand what kind of contractor is needed.",
-      "route": "/projects/h2ops/flow/assess",
+      "title": "H2Ops Dispatch — Match supply",
+      "text": "Match supply Find a contractor ready to receive work. H2Ops validates the request, checks service coverage and identifies a contractor who is ready to receive the work. The contractor receives the basic request details needed to decide whether to accept the job.",
+      "route": "/projects/h2ops/flow/match",
       "tags": [
         "project",
         "h2ops",
         "flow",
-        "assess"
+        "match"
       ],
       "keywords": [
         "etape",
         "processus",
-        "Assess requirements",
+        "Match supply",
         "dispatch",
         "repartition",
         "entrepreneurs",
@@ -592,21 +592,90 @@
       ]
     },
     {
-      "id": "h2ops:flow:coverage",
+      "id": "h2ops:flow:accept",
       "type": "flow",
-      "title": "H2Ops Dispatch — Check service coverage",
-      "text": "Check service coverage Determine whether demand can be served. Evaluate whether the business has suitable service coverage for the customer’s location and requirements. Requests outside current coverage can help identify opportunities for contractor recruitment and future market expansion.",
-      "route": "/projects/h2ops/flow/coverage",
+      "title": "H2Ops Dispatch — Contractor accepts job",
+      "text": "Contractor accepts job Review the basics and commit. The contractor reviews the basics and accepts the job. This is a commitment to do the work before the commercial details are finalized.",
+      "route": "/projects/h2ops/flow/accept",
       "tags": [
         "project",
         "h2ops",
         "flow",
-        "coverage"
+        "accept"
       ],
       "keywords": [
         "etape",
         "processus",
-        "Check service coverage",
+        "Contractor accepts job",
+        "dispatch",
+        "repartition",
+        "entrepreneurs",
+        "livraison",
+        "contrats"
+      ]
+    },
+    {
+      "id": "h2ops:flow:quote",
+      "type": "flow",
+      "title": "H2Ops Dispatch — Quote & availability",
+      "text": "Quote & availability Send pricing, scope and timing. The contractor shares the quote, pricing, scope and availability with the customer. The quote turns the committed job into a clear commercial offer.",
+      "route": "/projects/h2ops/flow/quote",
+      "tags": [
+        "project",
+        "h2ops",
+        "flow",
+        "quote"
+      ],
+      "keywords": [
+        "etape",
+        "processus",
+        "Quote & availability",
+        "dispatch",
+        "repartition",
+        "entrepreneurs",
+        "livraison",
+        "contrats"
+      ]
+    },
+    {
+      "id": "h2ops:flow:customerAccept",
+      "type": "flow",
+      "title": "H2Ops Dispatch — Customer accepts quote",
+      "text": "Customer accepts quote Approve the quote and confirm. The customer reviews the quote and accepts. The booking is confirmed once the customer accepts.",
+      "route": "/projects/h2ops/flow/customerAccept",
+      "tags": [
+        "project",
+        "h2ops",
+        "flow",
+        "customerAccept"
+      ],
+      "keywords": [
+        "etape",
+        "processus",
+        "Customer accepts quote",
+        "dispatch",
+        "repartition",
+        "entrepreneurs",
+        "livraison",
+        "contrats"
+      ]
+    },
+    {
+      "id": "h2ops:flow:operations",
+      "type": "flow",
+      "title": "H2Ops Dispatch — Operations",
+      "text": "Operations Record the booking and manage exceptions. Record the confirmed booking, track exceptions and keep visibility across requests, contractors and outstanding decisions. Requests without a match, contractor acceptance or quote approval return to Operations for review.",
+      "route": "/projects/h2ops/flow/operations",
+      "tags": [
+        "project",
+        "h2ops",
+        "flow",
+        "operations"
+      ],
+      "keywords": [
+        "etape",
+        "processus",
+        "Operations",
         "dispatch",
         "repartition",
         "entrepreneurs",
@@ -618,7 +687,7 @@
       "id": "h2ops:flow:acquire",
       "type": "flow",
       "title": "H2Ops Dispatch — Contractor acquisition",
-      "text": "Contractor acquisition Expand the service provider network. Identify and recruit contractors based on the services and geographic markets the business wants to support. This helps align contractor acquisition with actual or anticipated customer demand.",
+      "text": "Contractor acquisition Find service providers. Identify and recruit contractors based on the services and geographic areas the business wants to cover.",
       "route": "/projects/h2ops/flow/acquire",
       "tags": [
         "project",
@@ -640,8 +709,8 @@
     {
       "id": "h2ops:flow:onboard",
       "type": "flow",
-      "title": "H2Ops Dispatch — Contractor onboarding",
-      "text": "Contractor onboarding Understand each contractor’s capabilities. Collect relevant contractor information, including offered services, geographic coverage, availability and operating preferences. Structured contractor profiles provide the information needed to identify suitable service providers.",
+      "title": "H2Ops Dispatch — Onboarding",
+      "text": "Onboarding Capture services, coverage and availability. Collect the contractor’s services, coverage, availability and operating preferences.",
       "route": "/projects/h2ops/flow/onboard",
       "tags": [
         "project",
@@ -652,7 +721,7 @@
       "keywords": [
         "etape",
         "processus",
-        "Contractor onboarding",
+        "Onboarding",
         "dispatch",
         "repartition",
         "entrepreneurs",
@@ -661,136 +730,21 @@
       ]
     },
     {
-      "id": "h2ops:flow:activate",
+      "id": "h2ops:flow:ready",
       "type": "flow",
-      "title": "H2Ops Dispatch — Contractor activation",
-      "text": "Contractor activation Establish contractor readiness. Distinguish contractors who are potential partners from those who are ready to receive service opportunities. This helps the business understand its usable service capacity rather than relying solely on the size of its contractor database.",
-      "route": "/projects/h2ops/flow/activate",
+      "title": "H2Ops Dispatch — Ready to receive work",
+      "text": "Ready to receive work Confirm usable service capacity. Distinguish contractors who are ready to receive work from those who are still potential partners. This is usable service capacity, not the size of the contractor database.",
+      "route": "/projects/h2ops/flow/ready",
       "tags": [
         "project",
         "h2ops",
         "flow",
-        "activate"
+        "ready"
       ],
       "keywords": [
         "etape",
         "processus",
-        "Contractor activation",
-        "dispatch",
-        "repartition",
-        "entrepreneurs",
-        "livraison",
-        "contrats"
-      ]
-    },
-    {
-      "id": "h2ops:flow:match",
-      "type": "flow",
-      "title": "H2Ops Dispatch — Match supply & demand",
-      "text": "Match supply & demand Connect the request with suitable contractors. Identify eligible contractors based on the customer’s service requirements, location and contractor readiness. This reduces manual searching and helps allocate available service capacity more effectively.",
-      "route": "/projects/h2ops/flow/match",
-      "tags": [
-        "project",
-        "h2ops",
-        "flow",
-        "match"
-      ],
-      "keywords": [
-        "etape",
-        "processus",
-        "Match supply & demand",
-        "dispatch",
-        "repartition",
-        "entrepreneurs",
-        "livraison",
-        "contrats"
-      ]
-    },
-    {
-      "id": "h2ops:flow:communicate",
-      "type": "flow",
-      "title": "H2Ops Dispatch — Coordinate communication",
-      "text": "Coordinate communication Manage offers and responses. Coordinate communication between customers, contractors and the dispatch team. Contractors receive relevant opportunities and can respond, while the business tracks the progression of each request.",
-      "route": "/projects/h2ops/flow/communicate",
-      "tags": [
-        "project",
-        "h2ops",
-        "flow",
-        "communicate"
-      ],
-      "keywords": [
-        "etape",
-        "processus",
-        "Coordinate communication",
-        "dispatch",
-        "repartition",
-        "entrepreneurs",
-        "livraison",
-        "contrats"
-      ]
-    },
-    {
-      "id": "h2ops:flow:confirm",
-      "type": "flow",
-      "title": "H2Ops Dispatch — Confirm the booking",
-      "text": "Confirm the booking Establish a clear service commitment. Track contractor acceptance and customer confirmation as distinct steps. This gives the business greater visibility into whether a service opportunity has progressed into a confirmed arrangement.",
-      "route": "/projects/h2ops/flow/confirm",
-      "tags": [
-        "project",
-        "h2ops",
-        "flow",
-        "confirm"
-      ],
-      "keywords": [
-        "etape",
-        "processus",
-        "Confirm the booking",
-        "dispatch",
-        "repartition",
-        "entrepreneurs",
-        "livraison",
-        "contrats"
-      ]
-    },
-    {
-      "id": "h2ops:flow:exception",
-      "type": "flow",
-      "title": "H2Ops Dispatch — Exception management",
-      "text": "Exception management Resolve requests that need attention. Identify requests that cannot progress because of unavailable contractors, expired offers, unanswered communications or coverage limitations. These requests can be reviewed, reassigned where appropriate or handled by the operations team.",
-      "route": "/projects/h2ops/flow/exception",
-      "tags": [
-        "project",
-        "h2ops",
-        "flow",
-        "exception"
-      ],
-      "keywords": [
-        "etape",
-        "processus",
-        "Exception management",
-        "dispatch",
-        "repartition",
-        "entrepreneurs",
-        "livraison",
-        "contrats"
-      ]
-    },
-    {
-      "id": "h2ops:flow:operations",
-      "type": "flow",
-      "title": "H2Ops Dispatch — Operations management",
-      "text": "Operations management Maintain visibility across the business. Centralize customer requests, contractor profiles, communication and booking progression. Give the operations team a clearer understanding of current demand, available supply and outstanding operational decisions.",
-      "route": "/projects/h2ops/flow/operations",
-      "tags": [
-        "project",
-        "h2ops",
-        "flow",
-        "operations"
-      ],
-      "keywords": [
-        "etape",
-        "processus",
-        "Operations management",
+        "Ready to receive work",
         "dispatch",
         "repartition",
         "entrepreneurs",
